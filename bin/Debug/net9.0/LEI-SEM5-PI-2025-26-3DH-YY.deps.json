@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v9.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v9.0": {
+      "LEI-SEM5-PI-2025-26-3DH-YY/1.0.0": {
+        "runtime": {
+          "LEI-SEM5-PI-2025-26-3DH-YY.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "LEI-SEM5-PI-2025-26-3DH-YY/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
