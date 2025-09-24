@@ -13,11 +13,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-YY\\LEI-SEM5-PI-2025-26-3DH-YY.csproj",
-      "projectName": "LEI-SEM5-PI-2025-26-3DH-YY",
-      "projectPath": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-YY\\LEI-SEM5-PI-2025-26-3DH-YY.csproj",
+      "projectUniqueName": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-04\\LEI-SEM5-PI-2025-26-3DH-04.csproj",
+      "projectName": "LEI-SEM5-PI-2025-26-3DH-04",
+      "projectPath": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-04\\LEI-SEM5-PI-2025-26-3DH-04.csproj",
       "packagesPath": "C:\\Users\\Henri\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-YY\\obj\\",
+      "outputPath": "C:\\Users\\Henri\\Documents\\GitHub\\LEI-SEM5-PI-2025-26-3DH-04\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Henri\\AppData\\Roaming\\NuGet\\NuGet.Config"

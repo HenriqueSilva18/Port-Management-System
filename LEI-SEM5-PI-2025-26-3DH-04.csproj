@@ -4,7 +4,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>LEI_SEM5_PI_2025_26_3DH_YY</RootNamespace>
+    <RootNamespace>LEI_SEM5_PI_2025_26_3DH_04</RootNamespace>
   </PropertyGroup>
 
 </Project>
