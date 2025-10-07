@@ -1,0 +1,40 @@
+// Domain/ShippingAgents/ShippingAgentRepresentative.cs
+using DDDSample1.Domain.Shared;
+
+namespace DDDSample1.Domain.ShippingAgents
+{
+    public class ShippingAgentRepresentative : Entity<ShippingAgentRepId>, IAggregateRoot
+    {
+        protected ShippingAgentRepresentative() { }
+
+        public string FullName { get; private set; }
+        public EmailAddress Email { get; private set; }
+        public string Phone { get; private set; }
+        public ShippingAgentOrgId OrganizationId { get; private set; }
+        public bool Active { get; private set; } = true;
+
+        public ShippingAgentRepresentative(string fullName, EmailAddress email, string phone, ShippingAgentOrgId orgId)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+                throw new BusinessRuleValidationException("Representative name required");
+            if (orgId is null)
+                throw new BusinessRuleValidationException("Organization required");
+
+            Id = new ShippingAgentRepId(Guid.NewGuid());
+            FullName = fullName.Trim();
+            Email = email;
+            Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+            OrganizationId = orgId;
+        }
+
+        public void Update(string fullName, EmailAddress email, string phone, ShippingAgentOrgId orgId)
+        {
+            if (!string.IsNullOrWhiteSpace(fullName)) FullName = fullName.Trim();
+            if (email != null) Email = email;
+            Phone = string.IsNullOrWhiteSpace(phone) ? Phone : phone.Trim();
+            if (orgId != null) OrganizationId = orgId;
+        }
+
+        public void Inactivate() => Active = false;
+    }
+}

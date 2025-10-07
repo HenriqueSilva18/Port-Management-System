@@ -4,6 +4,9 @@ echo   LOCAL .NET BUILD & TEST VERIFICATION
 echo ==========================================
 echo.
 
+:: Move to project folder
+cd src\main
+
 :: Restaurar dependências
 echo [1/3] Restaurar dependências...
 dotnet restore

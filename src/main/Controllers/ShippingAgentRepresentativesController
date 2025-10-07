@@ -1,0 +1,86 @@
+// Controllers/ShippingAgentRepresentativesController.cs
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using DDDSample1.Domain.ShippingAgents;
+using DDDSample1.Domain.Shared;
+
+namespace DDDSample1.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ShippingAgentRepresentativesController : ControllerBase
+    {
+        private readonly ShippingAgentRepService _service;
+
+        public ShippingAgentRepresentativesController(ShippingAgentRepService service) => _service = service;
+
+        // GET: api/ShippingAgentRepresentatives?orgId=<guid>&q=<text>
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<ShippingAgentRepDto>>> Search(Guid? orgId, string q = null)
+            => await _service.SearchAsync(orgId, q);
+
+        // GET: api/ShippingAgentRepresentatives/{id}
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ShippingAgentRepDto>> GetById(Guid id)
+        {
+            var dto = await _service.GetByIdAsync(new ShippingAgentRepId(id));
+            return dto is null ? NotFound() : dto;
+        }
+
+        // POST: api/ShippingAgentRepresentatives
+        [HttpPost]
+        public async Task<ActionResult<ShippingAgentRepDto>> Create(CreatingShippingAgentRepDto dto)
+        {
+            try
+            {
+                var created = await _service.AddAsync(dto);
+                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+
+        // PUT: api/ShippingAgentRepresentatives/{id}
+        [HttpPut("{id}")]
+        public async Task<ActionResult<ShippingAgentRepDto>> Update(Guid id, ShippingAgentRepDto dto)
+        {
+            if (id != dto.Id) return BadRequest();
+            try
+            {
+                var updated = await _service.UpdateAsync(dto);
+                return updated is null ? NotFound() : Ok(updated);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+
+        // DELETE (soft): api/ShippingAgentRepresentatives/{id}
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<ShippingAgentRepDto>> Inactivate(Guid id)
+        {
+            var res = await _service.InactivateAsync(new ShippingAgentRepId(id));
+            return res is null ? NotFound() : Ok(res);
+        }
+
+        // DELETE (hard): api/ShippingAgentRepresentatives/{id}/hard
+        [HttpDelete("{id}/hard")]
+        public async Task<ActionResult<ShippingAgentRepDto>> HardDelete(Guid id)
+        {
+            try
+            {
+                var res = await _service.DeleteAsync(new ShippingAgentRepId(id));
+                return res is null ? NotFound() : Ok(res);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+    }
+}

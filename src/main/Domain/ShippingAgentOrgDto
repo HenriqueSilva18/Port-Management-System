@@ -1,0 +1,35 @@
+// Domain/ShippingAgents/DTOs.cs
+namespace DDDSample1.Domain.ShippingAgents
+{
+    public class ShippingAgentOrgDto
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; }
+        public string TaxId { get; set; }
+        public bool Active { get; set; }
+    }
+
+    public class CreatingShippingAgentOrgDto
+    {
+        public string Name { get; set; }
+        public string TaxId { get; set; }
+    }
+
+    public class ShippingAgentRepDto
+    {
+        public Guid Id { get; set; }
+        public string FullName { get; set; }
+        public string Email { get; set; }
+        public string Phone { get; set; }
+        public Guid OrganizationId { get; set; }
+        public bool Active { get; set; }
+    }
+
+    public class CreatingShippingAgentRepDto
+    {
+        public string FullName { get; set; }
+        public string Email { get; set; }   // validated
+        public string Phone { get; set; }
+        public Guid OrganizationId { get; set; }
+    }
+}
