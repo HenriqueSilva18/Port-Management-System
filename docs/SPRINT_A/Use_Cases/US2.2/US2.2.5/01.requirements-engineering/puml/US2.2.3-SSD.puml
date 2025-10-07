@@ -1,0 +1,32 @@
+@startuml US2.2.5-SSD
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+title System Sequence Diagram: US2.2.5 - Register Shipping Agent Organization
+
+actor "Port Authority Officer" as Officer
+participant ":System" as System
+
+activate Officer
+Officer -> System : requests to register a Shipping Agent Organization
+activate System
+System --> Officer : displays organization form\n(identifier, legalName, altName, address, taxNumber)
+deactivate System
+
+Officer -> System : fills organization data
+activate System
+System --> Officer : requests at least one representative
+deactivate System
+
+Officer -> System : enters representative data\n(name, citizenId, nationality, email, phone)
+activate System
+System --> Officer : shows summary & asks confirmation
+deactivate System
+
+Officer -> System : confirms
+activate System
+System --> Officer : displays success or failure message
+deactivate System
+deactivate Officer
+@enduml
