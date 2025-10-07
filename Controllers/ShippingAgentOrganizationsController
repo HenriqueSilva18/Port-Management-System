@@ -1,0 +1,86 @@
+// Controllers/ShippingAgentOrganizationsController.cs
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using DDDSample1.Domain.ShippingAgents;
+using DDDSample1.Domain.Shared;
+
+namespace DDDSample1.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ShippingAgentOrganizationsController : ControllerBase
+    {
+        private readonly ShippingAgentOrgService _service;
+
+        public ShippingAgentOrganizationsController(ShippingAgentOrgService service) => _service = service;
+
+        // GET: api/ShippingAgentOrganizations
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<ShippingAgentOrgDto>>> GetAll()
+            => await _service.GetAllAsync();
+
+        // GET: api/ShippingAgentOrganizations/{id}
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ShippingAgentOrgDto>> GetById(Guid id)
+        {
+            var dto = await _service.GetByIdAsync(new ShippingAgentOrgId(id));
+            return dto is null ? NotFound() : dto;
+        }
+
+        // POST: api/ShippingAgentOrganizations
+        [HttpPost]
+        public async Task<ActionResult<ShippingAgentOrgDto>> Create(CreatingShippingAgentOrgDto dto)
+        {
+            try
+            {
+                var created = await _service.AddAsync(dto);
+                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+
+        // PUT: api/ShippingAgentOrganizations/{id}
+        [HttpPut("{id}")]
+        public async Task<ActionResult<ShippingAgentOrgDto>> Update(Guid id, ShippingAgentOrgDto dto)
+        {
+            if (id != dto.Id) return BadRequest();
+            try
+            {
+                var updated = await _service.UpdateAsync(dto);
+                return updated is null ? NotFound() : Ok(updated);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+
+        // DELETE (soft): api/ShippingAgentOrganizations/{id}
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<ShippingAgentOrgDto>> Inactivate(Guid id)
+        {
+            var dto = await _service.InactivateAsync(new ShippingAgentOrgId(id));
+            return dto is null ? NotFound() : Ok(dto);
+        }
+
+        // DELETE (hard): api/ShippingAgentOrganizations/{id}/hard
+        [HttpDelete("{id}/hard")]
+        public async Task<ActionResult<ShippingAgentOrgDto>> HardDelete(Guid id)
+        {
+            try
+            {
+                var dto = await _service.DeleteAsync(new ShippingAgentOrgId(id));
+                return dto is null ? NotFound() : Ok(dto);
+            }
+            catch (BusinessRuleValidationException e)
+            {
+                return BadRequest(new { Message = e.Message });
+            }
+        }
+    }
+}
