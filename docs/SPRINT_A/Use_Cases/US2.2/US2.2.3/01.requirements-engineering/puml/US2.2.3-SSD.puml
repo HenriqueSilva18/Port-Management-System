@@ -29,7 +29,7 @@ deactivate System
 Officer -> System : confirms operation
 activate System
 
-System --> Officer : displays success or failure message
+System --> Officer : displays success message
 
 deactivate System
 deactivate Officer

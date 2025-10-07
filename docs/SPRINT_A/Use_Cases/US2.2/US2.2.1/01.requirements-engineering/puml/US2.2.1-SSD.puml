@@ -1,0 +1,32 @@
+@startuml US2.2.1-SSD
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+
+title System Sequence Diagram: US2.2.1 - Create / Update Vessel Types
+
+actor "Port Authority Officer" as Officer
+participant ":System" as System
+
+activate Officer
+Officer -> System : requests to create/update a vessel type
+activate System
+System --> Officer : displays vessel type form\n(name, description, capacity, max rows, bays, tiers)
+deactivate System
+
+Officer -> System : provides or updates vessel type details
+activate System
+System --> Officer : shows all entered data\nand requests confirmation
+deactivate System
+
+Officer -> System : confirms operation
+activate System
+
+System --> Officer : displays success message
+
+deactivate System
+deactivate Officer
+
+@enduml
