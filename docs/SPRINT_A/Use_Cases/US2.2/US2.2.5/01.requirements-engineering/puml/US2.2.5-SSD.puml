@@ -16,15 +16,27 @@ deactivate System
 
 Officer -> System : fills organization data
 activate System
-System --> Officer : requests at least one representative
+System --> Officer : validates taxNumber uniqueness\n(if conflict, shows error and asks correction)
 deactivate System
 
-Officer -> System : enters representative data\n(name, citizenId, nationality, email, phone)
+Officer -> System : proceeds to representatives
 activate System
-System --> Officer : shows summary & asks confirmation
+System --> Officer : requests at least one representative\n(name, citizenId, nationality, email, phone)
 deactivate System
 
-Officer -> System : confirms
+loop add one or more representatives
+  Officer -> System : enters representative data
+  activate System
+  System --> Officer : validates email format & uniqueness\n(within org); acknowledges add
+  deactivate System
+end
+
+Officer -> System : confirms registration
+activate System
+System --> Officer : shows summary (org + reps) and asks final confirmation
+deactivate System
+
+Officer -> System : final confirm
 activate System
 System --> Officer : displays success or failure message
 deactivate System
