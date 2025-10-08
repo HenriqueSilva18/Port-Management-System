@@ -7,4 +7,8 @@
     <RootNamespace>LEI_SEM5_PI_2025_26_3DH_04</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
+  </ItemGroup>
+
 </Project>
