@@ -1,0 +1,50 @@
+@startuml
+title US2.2.11 — Process View (SSD) — Level 3 — Create Staff (detailed)
+
+actor "Logistics Operator" as Operator
+participant "StaffController" as CTRL
+participant "DTO Mapper" as MAP
+participant "StaffService (App)" as SVC
+participant "OperatingStaff (Aggregate)" as AGG
+participant "StaffRepository" as REPO
+participant "Persistence (JPA)" as JPA
+database   "OpsDB" as DB
+queue      "EventPublisher (Outbox)" as EVT
+participant "Auth Client" as AUTH
+
+Operator -> CTRL: POST /staff (payload)
+activate CTRL
+CTRL -> AUTH: validate(token, role)
+AUTH --> CTRL: ok
+
+CTRL -> MAP: toCommand(payload)
+MAP --> CTRL: CreateStaffCommand
+
+CTRL -> SVC: create(cmd)
+activate SVC
+SVC -> REPO: existsByMechanographicId(cmd.id)?
+REPO -> JPA: SELECT by id
+JPA -> DB: query
+DB --> JPA: result
+JPA --> REPO: found/not found
+REPO --> SVC: boolean
+
+alt duplicate ID
+  SVC --> CTRL: throw 409 Conflict
+  deactivate SVC
+  CTRL --> Operator: 409 Conflict (duplicate ID)
+  deactivate CTRL
+else unique ID
+  SVC -> AGG: new(cmd) \n(validate contacts, window, status=ACTIVE)
+  SVC -> REPO: save(AGG)
+  REPO -> JPA: INSERT staff + qualifications (Tx)
+  JPA -> DB: insert
+  DB --> JPA: ok
+  JPA --> REPO: ok
+  SVC -> EVT: publish(StaffCreated)
+  SVC --> CTRL: Created(staffId, location)
+  deactivate SVC
+  CTRL --> Operator: 201 Created + Location
+  deactivate CTRL
+end
+@enduml
