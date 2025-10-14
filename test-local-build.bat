@@ -5,39 +5,39 @@ echo ==========================================
 echo.
 
 :: Move to project folder
-cd src\main
+cd src\main\WebApi
 
-:: Restaurar dependências
-echo [1/3] Restaurar dependências...
+:: Restore dependencies
+echo [1/3] Restoring dependencies...
 dotnet restore
 if %errorlevel% neq 0 (
-    echo ❌ Erro ao restaurar dependências!
+    echo Error restoring dependencies.
     exit /b %errorlevel%
 )
-echo ✅ Dependências restauradas com sucesso.
+echo Dependencies restored sucessfully.
 echo.
 
-:: Compilar o projeto
-echo [2/3] Compilar o projeto em modo Release...
+:: Compile the project
+echo [2/3] Compile the project in Release mode...
 dotnet build --configuration Release --no-restore
 if %errorlevel% neq 0 (
-    echo ❌ Erro ao compilar o projeto!
+    echo Error compiling the project.
     exit /b %errorlevel%
 )
-echo ✅ Compilação concluída com sucesso.
+echo Compilation sucessfull.
 echo.
 
-:: Executar testes
-echo [3/3] Executar testes...
+:: Execute tests
+echo [3/3] Executing the tests.
 dotnet test --configuration Release --no-build --verbosity normal
 if %errorlevel% neq 0 (
-    echo ❌ Testes falharam!
+    echo Tests failed.
     exit /b %errorlevel%
 )
-echo ✅ Todos os testes passaram com sucesso!
+echo Every test has passed.
 echo.
 
 echo ==========================================
-echo   ✔ Build local concluído sem erros!
+echo   Local build sucessfully completed.
 echo ==========================================
 pause

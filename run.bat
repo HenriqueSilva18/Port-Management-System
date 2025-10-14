@@ -5,12 +5,12 @@ echo ==========================================
 echo.
 
 :: Move to project folder
-cd src\main
+cd src\main\WebApi
 
-echo A executar o projeto...
+echo Executing the project...
 dotnet run 
 if %errorlevel% neq 0 (
-    echo ❌ Erro ao executar o projeto!
+    echo Error executing the project.
     exit /b %errorlevel%
 )
 pause
