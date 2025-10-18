@@ -18,6 +18,7 @@ public class AbsanteeContext : DbContext
 
 	public virtual DbSet<ColaboratorDataModel> Colaborators { get; set; } = null!;
 	public virtual DbSet<AddressDataModel> Address { get; set; } = null!;
+	public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
