@@ -1,6 +1,7 @@
 namespace DataModel.Repository;
 
 using DataModel.Model;
+using DataModel.Model.Vessel;
 using Microsoft.EntityFrameworkCore;
 
 using Microsoft.Extensions.Configuration;
@@ -19,6 +20,7 @@ public class AbsanteeContext : DbContext
 	public virtual DbSet<ColaboratorDataModel> Colaborators { get; set; } = null!;
 	public virtual DbSet<AddressDataModel> Address { get; set; } = null!;
 	public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
+	public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)

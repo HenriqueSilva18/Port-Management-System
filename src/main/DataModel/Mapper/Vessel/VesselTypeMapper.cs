@@ -1,44 +1,62 @@
+namespace DataModel.Mapper.Vessel;
+
 using DataModel.Model.Vessel;
-using Domain.Factory;
 using Domain.Model.Vessel;
+using Domain.Factory.Vessel;
+using System.Collections.Generic;
+using System.Linq;
 
-namespace DataModel.Mapper.Vessel
+public class VesselTypeMapper
 {
-    public class VesselTypeMapper
+    private IVesselTypeFactory _vesselTypeFactory;
+    
+    public VesselTypeMapper(IVesselTypeFactory vesselTypeFactory)
     {
-        private readonly IVesselTypeFactory _factory;
+        _vesselTypeFactory = vesselTypeFactory;
+    }
+    
+    public VesselType ToDomain(VesselTypeDataModel vesselDM)
+    {
 
-        // Recebe a Factory, tal como o ColaboratorMapper
-        public VesselTypeMapper(IVesselTypeFactory factory)
+        VesselType vesselTypeDomain = _vesselTypeFactory.NewVesselType(
+            vesselDM.Name, 
+            vesselDM.Description, 
+            vesselDM.Capacity, 
+            vesselDM.MaxRows, 
+            vesselDM.MaxBays, 
+            vesselDM.MaxTier
+        );
+
+        return vesselTypeDomain;
+    }
+    
+    public IEnumerable<VesselType> ToDomain(IEnumerable<VesselTypeDataModel> vesselTypesDataModel)
+    {
+        List<VesselType> vesselTypesDomain = new List<VesselType>();
+
+        foreach(VesselTypeDataModel vesselTypeDataModel in vesselTypesDataModel)
         {
-            _factory = factory;
+            VesselType vesselTypeDomain = ToDomain(vesselTypeDataModel);
+            vesselTypesDomain.Add(vesselTypeDomain);
         }
 
-        public VesselType ToDomain(VesselTypeDataModel dataModel)
-        {
-            if (dataModel == null) return null;
-            
-            // Usa a factory para criar o objeto de domínio
-            var domain = _factory.NewVesselType(dataModel.Name, dataModel.Description);
-            
-            // (Não é preciso setar ID, pois o Name JÁ É o ID)
-            return domain;
-        }
+        return vesselTypesDomain.AsEnumerable();
+    }
+    
+    public VesselTypeDataModel ToDataModel(VesselType vesselType)
+    {
+        VesselTypeDataModel vesselTypeDataModel = new VesselTypeDataModel(vesselType);
+        return vesselTypeDataModel;
+    }
+    
+    public bool UpdateDataModel(VesselTypeDataModel vesselTypeDataModel, VesselType vesselTypeDomain)
+    {
+        vesselTypeDataModel.Description = vesselTypeDomain.GetDescription();
+        vesselTypeDataModel.Capacity = vesselTypeDomain.GetCapacity();
+        vesselTypeDataModel.MaxRows = vesselTypeDomain.GetMaxRows();
+        vesselTypeDataModel.MaxBays = vesselTypeDomain.GetMaxBays();
+        vesselTypeDataModel.MaxTier = vesselTypeDomain.GetMaxTier();
 
-        public IEnumerable<VesselType> ToDomain(IEnumerable<VesselTypeDataModel> dataModels)
-        {
-            var domains = new List<VesselType>();
-            foreach (var dm in dataModels)
-            {
-                domains.Add(ToDomain(dm));
-            }
-            return domains;
-        }
-
-        public VesselTypeDataModel ToDataModel(VesselType domain)
-        {
-            if (domain == null) return null;
-            return new VesselTypeDataModel(domain);
-        }
+        return true;
     }
 }

@@ -1,13 +1,11 @@
 using Domain.Model.Vessel;
 
-namespace Domain.Factory
+namespace Domain.Factory.Vessel;
+
+public class VesselTypeFactory : IVesselTypeFactory
 {
-    public class VesselTypeFactory : IVesselTypeFactory
+    public VesselType NewVesselType(string name, string description, int capacity, int maxRows, int maxBays, int maxTier)
     {
-        public VesselType NewVesselType(string name, string description)
-        {
-            // Chama diretamente o construtor, tal como o seu ColaboratorFactory
-            return new VesselType(name, description);
-        }
+        return new VesselType(name, description, capacity, maxRows, maxBays, maxTier);
     }
 }

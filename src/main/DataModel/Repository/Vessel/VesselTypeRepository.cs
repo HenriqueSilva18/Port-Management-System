@@ -1,52 +1,110 @@
-using DataModel.Mapper.Vessel;
-using DataModel.Model.Vessel;
-using DataModel.Repository; // Para o AbsanteeContext
-using Domain.IRepository;
-using Domain.Model.Vessel;
+namespace DataModel.Repository.Vessel; 
+
 using Microsoft.EntityFrameworkCore;
+using DataModel.Model.Vessel;
+using DataModel.Mapper.Vessel;
+using Domain.Model.Vessel;
+using Domain.IRepository.Vessel;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using System; 
 
-namespace DataModel.Repository.Vessel
+public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRepository
 {
-    // Herda do GenericRepository e implementa a interface específica
-    public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRepository
+    VesselTypeMapper _vesselTypeMapper;
+    
+    public VesselTypeRepository(AbsanteeContext context, VesselTypeMapper mapper) : base(context!)
     {
-        private readonly VesselTypeMapper _mapper;
+        _vesselTypeMapper = mapper;
+    }
+    
+    public async Task<IEnumerable<VesselType>> GetVesselTypesAsync()
+    {
+        try {
+            IEnumerable<VesselTypeDataModel> vesselTypesDataModel = await _context.Set<VesselTypeDataModel>()
+                    .ToListAsync();
+            
+            IEnumerable<VesselType> vesselTypes = _vesselTypeMapper.ToDomain(vesselTypesDataModel);
 
-        public VesselTypeRepository(AbsanteeContext context, VesselTypeMapper mapper) : base(context)
-        {
-            _mapper = mapper;
+            return vesselTypes;
         }
-
-        // Implementação do método da interface IVesselTypeRepository
-        public async Task<VesselType?> GetByNameAsync(string name)
+        catch
         {
-            try
+            throw;
+        }
+    }
+    
+    public async Task<VesselType> GetVesselTypeByNameAsync(string name)
+    {
+        try {
+            VesselTypeDataModel vesselTypeDataModel = await _context.Set<VesselTypeDataModel>()
+                    .FirstAsync(c => c.Name == name);
+            
+            VesselType vesselType = _vesselTypeMapper.ToDomain(vesselTypeDataModel);
+
+            return vesselType;
+        }
+        catch
+        {
+            return null; throw;
+        }
+    }
+    
+    public async Task<VesselType> Add(VesselType vesselType)
+    {
+        try {
+            VesselTypeDataModel vesselTypeDataModel = _vesselTypeMapper.ToDataModel(vesselType);
+            
+            EntityEntry<VesselTypeDataModel> vesselTypeDataModelEntityEntry = _context.Set<VesselTypeDataModel>().Add(vesselTypeDataModel);
+            
+            await _context.SaveChangesAsync();
+            
+            VesselTypeDataModel vesselTypeDataModelSaved = vesselTypeDataModelEntityEntry.Entity;
+            VesselType vesselTypeSaved = _vesselTypeMapper.ToDomain(vesselTypeDataModelSaved);
+
+            return vesselTypeSaved;    
+        }
+        catch
+        {
+            throw;
+        }
+    }
+    
+    public async Task<VesselType> Update(VesselType vesselType, List<string> errorMessages)
+    {
+        try {
+            VesselTypeDataModel vesselTypeDataModel = await _context.Set<VesselTypeDataModel>()
+                    .FirstAsync(c => c.Name == vesselType.Name);
+            
+            _vesselTypeMapper.UpdateDataModel(vesselTypeDataModel, vesselType);
+            
+            _context.Entry(vesselTypeDataModel).State = EntityState.Modified;
+            
+            await _context.SaveChangesAsync();
+
+            return vesselType;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!await VesselTypeExists(vesselType.Name))
             {
-                var dataModel = await _context.Set<VesselTypeDataModel>()
-                                              .FindAsync(name); // FindAsync usa a Chave Primária
-                
-                return _mapper.ToDomain(dataModel);
+                errorMessages.Add("Not found");
+                return null;
             }
-            catch
+            else
             {
-                return null; // ou throw;
+                throw;
             }
         }
-        
-        // --- Implementação dos métodos do IGenericRepository ---
-        // (Temos de os re-implementar para usar os Mappers)
-
-        public new async Task AddAsync(VesselType entity)
+        catch
         {
-            var dataModel = _mapper.ToDataModel(entity);
-            await _context.Set<VesselTypeDataModel>().AddAsync(dataModel);
-            // NÃO chamamos SaveChangesAsync(), isso é trabalho da UnitOfWork
+            throw;
         }
+    }
 
-        public new async Task<VesselType?> GetByIdAsync(object id)
-        {
-            // O ID é o nome (string)
-            return await GetByNameAsync((string)id);
-        }
+    public async Task<bool> VesselTypeExists(string name)
+    {
+        return await _context.Set<VesselTypeDataModel>().AnyAsync(e => e.Name == name);
     }
 }

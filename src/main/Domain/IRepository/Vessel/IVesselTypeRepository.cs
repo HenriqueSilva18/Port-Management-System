@@ -1,20 +1,23 @@
-using Domain.Model.Vessel; // Para aceder à classe VesselType
+namespace Domain.IRepository.Vessel; 
 
-namespace Domain.IRepository
+using Domain.Model.Vessel;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+public interface IVesselTypeRepository : IGenericRepository<VesselType>
 {
-    /// <summary>
-    /// Contrato do Repositório para o Agregado VesselType.
-    /// Herda os métodos comuns (Add, GetById, etc.) do IGenericRepository.
-    /// </summary>
-    public interface IVesselTypeRepository : IGenericRepository<VesselType>
-    {
-        // --- Métodos Específicos para VesselType ---
-
-        /// <summary>
-        /// Encontra um tipo de navio (VesselType) através do seu Nome (que é o ID).
-        /// </summary>
-        /// <param name="name">O nome (ID) a procurar.</param>
-        /// <returns>O Agregado VesselType ou null se não for encontrado.</returns>
-        Task<VesselType?> GetByNameAsync(string name);
-    }
+    // Obtém uma lista de todos os VesselTypes.
+    Task<IEnumerable<VesselType>> GetVesselTypesAsync();
+    
+    // Obtém um VesselType pelo seu name.
+    Task<VesselType> GetVesselTypeByNameAsync(string name);
+    
+    // Adiciona um novo VesselType.
+    Task<VesselType> Add(VesselType vesselType);
+    
+    // Atualiza um VesselType existente.
+    Task<VesselType> Update(VesselType vesselType, List<string> errorMessages);
+    
+    // Verifica se um VesselType existe pelo seu nome.
+    Task<bool> VesselTypeExists(string name);
 }

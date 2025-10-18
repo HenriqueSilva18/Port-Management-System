@@ -1,14 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using Application.Services;
 using Application.Services.StorageArea;
+using Application.Services.Vessel;
 using DataModel.Repository;
 using DataModel.Repository.StorageArea;
 using DataModel.Mapper;
+using DataModel.Mapper.Vessel;
+using DataModel.Repository.Vessel;
 using DataModel.UnitOfWork;
 using Domain.Factory;
+using Domain.Factory.Vessel;
 using Domain.Factory.StorageArea;
 using Domain.IRepository;
 using Domain.IRepository.StorageArea;
+using Domain.IRepository.Vessel;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +34,12 @@ builder.Services.AddTransient<ColaboratorService>();
 builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
 builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
 builder.Services.AddScoped<IStorageAreaService, StorageAreaService>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
+builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
+builder.Services.AddTransient<VesselTypeMapper>();
+builder.Services.AddScoped<VesselTypeService>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
