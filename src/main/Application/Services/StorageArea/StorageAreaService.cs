@@ -45,5 +45,23 @@ namespace Application.Services.StorageArea
             }
             return StorageAreaDTO.ToDTO(storageArea);
         }
+        
+        public async Task<StorageAreaDTO> UpdateStorageAreaAsync(long id, StorageAreaDTO storageAreaDTO)
+        {
+            var existingStorageArea = _storageAreaRepository.GetById((int)id);
+            if (existingStorageArea == null)
+            {
+                return null;
+            }
+
+            existingStorageArea.Name = storageAreaDTO.Name;
+            existingStorageArea.Location = storageAreaDTO.Location;
+
+            _storageAreaRepository.Update(existingStorageArea);
+            await _unitOfWork.CompleteAsync();
+
+            return StorageAreaDTO.ToDTO(existingStorageArea);
+        }
+        
     }
 }

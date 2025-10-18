@@ -9,5 +9,6 @@ namespace Application.Services.StorageArea
         Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO storageAreaDTO);
         Task<IEnumerable<StorageAreaDTO>> GetAllStorageAreasAsync();
         Task<StorageAreaDTO> GetStorageAreaByIdAsync(long id);
+        Task<StorageAreaDTO> UpdateStorageAreaAsync(long id, StorageAreaDTO storageAreaDTO);
     }
 }

@@ -23,6 +23,11 @@ namespace DataModel.Repository
             _context.Set<T>().AddRange(entities);
         }
 
+        public void Update(T entity)
+        {
+            _context.Set<T>().Update(entity);
+        }
+        
         public IEnumerable<T> Find(Expression<Func<T, bool>> expression)
         {
             return _context.Set<T>().Where(expression);

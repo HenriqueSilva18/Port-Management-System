@@ -72,5 +72,15 @@ namespace DataModel.Repository.StorageArea
             var dataModels = entities.Select(StorageAreaMapper.ToDataModel);
             _context.Set<StorageAreaDataModel>().RemoveRange(dataModels);
         }
+        
+        public void Update(Domain.Model.StorageArea.StorageArea entity)
+        {
+            var existingDataModel = _context.Set<StorageAreaDataModel>().Find(entity.Id);
+            if (existingDataModel != null)
+            {
+                existingDataModel.Name = entity.Name;
+                existingDataModel.Location = entity.Location;
+            }
+        }
     }
 }

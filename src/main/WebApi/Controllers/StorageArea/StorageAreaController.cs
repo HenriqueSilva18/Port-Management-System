@@ -23,6 +23,17 @@ namespace WebApi.Controllers
             var createdStorageArea = await _storageAreaService.CreateStorageAreaAsync(storageAreaDTO);
             return CreatedAtAction(nameof(GetStorageAreaById), new { id = createdStorageArea.Id }, createdStorageArea);
         }
+        
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateStorageArea(long id, StorageAreaDTO storageAreaDTO)
+        {
+            var result = await _storageAreaService.UpdateStorageAreaAsync(id, storageAreaDTO);
+            if (result == null)
+            {
+                return NotFound();
+            }
+            return Ok(result);
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetAllStorageAreas()
