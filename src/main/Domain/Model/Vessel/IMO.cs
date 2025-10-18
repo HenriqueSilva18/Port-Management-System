@@ -1,45 +1,112 @@
+namespace Domain.Model.Vessel;
+
 using System;
 using System.Text.RegularExpressions;
 
-namespace Domain.Model.Vessel
+public class IMO
 {
-    // Usamos 'readonly record struct' para um Objeto de Valor (Value Object)
-    // que é leve e imutável.
-    public readonly partial record struct IMO
+    public string Value { get; private set; }
+    
+    // Construtor privado para persistência
+    private IMO() {}
+    
+    // Construtor público que valida e cria o número IMO
+    public IMO(string imoValue)
     {
-        public string Value { get; }
-
-        public IMO(string value)
+        if (!IsValid(imoValue))
         {
-            if (!IsValid(value))
-            {
-                throw new ArgumentException("Formato de número IMO inválido. Deve ser 'IMO' seguido de 7 dígitos (ex: IMO1234567).", nameof(value));
-            }
-            Value = value;
+            throw new ArgumentException("Número IMO inválido: " + imoValue);
         }
+        this.Value = imoValue;
+    }
 
-        // Validação simples de exemplo. Pode ser melhorada.
-        // (ex: "IMO" + 7 dígitos numéricos)
-        private static bool IsValid(string imoValue)
-        {
-            if (string.IsNullOrWhiteSpace(imoValue))
-                return false;
+
+    // Valida o formato e o dígito verificador do número IMO.
+    private static bool IsValid(string imoValue)
+    {
+        // 1. Validação de formato básico (ex: "IMO 1234567")
+        if (string.IsNullOrWhiteSpace(imoValue))
+            return false;
             
-            // Exemplo de regra: "IMO" + 7 dígitos.
-            // A regex \d{7} significa "exatamente 7 dígitos".
-            return IMORegex().IsMatch(imoValue);
+        var match = Regex.Match(imoValue, @"^IMO (\d{7})$");
+        
+        if (!match.Success)
+            return false;
+
+        // 2. Validação do dígito verificador
+        string numberPart = match.Groups[1].Value; // Obtém os 7 dígitos
+        string firstSixDigits = numberPart.Substring(0, 6);
+        
+        // Tenta extrair o dígito verificador (o 7º dígito)
+        if (!int.TryParse(numberPart.Substring(6), out int checkDigit))
+            return false; // Isto não deve falhar devido ao Regex, mas é uma boa prática
+
+        int sum = 0;
+        int weight = 7;
+
+        // Calcula a soma ponderada dos primeiros 6 dígitos
+        foreach (char c in firstSixDigits)
+        {
+            // (int)char.GetNumericValue(c) converte o char '9' para o int 9
+            sum += (int)char.GetNumericValue(c) * weight;
+            weight--; // peso decrescente (7, 6, 5, 4, 3, 2)
         }
 
-        // Para performance, a Regex é compilada
-        [GeneratedRegex("^IMO\\d{7}$", RegexOptions.Compiled)]
-        private static partial Regex IMORegex();
+        // 3. Verifica se o último dígito da soma é igual ao dígito verificador
+        int calculatedCheckDigit = sum % 10;
+        
+        return calculatedCheckDigit == checkDigit;
+    }
+    
+    // --- Métodos de Value Object (Igualdade) ---
 
-        // Permite conversões fáceis
-        public override string ToString() => Value;
-        public static implicit operator string(IMO id) => id.Value;
+    /**
+     * Converte o objeto para sua representação em string.
+     */
+    public override string ToString()
+    {
+        return this.Value;
+    }
 
-        // Permite a comparação de 'IMO' com 'string' (ex: vessel.Id == "IMO1234567")
-        public static bool operator ==(IMO left, string right) => left.Value == right;
-        public static bool operator !=(IMO left, string right) => left.Value != right;
+    /**
+     * Verifica se este objeto é igual a outro.
+     */
+    public override bool Equals(object? obj)
+    {
+        if (obj == null || GetType() != obj.GetType())
+        {
+            return false;
+        }
+
+        IMO other = (IMO)obj;
+        return this.Value == other.Value;
+    }
+
+    /**
+     * Gera um hash code baseado no valor.
+     */
+    public override int GetHashCode()
+    {
+        return this.Value.GetHashCode();
+    }
+
+    /**
+     * Sobrecarga do operador de igualdade.
+     */
+    public static bool operator ==(IMO left, IMO right)
+    {
+        if (ReferenceEquals(left, null))
+        {
+            return ReferenceEquals(right, null);
+        }
+        return left.Equals(right);
+    }
+
+    /**
+     * Sobrecarga do operador de diferença.
+     */
+    public static bool operator !=(IMO left, IMO right)
+    {
+        return !(left == right);
     }
 }

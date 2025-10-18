@@ -42,6 +42,12 @@ builder.Services.AddTransient<VesselTypeMapper>();
 builder.Services.AddScoped<VesselTypeService>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+builder.Services.AddScoped<IVesselRecordRepository, VesselRecordRepository>();
+builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
+builder.Services.AddTransient<VesselRecordMapper>();
+builder.Services.AddScoped<VesselRecordService>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

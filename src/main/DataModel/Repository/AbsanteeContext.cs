@@ -21,6 +21,7 @@ public class AbsanteeContext : DbContext
 	public virtual DbSet<AddressDataModel> Address { get; set; } = null!;
 	public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
 	public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
+	public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
