@@ -2,6 +2,7 @@ namespace DataModel.Repository;
 
 using DataModel.Model;
 using DataModel.Model.Vessel;
+using DataModel.Model.Dock;
 using Microsoft.EntityFrameworkCore;
 
 using Microsoft.Extensions.Configuration;
@@ -22,11 +23,18 @@ public class AbsanteeContext : DbContext
 	public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
 	public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
 	public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
+	public virtual DbSet<DockDataModel> Docks { get; set; }
 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 
+		modelBuilder.Entity<DockDataModel>()
+			.HasMany(d => d.AvailableVesselTypes) // Dock has many VesselTypes
+			.WithMany() // A VesselType can be in many Docks (implicitly)
+			// Specify the name for the automatically created join table
+			.UsingEntity("DockAvailableVesselTypes");
+		
 		// necessário se Domain.Model.Colaborator fosse usado para persistência, e se pretendesse que os atributos/propriedades fossem privadas
 
 		// var property = typeof(Colaborator).GetProperty("Name", BindingFlags.NonPublic | BindingFlags.Instance);
