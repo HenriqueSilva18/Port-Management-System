@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -24,9 +26,26 @@ jobs:
         working-directory: src/main
 
       - name: Build
+        id: build
+        continue-on-error: true
         run: dotnet build --configuration Release --no-restore
         working-directory: src/main
 
       - name: Run tests
+        if: steps.build.outcome == 'success'
+        id: tests
+        continue-on-error: true
         run: dotnet test --configuration Release --no-build --verbosity normal
         working-directory: src/main
+
+      - name: Revert commit if build or tests failed
+        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git revert ${{ github.sha }} --no-edit
+          git push origin ${{ github.ref_name }}
+
+      - name: Fail workflow if build or tests failed
+        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
+        run: exit 1
