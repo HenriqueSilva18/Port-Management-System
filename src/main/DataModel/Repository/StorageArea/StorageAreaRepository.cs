@@ -1,9 +1,6 @@
 ﻿using DataModel.Mapper.StorageArea;
 using DataModel.Model;
-using DataModel.Repository;
 using Domain.IRepository.StorageArea;
-using Domain.Model.StorageArea;
-using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
 namespace DataModel.Repository.StorageArea
@@ -38,11 +35,6 @@ namespace DataModel.Repository.StorageArea
             return (Domain.Model.StorageArea.StorageArea)StorageAreaMapper.ToDomain(dataModel);
         }
 
-        // GetById (Guid)
-        public new Domain.Model.StorageArea.StorageArea? GetById(Guid id)
-        {
-            throw new NotImplementedException("StorageArea uses long IDs, not Guid");
-        }
 
         // GetAll
         public new IEnumerable<Domain.Model.StorageArea.StorageArea> GetAll()
@@ -62,8 +54,11 @@ namespace DataModel.Repository.StorageArea
         // Remove
         public new void Remove(Domain.Model.StorageArea.StorageArea entity)
         {
-            var dataModel = StorageAreaMapper.ToDataModel(entity);
-            _context.Set<StorageAreaDataModel>().Remove(dataModel);
+            var dataModel = _context.Set<StorageAreaDataModel>().Find(entity.Id);
+            if (dataModel != null)
+            {
+                _context.Set<StorageAreaDataModel>().Remove(dataModel);
+            }
         }
 
         // RemoveRange

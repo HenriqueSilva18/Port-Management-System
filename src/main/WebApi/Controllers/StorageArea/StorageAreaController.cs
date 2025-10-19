@@ -1,10 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Application.Services;
 using Application.Services.StorageArea;
-using Application.DTO;
-using System.Threading.Tasks;
+using Application.DTO.StorageArea;
 
-namespace WebApi.Controllers
+namespace WebApi.Controllers.StorageArea
 {
     [ApiController]
     [Route("[controller]")]
@@ -51,6 +49,17 @@ namespace WebApi.Controllers
                 return NotFound();
             }
             return Ok(storageArea);
+        }
+        
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteStorageArea(long id)
+        {
+            var result = await _storageAreaService.DeleteStorageAreaAsync(id);
+            if (!result)
+            {
+                return NotFound();
+            }
+            return NoContent();
         }
     }
 }

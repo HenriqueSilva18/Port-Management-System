@@ -1,18 +1,25 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DataModel.Model
 {
-    [Table("StorageArea")]
     public class StorageAreaDataModel
     {
         [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public long Id { get; set; }
-
+        
         [Required]
         public string Name { get; set; }
-
+        
         public string Location { get; set; }
+        
+        public int Type { get; set; }
+        
+        public int MaximumCapacityTEUs { get; set; }
+        
+        public int CurrentOccupancyTEUs { get; set; }
+        
+        public string ServedDockIds { get; set; }
+        
+        public string DockDistances { get; set; }
     }
 }
