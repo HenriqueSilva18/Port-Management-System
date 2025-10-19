@@ -1,0 +1,57 @@
+﻿@startuml
+' Título do Diagrama
+title Use Cases for Sprint A
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Port Authority Officer" as PAO
+actor "Shipping Agent Representative" as SAR
+actor "Logistics Operator" as LO
+
+' Definir o limite do sistema
+rectangle "Port Management System" {
+    
+    ' === Use Cases do Port Authority Officer ===
+    usecase UC1 as "Manage Vessel Types"
+    usecase UC2 as "Manage Vessel Records"
+    usecase UC3 as "Manage Docks"
+    usecase UC4 as "Manage Storage Areas"
+    usecase UC5 as "Register Shipping Agent Organizations"
+    usecase UC6 as "Manage Shipping Agent Representatives"
+    usecase UC7 as "Review Vessel Visit Notifications"
+
+    ' === Use Cases do Shipping Agent Representative ===
+    usecase UC8 as "Submit Vessel Visit Notification"
+    usecase UC9 as "Update Vessel Visit Notification"
+    usecase UC10 as "View Vessel Visit Notification Status"
+    
+    ' === Use Cases do Logistics Operator ===
+    usecase UC11 as "Manage Staff Members"
+    usecase UC12 as "Manage Physical Resources"
+    usecase UC13 as "Manage Qualifications"
+}
+
+' --- Associações ---
+
+' Associações do Port Authority Officer
+PAO -- UC1
+PAO -- UC2
+PAO -- UC3
+PAO -- UC4
+PAO -- UC5
+PAO -- UC6
+PAO -- UC7
+
+' Associações do Shipping Agent Representative
+SAR -- UC8
+SAR -- UC9
+SAR -- UC10
+
+' Associações do Logistics Operator
+LO -- UC11
+LO -- UC12
+LO -- UC13
+
+@enduml
