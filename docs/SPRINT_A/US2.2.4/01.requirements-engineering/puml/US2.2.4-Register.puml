@@ -1,0 +1,33 @@
+﻿@startuml US2.2.4-SSD-Register
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+
+title System Sequence Diagram: US2.2.4 - Register Storage Area
+
+actor "Port Authority Officer" as Officer
+participant ":System" as System
+
+activate Officer
+Officer -> System : requests to create a new storage area
+activate System
+System --> Officer : displays empty form\n(type, location, max capacity, current occupancy, served docks, distances)
+deactivate System
+
+Officer -> System : fills in storage area details
+activate System
+System --> Officer : shows filled data\nand requests confirmation
+deactivate System
+
+Officer -> System : confirms creation
+activate System
+
+System --> Officer : validates input data
+System --> Officer : displays success message\n(storage area successfully created)
+
+deactivate System
+deactivate Officer
+
+@enduml

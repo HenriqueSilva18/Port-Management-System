@@ -1,0 +1,38 @@
+﻿@startuml US2.2.4-SSD-Update
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+
+title System Sequence Diagram: US2.2.4 - Update Storage Area
+
+actor "Port Authority Officer" as Officer
+participant ":System" as System
+
+activate Officer
+Officer -> System : requests to update a specific storage area
+activate System
+System --> Officer : requests Storage Area ID to update
+deactivate System
+
+Officer -> System : inputs Storage Area ID
+activate System
+System --> Officer : displays current details\n(identifier, type, capacity, occupancy, served docks, distances)
+deactivate System
+
+Officer -> System : inputs updated data
+activate System
+System --> Officer : shows updated storage area data\nand requests confirmation
+deactivate System
+
+Officer -> System : confirms update
+activate System
+System --> Officer : updates record and displays confirmation message\n(showing updated storage area data)
+note right
+AC: occupancy ≤ max capacity
+end note
+deactivate System
+deactivate Officer
+
+@enduml
