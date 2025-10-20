@@ -25,15 +25,21 @@ namespace Application.Services.StorageArea
 
         public async Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO dto)
         {
-            if (!Enum.TryParse<StorageAreaType>(dto.Type, true, out var type))
-                throw new ArgumentException($"Invalid storage area type: {dto.Type}");
+            
 
             var storageArea = _storageAreaFactory.NewStorageArea(
                 dto.Name,
                 dto.Location,
-                type,
+                dto.Type,
                 dto.MaximumCapacityTEUs);
 
+            if (dto.CurrentOccupancyTEUs > 0)
+            {
+                if (!storageArea.UpdateOccupancy(dto.CurrentOccupancyTEUs))
+                    throw new ArgumentException("Occupancy cannot exceed maximum capacity.");
+            }
+
+            
             // Converter cada dockId para Identifier
             if (dto.ServedDockIds != null)
             {

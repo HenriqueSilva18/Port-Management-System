@@ -21,12 +21,19 @@ namespace WebApi.Controllers.StorageArea
             if (storageAreaDTO == null)
                 return BadRequest("The StorageArea payload is required.");
 
-            var createdStorageArea = await _storageAreaService.CreateStorageAreaAsync(storageAreaDTO);
-
-            return CreatedAtAction(nameof(GetStorageAreaById),
-                new { id = createdStorageArea.Id },
-                createdStorageArea);
+            try
+            {
+                var createdStorageArea = await _storageAreaService.CreateStorageAreaAsync(storageAreaDTO);
+                return CreatedAtAction(nameof(GetStorageAreaById),
+                    new { id = createdStorageArea.Id },
+                    createdStorageArea);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
+
         
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateStorageArea(string id, [FromBody] StorageAreaDTO storageAreaDTO)

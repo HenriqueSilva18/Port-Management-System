@@ -96,6 +96,13 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
 
+// inicializa o contador da StorageAreaFactory
+using (var scope = app.Services.CreateScope())
+{
+    var repo = scope.ServiceProvider.GetRequiredService<IStorageAreaRepository>();
+    (repo as DataModel.Repository.StorageArea.StorageAreaRepository)?.InitializeCounter();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
