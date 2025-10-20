@@ -3,6 +3,7 @@
     public enum StorageAreaType
     {
         Yard = 0,
-        Warehouse = 1
+        Warehouse = 1,
+        Container = 2
     }
 }

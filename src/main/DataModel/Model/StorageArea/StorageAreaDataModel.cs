@@ -1,11 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Domain.Model.Shared;
 
 namespace DataModel.Model
 {
     public class StorageAreaDataModel
     {
         [Key]
-        public long Id { get; set; }
+        public string Id { get; set; }
         
         [Required]
         public string Name { get; set; }

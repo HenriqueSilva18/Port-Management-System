@@ -16,20 +16,25 @@ namespace WebApi.Controllers.StorageArea
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateStorageArea(StorageAreaDTO storageAreaDTO)
+        public async Task<IActionResult> CreateStorageArea([FromBody] StorageAreaDTO storageAreaDTO)
         {
+            if (storageAreaDTO == null)
+                return BadRequest("The StorageArea payload is required.");
+
             var createdStorageArea = await _storageAreaService.CreateStorageAreaAsync(storageAreaDTO);
-            return CreatedAtAction(nameof(GetStorageAreaById), new { id = createdStorageArea.Id }, createdStorageArea);
+
+            return CreatedAtAction(nameof(GetStorageAreaById),
+                new { id = createdStorageArea.Id },
+                createdStorageArea);
         }
         
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateStorageArea(long id, StorageAreaDTO storageAreaDTO)
+        public async Task<IActionResult> UpdateStorageArea(string id, [FromBody] StorageAreaDTO storageAreaDTO)
         {
             var result = await _storageAreaService.UpdateStorageAreaAsync(id, storageAreaDTO);
             if (result == null)
-            {
                 return NotFound();
-            }
+
             return Ok(result);
         }
 
@@ -41,7 +46,7 @@ namespace WebApi.Controllers.StorageArea
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetStorageAreaById(long id)
+        public async Task<IActionResult> GetStorageAreaById(string id)
         {
             var storageArea = await _storageAreaService.GetStorageAreaByIdAsync(id);
             if (storageArea == null)
@@ -52,7 +57,7 @@ namespace WebApi.Controllers.StorageArea
         }
         
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteStorageArea(long id)
+        public async Task<IActionResult> DeleteStorageArea(string id)
         {
             var result = await _storageAreaService.DeleteStorageAreaAsync(id);
             if (!result)

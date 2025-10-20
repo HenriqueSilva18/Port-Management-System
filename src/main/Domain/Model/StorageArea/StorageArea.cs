@@ -1,85 +1,203 @@
-﻿namespace Domain.Model.StorageArea
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Linq;
+using Domain.Model.Shared;
+
+namespace Domain.Model.StorageArea
 {
 
     public class StorageArea : IStorageArea
     {
-        public long Id { get; private set; }
-        public string Name { get; set; }
-        public string Location { get; set; }
-        public StorageAreaType Type { get; set; }
-        public int MaximumCapacityTEUs { get; private set; }
-        public int CurrentOccupancyTEUs { get; private set; }
+        [Key] 
+        private Identifier _id;
         
-        private List<long> _servedDockIds;
-        public IReadOnlyList<long> ServedDockIds => _servedDockIds.AsReadOnly();
-        
-        private Dictionary<long, double> _dockDistances;
-        public IReadOnlyDictionary<long, double> DockDistances => _dockDistances;
+        private string _name;
+        private Location _location;
+        private StorageAreaType _type;
+        private int _maximumCapacityTEUs;
+        private int _currentOccupancyTEUs;
+        private List<Identifier> _servedDockIds;
+        private Dictionary<Identifier, double> _dockDistances;
 
-        public StorageArea(string name, string location, StorageAreaType type, int maximumCapacityTEUs)
+        public Identifier Id
         {
-            if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("Storage area name cannot be null or whitespace.", nameof(name));
-            
-            if (maximumCapacityTEUs <= 0)
-                throw new ArgumentException("Maximum capacity must be greater than zero.", nameof(maximumCapacityTEUs));
-
-            Name = name;
-            Location = location;
-            Type = type;
-            MaximumCapacityTEUs = maximumCapacityTEUs;
-            CurrentOccupancyTEUs = 0;
-            _servedDockIds = new List<long>();
-            _dockDistances = new Dictionary<long, double>();
+            get { return _id; }
         }
 
-        public void UpdateCapacity(int newMaximumCapacity)
+        public string Name
+        {
+            get { return _name; }
+            set => _name = value;
+        }
+
+        public Location Location
+        {
+            get { return _location; }
+            set => _location = value;
+        }
+
+        public StorageAreaType Type
+        {
+            get { return _type; }
+            set => _type = value;
+        }
+
+        public int MaximumCapacityTEUs
+        {
+            get { return _maximumCapacityTEUs; }
+        }
+
+        public int CurrentOccupancyTEUs
+        {
+            get { return _currentOccupancyTEUs; }
+        }
+
+        public IReadOnlyList<Identifier> ServedDockIds
+        {
+            get { return _servedDockIds.AsReadOnly(); }
+        }
+
+        public IReadOnlyDictionary<Identifier, double> DockDistances
+        {
+            get { return _dockDistances; }
+        }
+
+        private StorageArea() 
+        {
+            _servedDockIds = new List<Identifier>();
+            _dockDistances = new Dictionary<Identifier, double>();
+        }
+
+        public StorageArea(string idValue, string locationValue, string name, StorageAreaType type, int maximumCapacityTEUs)
+        {
+            if (!IsValidParameters(name, maximumCapacityTEUs))
+            {
+                throw new ArgumentException("Invalid arguments passed to StorageArea constructor. Check Name or Capacity.");
+            }
+
+            if (string.IsNullOrWhiteSpace(idValue) || !idValue.StartsWith("STO"))
+            {
+                throw new ArgumentException("StorageArea ID is invalid. Must start with 'STO' prefix.");
+            }
+
+            _id = new Identifier(idValue);
+            _location = new Location(locationValue);
+            _name = name;
+            _type = type;
+            _maximumCapacityTEUs = maximumCapacityTEUs;
+            _currentOccupancyTEUs = 0;
+            _servedDockIds = new List<Identifier>();
+            _dockDistances = new Dictionary<Identifier, double>();
+        }
+
+        private bool IsValidParameters(string name, int capacity)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
+                return false;
+
+            if (capacity <= 0)
+                return false;
+
+            return true;
+        }
+
+        public bool UpdateLocation(string locationValue)
+        {
+            try
+            {
+                _location = new Location(locationValue);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
+        public bool UpdateName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
+                return false;
+
+            _name = name;
+            return true;
+        }
+
+        public bool UpdateType(StorageAreaType type)
+        {
+            _type = type;
+            return true;
+        }
+
+        public bool UpdateCapacity(int newMaximumCapacity)
         {
             if (newMaximumCapacity <= 0)
-                throw new ArgumentException("Maximum capacity must be greater than zero.");
-            
-            if (newMaximumCapacity < CurrentOccupancyTEUs)
-                throw new InvalidOperationException(
-                    $"Cannot reduce capacity to {newMaximumCapacity} TEUs. Current occupancy is {CurrentOccupancyTEUs} TEUs. " +
-                    $"Please reduce occupancy first or set capacity to at least {CurrentOccupancyTEUs} TEUs.");
+                return false;
 
-            MaximumCapacityTEUs = newMaximumCapacity;
+            if (newMaximumCapacity < _currentOccupancyTEUs)
+                return false;
+
+            _maximumCapacityTEUs = newMaximumCapacity;
+            return true;
         }
 
-        public void UpdateOccupancy(int newOccupancy)
+        public bool UpdateOccupancy(int newOccupancy)
         {
             if (newOccupancy < 0)
-                throw new ArgumentException("Occupancy cannot be negative.");
-            
-            if (newOccupancy > MaximumCapacityTEUs)
-                throw new InvalidOperationException(
-                    $"Cannot set occupancy to {newOccupancy} TEUs. Maximum capacity is {MaximumCapacityTEUs} TEUs.");
+                return false;
 
-            CurrentOccupancyTEUs = newOccupancy;
+            if (newOccupancy > _maximumCapacityTEUs)
+                return false;
+
+            _currentOccupancyTEUs = newOccupancy;
+            return true;
         }
 
         public void AddServedDock(long dockId)
         {
-            if (!_servedDockIds.Contains(dockId))
-                _servedDockIds.Add(dockId);
+            throw new NotImplementedException();
         }
 
         public void RemoveServedDock(long dockId)
         {
-            _servedDockIds.Remove(dockId);
-            _dockDistances.Remove(dockId);
+            throw new NotImplementedException();
         }
 
         public void SetDockDistance(long dockId, double distanceInMeters)
         {
+            throw new NotImplementedException();
+        }
+
+        public bool AddServedDock(Identifier dockId)
+        {
+            if (dockId == null || _servedDockIds.Contains(dockId))
+                return false;
+
+            _servedDockIds.Add(dockId);
+            return true;
+        }
+
+        public bool RemoveServedDock(Identifier dockId)
+        {
+            if (dockId == null || !_servedDockIds.Contains(dockId))
+                return false;
+
+            _servedDockIds.Remove(dockId);
+            _dockDistances.Remove(dockId);
+            return true;
+        }
+
+        public bool SetDockDistance(Identifier dockId, double distanceInMeters)
+        {
             if (distanceInMeters < 0)
-                throw new ArgumentException("Distance cannot be negative.");
+                return false;
 
             if (!ServesAllDocks() && !_servedDockIds.Contains(dockId))
-                throw new InvalidOperationException(
-                    $"Cannot set distance for dock {dockId}. This storage area does not serve this dock.");
+                return false;
 
             _dockDistances[dockId] = distanceInMeters;
+            return true;
         }
 
         public bool ServesAllDocks()
@@ -89,19 +207,64 @@
 
         public bool ServesDock(long dockId)
         {
+            throw new NotImplementedException();
+        }
+
+        public bool ServesDock(Identifier dockId)
+        {
             return ServesAllDocks() || _servedDockIds.Contains(dockId);
         }
 
         public int GetAvailableCapacity()
         {
-            return MaximumCapacityTEUs - CurrentOccupancyTEUs;
+            return _maximumCapacityTEUs - _currentOccupancyTEUs;
         }
 
         public double GetOccupancyPercentage()
         {
-            return MaximumCapacityTEUs > 0 
-                ? (double)CurrentOccupancyTEUs / MaximumCapacityTEUs * 100 
+            return _maximumCapacityTEUs > 0
+                ? (double)_currentOccupancyTEUs / _maximumCapacityTEUs * 100
                 : 0;
+        }
+
+        public Identifier GetId()
+        {
+            return this.Id;
+        }
+
+        public Location GetLocation()
+        {
+            return this.Location;
+        }
+
+        public string GetName()
+        {
+            return this.Name;
+        }
+
+        public StorageAreaType GetType()
+        {
+            return this.Type;
+        }
+
+        public int GetMaximumCapacityTEUs()
+        {
+            return this.MaximumCapacityTEUs;
+        }
+
+        public int GetCurrentOccupancyTEUs()
+        {
+            return this.CurrentOccupancyTEUs;
+        }
+
+        public IEnumerable<Identifier> GetServedDockIds()
+        {
+            return this.ServedDockIds.AsEnumerable();
+        }
+
+        public IReadOnlyDictionary<Identifier, double> GetDockDistances()
+        {
+            return this.DockDistances;
         }
     }
 }

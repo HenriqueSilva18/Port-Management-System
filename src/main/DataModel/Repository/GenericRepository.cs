@@ -43,6 +43,11 @@ namespace DataModel.Repository
             return _context.Set<T>().Find(id);
         }
 
+        public T? GetById(string id)
+        {
+            return _context.Set<T>().Find(id);
+        }
+
         public T? GetById(Guid id)
         {
             return _context.Set<T>().Find(id);

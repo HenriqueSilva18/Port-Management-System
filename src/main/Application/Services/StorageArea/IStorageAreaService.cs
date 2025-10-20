@@ -7,12 +7,12 @@ namespace Application.Services.StorageArea
     {
         Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO dto);
         Task<IEnumerable<StorageAreaDTO>> GetAllStorageAreasAsync();
-        Task<StorageAreaDTO> GetStorageAreaByIdAsync(long id);
-        Task<StorageAreaDTO> UpdateStorageAreaAsync(long id, StorageAreaDTO dto);
-        Task<bool> DeleteStorageAreaAsync(long id);
-        Task<StorageAreaDTO> UpdateOccupancyAsync(long id, int newOccupancy);
-        Task<StorageAreaDTO> AddServedDockAsync(long storageAreaId, long dockId);
-        Task<StorageAreaDTO> RemoveServedDockAsync(long storageAreaId, long dockId);
-        Task<StorageAreaDTO> SetDockDistanceAsync(long storageAreaId, long dockId, double distance);
+        Task<StorageAreaDTO> GetStorageAreaByIdAsync(string id);
+        Task<StorageAreaDTO> UpdateStorageAreaAsync(string id, StorageAreaDTO dto);
+        Task<bool> DeleteStorageAreaAsync(string id);
+        Task<StorageAreaDTO> UpdateOccupancyAsync(string id, int newOccupancy);
+        Task<StorageAreaDTO> AddServedDockAsync(string storageAreaId, string dockId);
+        Task<StorageAreaDTO> RemoveServedDockAsync(string storageAreaId, string dockId);
+        Task<StorageAreaDTO> SetDockDistanceAsync(string storageAreaId, string dockId, double distance);
     }
 }

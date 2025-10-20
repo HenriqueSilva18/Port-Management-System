@@ -1,20 +1,21 @@
 ﻿using System.Collections.Generic;
+using Domain.Model.Shared;
 
 namespace Domain.Model.StorageArea
 {
     public interface IStorageArea : IAggregateRoot
     {
-        long Id { get; }
+        Identifier Id { get; }
         string Name { get; set; }
-        string Location { get; set; }
+        Location Location { get; set; }
         StorageAreaType Type { get; set; }
         int MaximumCapacityTEUs { get; }
         int CurrentOccupancyTEUs { get; }
-        IReadOnlyList<long> ServedDockIds { get; }
-        IReadOnlyDictionary<long, double> DockDistances { get; }
+        IReadOnlyList<Identifier> ServedDockIds { get; }
+        IReadOnlyDictionary<Identifier, double> DockDistances { get; }
 
-        void UpdateCapacity(int newMaximumCapacity);
-        void UpdateOccupancy(int newOccupancy);
+        bool UpdateCapacity(int newMaximumCapacity);
+        bool UpdateOccupancy(int newOccupancy);
         void AddServedDock(long dockId);
         void RemoveServedDock(long dockId);
         void SetDockDistance(long dockId, double distanceInMeters);
