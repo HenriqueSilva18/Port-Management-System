@@ -3,51 +3,88 @@ namespace DataModel.Repository;
 using DataModel.Model;
 using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
+using DataModel.Model.ShippingAgent;
 using Microsoft.EntityFrameworkCore;
-
 using Microsoft.Extensions.Configuration;
 
 public class AbsanteeContext : DbContext
 {
-	protected readonly IConfiguration Configuration;
+    protected readonly IConfiguration Configuration;
 
-	//public AbsanteeContext() {}
-	public AbsanteeContext(DbContextOptions<AbsanteeContext> options)
-		: base(options)
-	{
-		Database.EnsureCreated();
-	}
+    public AbsanteeContext(DbContextOptions<AbsanteeContext> options)
+        : base(options)
+    {
+        Database.EnsureCreated();
+    }
 
-	public virtual DbSet<ColaboratorDataModel> Colaborators { get; set; } = null!;
-	public virtual DbSet<AddressDataModel> Address { get; set; } = null!;
-	public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
-	public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
-	public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
-	public virtual DbSet<DockDataModel> Docks { get; set; }
+    public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
+    public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
+    public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
+    public virtual DbSet<DockDataModel> Docks { get; set; }
+    public virtual DbSet<OrganizationDataModel> Organizations { get; set; }
+    public virtual DbSet<RepresentativeDataModel> Representatives { get; set; }
+    public virtual DbSet<AddressDataModel> Addresses { get; set; }
 
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
 
-	protected override void OnModelCreating(ModelBuilder modelBuilder)
-	{
+        // Dock <-> VesselType (many-to-many)
+        modelBuilder.Entity<DockDataModel>()
+            .HasMany(d => d.AvailableVesselTypes)
+            .WithMany()
+            .UsingEntity("DockAvailableVesselTypes");
 
-		modelBuilder.Entity<DockDataModel>()
-			.HasMany(d => d.AvailableVesselTypes) // Dock has many VesselTypes
-			.WithMany() // A VesselType can be in many Docks (implicitly)
-			// Specify the name for the automatically created join table
-			.UsingEntity("DockAvailableVesselTypes");
-		
-		// necessário se Domain.Model.Colaborator fosse usado para persistência, e se pretendesse que os atributos/propriedades fossem privadas
+        // Address
+        modelBuilder.Entity<AddressDataModel>(b =>
+        {
+            b.ToTable("Addresses");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Street).HasMaxLength(200);
+            b.Property(a => a.City).HasMaxLength(100);
+            b.Property(a => a.PostalCode).HasMaxLength(20);
+            b.Property(a => a.Country).HasMaxLength(100);
+        });
 
-		// var property = typeof(Colaborator).GetProperty("Name", BindingFlags.NonPublic | BindingFlags.Instance);
-		// if (property != null)
-		// 	modelBuilder.Entity<Colaborator>()
-		// 		.Property("_strName")
-		// 		.HasColumnName("Name");
+        // Organization — usa Identifier como PK (deixa assim caso não tenhas 'Id' na classe)
+        modelBuilder.Entity<OrganizationDataModel>(b =>
+        {
+            b.ToTable("Organizations");
+            b.HasKey(o => o.Identifier);
 
-		// modelBuilder.Entity<Colaborator>()
-        // 	.HasKey(c => c.Id);
-			
-		// modelBuilder.Entity<Colaborator>()
-        // 	.HasKey(c => c.Email);
+            b.Property(o => o.Identifier).HasMaxLength(100).IsRequired();
+            b.Property(o => o.LegalName).HasMaxLength(200).IsRequired();
+            b.Property(o => o.AlternativeName).HasMaxLength(200);
+            b.Property(o => o.TaxNumber).HasMaxLength(50).IsRequired();
+            b.Property(o => o.Street).HasMaxLength(200);
+            b.Property(o => o.PostalCode).HasMaxLength(20);
 
-	}
+            // 1:1 Address — FK explícita em Organization.AddressId
+            b.HasOne(o => o.Address)
+             .WithOne()
+             .HasForeignKey<OrganizationDataModel>(o => o.AddressId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Organization (1) -> Representatives (N)
+        modelBuilder.Entity<OrganizationDataModel>()
+            .HasMany(o => o.Representatives)
+            .WithOne(r => r.Organization)
+            .HasForeignKey(r => r.OrganizationId) // string que referencia Organization.Identifier
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Representative — usa CitizenId como PK (não assumimos propriedade Id)
+        modelBuilder.Entity<RepresentativeDataModel>(b =>
+        {
+            b.ToTable("Representatives");
+            b.HasKey(r => r.CitizenId);
+
+            b.Property(r => r.CitizenId).HasMaxLength(60).IsRequired();
+            b.Property(r => r.Name).HasMaxLength(150).IsRequired();
+            b.Property(r => r.Nationality).HasMaxLength(80).IsRequired();
+            b.Property(r => r.Email).HasMaxLength(150).IsRequired();
+            b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
+            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); // mesmo tamanho de Organization.Identifier
+        });
+    }
 }
