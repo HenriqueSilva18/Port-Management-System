@@ -1,45 +1,27 @@
-// ==========================================
-// DataModel.Model.ShippingAgent/OrganizationDataModel.cs
-// ==========================================
-using System.ComponentModel.DataAnnotations;
-using Domain.Model.ShippingAgent;
+// DataModel/Model/ShippingAgent/OrganizationDataModel.cs
+using System;
+using System.Collections.Generic;
 
 namespace DataModel.Model.ShippingAgent
 {
-	public class OrganizationDataModel
-	{
-		// PK de negócio (TaxNumber). Podes também usar Identifier como PK, mas mantemos simples.
-		[Key]
-		[StringLength(50)]
-		public string TaxNumber { get; set; }
+    public class OrganizationDataModel
+    {
+        // Chave (usa a que já tinhas; aqui uso TaxNumber como PK)
+        public string TaxNumber { get; set; } = string.Empty;
 
-		[StringLength(50)]
-		public string Identifier { get; set; }
+        public string Identifier { get; set; } = string.Empty;
+        public string LegalName { get; set; } = string.Empty;
+        public string AlternativeName { get; set; } = string.Empty;
 
-		[StringLength(200)]
-		public string LegalName { get; set; }
+        // Campos “flat” continuam (usados pelo domínio e por compatibilidade)
+        public string Street { get; set; } = string.Empty;
+        public string PostalCode { get; set; } = string.Empty;
 
-		[StringLength(200)]
-		public string AlternativeName { get; set; }
+        // 1:1 Address — FK explícita
+        public Guid? AddressId { get; set; }                     // <- FK
+        public virtual AddressDataModel? Address { get; set; }   // <- navegação
 
-		[StringLength(200)]
-		public string Street { get; set; }
-
-		[StringLength(20)]
-		public string PostalCode { get; set; }
-
-		public virtual ICollection<RepresentativeDataModel> Representatives { get; set; }
-
-		public OrganizationDataModel() { }
-
-		public OrganizationDataModel(Organization domain)
-		{
-			TaxNumber = domain.TaxNumber;
-			Identifier = domain.Identifier;
-			LegalName = domain.LegalName;
-			AlternativeName = domain.AlternativeName;
-			Street = domain.Street;
-			PostalCode = domain.PostalCode;
-		}
-	}
+        public virtual ICollection<RepresentativeDataModel> Representatives { get; set; }
+            = new List<RepresentativeDataModel>();
+    }
 }
