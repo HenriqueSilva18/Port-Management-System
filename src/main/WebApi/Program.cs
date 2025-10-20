@@ -4,18 +4,18 @@ using Application.Services;
 using Application.Services.Dock;
 using Application.Services.StorageArea;
 using Application.Services.Vessel;
-using Application.Services.ShippingAgent;        // +++
+using Application.Services.ShippingAgent;
 
 using DataModel.Repository;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
 using DataModel.Repository.Vessel;
-using DataModel.Repository.ShippingAgent;       // +++
+using DataModel.Repository.ShippingAgent;
 
 using DataModel.Mapper;
 using DataModel.Mapper.Dock;
 using DataModel.Mapper.Vessel;
-using DataModel.Mapper.ShippingAgent;           // +++
+using DataModel.Mapper.ShippingAgent;
 
 using DataModel.UnitOfWork;
 
@@ -23,15 +23,13 @@ using Domain.Factory;
 using Domain.Factory.Dock;
 using Domain.Factory.Vessel;
 using Domain.Factory.StorageArea;
-// Se as factories de shipping agent estiverem num sub-namespace, ativa esta linha:
-using Domain.Factory.ShippingAgent;             // (opcional, só se existirem aqui)
+using Domain.Factory.ShippingAgent;
 
 using Domain.IRepository;
 using Domain.IRepository.Dock;
 using Domain.IRepository.StorageArea;
 using Domain.IRepository.Vessel;
-// Se as interfaces de repo de shipping agent estiverem num sub-namespace, ativa esta:
-using Domain.IRepository.ShippingAgent;         // (opcional, só se as puseste aqui)
+using Domain.IRepository.ShippingAgent;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,22 +65,29 @@ builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddTransient<DockMapper>();
 builder.Services.AddScoped<DockService>();
 
-// ========== ShippingAgent: Representative ==========
+// ShippingAgent: Representative
 builder.Services.AddScoped<IRepresentativeRepository, RepresentativeRepository>();
 builder.Services.AddScoped<IRepresentativeFactory, RepresentativeFactory>();
 builder.Services.AddTransient<RepresentativeMapper>();
 builder.Services.AddScoped<RepresentativeService>();
 
-// ========== ShippingAgent: Organization ==========
+// ShippingAgent: Organization
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IOrganizationFactory, OrganizationFactory>();
 builder.Services.AddTransient<OrganizationMapper>();
 builder.Services.AddScoped<OrganizationService>();
 
-// UoW (regista só 1 vez)
+// Unit of Work
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 var app = builder.Build();
+
+// inicializa o contador da StorageAreaFactory
+using (var scope = app.Services.CreateScope())
+{
+    var repo = scope.ServiceProvider.GetRequiredService<IStorageAreaRepository>();
+    (repo as DataModel.Repository.StorageArea.StorageAreaRepository)?.InitializeCounter();
+}
 
 if (app.Environment.IsDevelopment())
 {

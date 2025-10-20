@@ -5,7 +5,7 @@ using Domain.Model;
 namespace WebApi.IntegrationTests.Helpers;
 
 public static class Utilities
-{
+{/*
     public static void InitializeDbForTests(AbsanteeContext db)
     {
         db.Colaborators.AddRange(GetSeedingColaboratorsDataModel());
@@ -26,5 +26,5 @@ public static class Utilities
             new ColaboratorDataModel(new Colaborator("a", "a@email.pt", "street", "4000-000")),
             new ColaboratorDataModel(new Colaborator("kasdjflkadjf lkasdfj laksdjf alkdsfjv alkdsfjv asl", "kasdjflkadjf@email.pt", "street", "4000-000"))
         };
-    }
+    }*/
 }

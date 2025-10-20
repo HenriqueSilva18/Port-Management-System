@@ -84,5 +84,22 @@ namespace DataModel.Repository.StorageArea
                 _context.Set<StorageAreaDataModel>().Update(existingDataModel);
             }
         }
+        
+        public void InitializeCounter()
+        {
+            var lastId = _context.Set<StorageAreaDataModel>()
+                .OrderByDescending(s => s.Id)
+                .Select(s => s.Id)
+                .FirstOrDefault();
+
+            if (!string.IsNullOrEmpty(lastId) && lastId.StartsWith("STO"))
+            {
+                if (int.TryParse(lastId.Substring(3), out int numberPart))
+                {
+                    StorageAreaFactory.SetCounter(numberPart);
+                }
+            }
+        }
+
     }
 }

@@ -13,8 +13,8 @@ namespace Application.DTO.StorageArea
         public int CurrentOccupancyTEUs { get; set; }
         public int AvailableCapacityTEUs { get; set; }
         public double OccupancyPercentage { get; set; }
-        public List<string> ServedDockIds { get; set; }
-        public Dictionary<string, double> DockDistances { get; set; }
+        public List<string>? ServedDockIds { get; set; }
+        public Dictionary<string, double>? DockDistances { get; set; }
 
         public static StorageAreaDTO ToDTO(IStorageArea storageArea)
         {

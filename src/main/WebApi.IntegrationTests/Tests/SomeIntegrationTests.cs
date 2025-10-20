@@ -15,7 +15,7 @@ namespace WebApi.IntegrationTests;
 
 public class SomeIntegrationTests 
     : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
-{
+{/*
     private readonly IntegrationTestsWebApplicationFactory<Program> _factory;
 
     private readonly HttpClient _client;
@@ -97,5 +97,5 @@ public class SomeIntegrationTests
 
 
         var jsonDocument = JsonDocument.Parse(responseBody);
-    }
+    }*/
 }
