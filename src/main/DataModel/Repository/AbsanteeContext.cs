@@ -4,6 +4,8 @@ using DataModel.Model;
 using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
 using DataModel.Model.ShippingAgent;
+using DataModel.Model.CargoManifest;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -24,6 +26,8 @@ public class AbsanteeContext : DbContext
     public virtual DbSet<OrganizationDataModel> Organizations { get; set; }
     public virtual DbSet<RepresentativeDataModel> Representatives { get; set; }
     public virtual DbSet<AddressDataModel> Addresses { get; set; }
+    public virtual DbSet<ManifestDataModel> Manifests { get; set; }
+    public virtual DbSet<ManifestEntryDataModel> ManifestEntries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,7 +50,7 @@ public class AbsanteeContext : DbContext
             b.Property(a => a.Country).HasMaxLength(100);
         });
 
-        // Organization — usa Identifier como PK (deixa assim caso não tenhas 'Id' na classe)
+        // Organization
         modelBuilder.Entity<OrganizationDataModel>(b =>
         {
             b.ToTable("Organizations");
@@ -86,5 +90,45 @@ public class AbsanteeContext : DbContext
             b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
             b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); // mesmo tamanho de Organization.Identifier
         });
+        
+        // Configuration for the Manifest Aggregate
+        modelBuilder.Entity<ManifestDataModel>(b =>
+        {
+            b.ToTable("Manifests");
+            b.HasKey(m => m.Id); // Define the PK
+
+            // Tell EF that the Id is provided by the application (not auto-incremented)
+            b.Property(m => m.Id)
+                .ValueGeneratedNever()
+                .HasMaxLength(60); // Define a max length (e.g., 60)
+
+            b.Property(m => m.NotificationId).HasMaxLength(60).IsRequired();
+            b.Property(m => m.Description).HasMaxLength(500); // Example length
+
+            // One-to-Many relationship: Manifest (1) -> ManifestEntries (N)
+            b.HasMany(m => m.ManifestEntries)      // One Manifest has many Entries
+                .WithOne(e => e.Manifest)            // One Entry has one Manifest
+                .HasForeignKey(e => e.ManifestId)    // The FK is in ManifestEntry.ManifestId
+                .OnDelete(DeleteBehavior.Cascade);  // If the Manifest is deleted, delete its Entries
+        });
+
+        // Configuration for the ManifestEntry Entity
+        modelBuilder.Entity<ManifestEntryDataModel>(b =>
+        {
+            b.ToTable("ManifestEntries");
+            b.HasKey(e => e.Id); // Define the PK
+
+            // Tell EF that the Id is provided by the application
+            b.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasMaxLength(60); // Define a max length
+
+            b.Property(e => e.ContainerISO).HasMaxLength(11).IsRequired(); // ISO 6346 (4 letters + 7 digits)
+            b.Property(e => e.Description).HasMaxLength(500);
+        });
+        
+        // --- End of Manifest Aggregate ---
+        
+        
     }
 }
