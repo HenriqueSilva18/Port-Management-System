@@ -10,12 +10,15 @@ namespace DataModel.UnitOfWork
     public class UnitOfWork : IUnitOfWork
     {
         private readonly AbsanteeContext _context;
+        private readonly ColaboratorMapper _colaboratorMapper;
         private IGenericRepository _genericRepository;
+        private IColaboratorRepository _colaboratorRepository;
         private IStorageAreaRepository _storageAreaRepository;
 
-        public UnitOfWork(AbsanteeContext context)
+        public UnitOfWork(AbsanteeContext context, ColaboratorMapper colaboratorMapper)
         {
             _context = context;
+            _colaboratorMapper = colaboratorMapper;
         }
 
         public IGenericRepository Generic
@@ -23,6 +26,14 @@ namespace DataModel.UnitOfWork
             get
             {
                 return _genericRepository ??= new GenericRepository(_context);
+            }
+        }
+
+        public IColaboratorRepository ColaboratorRepository
+        {
+            get
+            {
+                return _colaboratorRepository ??= new ColaboratorRepository(_context, _colaboratorMapper);
             }
         }
 

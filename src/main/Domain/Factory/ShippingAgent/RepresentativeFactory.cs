@@ -1,19 +1,13 @@
-namespace Domain.Factory.ShippingAgent;
-
+// Domain.Factory/RepresentativeFactory.cs
 using Domain.Model.ShippingAgent;
-using Domain.Model.Shared;
 
-/**
- * Implementação da Factory para a entidade Representative.
- */
-public class RepresentativeFactory : IRepresentativeFactory
+namespace Domain.Factory
 {
-    /**
-     * Cria uma nova instância da entidade Representative.
-     */
-    public Representative NewRepresentative(string name, string citizenIdValue, string nationalityValue, string emailValue, string phoneValue)
-    {
-        // Delega a criação (e toda a validação) para o construtor da entidade.
-        return new Representative(name, citizenIdValue, nationalityValue, emailValue, phoneValue);
-    }
+	public class RepresentativeFactory : IRepresentativeFactory
+	{
+		public Representative NewRepresentative(
+			string name, string citizenId, string nationality,
+			string email, string phone, string organizationTaxNumber, bool isActive = true)
+			=> new Representative(Guid.Empty, name, citizenId, nationality, email, phone, organizationTaxNumber, isActive);
+	}
 }

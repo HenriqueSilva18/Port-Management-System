@@ -1,75 +1,52 @@
-namespace DataModel.Model.ShippingAgent;
-
+// ==========================================
+// DataModel.Model.ShippingAgent/RepresentativeDataModel.cs
+// ==========================================
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Domain.Model.ShippingAgent; // Para aceder a Representative
-using Domain.Model.Shared;      // Para aceder aos VOs (CitizenId, etc.)
+using Domain.Model.ShippingAgent;
 
-/**
- * Classe DataModel para a entidade Representative.
- */
-public class RepresentativeDataModel
+namespace DataModel.Model.ShippingAgent
 {
-    /**
-     * Chave Primária. Armazena o valor string do Value Object CitizenId.
-     */
-    [Key]
-    public string CitizenId { get; set; }
+	public class RepresentativeDataModel
+	{
+		[Key]
+		public Guid Id { get; set; }
 
-    /**
-     * Nome do representante.
-     */
-    public string Name { get; set; }
+		[StringLength(150)]
+		public string Name { get; set; }
 
-    /**
-     * Armazena o valor string do Value Object Nationality.
-     */
-    public string Nationality { get; set; }
+		[StringLength(60)]
+		public string CitizenID { get; set; }
 
-    /**
-     * Armazena o valor string do Value Object Email.
-     */
-    public string Email { get; set; }
+		[StringLength(80)]
+		public string Nationality { get; set; }
 
-    /**
-     * Armazena o valor string do Value Object Phone.
-     */
-    public string Phone { get; set; }
+		[StringLength(150)]
+		public string Email { get; set; }
 
-    // --- Relacionamento com Organization (Chave Estrangeira) ---
+		[StringLength(50)]
+		public string Phone { get; set; }
 
-    /**
-     * Chave Estrangeira (FK) que aponta para a PK (Id) de OrganizationDataModel.
-     */
-    public string OrganizationId { get; set; }
+		[ForeignKey(nameof(Organization))]
+		[StringLength(50)]
+		public string OrganizationTaxNumber { get; set; }
 
-    /**
-     * Propriedade de Navegação para a Organização a que este Representante pertence.
-     */
-    [ForeignKey("OrganizationId")]
-    public OrganizationDataModel Organization { get; set; }
+		public bool IsActive { get; set; }
 
-    /**
-     * Construtor público vazio, necessário para o Entity Framework.
-     */
-    public RepresentativeDataModel() { }
+		public virtual OrganizationDataModel Organization { get; set; }
 
-    /**
-     * Construtor para converter a entidade de Domínio (Representative)
-     * para este DataModel. Assume que a FK (OrganizationId) será definida
-     * externamente pelo repositório ao gerir o relacionamento.
-     */
-    public RepresentativeDataModel(Representative representative)
-    {
-        // Mapeia os VOs para strings
-        CitizenId = representative.GetId().Value; // GetId() retorna CitizenId
-        Nationality = representative.GetNationality().Value;
-        Email = representative.GetEmail().Value;
-        Phone = representative.GetPhone().Value;
+		public RepresentativeDataModel() { }
 
-        // Mapeia propriedades simples
-        Name = representative.GetName();
-
-        // OrganizationId e Organization são geridos pelo EF através do relacionamento.
-    }
+		public RepresentativeDataModel(Representative domain)
+		{
+			Id = domain.Id;
+			Name = domain.Name;
+			CitizenID = domain.CitizenID;
+			Nationality = domain.Nationality;
+			Email = domain.Email;
+			Phone = domain.Phone;
+			OrganizationTaxNumber = domain.OrganizationTaxNumber;
+			IsActive = domain.IsActive;
+		}
+	}
 }

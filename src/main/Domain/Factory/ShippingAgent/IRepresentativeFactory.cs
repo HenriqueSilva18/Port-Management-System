@@ -1,20 +1,12 @@
-namespace Domain.Factory.ShippingAgent;
-
+// ==========================================
+// Domain.Factory/IRepresentativeFactory.cs
+// ==========================================
 using Domain.Model.ShippingAgent;
-using Domain.Model.Shared; // Para VOs como CitizenId, Nationality, etc.
 
-/**
- * Interface da Factory para a entidade Representative.
- */
-public interface IRepresentativeFactory
+namespace Domain.Factory
 {
-    /**
-     * Cria uma nova instância da entidade Representative.
-     * @param name Nome completo.
-     * @param citizenIdValue Número de identificação civil (chave).
-     * @param nationalityValue Nacionalidade.
-     * @param emailValue Endereço de email.
-     * @param phoneValue Número de telefone.
-     */
-    Representative NewRepresentative(string name, string citizenIdValue, string nationalityValue, string emailValue, string phoneValue);
+	public interface IRepresentativeFactory
+	{
+		Representative NewRepresentative(string name, string citizenId, string nationality, string email, string phone, string organizationTaxNumber, bool isActive = true);
+	}
 }

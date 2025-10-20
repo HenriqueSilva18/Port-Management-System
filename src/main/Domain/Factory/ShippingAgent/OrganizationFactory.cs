@@ -1,22 +1,13 @@
-namespace Domain.Factory.ShippingAgent;
-
+// Domain.Factory/OrganizationFactory.cs
 using Domain.Model.ShippingAgent;
-using Domain.Model.Shared;
-using System.Collections.Generic;
 
-/**
- * Implementação da Factory para a entidade Organization.
- */
-public class OrganizationFactory : IOrganizationFactory
+namespace Domain.Factory
 {
-    /**
-     * Cria uma nova instância da entidade Organization.
-     */
-    public Organization NewOrganization(string idValue, string legalName, string alternativeName, string taxNumberValue,
-                                        Address address, ICollection<Representative> representatives)
-    {
-        // Delega a criação (e toda a validação, incluindo regras de negócio)
-        // para o construtor da entidade Organization (Aggregate Root).
-        return new Organization(idValue, legalName, alternativeName, taxNumberValue, address, representatives);
-    }
+	public class OrganizationFactory : IOrganizationFactory
+	{
+		public Organization NewOrganization(
+			string identifier, string taxNumber, string legalName,
+			string alternativeName, string street, string postalCode)
+			=> new Organization(identifier, taxNumber, legalName, alternativeName, street, postalCode);
+	}
 }

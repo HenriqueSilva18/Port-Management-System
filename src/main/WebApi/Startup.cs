@@ -1,18 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 using Domain.IRepository.StorageArea;
 using DataModel.Repository.StorageArea;
 using Domain.Factory.StorageArea;
-using Application.Services.StorageArea;   // IStorageAreaService, StorageAreaService
-using DataModel.Repository;              // AbsanteeContext
-using DataModel.UnitOfWork;              // UnitOfWork
+using IStorageAreaService = Application.Services.StorageArea.IStorageAreaService;
+using StorageAreaService = Application.Services.StorageArea.StorageAreaService;
+using DataModel.Repository;
+using DataModel.UnitOfWork;
+using DataModel.Mapper;
 
-namespace WebApi
+namespace Domain
 {
     public class Startup
     {
@@ -23,25 +19,26 @@ namespace WebApi
 
         public IConfiguration Configuration { get; }
 
-        // Mantemos simples para não duplicar muita DI (Program.cs já trata do resto)
-        public void ConfigureServices(IServiceCollection services)
+        protected virtual void ConfigureServices(IServiceCollection services)
         {
             services.AddControllers();
-
-            services.AddDbContext<AbsanteeContext>(options =>
-                options.UseSqlite(Configuration.GetConnectionString("AbsanteeDatabase"))
-            );
 
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
             services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
             services.AddScoped<IStorageAreaService, StorageAreaService>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<ColaboratorMapper>();
 
-            services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen();
+            services
+                .AddEndpointsApiExplorer()
+                .AddSwaggerGen()
+                .AddDbContext<AbsanteeContext>(options =>
+                {
+                    options.UseSqlServer(Configuration["ConnectionString"]);
+                });
         }
 
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+        public virtual void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             if (env.IsDevelopment())
             {
@@ -52,7 +49,6 @@ namespace WebApi
             app.UseHttpsRedirection();
             app.UseRouting();
             app.UseAuthorization();
-
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
