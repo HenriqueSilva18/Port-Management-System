@@ -3,7 +3,7 @@ using Domain.Model.Shared;
 
 namespace Domain.Model.StorageArea
 {
-    public interface IStorageArea : IAggregateRoot
+    public interface IStorageArea
     {
         Identifier Id { get; }
         string Name { get; set; }

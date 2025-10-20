@@ -5,6 +5,9 @@ using DataModel.Repository.StorageArea;
 using DataModel.Mapper;
 using Domain.Factory.StorageArea;
 using Microsoft.EntityFrameworkCore;
+using Domain.IRepository.CargoManifest;
+using Domain.Factory.CargoManifest;
+using DataModel.Repository.CargoManifest;
 
 namespace DataModel.UnitOfWork
 {
@@ -14,10 +17,21 @@ namespace DataModel.UnitOfWork
         private IGenericRepository _genericRepository;
         private IStorageAreaRepository _storageAreaRepository;
         private readonly IStorageAreaFactory _storageAreaFactory;   
+        
+        private IManifestRepository _manifestRepository;
+        private IManifestEntryRepository _manifestEntryRepository;
+        private readonly IManifestFactory _manifestFactory;
+        private readonly IManifestEntryFactory _manifestEntryFactory;
 
-        public UnitOfWork(AbsanteeContext context)
+        public UnitOfWork(AbsanteeContext context,
+            IStorageAreaFactory storageAreaFactory,
+            IManifestFactory manifestFactory,
+            IManifestEntryFactory manifestEntryFactory)
         {
             _context = context;
+            _storageAreaFactory = storageAreaFactory;
+            _manifestFactory = manifestFactory;
+            _manifestEntryFactory = manifestEntryFactory;
         }
 
         public IGenericRepository Generic
@@ -39,6 +53,22 @@ namespace DataModel.UnitOfWork
         public async Task<int> CompleteAsync()
         {
             return await _context.SaveChangesAsync();
+        }
+        
+        public IManifestRepository ManifestRepository
+        {
+            get
+            {
+                return _manifestRepository ??= new ManifestRepository(_context, _manifestFactory, _manifestEntryFactory);
+            }
+        }
+
+        public IManifestEntryRepository ManifestEntryRepository
+        {
+            get
+            {
+                return _manifestEntryRepository ??= new ManifestEntryRepository(_context, _manifestEntryFactory);
+            }
         }
 
         public void Dispose()

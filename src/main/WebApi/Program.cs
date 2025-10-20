@@ -4,18 +4,21 @@ using Application.Services;
 using Application.Services.Dock;
 using Application.Services.StorageArea;
 using Application.Services.Vessel;
-using Application.Services.ShippingAgent;        // +++
+using Application.Services.ShippingAgent;
+using Application.Services.CargoManifest;
 
 using DataModel.Repository;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
 using DataModel.Repository.Vessel;
-using DataModel.Repository.ShippingAgent;       // +++
+using DataModel.Repository.ShippingAgent;
+using DataModel.Repository.CargoManifest;
 
 using DataModel.Mapper;
 using DataModel.Mapper.Dock;
 using DataModel.Mapper.Vessel;
-using DataModel.Mapper.ShippingAgent;           // +++
+using DataModel.Mapper.ShippingAgent;
+using DataModel.Mapper.CargoManifest;
 
 using DataModel.UnitOfWork;
 
@@ -23,15 +26,15 @@ using Domain.Factory;
 using Domain.Factory.Dock;
 using Domain.Factory.Vessel;
 using Domain.Factory.StorageArea;
-// Se as factories de shipping agent estiverem num sub-namespace, ativa esta linha:
-using Domain.Factory.ShippingAgent;             // (opcional, só se existirem aqui)
+using Domain.Factory.ShippingAgent;
+using Domain.Factory.CargoManifest;
 
 using Domain.IRepository;
 using Domain.IRepository.Dock;
 using Domain.IRepository.StorageArea;
 using Domain.IRepository.Vessel;
-// Se as interfaces de repo de shipping agent estiverem num sub-namespace, ativa esta:
-using Domain.IRepository.ShippingAgent;         // (opcional, só se as puseste aqui)
+using Domain.IRepository.ShippingAgent;
+using Domain.IRepository.CargoManifest;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -78,6 +81,15 @@ builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IOrganizationFactory, OrganizationFactory>();
 builder.Services.AddTransient<OrganizationMapper>();
 builder.Services.AddScoped<OrganizationService>();
+
+// ========== CargoManifest ==========
+builder.Services.AddScoped<IManifestRepository, ManifestRepository>();
+builder.Services.AddScoped<IManifestEntryRepository, ManifestEntryRepository>();
+builder.Services.AddScoped<IManifestFactory, ManifestFactory>();
+builder.Services.AddScoped<IManifestEntryFactory, ManifestEntryFactory>();
+builder.Services.AddTransient<ManifestMapper>();
+builder.Services.AddTransient<ManifestEntryMapper>();
+builder.Services.AddScoped<IManifestService, ManifestService>();
 
 // UoW (regista só 1 vez)
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
