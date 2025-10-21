@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using Domain.IRepository.CargoManifest;
 using Domain.Factory.CargoManifest;
 using DataModel.Repository.CargoManifest;
+using Domain.IRepository.Vessel; 
+using Domain.Factory.Vessel;
+using DataModel.Repository.Vessel;
 
 namespace DataModel.UnitOfWork
 {
@@ -22,16 +25,21 @@ namespace DataModel.UnitOfWork
         private IManifestEntryRepository _manifestEntryRepository;
         private readonly IManifestFactory _manifestFactory;
         private readonly IManifestEntryFactory _manifestEntryFactory;
+        
+        private IVesselTypeRepository _vesselTypeRepository;
+        private readonly IVesselTypeFactory _vesselTypeFactory;
 
         public UnitOfWork(AbsanteeContext context,
             IStorageAreaFactory storageAreaFactory,
             IManifestFactory manifestFactory,
-            IManifestEntryFactory manifestEntryFactory)
+            IManifestEntryFactory manifestEntryFactory,
+            IVesselTypeFactory vesselTypeFactory)
         {
             _context = context;
             _storageAreaFactory = storageAreaFactory;
             _manifestFactory = manifestFactory;
             _manifestEntryFactory = manifestEntryFactory;
+            _vesselTypeFactory = vesselTypeFactory;
         }
 
         public IGenericRepository Generic
@@ -68,6 +76,14 @@ namespace DataModel.UnitOfWork
             get
             {
                 return _manifestEntryRepository ??= new ManifestEntryRepository(_context, _manifestEntryFactory);
+            }
+        }
+        
+        public IVesselTypeRepository VesselTypeRepository
+        {
+            get
+            {
+                return _vesselTypeRepository ??= new VesselTypeRepository(_context, _vesselTypeFactory);
             }
         }
 

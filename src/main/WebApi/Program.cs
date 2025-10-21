@@ -52,11 +52,11 @@ builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
 builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
 builder.Services.AddScoped<IStorageAreaService, StorageAreaService>();
 
-// VesselType
+// ========== Vessel: VesselType ==========
 builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
 builder.Services.AddTransient<VesselTypeMapper>();
-builder.Services.AddScoped<VesselTypeService>();
+builder.Services.AddScoped<IVesselTypeService, VesselTypeService>();
 
 // VesselRecord
 builder.Services.AddScoped<IVesselRecordRepository, VesselRecordRepository>();

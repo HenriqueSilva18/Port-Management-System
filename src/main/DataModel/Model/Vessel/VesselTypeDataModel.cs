@@ -1,33 +1,32 @@
-using System.ComponentModel.DataAnnotations;
+namespace DataModel.Model.Vessel;
+
 using Domain.Model.Vessel;
+using System.ComponentModel.DataAnnotations;
 
-namespace DataModel.Model.Vessel
+// Represents the database entity for a VesselType used by Entity Framework.
+public class VesselTypeDataModel
 {
-    public class VesselTypeDataModel
+    // The Primary Key for the table.
+    [Key]
+    public string Name { get; set; }
+
+    public string Description { get; set; }
+    public int Capacity { get; set; }
+    public int MaxRows { get; set; }
+    public int MaxBays { get; set; }
+    public int MaxTier { get; set; }
+
+    // Empty constructor required by Entity Framework.
+    public VesselTypeDataModel() {}
+
+    // Constructor to create a DataModel from a Domain entity.
+    public VesselTypeDataModel(VesselType vesselType)
     {
-        [Key] 
-        [StringLength(100)] 
-        public string Name { get; set; }
-
-        public string Description { get; set; }
-        public int Capacity { get; set; }
-        public int MaxRows { get; set; }
-        public int MaxBays { get; set; }
-        public int MaxTier { get; set; }
-        
-
-        // Construtor público vazio, necessário para o Entity Framework.
-        public VesselTypeDataModel() {}
-
-        // Construtor para converter a entidade de Domínio para o DataModel.
-        public VesselTypeDataModel(VesselType vesselType)
-        {
-            Name = vesselType.GetName();
-            Description = vesselType.GetDescription();
-            Capacity = vesselType.GetCapacity();
-            MaxRows = vesselType.GetMaxRows();
-            MaxBays = vesselType.GetMaxBays();
-            MaxTier = vesselType.GetMaxTier();
-        }
+        Name = vesselType.Name;
+        Description = vesselType.Description;
+        Capacity = vesselType.Capacity;
+        MaxRows = vesselType.MaxRows;
+        MaxBays = vesselType.MaxBays;
+        MaxTier = vesselType.MaxTier;
     }
 }

@@ -1,170 +1,109 @@
 namespace Domain.Model.Vessel;
 
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System;
 
+// Represents the Vessel Type entity
 public class VesselType : IVesselType
 {
-
+    // Primary Key
     [Key]
-    private string _name;
+    public string Name { get; private set; }
     
-    private string _description;
-    private int _capacity;
-    private int _maxRows;
-    private int _maxBays;
-    private int _maxTier;
+    public string Description { get; private set; }
+    public int Capacity { get; private set; }
+    public int MaxRows { get; private set; }
+    public int MaxBays { get; private set; }
+    public int MaxTier { get; private set; }
     
-    
-    public string Name
-    {
-        get { return _name; }
-    }
-    public string Description
-    {
-        get { return _description; }
-    }
-    public int Capacity
-    {
-        get { return _capacity; }
-    }
-    public int MaxRows
-    {
-        get { return _maxRows; }
-    }
-    public int MaxBays
-    {
-        get { return _maxBays; }
-    }
-    public int MaxTier
-    {
-        get { return _maxTier; }
-    }
-    
+    // Private constructor for persistence
+    private VesselType() {}
 
-    // Construtor privado para persistência
-    private VesselType() {} 
-    
-    // Construtor público com validação
-    public VesselType(string name, string description, int capacity, int maxRows, int maxBays, int maxTier)
+    // Public constructor for creating a new VesselType
+    public VesselType(string name, string description, int capacity, int maxRows, int maxBays, int maxTier) 
     {
-        // Validação dos parâmetros antes da atribuição
-        if (!IsValidParameters(name, description, capacity, maxRows, maxBays, maxTier))
+        // Validate PK first
+        if (!IsValidName(name))
         {
-            throw new ArgumentException("Invalid arguments passed to VesselType constructor.");
+            throw new ArgumentException("Invalid arguments: Name must not be null, empty, or just whitespace.");
         }
         
-        _name = name;
-        _description = description;
-        _capacity = capacity;
-        _maxRows = maxRows;
-        _maxBays = maxBays;
-        _maxTier = maxTier;
+        // Validate other properties
+        if (!IsValidUpdateParameters(description, capacity, maxRows, maxBays, maxTier))
+        {
+            throw new ArgumentException("Invalid arguments for VesselType details.");
+        }
+        
+        this.Name = name;
+        this.Description = description;
+        this.Capacity = capacity;
+        this.MaxRows = maxRows;
+        this.MaxBays = maxBays;
+        this.MaxTier = maxTier;
     }
 
-    // Método de validação principal
-    private bool IsValidParameters(string name, string description, int capacity, int maxRows, int maxBays, int maxTier)
+    // Validation for the Primary Key (Name)
+    private bool IsValidName(string name) 
     {
-        // Validação para Name
-        if( string.IsNullOrWhiteSpace(name) ||
-            name.Length > 50 || // Mesmo limite de 50 caracteres
-            ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])) // Proíbe números
+        // Validation: not null, not empty, not just whitespace, and max length
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
             return false;
-
-        // Validação simples para Description
-        if( string.IsNullOrWhiteSpace(description) ||
-            description.Length > 255) // Um limite de tamanho
-            return false;
-        
-        // Validação para os valores numéricos (não podem ser 0 ou negativos)
-        if (capacity <= 0) return false;
-        if (maxRows <= 0) return false;
-        if (maxBays <= 0) return false;
-        if (maxTier <= 0) return false;
         
         return true;
     }
     
-    // Método helper "ContainsAny"
-    private bool ContainsAny(string stringToCheck, params string[] parameters)
+    // Validation for non-key properties (used for creation and update)
+    private bool IsValidUpdateParameters(string description, int capacity, int maxRows, int maxBays, int maxTier)
     {
-        return parameters.Any(parameter => stringToCheck.Contains(parameter));
+        // Description cannot be null, empty, or just whitespace
+        if (string.IsNullOrWhiteSpace(description))
+            return false;
+
+        // All numeric values must be positive.
+        if (capacity <= 0 || maxRows <= 0 || maxBays <= 0 || maxTier <= 0)
+            return false;
+            
+        return true;
     }
+
+    // Method to update non-key properties
+    public bool UpdateDetails(string description, int capacity, int maxRows, int maxBays, int maxTier)
+    {
+        if (IsValidUpdateParameters(description, capacity, maxRows, maxBays, maxTier))
+        {
+            this.Description = description;
+            this.Capacity = capacity;
+            this.MaxRows = maxRows;
+            this.MaxBays = maxBays;
+            this.MaxTier = maxTier;
+            return true;
+        }
+
+        return false;
+    }
+
+    // --- Implementation of IVesselType ---
     
-    public bool UpdateDescription(string description)
-    {
-        if( string.IsNullOrWhiteSpace(description) || description.Length > 255)
-            return false;
-            
-        _description = description;
-        return true;
-    }
-
-    public bool UpdateCapacity(int capacity)
-    {
-        if (capacity <= 0)
-            return false;
-        
-        _capacity = capacity;
-        return true;
-    }
-
-    public bool UpdateMaxRows(int maxRows)
-    {
-        if (maxRows <= 0)
-            return false;
-            
-        _maxRows = maxRows;
-        return true;
-    }
-
-    public bool UpdateMaxBays(int maxBays)
-    {
-        if (maxBays <= 0)
-            return false;
-            
-        _maxBays = maxBays;
-        return true;
-    }
-
-    public bool UpdateMaxTier(int maxTier)
-    {
-        if (maxTier <= 0)
-            return false;
-            
-        _maxTier = maxTier;
-        return true;
-    }
-    
-
-    public string GetName()
-    {
+    public string GetName() {
         return this.Name;
     }
 
-    public string GetDescription()
-    {
+    public string GetDescription() {
         return this.Description;
     }
 
-    public int GetCapacity()
-    {
+    public int GetCapacity() {
         return this.Capacity;
     }
 
-    public int GetMaxRows()
-    {
+    public int GetMaxRows() {
         return this.MaxRows;
     }
 
-    public int GetMaxBays()
-    {
+    public int GetMaxBays() {
         return this.MaxBays;
     }
 
-    public int GetMaxTier()
-    {
+    public int GetMaxTier() {
         return this.MaxTier;
     }
 }

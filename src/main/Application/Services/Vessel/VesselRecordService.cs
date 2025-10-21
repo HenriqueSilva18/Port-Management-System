@@ -67,7 +67,7 @@ public class VesselRecordService
             return null;
         }
         
-        IVesselType vesselType = await _vesselTypeRepository.GetVesselTypeByNameAsync(dto.VesselTypeName);
+        IVesselType vesselType = await _vesselTypeRepository.GetByNameAsync(dto.VesselTypeName);
         if (vesselType == null)
         {
             errorMessages.Add("O VesselType '" + dto.VesselTypeName + "' não foi encontrado.");
@@ -116,7 +116,7 @@ public class VesselRecordService
             return false;
         }
         
-        IVesselType vesselType = await _vesselTypeRepository.GetVesselTypeByNameAsync(dto.VesselTypeName);
+        IVesselType vesselType = await _vesselTypeRepository.GetByNameAsync(dto.VesselTypeName);
         if (vesselType == null)
         {
             errorMessages.Add("O VesselType '" + dto.VesselTypeName + "' não foi encontrado.");

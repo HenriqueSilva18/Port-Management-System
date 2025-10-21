@@ -8,6 +8,7 @@ using DataModel.Model.CargoManifest;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using System.Reflection;
 
 public class AbsanteeContext : DbContext
 {
@@ -129,6 +130,6 @@ public class AbsanteeContext : DbContext
         
         // --- End of Manifest Aggregate ---
         
-        
+        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 }

@@ -182,7 +182,7 @@ public class DockService
         
         foreach (string typeName in typeNames.Distinct()) // Usa Distinct para evitar processamento duplicado
         {
-            IVesselType vt = await _vesselTypeRepository.GetVesselTypeByNameAsync(typeName);
+            IVesselType vt = await _vesselTypeRepository.GetByNameAsync(typeName);
             if (vt == null)
             {
                 // Se *qualquer* tipo não for encontrado, a operação falha.
@@ -224,7 +224,7 @@ public class DockService
         foreach (string nameToAdd in namesToAdd)
         {
             // Obter a entidade IVesselType do repositório
-            IVesselType typeToAdd = await _vesselTypeRepository.GetVesselTypeByNameAsync(nameToAdd);
+            IVesselType typeToAdd = await _vesselTypeRepository.GetByNameAsync(nameToAdd);
             if (typeToAdd == null)
             {
                 errorMessages.Add($"Tipo de Navio '{nameToAdd}' para adicionar não foi encontrado.");

@@ -1,79 +1,94 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿namespace WebApi.Controllers.Vessel;
+
+using Microsoft.AspNetCore.Mvc;
+using Application.Services.Vessel;
+using Application.DTO.Vessel;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-using Application.Services.Vessel;
-using Application.DTO.Vessel;
+// Defines the API controller for managing VesselTypes.
+[Route("api/[controller]")]
+[ApiController]
+public class VesselTypeController : ControllerBase
+{   
+    private readonly IVesselTypeService _vesselTypeService;
+    private readonly List<string> _errorMessages = new List<string>();
+    
+    public VesselTypeController(IVesselTypeService vesselTypeService)
+    {
+        _vesselTypeService = vesselTypeService;
+    }
 
-namespace WebApi.Controllers
-{
-    [Route("api/[controller]")]
-    [ApiController]
-    public class VesselTypeController : ControllerBase
-    {   
-        private readonly VesselTypeService _vesselTypeService;
-        
-        List<string> _errorMessages = new List<string>();
+    // POST: api/VesselType
+    // Creates a new VesselType.
+    [HttpPost]
+    public async Task<ActionResult<VesselTypeDTO>> CreateVesselType(VesselTypeDTO vesselTypeDTO)
+    {
+        VesselTypeDTO resultDTO = await _vesselTypeService.CreateVesselTypeAsync(vesselTypeDTO, _errorMessages);
 
-        public VesselTypeController(VesselTypeService vesselTypeService)
+        if (resultDTO != null)
         {
-            _vesselTypeService = vesselTypeService;
-        }
-
-
-        // GET: api/VesselType
-        [HttpGet]
-        public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetVesselTypes()
-        {
-            IEnumerable<VesselTypeDTO> dtos = await _vesselTypeService.GetAllAsync();
-            return Ok(dtos);
-        }
-
-
-
-        // GET: api/VesselType/{name}
-        [HttpGet("{name}")]
-        public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName(string name)
-        {
-            var dto = await _vesselTypeService.GetByNameAsync(name);
-
-            if (dto == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(dto);
+            // Return 201 Created with a link to the new resource.
+            return CreatedAtAction(nameof(GetVesselTypeByName), new { name = resultDTO.Name }, resultDTO);
         }
         
-        // PUT: api/VesselType/{name}
-        [HttpPut("{name}")]
-        public async Task<IActionResult> PutVesselType(string name, VesselTypeDTO dto)
-        {
-            if (name != dto.Name)
-            {
-                return BadRequest();
-            }
-            
-            bool wasUpdated = await _vesselTypeService.Update(name, dto, _errorMessages);
+        // Return 400 Bad Request with the error messages.
+        return BadRequest(_errorMessages);
+    }
 
-            if (!wasUpdated)
-            {
-                return BadRequest(_errorMessages);
-            }
-            
-            return Ok();
-        }
-        
-        // POST: api/VesselType
-        [HttpPost]
-        public async Task<ActionResult<VesselTypeDTO>> PostVesselType(VesselTypeDTO dto)
+    // PUT: api/VesselType/ContainerShip
+    // Updates an existing VesselType.
+    [HttpPut("{name}")]
+    public async Task<IActionResult> UpdateVesselType(string name, VesselTypeDTO vesselTypeDTO)
+    {
+        // Check if the name in the URL matches the DTO.
+        if (name != vesselTypeDTO.Name)
         {
-            VesselTypeDTO resultDto = await _vesselTypeService.Add(dto, _errorMessages);
-
-            if(resultDto != null)
-                return CreatedAtAction(nameof(GetVesselTypeByName), new { name = resultDto.Name }, resultDto);
-            else
-                return BadRequest(_errorMessages);
+            return BadRequest("Mismatched name in URL and body.");
         }
+
+        VesselTypeDTO resultDTO = await _vesselTypeService.UpdateVesselTypeAsync(name, vesselTypeDTO, _errorMessages);
+
+        if (resultDTO == null)
+        {
+            // Return 400 Bad Request if update fails (e.g., not found or validation error)
+            return BadRequest(_errorMessages);
+        }
+
+        // Return 200 OK with the updated object.
+        return Ok(resultDTO);
+    }
+    
+    // GET: api/VesselType
+    // Gets all VesselTypes.
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAllVesselTypes()
+    {
+        IEnumerable<VesselTypeDTO> dtos = await _vesselTypeService.GetAllAsync();
+        return Ok(dtos);
+    }
+
+    // GET: api/VesselType/ContainerShip
+    // Gets a specific VesselType by its name.
+    [HttpGet("{name}")]
+    public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName(string name)
+    {
+        var dto = await _vesselTypeService.GetByNameAsync(name);
+
+        if (dto == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(dto);
+    }
+
+    // GET: api/VesselType/search?nameFilter=...&descriptionFilter=...
+    // Searches for VesselTypes based on query parameters.
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> SearchVesselTypes([FromQuery] string? nameFilter, [FromQuery] string? descriptionFilter)
+    {
+        var dtos = await _vesselTypeService.SearchAsync(nameFilter, descriptionFilter);
+        return Ok(dtos);
     }
 }
