@@ -65,24 +65,25 @@ jobs:
           DB_CONN_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
         run: |
           sudo apt-get update && sudo apt-get install -y sshpass
-          
-          # Passo 1: Copia os ficheiros para o servidor
+
+          echo "Copying files to server..."
           sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r . root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort
-          
-          # Passo 2: Acede ao servidor via SSH
-          sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt "
-            # Navega para a pasta do projeto
-            cd /root/PiraeusPort && \
-          
-            # Cria o appsettings.Production.json com o segredo
-            echo '
+
+          echo "Connecting to server and deploying..."
+          sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+            cd /root/PiraeusPort
+
+            echo "Creating appsettings.Production.json..."
+            cat > src/main/WebApi/appsettings.Production.json << APPSETTINGS
             {
-              \"ConnectionStrings\": {
-                \"PiraeusPortDatabase\": \"${DB_CONN_STRING}\"
+              "ConnectionStrings": {
+                "PiraeusPortDatabase": "${DB_CONN_STRING}"
               }
             }
-            ' > src/main/WebApi/appsettings.Production.json && \
-          
-            # Corre o teu script de deploy (como tinhas antes)
-            ./iniciar-docker-compose.sh
-          "
+            APPSETTINGS
+
+            echo "Building and running Docker container..."
+            docker build -t piraeusport-api .
+            docker rm -f piraeusport-api || true
+            docker run -d -p 80:8080 --name piraeusport-api piraeusport-api
+          EOF
