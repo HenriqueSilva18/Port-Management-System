@@ -8,11 +8,11 @@ using FluentAssertions;
 
 namespace WebApi.IntegrationTests.Tests
 {
-    public class StorageAreaControllerTests : IClassFixture<WebApplicationFactory<Program>>
+    public class StorageAreaControllerTests : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {
         private readonly HttpClient _client;
 
-        public StorageAreaControllerTests(WebApplicationFactory<Program> factory)
+        public StorageAreaControllerTests(IntegrationTestsWebApplicationFactory<Program> factory)
         {
             _client = factory.CreateClient(); // cria servidor em memória
         }

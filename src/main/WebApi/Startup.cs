@@ -28,8 +28,10 @@ namespace WebApi
         {
             services.AddControllers();
 
+            var connectionString = Configuration.GetConnectionString("PiraeusPortDatabase");
+
             services.AddDbContext<PiraeusPortContext>(options =>
-                options.UseSqlite(Configuration.GetConnectionString("PiraeusPortDatabase"))
+                options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
             );
 
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
@@ -43,7 +45,7 @@ namespace WebApi
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-            if (env.IsDevelopment())
+            if (/* env.IsDevelopment() */ true)
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();

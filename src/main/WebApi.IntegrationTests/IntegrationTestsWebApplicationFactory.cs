@@ -25,6 +25,7 @@ public class IntegrationTestsWebApplicationFactory<Program>
         // based on https://stackoverflow.com/questions/72679169/override-host-configuration-in-integration-testing-using-asp-net-core-6-minimal
         var configurationValues = new Dictionary<string, string>
         {
+            { "IsIntegrationTest", "true" }
         };
 
         var configuration = new ConfigurationBuilder()
@@ -71,6 +72,17 @@ public class IntegrationTestsWebApplicationFactory<Program>
                 var connection = container.GetRequiredService<DbConnection>();
                 options.UseSqlite(connection);
             });
+            
+            // Criar o esquema da base de dados para os testes
+            var sp = services.BuildServiceProvider();
+            using (var scope = sp.CreateScope())
+            {
+                var scopedServices = scope.ServiceProvider;
+                var db = scopedServices.GetRequiredService<PiraeusPortContext>();
+                // Garante que a base de dados (em memória) é criada.
+                db.Database.EnsureCreated();
+            }
+            
         });
 
         builder.UseEnvironment("Development");

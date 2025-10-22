@@ -40,9 +40,25 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-builder.Services.AddDbContext<PiraeusPortContext>(opt =>
-    opt.UseSqlite(Host.CreateApplicationBuilder().Configuration.GetConnectionString("PiraeusPortDatabase"))
-);
+var isIntegrationTest = builder.Configuration.GetValue<bool?>("IsIntegrationTest");
+var connectionString = builder.Configuration.GetConnectionString("PiraeusPortDatabase");
+
+if (isIntegrationTest != true)
+{
+    // Só configurar o DbContext se a connection string existir.
+    // Isto impede o crash nos testes de integração quando a string é nula.
+    if (!string.IsNullOrEmpty(connectionString))
+    {
+        builder.Services.AddDbContext<PiraeusPortContext>(opt =>
+            opt.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
+        );
+    }
+    else
+    {
+        // Apenas para depuração, podes remover isto se quiseres
+        Console.WriteLine("Aviso: Connection string 'PiraeusPortDatabase' não encontrada. A saltar o registo do DbContext de MySQL.");
+    }
+}
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -107,7 +123,7 @@ using (var scope = app.Services.CreateScope())
     (repo as DataModel.Repository.StorageArea.StorageAreaRepository)?.InitializeCounter();
 }
 
-if (app.Environment.IsDevelopment())
+if (/* app.Environment.IsDevelopment() */ true)
 {
     app.UseSwagger();
     app.UseSwaggerUI();

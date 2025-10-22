@@ -1,0 +1,89 @@
+﻿name: .NET CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore PiraeusPort.sln
+        working-directory: src/main
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: dotnet build PiraeusPort.sln --configuration Release --no-restore
+        working-directory: src/main
+
+      - name: Run tests
+        if: steps.build.outcome == 'success'
+        id: tests
+        continue-on-error: true
+        run: dotnet test PiraeusPort.sln --configuration Release --verbosity normal
+        working-directory: src/main
+
+      - name: Revert commit if build or tests failed
+        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git revert ${{ github.sha }} --no-edit
+          git push origin ${{ github.ref_name }}
+
+      - name: Fail workflow if build or tests failed
+        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
+        run: exit 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && success()
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to DEI Cloud (vs926)
+        env:
+          SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
+          # Adiciona o novo segredo da Connection String
+          DB_CONN_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y sshpass
+          
+          # Passo 1: Copia os ficheiros para o servidor
+          sshpass -p "$SSH_PASSWORD" scp -P 10926 -r . root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort
+          
+          # Passo 2: Acede ao servidor via SSH
+          sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt "
+            # Navega para a pasta do projeto
+            cd /root/PiraeusPort && \
+          
+            # Cria o appsettings.Production.json com o segredo
+            echo '
+            {
+              \"ConnectionStrings\": {
+                \"PiraeusPortDatabase\": \"${DB_CONN_STRING}\"
+              }
+            }
+            ' > src/main/WebApi/appsettings.Production.json && \
+          
+            # Corre o teu script de deploy (como tinhas antes)
+            ./iniciar-docker-compose.sh
+          "
