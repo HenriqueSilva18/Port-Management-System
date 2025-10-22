@@ -54,7 +54,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && success()
-
+    
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -62,13 +62,12 @@ jobs:
       - name: Deploy to DEI Cloud (vs926)
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
-          # Adiciona o novo segredo da Connection String
           DB_CONN_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
         run: |
           sudo apt-get update && sudo apt-get install -y sshpass
           
           # Passo 1: Copia os ficheiros para o servidor
-          sshpass -p "$SSH_PASSWORD" scp -P 10926 -r . root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort
+          sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r . root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort
           
           # Passo 2: Acede ao servidor via SSH
           sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt "
