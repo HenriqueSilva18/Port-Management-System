@@ -1,160 +1,134 @@
-namespace Application.Services.ShippingAgent;
-
-using Application.DTO.ShippingAgent;
-using Domain.Model.ShippingAgent;
-using Domain.Model.Shared; // Para CitizenId
-using Domain.IRepository.ShippingAgent;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
-/**
- * Serviço de Aplicação para gerir Representantes (Representatives).
- * Nota: Na lógica DDD, Representantes podem ser geridos principalmente
- * através do Aggregate Root Organization. Este serviço oferece acesso direto,
- * mas o seu uso (especialmente para Add/Delete) pode depender das regras gerais.
- */
-public class RepresentativeService
+namespace Application.Services.ShippingAgent
 {
-    private readonly IRepresentativeRepository _representativeRepository;
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading.Tasks;
 
-    public RepresentativeService(IRepresentativeRepository representativeRepository)
+    using Application.DTO.ShippingAgent;
+
+    using Domain.IRepository.ShippingAgent;    // IOrganizationRepository
+    using Domain.Model.Shared;                 // Identifier, CitizenId
+    using Domain.Model.ShippingAgent;          // Organization, Representative
+
+    /// <summary>
+    /// App service para Representatives usando o Aggregate Root Organization.
+    /// Não usa OrganizationId no DTO; a org vem da rota (organizationIdentifier).
+    /// </summary>
+    public class RepresentativeService : IRepresentativeService
     {
-        _representativeRepository = representativeRepository;
-    }
+        private readonly IOrganizationRepository _organizationRepository;
 
-    /**
-     * Obtém todos os Representantes.
-     */
-    public async Task<IEnumerable<RepresentativeDTO>> GetAllAsync()
-    {
-        var representatives = await _representativeRepository.GetRepresentativesAsync();
-        return RepresentativeDTO.ToDTO(representatives);
-    }
-
-    /**
-     * Obtém um Representante pelo seu CitizenId (string).
-     */
-    public async Task<RepresentativeDTO> GetByIdAsync(string citizenIdValue)
-    {
-        CitizenId citizenId;
-        try
+        public RepresentativeService(IOrganizationRepository organizationRepository)
         {
-            citizenId = new CitizenId(citizenIdValue);
-        }
-        catch (ArgumentException)
-        {
-            return null; // Formato de ID inválido
+            _organizationRepository = organizationRepository;
         }
 
-        var representative = await _representativeRepository.GetRepresentativeByIdAsync(citizenId);
-
-        return representative != null ? RepresentativeDTO.ToDTO(representative) : null;
-    }
-
-    /**
-     * Adiciona um novo Representante.
-     * CUIDADO: Adicionar representantes fora do contexto de uma Organização
-     * pode violar regras de negócio se eles devem sempre pertencer a uma.
-     */
-    public async Task<RepresentativeDTO> Add(RepresentativeDTO dto, List<string> errorMessages)
-    {
-        CitizenId citizenId;
-        try
+        public async Task<IEnumerable<RepresentativeDTO>> GetByOrganizationAsync(string organizationIdentifier)
         {
-            // 1. Validar CitizenId (Value Object e chave)
-            citizenId = new CitizenId(dto.CitizenId);
-        }
-        catch (ArgumentException ex)
-        {
-            errorMessages.Add("Formato de Citizen ID inválido: " + ex.Message);
-            return null;
+            var org = await LoadOrganizationOrThrow(organizationIdentifier);
+            return RepresentativeDTO.ToDTO(org.GetRepresentatives());
         }
 
-        // 2. Verificar se já existe
-        bool exists = await _representativeRepository.RepresentativeExists(citizenId);
-        if (exists)
+        public async Task<RepresentativeDTO?> GetByIdAsync(string organizationIdentifier, string citizenId)
         {
-            errorMessages.Add($"Representante com Citizen ID '{dto.CitizenId}' já existe.");
-            return null;
+            var org = await LoadOrganizationOrThrow(organizationIdentifier);
+            var rep = org.GetRepresentatives().FirstOrDefault(r => r.GetId().Value == citizenId);
+            return rep == null ? null : RepresentativeDTO.ToDTO(rep);
         }
 
-        // 3. Converter DTO para Domínio
-        Representative representative;
-        try
+        public async Task<RepresentativeDTO?> CreateAsync(string organizationIdentifier, RepresentativeDTO dto, List<string> errors)
         {
-            representative = RepresentativeDTO.ToDomain(dto);
-        }
-        catch (ArgumentException ex) // Validações do construtor (Nome, Email, etc.)
-        {
-            errorMessages.Add("Erro de validação ao criar Representante: " + ex.Message);
-            return null;
-        }
+            var org = await LoadOrganizationOrThrow(organizationIdentifier);
 
-        // 4. Adicionar ao repositório
-        var savedRepresentative = await _representativeRepository.Add(representative);
-
-        // 5. Retornar DTO
-        return RepresentativeDTO.ToDTO(savedRepresentative);
-    }
-
-    /**
-     * Atualiza um Representante existente (tipicamente, apenas contactos).
-     */
-    public async Task<bool> Update(string citizenIdValue, RepresentativeDTO dto, List<string> errorMessages)
-    {
-        // 1. Validar correspondência de IDs
-        if (citizenIdValue != dto.CitizenId)
-        {
-            errorMessages.Add("Conflito no Citizen ID. O ID da rota não corresponde ao do objeto.");
-            return false;
-        }
-
-        CitizenId citizenId;
-        try
-        {
-            // 2. Validar formato do ID
-            citizenId = new CitizenId(citizenIdValue);
-        }
-        catch (ArgumentException ex)
-        {
-            errorMessages.Add("Formato de Citizen ID inválido: " + ex.Message);
-            return false;
-        }
-
-        // 3. Obter entidade existente
-        var representative = await _representativeRepository.GetRepresentativeByIdAsync(citizenId);
-        if (representative == null)
-        {
-            errorMessages.Add($"Representante com Citizen ID '{citizenIdValue}' não encontrado.");
-            return false;
-        }
-
-        // 4. Aplicar atualizações (apenas contacto, via método da entidade)
-        try
-        {
-            // O DTO não atualiza diretamente, chama o método de domínio
-            if (!representative.UpdateContact(dto.Email, dto.Phone))
+            Representative repDomain;
+            try
             {
-                 // A validação falhou dentro de UpdateContact (novos VOs Email/Phone inválidos)
-                 errorMessages.Add("Erro ao atualizar contactos: Email ou Telefone inválido.");
-                 return false;
+                repDomain = RepresentativeDTO.ToDomain(dto);
             }
+            catch (ArgumentException ex)
+            {
+                errors.Add("Erro de validação do Representative: " + ex.Message);
+                return null;
+            }
+
+            if (!org.AddRepresentative(repDomain))
+            {
+                errors.Add($"Não foi possível adicionar o Representative. Verifica duplicados (CitizenId={dto.CitizenId}) ou regras do agregado.");
+                return null;
+            }
+
+            await _organizationRepository.Update(org, errors);
+            if (errors.Count > 0) return null;
+
+            return RepresentativeDTO.ToDTO(repDomain);
         }
-        catch (ArgumentException ex) // Se UpdateContact lançar exceções inesperadas
+
+        public async Task<bool> UpdateContactAsync(string organizationIdentifier, string citizenId, RepresentativeDTO dto, List<string> errors)
         {
-             errorMessages.Add("Erro de validação na atualização de contacto: " + ex.Message);
-            return false;
+            if (!string.Equals(citizenId, dto.CitizenId, StringComparison.Ordinal))
+            {
+                errors.Add("Conflito de IDs: o citizenId da rota não coincide com o do corpo.");
+                return false;
+            }
+
+            var org = await LoadOrganizationOrThrow(organizationIdentifier);
+
+            var rep = org.GetRepresentatives().FirstOrDefault(r => r.GetId().Value == citizenId);
+            if (rep == null)
+            {
+                errors.Add($"Representative com CitizenId '{citizenId}' não encontrado na organização '{organizationIdentifier}'.");
+                return false;
+            }
+
+            try
+            {
+                RepresentativeDTO.UpdateToDomain(rep, dto); // atualiza email/phone via domínio
+            }
+            catch (ArgumentException ex)
+            {
+                errors.Add("Erro ao atualizar contactos: " + ex.Message);
+                return false;
+            }
+
+            await _organizationRepository.Update(org, errors);
+            return errors.Count == 0;
         }
 
+        public async Task<bool> DeactivateAsync(string organizationIdentifier, string citizenId, List<string> errors)
+        {
+            var org = await LoadOrganizationOrThrow(organizationIdentifier);
 
-        // 5. Guardar alterações
-        await _representativeRepository.Update(representative, errorMessages);
+            var removed = org.RemoveRepresentative(new CitizenId(citizenId)); // respeita “não remover o último”
+            if (!removed)
+            {
+                errors.Add("Não foi possível desativar/remover o Representative (pode ser o último da organização ou não existir).");
+                return false;
+            }
 
-        return errorMessages.Count == 0;
+            await _organizationRepository.Update(org, errors);
+            return errors.Count == 0;
+        }
+
+        // -------- Helpers --------
+        private async Task<Organization> LoadOrganizationOrThrow(string organizationIdentifier)
+        {
+            Identifier id;
+            try
+            {
+                id = new Identifier(organizationIdentifier);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new ArgumentException("Formato de Organization Identifier inválido: " + ex.Message);
+            }
+
+            var org = await _organizationRepository.GetOrganizationByIdAsync(id);
+            if (org == null)
+            {
+                throw new KeyNotFoundException($"Organization '{organizationIdentifier}' não encontrada.");
+            }
+            return org;
+        }
     }
-
-    // Nota: A remoção de um Representante provavelmente deve ser feita
-    // através do OrganizationService para garantir as regras do agregado.
 }

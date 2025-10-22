@@ -47,7 +47,7 @@ builder.Services.AddDbContext<AbsanteeContext>(opt =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// StorageArea
+// ---------------- StorageArea ----------------
 builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
 builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
 builder.Services.AddScoped<IStorageAreaService, StorageAreaService>();
@@ -56,15 +56,16 @@ builder.Services.AddScoped<IStorageAreaService, StorageAreaService>();
 builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
 builder.Services.AddTransient<VesselTypeMapper>();
-builder.Services.AddScoped<IVesselTypeService, VesselTypeService>();
+builder.Services.AddScoped<VesselTypeService>();                 // (teu padrão: concreto disponível)
+builder.Services.AddScoped<IVesselTypeService, VesselTypeService>(); // (adição do colega: interface -> concreto)
 
-// VesselRecord
+// ---------------- VesselRecord ----------------
 builder.Services.AddScoped<IVesselRecordRepository, VesselRecordRepository>();
 builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
 builder.Services.AddTransient<VesselRecordMapper>();
 builder.Services.AddScoped<VesselRecordService>();
 
-// Dock
+// ---------------- Dock ----------------
 builder.Services.AddScoped<IDockRepository, DockRepository>();
 builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddTransient<DockMapper>();
@@ -74,13 +75,16 @@ builder.Services.AddScoped<DockService>();
 builder.Services.AddScoped<IRepresentativeRepository, RepresentativeRepository>();
 builder.Services.AddScoped<IRepresentativeFactory, RepresentativeFactory>();
 builder.Services.AddTransient<RepresentativeMapper>();
-builder.Services.AddScoped<RepresentativeService>();
+builder.Services.AddScoped<IRepresentativeService, RepresentativeService>(); // interface -> concreto (tua mudança)
+builder.Services.AddScoped<RepresentativeService>();                         // concreto opcional
 
 // ========== ShippingAgent: Organization ==========
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IOrganizationFactory, OrganizationFactory>();
 builder.Services.AddTransient<OrganizationMapper>();
-builder.Services.AddScoped<OrganizationService>();
+builder.Services.AddScoped<OrganizationService>();                           // concreto disponível
+// se tiveres IOrganizationService e quiseres expor: 
+// builder.Services.AddScoped<IOrganizationService>(sp => sp.GetRequiredService<OrganizationService>());
 
 // ========== CargoManifest ==========
 builder.Services.AddScoped<IManifestRepository, ManifestRepository>();

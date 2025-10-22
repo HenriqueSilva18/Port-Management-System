@@ -1,13 +1,21 @@
-
 using Application.DTO.ShippingAgent;
 
 namespace Application.Services.ShippingAgent
 {
-	public interface IRepresentativeService
-	{
-		Task<RepresentativeDTO> CreateRepresentativeAsync(RepresentativeDTO dto);
-		Task<RepresentativeDTO> UpdateRepresentativeAsync(RepresentativeDTO dto);
-		Task<bool> DeactivateRepresentativeAsync(Guid id);
-		Task<IEnumerable<RepresentativeDTO>> GetByOrganizationAsync(string organizationTaxNumber);
-	}
+    /// <summary>
+    /// Gestão de Representatives SEM OrganizationId no DTO.
+    /// A associação é dada pela rota (organizationIdentifier).
+    /// </summary>
+    public interface IRepresentativeService
+    {
+        Task<IEnumerable<RepresentativeDTO>> GetByOrganizationAsync(string organizationIdentifier);
+
+        Task<RepresentativeDTO?> GetByIdAsync(string organizationIdentifier, string citizenId);
+
+        Task<RepresentativeDTO?> CreateAsync(string organizationIdentifier, RepresentativeDTO dto, List<string> errors);
+
+        Task<bool> UpdateContactAsync(string organizationIdentifier, string citizenId, RepresentativeDTO dto, List<string> errors);
+
+        Task<bool> DeactivateAsync(string organizationIdentifier, string citizenId, List<string> errors);
+    }
 }
