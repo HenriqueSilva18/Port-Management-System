@@ -16,7 +16,7 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     private readonly VesselTypeMapper _vesselTypeMapper;
     private readonly IVesselTypeFactory _vesselTypeFactory;
     
-    public VesselTypeRepository(AbsanteeContext context, IVesselTypeFactory factory) : base(context!)
+    public VesselTypeRepository(PiraeusPortContext context, IVesselTypeFactory factory) : base(context!)
     {
         _vesselTypeFactory = factory;
         _vesselTypeMapper = new VesselTypeMapper(_vesselTypeFactory);

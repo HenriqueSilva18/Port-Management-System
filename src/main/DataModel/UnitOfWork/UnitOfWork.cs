@@ -16,7 +16,7 @@ namespace DataModel.UnitOfWork
 {
     public class UnitOfWork : IUnitOfWork
     {
-        private readonly AbsanteeContext _context;
+        private readonly PiraeusPortContext _context;
         private IGenericRepository _genericRepository;
         private IStorageAreaRepository _storageAreaRepository;
         private readonly IStorageAreaFactory _storageAreaFactory;   
@@ -29,7 +29,7 @@ namespace DataModel.UnitOfWork
         private IVesselTypeRepository _vesselTypeRepository;
         private readonly IVesselTypeFactory _vesselTypeFactory;
 
-        public UnitOfWork(AbsanteeContext context,
+        public UnitOfWork(PiraeusPortContext context,
             IStorageAreaFactory storageAreaFactory,
             IManifestFactory manifestFactory,
             IManifestEntryFactory manifestEntryFactory,

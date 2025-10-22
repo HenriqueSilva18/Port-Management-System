@@ -17,7 +17,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
 {
     DockMapper _dockMapper;
     
-    public DockRepository(AbsanteeContext context, DockMapper mapper) : base(context!)
+    public DockRepository(PiraeusPortContext context, DockMapper mapper) : base(context!)
     {
         _dockMapper = mapper;
     }

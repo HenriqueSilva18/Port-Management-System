@@ -47,7 +47,7 @@ public class IntegrationTestsWebApplicationFactory<Program>
         {
             var dbContextDescriptor = services.SingleOrDefault(
                 d => d.ServiceType ==
-                    typeof(DbContextOptions<DataModel.Repository.AbsanteeContext>));
+                    typeof(DbContextOptions<DataModel.Repository.PiraeusPortContext>));
 
             services.Remove(dbContextDescriptor);
 
@@ -66,7 +66,7 @@ public class IntegrationTestsWebApplicationFactory<Program>
                 return connection;
             });
 
-            services.AddDbContext<AbsanteeContext>((container, options) =>
+            services.AddDbContext<PiraeusPortContext>((container, options) =>
             {
                 var connection = container.GetRequiredService<DbConnection>();
                 options.UseSqlite(connection);

@@ -40,8 +40,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-builder.Services.AddDbContext<AbsanteeContext>(opt =>
-    opt.UseSqlite(Host.CreateApplicationBuilder().Configuration.GetConnectionString("AbsanteeDatabase"))
+builder.Services.AddDbContext<PiraeusPortContext>(opt =>
+    opt.UseSqlite(Host.CreateApplicationBuilder().Configuration.GetConnectionString("PiraeusPortDatabase"))
 );
 
 builder.Services.AddEndpointsApiExplorer();

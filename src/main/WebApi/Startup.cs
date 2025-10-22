@@ -9,7 +9,7 @@ using Domain.IRepository.StorageArea;
 using DataModel.Repository.StorageArea;
 using Domain.Factory.StorageArea;
 using Application.Services.StorageArea;   // IStorageAreaService, StorageAreaService
-using DataModel.Repository;              // AbsanteeContext
+using DataModel.Repository;              // PiraeusPortContext
 using DataModel.UnitOfWork;              // UnitOfWork
 
 namespace WebApi
@@ -28,8 +28,8 @@ namespace WebApi
         {
             services.AddControllers();
 
-            services.AddDbContext<AbsanteeContext>(options =>
-                options.UseSqlite(Configuration.GetConnectionString("AbsanteeDatabase"))
+            services.AddDbContext<PiraeusPortContext>(options =>
+                options.UseSqlite(Configuration.GetConnectionString("PiraeusPortDatabase"))
             );
 
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();

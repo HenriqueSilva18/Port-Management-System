@@ -16,7 +16,7 @@ public class OrganizationRepository : GenericRepository<Organization>, IOrganiza
     private readonly OrganizationMapper _organizationMapper;
     private readonly RepresentativeMapper _representativeMapper;
 
-    public OrganizationRepository(AbsanteeContext context, OrganizationMapper organizationMapper, RepresentativeMapper representativeMapper) : base(context!)
+    public OrganizationRepository(PiraeusPortContext context, OrganizationMapper organizationMapper, RepresentativeMapper representativeMapper) : base(context!)
     {
         _organizationMapper = organizationMapper;
         _representativeMapper = representativeMapper;

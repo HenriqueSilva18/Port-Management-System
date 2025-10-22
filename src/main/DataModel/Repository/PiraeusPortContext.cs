@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Reflection;
 
-public class AbsanteeContext : DbContext
+public class PiraeusPortContext : DbContext
 {
     protected readonly IConfiguration Configuration;
 
-    public AbsanteeContext(DbContextOptions<AbsanteeContext> options)
+    public PiraeusPortContext(DbContextOptions<PiraeusPortContext> options)
         : base(options)
     {
         Database.EnsureCreated();

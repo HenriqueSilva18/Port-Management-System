@@ -53,7 +53,7 @@ public class SomeIntegrationTests
         using (var scope = _factory.Services.CreateScope())
         {
             var scopedServices = scope.ServiceProvider;
-            var db = scopedServices.GetRequiredService<AbsanteeContext>();
+            var db = scopedServices.GetRequiredService<PiraeusPortContext>();
 
             Utilities.ReinitializeDbForTests(db);
         }

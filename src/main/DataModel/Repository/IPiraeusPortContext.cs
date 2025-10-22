@@ -6,7 +6,7 @@ using DataModel.Model;
 using DataModel.Model.CargoManifest;
 using DataModel.Model.Vessel;
 
-public interface IAbsanteeContext
+public interface IPiraeusPortContext
 {
 	DbSet<StorageAreaDataModel> StorageAreas { get; set; }
 	DbSet<ManifestDataModel> Manifests { get; set; }

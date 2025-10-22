@@ -21,7 +21,7 @@ namespace DataModel.Repository.CargoManifest
 
         // Constructor receives Factories and creates the Mappers
         public ManifestRepository(
-            AbsanteeContext context, 
+            PiraeusPortContext context, 
             IManifestFactory manifestFactory, 
             IManifestEntryFactory manifestEntryFactory) 
             : base(context!)

@@ -19,7 +19,7 @@ public class RepresentativeRepository : GenericRepository<Representative>, IRepr
 {
     private readonly RepresentativeMapper _representativeMapper;
 
-    public RepresentativeRepository(AbsanteeContext context, RepresentativeMapper mapper) : base(context!)
+    public RepresentativeRepository(PiraeusPortContext context, RepresentativeMapper mapper) : base(context!)
     {
         _representativeMapper = mapper;
     }

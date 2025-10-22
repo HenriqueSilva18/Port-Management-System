@@ -14,7 +14,7 @@ public class VesselRecordRepository : GenericRepository<VesselRecord>, IVesselRe
 {
     VesselRecordMapper _vesselRecordMapper;
     
-    public VesselRecordRepository(AbsanteeContext context, VesselRecordMapper mapper) : base(context!)
+    public VesselRecordRepository(PiraeusPortContext context, VesselRecordMapper mapper) : base(context!)
     {
         _vesselRecordMapper = mapper;
     }

@@ -11,7 +11,7 @@ namespace DataModel.Repository.StorageArea
     {
         private readonly StorageAreaMapper _storageAreaMapper;
 
-        public StorageAreaRepository(AbsanteeContext context, IStorageAreaFactory storageAreaFactory)
+        public StorageAreaRepository(PiraeusPortContext context, IStorageAreaFactory storageAreaFactory)
             : base(context)
         {
             _storageAreaMapper = new StorageAreaMapper(storageAreaFactory);

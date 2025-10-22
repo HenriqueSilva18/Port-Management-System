@@ -6,13 +6,13 @@ namespace WebApi.IntegrationTests.Helpers;
 
 public static class Utilities
 {/*
-    public static void InitializeDbForTests(AbsanteeContext db)
+    public static void InitializeDbForTests(PiraeusPortContext db)
     {
         db.Colaborators.AddRange(GetSeedingColaboratorsDataModel());
         db.SaveChanges();
     }
 
-    public static void ReinitializeDbForTests(AbsanteeContext db)
+    public static void ReinitializeDbForTests(PiraeusPortContext db)
     {
         db.Colaborators.RemoveRange(db.Colaborators);
         InitializeDbForTests(db);

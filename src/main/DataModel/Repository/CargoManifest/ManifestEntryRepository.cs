@@ -19,7 +19,7 @@ namespace DataModel.Repository.CargoManifest
         private readonly ManifestEntryMapper _mapper;
         
         // The constructor receives the Factory and creates its Mapper
-        public ManifestEntryRepository(AbsanteeContext context, IManifestEntryFactory factory) : base(context!)
+        public ManifestEntryRepository(PiraeusPortContext context, IManifestEntryFactory factory) : base(context!)
         {
             _mapper = new ManifestEntryMapper(factory);
         }
