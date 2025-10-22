@@ -27,28 +27,14 @@ jobs:
 
       - name: Build
         id: build
-        continue-on-error: true
         run: dotnet build PiraeusPort.sln --configuration Release --no-restore
         working-directory: src/main
 
       - name: Run tests
-        if: steps.build.outcome == 'success'
         id: tests
-        continue-on-error: true
+        if: success()
         run: dotnet test PiraeusPort.sln --configuration Release --verbosity normal
         working-directory: src/main
-
-      - name: Revert commit if build or tests failed
-        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git revert ${{ github.sha }} --no-edit
-          git push origin ${{ github.ref_name }}
-
-      - name: Fail workflow if build or tests failed
-        if: steps.build.outcome == 'failure' || steps.tests.outcome == 'failure'
-        run: exit 1
 
   deploy:
     needs: build
@@ -62,19 +48,22 @@ jobs:
       - name: Deploy to DEI Cloud (vs926)
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
-          DB_CONN_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
         run: |
-          sudo apt-get update && sudo apt-get install -y sshpass
+          sudo apt-get update -qq && sudo apt-get install -y sshpass
 
           echo "Copying files to server..."
-          sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r . root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort
+          sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r src/main root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort/
 
-          echo "Connecting to server and deploying..."
-          sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt "
-            cd /root/PiraeusPort &&
-            echo '{\"ConnectionStrings\": {\"PiraeusPortDatabase\": \"${DB_CONN_STRING}\"}}' > src/main/WebApi/appsettings.Production.json &&
-            docker build -t piraeusport-api src/main &&
-            docker rm -f piraeusport-api || true &&
-            docker run -d -p 80:8080 --name piraeusport-api piraeusport-api
-          "
-  
+          echo "Publishing and restarting API..."
+          sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+            set -e
+            cd /root/PiraeusPort/src/main
+
+            echo "Running dotnet publish..."
+            /usr/bin/dotnet publish WebApi/WebApi.csproj -c Release -o /root/PiraeusPort/src/main/publish
+
+            echo "Restarting systemd service..."
+            systemctl restart piraeusport.service
+
+            echo "Deployment complete."
+          EOF
