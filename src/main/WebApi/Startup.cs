@@ -28,8 +28,10 @@ namespace WebApi
         {
             services.AddControllers();
 
+            var connectionString = Configuration.GetConnectionString("PiraeusPortDatabase");
+
             services.AddDbContext<PiraeusPortContext>(options =>
-                options.UseSqlite(Configuration.GetConnectionString("PiraeusPortDatabase"))
+                options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
             );
 
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();

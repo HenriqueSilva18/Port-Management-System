@@ -40,8 +40,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+var connectionString = builder.Configuration.GetConnectionString("PiraeusPortDatabase");
+
 builder.Services.AddDbContext<PiraeusPortContext>(opt =>
-    opt.UseSqlite(Host.CreateApplicationBuilder().Configuration.GetConnectionString("PiraeusPortDatabase"))
+    opt.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
 );
 
 builder.Services.AddEndpointsApiExplorer();
