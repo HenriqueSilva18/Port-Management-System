@@ -81,11 +81,11 @@ builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
 builder.Services.AddTransient<VesselRecordMapper>();
 builder.Services.AddScoped<VesselRecordService>();
 
-// ---------------- Dock ----------------
+// ========== Dock ==========
 builder.Services.AddScoped<IDockRepository, DockRepository>();
 builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddTransient<DockMapper>();
-builder.Services.AddScoped<DockService>();
+builder.Services.AddScoped<IDockService, DockService>();
 
 // ========== ShippingAgent: Representative ==========
 builder.Services.AddScoped<IRepresentativeRepository, RepresentativeRepository>();

@@ -11,108 +11,125 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
-using System; 
+using System;
+using DataModel.Mapper.Vessel;
+using Domain.Factory.Dock;
+using Domain.Factory.Vessel;
 
+// Concrete implementation of the IDockRepository
 public class DockRepository : GenericRepository<Dock>, IDockRepository
 {
-    DockMapper _dockMapper;
+    private readonly DockMapper _dockMapper;
+    private readonly VesselTypeMapper _vesselTypeMapper;
     
-    public DockRepository(PiraeusPortContext context, DockMapper mapper) : base(context!)
+    public DockRepository(PiraeusPortContext context, IDockFactory dockFactory, IVesselTypeFactory vesselTypeFactory) : base(context!)
     {
-        _dockMapper = mapper;
+        _vesselTypeMapper = new VesselTypeMapper(vesselTypeFactory);
+        _dockMapper = new DockMapper(dockFactory, _vesselTypeMapper);
     }
     
-    // Obtém uma lista de todas as Docas.
-    public async Task<IEnumerable<Dock>> GetDocksAsync()
+    // Gets a list of all Docks.
+    public async Task<IEnumerable<Dock>> GetAllAsync()
     {
-        try {
+        try 
+        {
             IEnumerable<DockDataModel> dockDMs = await _context.Set<DockDataModel>()
-                    .Include(d => d.AvailableVesselTypes) 
+                    .Include(d => d.AllowedVesselTypes) 
                     .ToListAsync();
             
             IEnumerable<Dock> docks = _dockMapper.ToDomain(dockDMs);
 
             return docks;
         }
-        catch
+        catch(Exception)
         {
             throw;
         }
     }
     
-    // Obtém uma Doca pelo seu ‘id’.
-    public async Task<Dock> GetDockByIdAsync(Identifier id)
+    // Gets a Dock by its unique Identifier.
+    public async Task<Dock> GetByIdAsync(Identifier id)
     {
-        try {
-            DockDataModel dockDM = await _context.Set<DockDataModel>()
-                    .Include(d => d.AvailableVesselTypes) 
-                    .FirstAsync(d => d.Id == id.Value);
+        try 
+        {
+            DockDataModel? dockDM = await _context.Set<DockDataModel>()
+                    .Include(d => d.AllowedVesselTypes)
+                    .FirstOrDefaultAsync(d => d.Id == id.Value);
             
-            Dock dock = _dockMapper.ToDomain(dockDM);
+            if (dockDM == null)
+            {
+                return null;
+            }
 
+            Dock dock = _dockMapper.ToDomain(dockDM);
             return dock;
         }
-        catch
-        {
-            return null; 
-        }
-    }
-    
-    // Adiciona uma nova Doca.
-    public async Task<Dock> Add(Dock dock)
-    {
-        try {
-            DockDataModel dockDataModel = _dockMapper.ToDataModel(dock);
-            
-            ICollection<string> typeNames = dock.GetAvailableVesselTypes()
-                                                .Select(vt => vt.GetName())
-                                                .ToList();
-            
-            ICollection<VesselTypeDataModel> vesselTypesDM = await _context.Set<VesselTypeDataModel>()
-                    .Where(vtdm => typeNames.Contains(vtdm.Name))
-                    .ToListAsync();
-            
-            dockDataModel.AvailableVesselTypes = vesselTypesDM;
-            
-            EntityEntry<DockDataModel> dockDataModelEntityEntry = 
-                _context.Set<DockDataModel>().Add(dockDataModel);
-            
-            await _context.SaveChangesAsync();
-            
-            DockDataModel dockDataModelSaved = dockDataModelEntityEntry.Entity;
-            Dock dockSaved = _dockMapper.ToDomain(dockDataModelSaved);
-
-            return dockSaved;    
-        }
-        catch
+        catch(Exception)
         {
             throw;
         }
     }
+
+    // Gets the last created Dock Id value (e.g., "DCK0000001")
+    public async Task<string> GetLastDockIdValueAsync()
+    {
+        var lastIdString = await _context.Set<DockDataModel>()
+            .OrderByDescending(d => d.Id) 
+            .Select(d => d.Id)
+            .FirstOrDefaultAsync();
+        
+        return lastIdString;
+    }
     
-    // Atualiza uma Doca existente.
+    // Adds a new Dock.
+    public async Task<Dock> Add(Dock dock)
+    {
+        try
+        {
+            DockDataModel dockDataModel = new DockDataModel(dock);
+            await SynchronizeAllowedVesselTypes(dockDataModel, dock);
+            EntityEntry<DockDataModel> entityEntry = _context.Set<DockDataModel>().Add(dockDataModel);
+            
+            return dock;
+        }
+        catch (Exception)
+        {
+            throw;
+        }
+    }
+        
+    // Updates an existing Dock.
     public async Task<Dock> Update(Dock dock, List<string> errorMessages)
     {
-        try {
-            DockDataModel dockDataModel = await _context.Set<DockDataModel>()
-                    .Include(d => d.AvailableVesselTypes) 
-                    .FirstAsync(d => d.Id == dock.GetId().Value);
-            
-            _dockMapper.UpdateDataModel(dockDataModel, dock);
-            
-            await SynchronizeAvailableVesselTypes(dockDataModel, dock);
-            
-            _context.Entry(dockDataModel).State = EntityState.Modified;
-            
-            await _context.SaveChangesAsync();
+        try
+        {
+            var dataModel = await _context.Set<DockDataModel>()
+                .Include(d => d.AllowedVesselTypes)
+                .FirstOrDefaultAsync(d => d.Id == dock.Id.Value);
+
+            if (dataModel == null)
+            {
+                errorMessages.Add("Dock not found.");
+                return null;
+            }
+
+            dataModel.Name = dock.Name;
+            dataModel.Location = dock.Location.Value;
+            dataModel.Length = dock.Length;
+            dataModel.Depth = dock.Depth;
+            dataModel.MaxDraft = dock.MaxDraft;
+
+            await SynchronizeAllowedVesselTypes(dataModel, dock);
+
+            _context.Entry(dataModel).State = EntityState.Modified;
             
             return dock;
         }
         catch (DbUpdateConcurrencyException)
         {
-            if (!await DockExists(dock.GetId()))
+            if (!await DockExistsAsync(dock.Id))
             {
-                errorMessages.Add("Not found");
+                errorMessages.Add("Dock not found");
                 return null;
             }
             else
@@ -120,26 +137,64 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
                 throw;
             }
         }
-        catch
+        catch (Exception)
+        {
+            throw;
+        }
+    }
+        
+    // Checks if a Dock exists by its Identifier.
+    public async Task<bool> DockExistsAsync(Identifier id)
+    {
+        return await _context.Set<DockDataModel>().AnyAsync(e => e.Id == id.Value);
+    }
+
+    // Searches for Docks based on optional filters.
+    public async Task<IEnumerable<Dock>> SearchAsync(string? nameFilter, string? locationFilter, string? vesselTypeName)
+    {
+        try
+        {
+            IQueryable<DockDataModel> query = _context.Set<DockDataModel>()
+                .Include(d => d.AllowedVesselTypes)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(nameFilter))
+            {
+                query = query.Where(d => d.Name.Contains(nameFilter));
+            }
+
+            if (!string.IsNullOrWhiteSpace(locationFilter))
+            {
+                query = query.Where(d => d.Location.Contains(locationFilter));
+            }
+            
+            if (!string.IsNullOrWhiteSpace(vesselTypeName))
+            {
+                query = query.Where(d => d.AllowedVesselTypes.Any(vt => vt.Name == vesselTypeName));
+            }
+
+            IEnumerable<DockDataModel> dataModels = await query.ToListAsync();
+            return _dockMapper.ToDomain(dataModels);
+        }
+        catch (Exception)
         {
             throw;
         }
     }
     
-    // Verifica se uma Doca existe pelo seu ‘id’.
-    public async Task<bool> DockExists(Identifier id)
+    // Helper to synchronize the M-M relationship
+    private async Task SynchronizeAllowedVesselTypes(DockDataModel dockDataModel, Dock dockDomain)
     {
-        return await _context.Set<DockDataModel>().AnyAsync(e => e.Id == id.Value);
-    }
-    
-    // Helper para sincronizar o relacionamento M-M
-    private async Task SynchronizeAvailableVesselTypes(DockDataModel dockDataModel, Dock dockDomain)
-    {
-        var desiredTypeNames = dockDomain.GetAvailableVesselTypes()
+        var desiredTypeNames = dockDomain.GetAllowedVesselTypes()
                                          .Select(vt => vt.GetName())
                                          .ToHashSet();
         
-        var currentTypes = dockDataModel.AvailableVesselTypes;
+        if (dockDataModel.AllowedVesselTypes == null)
+        {
+            dockDataModel.AllowedVesselTypes = new List<VesselTypeDataModel>();
+        }
+
+        var currentTypes = dockDataModel.AllowedVesselTypes;
         var currentTypeNames = currentTypes.Select(vt => vt.Name).ToHashSet();
         
         var typesToRemove = currentTypes
@@ -148,7 +203,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
         
         foreach (var typeToRemove in typesToRemove)
         {
-            dockDataModel.AvailableVesselTypes.Remove(typeToRemove);
+            dockDataModel.AllowedVesselTypes.Remove(typeToRemove);
         }
         
         var namesToAdd = desiredTypeNames
@@ -163,7 +218,7 @@ public class DockRepository : GenericRepository<Dock>, IDockRepository
             
             foreach (var typeToAdd in typesToAdd)
             {
-                dockDataModel.AvailableVesselTypes.Add(typeToAdd);
+                dockDataModel.AllowedVesselTypes.Add(typeToAdd);
             }
         }
     }

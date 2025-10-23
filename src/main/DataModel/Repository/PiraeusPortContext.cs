@@ -10,14 +10,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Reflection;
 
-public class PiraeusPortContext : DbContext
+public class PiraeusPortContext : DbContext, IPiraeusPortContext
 {
     protected readonly IConfiguration Configuration;
 
     public PiraeusPortContext(DbContextOptions<PiraeusPortContext> options)
         : base(options)
     {
-        Database.EnsureCreated();
+        // Database.EnsureCreated();
     }
 
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
@@ -33,12 +33,8 @@ public class PiraeusPortContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
-        // Dock <-> VesselType (many-to-many)
-        modelBuilder.Entity<DockDataModel>()
-            .HasMany(d => d.AvailableVesselTypes)
-            .WithMany()
-            .UsingEntity("DockAvailableVesselTypes");
+        
+        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>
@@ -129,7 +125,5 @@ public class PiraeusPortContext : DbContext
         });
         
         // --- End of Manifest Aggregate ---
-        
-        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 }

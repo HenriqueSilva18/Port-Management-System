@@ -7,173 +7,132 @@ using System;
 using Domain.Model.Shared;
 using Domain.Model.Vessel;
 
+// Represents the Dock entity
 public class Dock : IDock
 {
+    // Primary Key
     [Key]
-    private Identifier _id;
+    public Identifier Id { get; private set; }
     
-    private Location _location;
-    private string _name;
-    private double _length;
-    private double _depth;
-    private double _maxDraft;
-    private ICollection<IVesselType> _availableVesselTypes;
+    public Location Location { get; private set; }
+    public string Name { get; private set; }
+    public double Length { get; private set; }
+    public double Depth { get; private set; }
+    public double MaxDraft { get; private set; }
+    public ICollection<IVesselType> AllowedVesselTypes { get; private set; }
     
-    
-    
-    public Identifier Id
-    {
-        get { return _id; }
-    }
-    
-    public Location Location
-    {
-        get { return _location; }
-    }
-    
-    public string Name
-    {
-        get { return _name; }
-    }
-    
-    public double Length
-    {
-        get { return _length; }
-    }
-    
-    public double Depth
-    {
-        get { return _depth; }
-    }
-    
-    public double MaxDraft
-    {
-        get { return _maxDraft; }
-    }
-    
-    public ICollection<IVesselType> AvailableVesselTypes
-    {
-        get { return _availableVesselTypes; }
-    }
-    
-    // Construtor privado para persistência
+    // Private constructor for persistence
     private Dock() {}
     
-    // Construtor público com validação
-    public Dock(string idValue, string locationValue, string name, double length, double depth, double maxDraft, ICollection<IVesselType> availableVesselTypes)
+    // Public constructor for creating a new Dock
+    public Dock(Identifier id, Location location, string name, double length, double depth, double maxDraft, ICollection<IVesselType> allowedVesselTypes)
     {
-        // Validar parâmetros primitivos e a coleção
-        if (!IsValidParameters(name, length, depth, maxDraft, availableVesselTypes))
+        // 1. Validate Value Objects
+        if (id == null) 
+            throw new ArgumentNullException(nameof(id));
+        
+        if (location == null) 
+            throw new ArgumentNullException(nameof(location));
+            
+        // 2. Validate the ID prefix (Business Rule)
+        if (string.IsNullOrWhiteSpace(id.Value) || !id.Value.StartsWith("DCK"))
         {
-            throw new ArgumentException("Argumentos inválidos passados ao construtor da Doca (Dock). Verifique Nome, Dimensões ou Lista de VesselTypes.");
+            throw new ArgumentException("Dock ID is invalid. It must start with the prefix 'DCK'.");
+        }
+        
+        // 3. Validate other parameters
+        if (!IsValidParameters(name, length, depth, maxDraft, allowedVesselTypes))
+        {
+            throw new ArgumentException("Invalid arguments passed to the Dock constructor. Check Name, Dimensions, or the List of VesselTypes.");
         }
 
-        // Validar o ID da Doca "DCK"
-        if (string.IsNullOrWhiteSpace(idValue) || !idValue.StartsWith("DCK"))
-        {
-            throw new ArgumentException("O ID da Doca (Dock) é inválido. Deve começar com o prefixo 'DCK'.");
-        }
-        
-        // Criar Value Objects
-        _id = new Identifier(idValue);
-        _location = new Location(locationValue);
-        
-        // Atribuir valores
-        _name = name;
-        _length = length;
-        _depth = depth;
-        _maxDraft = maxDraft;
-        _availableVesselTypes = availableVesselTypes;
+        // 4. Assign values
+        this.Id = id;
+        this.Location = location;
+        this.Name = name;
+        this.Length = length;
+        this.Depth = depth;
+        this.MaxDraft = maxDraft;
+        this.AllowedVesselTypes = allowedVesselTypes;
     }
-    
-    // Valida os parâmetros
+
+    // Validates the primitive parameters for the constructor and updates
     private bool IsValidParameters(string name, double length, double depth, double maxDraft, ICollection<IVesselType> vesselTypes)
     {
-        // Validação para Name
-        if (string.IsNullOrWhiteSpace(name) ||
-            name.Length > 50 ||
-            ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]))
+        // Validation for Name: Not empty, max 50 chars
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 50 )
             return false;
 
-        // Validação de dimensões
+        // Validation for dimensions: Must be positive values
         if (length <= 0) return false;
         if (depth <= 0) return false;
         if (maxDraft <= 0) return false;
 
-        // Validação da coleção (deve ter "um ou mais")
+        // Validation for the collection (Business Rule: "one or more")
         if (vesselTypes == null || !vesselTypes.Any())
             return false;
             
         return true;
     }
-    
-    // Método helper "ContainsAny"
-    private bool ContainsAny(string stringToCheck, params string[] parameters)
-    {
-        return parameters.Any(parameter => stringToCheck.Contains(parameter));
-    }
 
-    // --- Métodos de Update ---
-
-    public bool UpdateLocation(string locationValue)
+    // Updates the Dock's location
+    public bool UpdateLocation(Location newLocation)
     {
-        try
-        {
-            _location = new Location(locationValue);
-            return true;
-        }
-        catch (ArgumentException)
+        if (newLocation == null)
         {
             return false;
         }
-    }
-
-    public bool UpdateName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name) ||
-            name.Length > 50 ||
-            ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]))
-            return false;
-
-        _name = name;
+        this.Location = newLocation;
         return true;
     }
 
+    // Updates the Dock's name
+    public bool UpdateName(string name)
+    {
+        // Validation: Not empty, max 50 chars
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 50)
+            return false;
+
+        this.Name = name;
+        return true;
+    }
+
+    // Updates the Dock's physical dimensions
     public bool UpdateDimensions(double length, double depth, double maxDraft)
     {
+        // Validation: Must be positive values
         if (length <= 0 || depth <= 0 || maxDraft <= 0)
             return false;
 
-        _length = length;
-        _depth = depth;
-        _maxDraft = maxDraft;
+        this.Length = length;
+        this.Depth = depth;
+        this.MaxDraft = maxDraft;
         return true;
     }
     
-    // Adiciona um tipo de navio à lista de tipos permitidos.
+    // Adds an allowed vessel type to the list.
     public bool AddVesselType(IVesselType vesselType)
     {
-        if (vesselType == null || _availableVesselTypes.Contains(vesselType))
+        if (vesselType == null || this.AllowedVesselTypes.Contains(vesselType))
         {
-            return false; // Não adiciona nulos ou duplicados
+            return false; // Do not add nulls or duplicates
         }
-        _availableVesselTypes.Add(vesselType);
+        this.AllowedVesselTypes.Add(vesselType);
         return true;
     }
     
-    // Remove um tipo de navio. Garante que a lista não fica vazia.
+    // Removes an allowed vessel type. Ensures the list never becomes empty.
     public bool RemoveVesselType(IVesselType vesselType)
     {
-        // Regra de negócio: "um ou mais"
-        if (vesselType == null || !_availableVesselTypes.Contains(vesselType) || _availableVesselTypes.Count <= 1)
+        // Business Rule: "one or more"
+        if (vesselType == null || !this.AllowedVesselTypes.Contains(vesselType) || this.AllowedVesselTypes.Count <= 1)
         {
-            return false;
+            return false; // Cannot remove if it's the last one
         }
-        return _availableVesselTypes.Remove(vesselType);
+        return this.AllowedVesselTypes.Remove(vesselType);
     }
-
-
-    // --- Implementação da ‘Interface’ IDock ---
+    
+    // --- Interface Implementation ---
 
     public Identifier GetId()
     {
@@ -205,8 +164,8 @@ public class Dock : IDock
         return this.MaxDraft;
     }
 
-    public IEnumerable<IVesselType> GetAvailableVesselTypes()
+    public IEnumerable<IVesselType> GetAllowedVesselTypes()
     {
-        return this.AvailableVesselTypes.AsEnumerable();
+        return this.AllowedVesselTypes.AsEnumerable();
     }
 }

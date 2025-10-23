@@ -11,6 +11,9 @@ using DataModel.Repository.CargoManifest;
 using Domain.IRepository.Vessel; 
 using Domain.Factory.Vessel;
 using DataModel.Repository.Vessel;
+using Domain.IRepository.Dock;
+using Domain.Factory.Dock;
+using DataModel.Repository.Dock;
 
 namespace DataModel.UnitOfWork
 {
@@ -28,18 +31,23 @@ namespace DataModel.UnitOfWork
         
         private IVesselTypeRepository _vesselTypeRepository;
         private readonly IVesselTypeFactory _vesselTypeFactory;
+        
+        private IDockRepository _dockRepository;
+        private readonly IDockFactory _dockFactory;
 
         public UnitOfWork(PiraeusPortContext context,
             IStorageAreaFactory storageAreaFactory,
             IManifestFactory manifestFactory,
             IManifestEntryFactory manifestEntryFactory,
-            IVesselTypeFactory vesselTypeFactory)
+            IVesselTypeFactory vesselTypeFactory,
+            IDockFactory dockFactory)
         {
             _context = context;
             _storageAreaFactory = storageAreaFactory;
             _manifestFactory = manifestFactory;
             _manifestEntryFactory = manifestEntryFactory;
             _vesselTypeFactory = vesselTypeFactory;
+            _dockFactory = dockFactory;
         }
 
         public IGenericRepository Generic
@@ -84,6 +92,14 @@ namespace DataModel.UnitOfWork
             get
             {
                 return _vesselTypeRepository ??= new VesselTypeRepository(_context, _vesselTypeFactory);
+            }
+        }
+        
+        public IDockRepository DockRepository
+        {
+            get
+            {
+                return _dockRepository ??= new DockRepository(_context, _dockFactory, _vesselTypeFactory);
             }
         }
 

@@ -8,9 +8,13 @@ using Microsoft.Extensions.Hosting;
 using Domain.IRepository.StorageArea;
 using DataModel.Repository.StorageArea;
 using Domain.Factory.StorageArea;
-using Application.Services.StorageArea;   // IStorageAreaService, StorageAreaService
-using DataModel.Repository;              // PiraeusPortContext
-using DataModel.UnitOfWork;              // UnitOfWork
+using Application.Services.StorageArea;
+using Domain.IRepository.Dock;
+using DataModel.Repository.Dock;
+using Domain.Factory.Dock;
+using Application.Services.Dock;
+using DataModel.Repository;
+using DataModel.UnitOfWork;
 
 namespace WebApi
 {
@@ -37,6 +41,11 @@ namespace WebApi
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
             services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
             services.AddScoped<IStorageAreaService, StorageAreaService>();
+            
+            services.AddScoped<IDockRepository, DockRepository>();
+            services.AddScoped<IDockFactory, DockFactory>();
+            services.AddScoped<IDockService, DockService>();
+            
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             services.AddEndpointsApiExplorer();

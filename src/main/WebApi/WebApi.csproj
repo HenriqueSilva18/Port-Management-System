@@ -5,6 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <InvariantGlobalization>true</InvariantGlobalization>
         <UserSecretsId>5cd0daa5-8b6d-46f4-9f8b-1ea123ef5f79</UserSecretsId>
+        <NoWarn>$(NoWarn);CS8603</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.3">

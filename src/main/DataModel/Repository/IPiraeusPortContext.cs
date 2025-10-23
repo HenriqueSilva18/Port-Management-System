@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using DataModel.Model;
 using DataModel.Model.CargoManifest;
 using DataModel.Model.Vessel;
+using DataModel.Model.Dock;
+using DataModel.Model.ShippingAgent;
 
 public interface IPiraeusPortContext
 {
@@ -12,5 +14,12 @@ public interface IPiraeusPortContext
 	DbSet<ManifestDataModel> Manifests { get; set; }
 	DbSet<ManifestEntryDataModel> ManifestEntries { get; set; }
 	DbSet<VesselTypeDataModel> VesselTypes { get; set; }
+	DbSet<VesselRecordDataModel> VesselRecords { get; set; }
+	DbSet<DockDataModel> Docks { get; set; } 
+	DbSet<OrganizationDataModel> Organizations { get; set; }
+	DbSet<RepresentativeDataModel> Representatives { get; set; }
+	DbSet<AddressDataModel> Addresses { get; set; }
+	
+	Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
  
