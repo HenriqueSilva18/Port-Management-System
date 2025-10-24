@@ -4,6 +4,7 @@ using Domain.IRepository.CargoManifest;
 using Domain.IRepository.Vessel;
 using Domain.IRepository.Dock;
 using Domain.IRepository.VisitNotification;
+using Domain.IRepository.Qualification;
 
 namespace DataModel.UnitOfWork;
 
@@ -17,5 +18,6 @@ public interface IUnitOfWork : IDisposable
     IVesselTypeRepository VesselTypeRepository { get; }
     IDockRepository DockRepository { get; }
     INotificationRepository NotificationRepository { get; }
+    IQualificationRepository QualificationRepository { get; }
     Task<int> CompleteAsync();
 }

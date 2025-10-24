@@ -8,6 +8,8 @@ using DataModel.Model.CargoManifest;
 using DataModel.Model.VisitNotification; 
 using DataModel.Configuration.CargoManifest;
 using DataModel.Configuration.VisitNotification;
+using DataModel.Configuration.Qualification;
+using DataModel.Model.Qualification;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +37,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<NotificationDataModel> Notifications { get; set; }
     public virtual DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
     public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
+    public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -47,6 +50,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new SafetyOfficerEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
 
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>

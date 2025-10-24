@@ -33,6 +33,12 @@ using Domain.Factory.ShippingAgent;
 using Domain.Factory.CargoManifest;
 using Domain.Factory.VisitNotification;
 
+using Domain.IRepository.Qualification;
+using Domain.Factory.Qualification;
+using DataModel.Repository.Qualification;
+using Application.Services.Qualification;
+using DataModel.Mapper.Qualification;
+
 using Domain.IRepository;
 using Domain.IRepository.Dock;
 using Domain.IRepository.StorageArea;
@@ -125,6 +131,13 @@ builder.Services.AddTransient<NotificationMapper>();
 builder.Services.AddTransient<SafetyOfficerMapper>();
 builder.Services.AddTransient<DecisionLogEntryMapper>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// ========== Qualification Aggregate ==========
+// Factory (necessário pelo UoW)
+builder.Services.AddScoped<IQualificationFactory, Domain.Factory.Qualification.QualificationFactory>();
+builder.Services.AddScoped<Domain.IRepository.Qualification.IQualificationRepository, DataModel.Repository.Qualification.QualificationRepository>();
+builder.Services.AddTransient<DataModel.Mapper.Qualification.QualificationMapper>(); // (Assumindo que é Transient)
+builder.Services.AddScoped<Application.Services.Qualification.IQualificationService, Application.Services.Qualification.QualificationService>();
 
 
 // UoW (regista só 1 vez)

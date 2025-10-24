@@ -17,6 +17,9 @@ using DataModel.Repository.Dock;
 using Domain.IRepository.VisitNotification;
 using Domain.Factory.VisitNotification;
 using DataModel.Repository.VisitNotification;
+using Domain.IRepository.Qualification;
+using Domain.Factory.Qualification;
+using DataModel.Repository.Qualification;
 
 namespace DataModel.UnitOfWork
 {
@@ -40,6 +43,9 @@ namespace DataModel.UnitOfWork
         
         private INotificationRepository _notificationRepository;
         private readonly INotificationFactory _notificationFactory;
+        
+        private IQualificationRepository _qualificationRepository;
+        private readonly IQualificationFactory _qualificationFactory;
 
         public UnitOfWork(PiraeusPortContext context,
             IStorageAreaFactory storageAreaFactory,
@@ -47,7 +53,8 @@ namespace DataModel.UnitOfWork
             IManifestEntryFactory manifestEntryFactory,
             IVesselTypeFactory vesselTypeFactory,
             IDockFactory dockFactory,
-            INotificationFactory notificationFactory)
+            INotificationFactory notificationFactory,
+            IQualificationFactory qualificationFactory)
         {
             _context = context;
             _storageAreaFactory = storageAreaFactory;
@@ -56,6 +63,7 @@ namespace DataModel.UnitOfWork
             _vesselTypeFactory = vesselTypeFactory;
             _dockFactory = dockFactory;
             _notificationFactory = notificationFactory;
+            _qualificationFactory = qualificationFactory;
         }
 
         public IGenericRepository Generic
@@ -121,6 +129,14 @@ namespace DataModel.UnitOfWork
                     _manifestFactory, 
                     _manifestEntryFactory
                 );
+            }
+        }
+        
+        public IQualificationRepository QualificationRepository
+        {
+            get
+            {
+                return _qualificationRepository ??= new QualificationRepository(_context); 
             }
         }
 
