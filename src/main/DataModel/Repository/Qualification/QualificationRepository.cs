@@ -83,16 +83,48 @@ namespace DataModel.Repository.Qualification
 
         public void Update(DomainQualification qualification)
         {
-            var dataModel = QualificationMapper.ToDataModel(qualification);
-            _context.Qualifications.Update(dataModel);
+            var tracked = _context.Qualifications
+                .FirstOrDefault(q => q.Code == qualification.Code.Value);
+
+            if (tracked == null)
+            {
+                var dataModel = QualificationMapper.ToDataModel(qualification);
+                _context.Qualifications.Update(dataModel);
+            }
+            else
+            {
+                tracked.Name = qualification.Name;
+            }
         }
+
         
-        // New Delete implementation
         public void Delete(DomainQualification qualification)
         {
-            var dataModel = QualificationMapper.ToDataModel(qualification);
-            _context.Qualifications.Remove(dataModel);
+            var tracked = _context.Qualifications
+                .Local.FirstOrDefault(q => q.Code == qualification.Code.Value);
+
+            if (tracked != null)
+            {
+                _context.Qualifications.Remove(tracked);
+            }
+            else
+            {
+                var dataModel = _context.Qualifications
+                    .FirstOrDefault(q => q.Code == qualification.Code.Value);
+
+                if (dataModel != null)
+                    _context.Qualifications.Remove(dataModel);
+            }
         }
+
+
+            
+        public async Task<IEnumerable<DomainQualification>> GetAllAsync()
+        {
+            var dataModels = await _context.Qualifications.ToListAsync();
+            return QualificationMapper.ToDomainList(dataModels);
+        }
+
         
         public async Task<Identifier> GetLastQualificationIdAsync()
         {

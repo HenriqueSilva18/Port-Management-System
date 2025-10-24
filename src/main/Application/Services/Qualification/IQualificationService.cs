@@ -6,14 +6,14 @@
  {
      public interface IQualificationService
      {
-         Task<QualificationDTO> CreateQualificationAsync(QualificationDTO qualificationDTO);
+         Task<QualificationDTO> CreateQualificationAsync(NameQualificationDTO nameQualificationDto);
  
-         Task<QualificationDTO> UpdateQualificationAsync(string code, QualificationDTO qualificationDTO);
- 
+         Task<QualificationDTO> UpdateQualificationAsync(string code, NameQualificationDTO nameQualificationDTO);
+
+         Task<IEnumerable<QualificationDTO>> GetQualificationsAsync(string? code, string? name);
+         
          Task<QualificationDTO> GetQualificationByCodeAsync(string code);
          
-         Task<IEnumerable<QualificationDTO>> GetQualificationsAsync(string code, string name);
- 
          // Added Delete method
          Task<bool> DeleteQualificationAsync(string code);
      }

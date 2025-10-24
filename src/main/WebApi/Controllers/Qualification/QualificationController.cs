@@ -19,18 +19,16 @@ namespace WebApi.Controllers.Qualification
 
         // POST /Qualification
         [HttpPost]
-        public async Task<IActionResult> CreateQualification([FromBody] QualificationDTO qualificationDTO)
+        public async Task<IActionResult> CreateQualification([FromBody] NameQualificationDTO nameQualificationDto)
         {
-            if (qualificationDTO == null)
+            if (nameQualificationDto == null)
                 return BadRequest("The Qualification payload is required.");
 
             try
             {
-                var createdQualification = await _qualificationService.CreateQualificationAsync(qualificationDTO);
+                var createdQualification = await _qualificationService.CreateQualificationAsync(nameQualificationDto);
                 
-                return CreatedAtAction(nameof(GetQualificationByCode),
-                    new { code = createdQualification.Code },
-                    createdQualification);
+                return Created("api/Qualification", createdQualification);
             }
             catch (ArgumentException ex)
             {
@@ -41,14 +39,14 @@ namespace WebApi.Controllers.Qualification
         
         // PUT /Qualification/{code}
         [HttpPut("{code}")]
-        public async Task<IActionResult> UpdateQualification(string code, [FromBody] QualificationDTO qualificationDTO)
+        public async Task<IActionResult> UpdateQualification(string code, [FromBody] NameQualificationDTO dto)
         {
-            if (qualificationDTO == null)
+            if (dto == null)
                 return BadRequest("The Qualification payload is required.");
 
             try
             {
-                var result = await _qualificationService.UpdateQualificationAsync(code, qualificationDTO);
+                var result = await _qualificationService.UpdateQualificationAsync(code, dto);
                 if (result == null)
                     return NotFound($"Qualification with code '{code}' not found.");
 
@@ -63,23 +61,12 @@ namespace WebApi.Controllers.Qualification
         // GET /Qualification
         // Fulfills AC5: GetAll (if no params) and Filterable (if params are provided)
         [HttpGet]
-        public async Task<IActionResult> GetQualifications([FromQuery] string code, [FromQuery] string name)
+        public async Task<IActionResult> GetQualifications([FromQuery] string? code = null, [FromQuery] string? name = null)
         {
             var qualifications = await _qualificationService.GetQualificationsAsync(code, name);
             return Ok(qualifications);
         }
 
-        // GET /Qualification/{code}
-        [HttpGet("{code}")]
-        public async Task<IActionResult> GetQualificationByCode(string code)
-        {
-            var qualification = await _qualificationService.GetQualificationByCodeAsync(code);
-            if (qualification == null)
-            {
-                return NotFound($"Qualification with code '{code}' not found.");
-            }
-            return Ok(qualification);
-        }
         
         // DELETE /Qualification/{code}
         [HttpDelete("{code}")]

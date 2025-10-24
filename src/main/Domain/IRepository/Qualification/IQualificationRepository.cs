@@ -17,6 +17,8 @@
 
         void Delete(Model.Qualification.Qualification qualification);
 
+        Task<IEnumerable<Model.Qualification.Qualification>> GetAllAsync();
+        
         Task<IEnumerable<Model.Qualification.Qualification>> GetFilteredAsync(string code, string name);
 
         Task<bool> ExistsByCodeAsync(Identifier code);
