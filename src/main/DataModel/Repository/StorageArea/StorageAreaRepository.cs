@@ -1,9 +1,15 @@
-﻿using DataModel.Mapper.StorageArea;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using DataModel.Mapper.StorageArea;
 using DataModel.Model;
 using Domain.IRepository.StorageArea;
 using Domain.Factory.StorageArea;
 using System.Linq.Expressions;
 using System.Text.Json;
+using System.Threading.Tasks;
+using Domain.Model.Shared;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataModel.Repository.StorageArea
 {
@@ -11,6 +17,16 @@ namespace DataModel.Repository.StorageArea
     {
         private readonly StorageAreaMapper _storageAreaMapper;
 
+        public async Task<Identifier?> GetLastStorageAreaIdAsync()
+        {
+            var lastId = await _context.Set<StorageAreaDataModel>()
+                .OrderByDescending(sa => sa.Id)
+                .Select(sa => sa.Id)
+                .FirstOrDefaultAsync();
+
+            return string.IsNullOrEmpty(lastId) ? null : new Identifier(lastId);
+        }
+        
         public StorageAreaRepository(PiraeusPortContext context, IStorageAreaFactory storageAreaFactory)
             : base(context)
         {
@@ -85,21 +101,6 @@ namespace DataModel.Repository.StorageArea
             }
         }
         
-        public void InitializeCounter()
-        {
-            var lastId = _context.Set<StorageAreaDataModel>()
-                .OrderByDescending(s => s.Id)
-                .Select(s => s.Id)
-                .FirstOrDefault();
-
-            if (!string.IsNullOrEmpty(lastId) && lastId.StartsWith("STO"))
-            {
-                if (int.TryParse(lastId.Substring(3), out int numberPart))
-                {
-                    StorageAreaFactory.SetCounter(numberPart);
-                }
-            }
-        }
 
     }
 }

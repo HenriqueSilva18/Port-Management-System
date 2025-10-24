@@ -29,7 +29,7 @@ namespace WebApi.IntegrationTests.Tests
                 CurrentOccupancyTEUs = 50
             };
 
-            var response = await _client.PostAsJsonAsync("/StorageArea", dto);
+            var response = await _client.PostAsJsonAsync("/api/StorageArea", dto);
             response.StatusCode.Should().Be(HttpStatusCode.Created);
 
             var created = await response.Content.ReadFromJsonAsync<StorageAreaDTO>();
@@ -49,14 +49,14 @@ namespace WebApi.IntegrationTests.Tests
                 CurrentOccupancyTEUs = 200 // inválido
             };
 
-            var response = await _client.PostAsJsonAsync("/StorageArea", dto);
+            var response = await _client.PostAsJsonAsync("/api/StorageArea", dto);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         [Fact]
         public async Task GetAll_ShouldReturnStorageAreas()
         {
-            var response = await _client.GetAsync("/StorageArea");
+            var response = await _client.GetAsync("/api/StorageArea");
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
     }

@@ -1,11 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Application.Services.StorageArea;
 using Application.DTO.StorageArea;
 
 namespace WebApi.Controllers.StorageArea
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/[controller]")]
     public class StorageAreaController : ControllerBase
     {
         private readonly IStorageAreaService _storageAreaService;

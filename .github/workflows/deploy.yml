@@ -71,6 +71,10 @@ jobs:
             echo "Running clean publish..."
             /usr/bin/dotnet publish WebApi/WebApi.csproj -c Release -o /root/PiraeusPort/src/main/publish --no-cache
 
+            echo "Applying Entity Framework migrations..."
+            ASPNETCORE_ENVIRONMENT=Production /usr/bin/dotnet ef database update --project DataModel/DataModel.csproj --startup-project WebApi/WebApi.csproj --configuration Release
+            
+            
             echo "Restarting systemd service..."
             systemctl daemon-reload
             systemctl restart piraeusport.service
