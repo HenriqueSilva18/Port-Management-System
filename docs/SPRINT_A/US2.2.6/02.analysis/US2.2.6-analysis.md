@@ -1,4 +1,4 @@
-# US2.2.5 – Register Shipping Agent Organization
+# US2.2.6 – Register Shipping Agent Organization
 ## 2. Analysis
 
 ### 2.1. Domain Model (Contextual / Conceptual)
