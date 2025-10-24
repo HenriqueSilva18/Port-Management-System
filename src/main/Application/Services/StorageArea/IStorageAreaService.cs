@@ -5,10 +5,10 @@ namespace Application.Services.StorageArea
     
     public interface IStorageAreaService
     {
-        Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO dto);
+        Task<StorageAreaDTO> CreateStorageAreaAsync(NoIdStorageAreaDTO dto);
         Task<IEnumerable<StorageAreaDTO>> GetAllStorageAreasAsync();
         Task<StorageAreaDTO> GetStorageAreaByIdAsync(string id);
-        Task<StorageAreaDTO> UpdateStorageAreaAsync(string id, StorageAreaDTO dto);
+        Task<StorageAreaDTO> UpdateStorageAreaAsync(string id, NoIdStorageAreaDTO dto);
         Task<bool> DeleteStorageAreaAsync(string id);
         Task<StorageAreaDTO> UpdateOccupancyAsync(string id, int newOccupancy);
         Task<StorageAreaDTO> AddServedDockAsync(string storageAreaId, string dockId);

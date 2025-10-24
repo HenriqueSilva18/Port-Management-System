@@ -24,10 +24,8 @@ namespace Application.Services.StorageArea
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO dto)
+        public async Task<StorageAreaDTO> CreateStorageAreaAsync(NoIdStorageAreaDTO dto)
         {
-            
-
             var lastId = await _storageAreaRepository.GetLastStorageAreaIdAsync();
             string newIdValue = IdentifierUtils.GenerateNextId("STO", lastId?.Value, "STO0000001");
             var id = new Identifier(newIdValue);
@@ -38,7 +36,6 @@ namespace Application.Services.StorageArea
                 dto.Location,
                 dto.Type,
                 dto.MaximumCapacityTEUs);
-
 
             if (dto.CurrentOccupancyTEUs > 0)
             {
@@ -92,7 +89,7 @@ namespace Application.Services.StorageArea
             return StorageAreaDTO.ToDTO(storageArea);
         }
 
-        public async Task<StorageAreaDTO?> UpdateStorageAreaAsync(string id, StorageAreaDTO dto)
+        public async Task<StorageAreaDTO?> UpdateStorageAreaAsync(string id, NoIdStorageAreaDTO dto)
         {
             var existingStorageArea = _storageAreaRepository.GetById(id);
             if (existingStorageArea == null)
