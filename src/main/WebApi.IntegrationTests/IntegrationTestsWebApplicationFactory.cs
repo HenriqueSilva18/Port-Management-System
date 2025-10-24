@@ -73,18 +73,25 @@ public class IntegrationTestsWebApplicationFactory<Program>
                 options.UseSqlite(connection);
             });
             
-            // Criar o esquema da base de dados para os testes
-            var sp = services.BuildServiceProvider();
-            using (var scope = sp.CreateScope())
-            {
-                var scopedServices = scope.ServiceProvider;
-                var db = scopedServices.GetRequiredService<PiraeusPortContext>();
-                // Garante que a base de dados (em memória) é criada.
-                db.Database.EnsureCreated();
-            }
-            
         });
 
         builder.UseEnvironment("Development");
+    }
+    
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+
+        // Criar o esquema da base de dados DEPOIS do host ser construído
+        // Isto garante que usamos o ServiceProvider e a DbConnection corretos
+        using (var scope = host.Services.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var dbContext = services.GetRequiredService<PiraeusPortContext>();
+            // Garante que a base de dados (em memória) é criada.
+            dbContext.Database.EnsureCreated();
+        }
+
+        return host;
     }
 }
