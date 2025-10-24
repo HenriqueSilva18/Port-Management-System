@@ -14,6 +14,9 @@ using DataModel.Repository.Vessel;
 using Domain.IRepository.Dock;
 using Domain.Factory.Dock;
 using DataModel.Repository.Dock;
+using Domain.IRepository.VisitNotification;
+using Domain.Factory.VisitNotification;
+using DataModel.Repository.VisitNotification;
 
 namespace DataModel.UnitOfWork
 {
@@ -34,13 +37,17 @@ namespace DataModel.UnitOfWork
         
         private IDockRepository _dockRepository;
         private readonly IDockFactory _dockFactory;
+        
+        private INotificationRepository _notificationRepository;
+        private readonly INotificationFactory _notificationFactory;
 
         public UnitOfWork(PiraeusPortContext context,
             IStorageAreaFactory storageAreaFactory,
             IManifestFactory manifestFactory,
             IManifestEntryFactory manifestEntryFactory,
             IVesselTypeFactory vesselTypeFactory,
-            IDockFactory dockFactory)
+            IDockFactory dockFactory,
+            INotificationFactory notificationFactory)
         {
             _context = context;
             _storageAreaFactory = storageAreaFactory;
@@ -48,6 +55,7 @@ namespace DataModel.UnitOfWork
             _manifestEntryFactory = manifestEntryFactory;
             _vesselTypeFactory = vesselTypeFactory;
             _dockFactory = dockFactory;
+            _notificationFactory = notificationFactory;
         }
 
         public IGenericRepository Generic
@@ -100,6 +108,19 @@ namespace DataModel.UnitOfWork
             get
             {
                 return _dockRepository ??= new DockRepository(_context, _dockFactory, _vesselTypeFactory);
+            }
+        }
+        
+        public INotificationRepository NotificationRepository
+        {
+            get
+            {
+                return _notificationRepository ??= new NotificationRepository(
+                    _context, 
+                    _notificationFactory, 
+                    _manifestFactory, 
+                    _manifestEntryFactory
+                );
             }
         }
 

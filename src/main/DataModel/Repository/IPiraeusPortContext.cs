@@ -7,6 +7,7 @@ using DataModel.Model.CargoManifest;
 using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
 using DataModel.Model.ShippingAgent;
+using DataModel.Model.VisitNotification;
 
 public interface IPiraeusPortContext
 {
@@ -19,6 +20,10 @@ public interface IPiraeusPortContext
 	DbSet<OrganizationDataModel> Organizations { get; set; }
 	DbSet<RepresentativeDataModel> Representatives { get; set; }
 	DbSet<AddressDataModel> Addresses { get; set; }
+	
+	DbSet<NotificationDataModel> Notifications { get; set; }
+	DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
+	DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
 	
 	Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

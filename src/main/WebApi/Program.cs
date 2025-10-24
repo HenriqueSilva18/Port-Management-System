@@ -6,6 +6,7 @@ using Application.Services.StorageArea;
 using Application.Services.Vessel;
 using Application.Services.ShippingAgent;
 using Application.Services.CargoManifest;
+using Application.Services.VisitNotification;
 
 using DataModel.Repository;
 using DataModel.Repository.Dock;
@@ -13,12 +14,14 @@ using DataModel.Repository.StorageArea;
 using DataModel.Repository.Vessel;
 using DataModel.Repository.ShippingAgent;
 using DataModel.Repository.CargoManifest;
+using DataModel.Repository.VisitNotification;
 
 using DataModel.Mapper;
 using DataModel.Mapper.Dock;
 using DataModel.Mapper.Vessel;
 using DataModel.Mapper.ShippingAgent;
 using DataModel.Mapper.CargoManifest;
+using DataModel.Mapper.VisitNotification;
 
 using DataModel.UnitOfWork;
 
@@ -28,6 +31,7 @@ using Domain.Factory.Vessel;
 using Domain.Factory.StorageArea;
 using Domain.Factory.ShippingAgent;
 using Domain.Factory.CargoManifest;
+using Domain.Factory.VisitNotification;
 
 using Domain.IRepository;
 using Domain.IRepository.Dock;
@@ -35,6 +39,9 @@ using Domain.IRepository.StorageArea;
 using Domain.IRepository.Vessel;
 using Domain.IRepository.ShippingAgent;
 using Domain.IRepository.CargoManifest;
+using Domain.IRepository.VisitNotification;
+
+using Application.Utils;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -110,6 +117,15 @@ builder.Services.AddScoped<IManifestEntryFactory, ManifestEntryFactory>();
 builder.Services.AddTransient<ManifestMapper>();
 builder.Services.AddTransient<ManifestEntryMapper>();
 builder.Services.AddScoped<IManifestService, ManifestService>();
+
+// ========== VisitNotification Aggregate ==========
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationFactory, NotificationFactory>();
+builder.Services.AddTransient<NotificationMapper>();
+builder.Services.AddTransient<SafetyOfficerMapper>();
+builder.Services.AddTransient<DecisionLogEntryMapper>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+
 
 // UoW (regista só 1 vez)
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
