@@ -1,16 +1,20 @@
-﻿using Domain.Model.Shared;
-
-namespace Domain.IRepository.Qualification
+﻿namespace Domain.IRepository.Qualification
 {
+    using Domain.Model.Shared;
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+
     public interface IQualificationRepository
     {
         Task<Model.Qualification.Qualification> GetByCodeAsync(Identifier code);
+        
+        // NOVO MÉTODO ADICIONADO: Para obter várias qualificações por uma lista de códigos.
+        Task<IEnumerable<Model.Qualification.Qualification>> GetByCodesAsync(IEnumerable<Identifier> codes);
 
         Task AddAsync(Model.Qualification.Qualification qualification);
 
         void Update(Model.Qualification.Qualification qualification);
 
-        // Added Delete, following the pattern implied by StorageAreaService
         void Delete(Model.Qualification.Qualification qualification);
 
         Task<IEnumerable<Model.Qualification.Qualification>> GetFilteredAsync(string code, string name);
@@ -19,9 +23,6 @@ namespace Domain.IRepository.Qualification
 
         Task<bool> ExistsByNameAsync(string name);
 
-        // Get next ID
         Task<Identifier> GetLastQualificationIdAsync();
-        
-        //Task<bool> IsQualificationInUseAsync(Identifier code);
     }
 }

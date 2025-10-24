@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using DataModel.Model.HumanResource; // Necessário para referenciar StaffMemberDataModel
 
 namespace DataModel.Model.Qualification
 {
@@ -7,10 +9,13 @@ namespace DataModel.Model.Qualification
     {
         [Key]
         [MaxLength(15)] // AC1
-        public string Code { get; set; } // The Identifier.Value is stored here.
+        public string Code { get; set; }
 
         [Required]
         [MaxLength(150)] // AC2
         public string Name { get; set; }
+        
+        // CORREÇÃO ESSENCIAL: Adicionar a propriedade de navegação inversa
+        public ICollection<StaffMemberDataModel> StaffMembers { get; set; } = new List<StaffMemberDataModel>();
     }
 }

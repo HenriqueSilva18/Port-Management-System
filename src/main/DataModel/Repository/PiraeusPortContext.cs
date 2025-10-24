@@ -10,6 +10,7 @@ using DataModel.Configuration.CargoManifest;
 using DataModel.Configuration.VisitNotification;
 using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
+using DataModel.Model.HumanResource; // <--- CORREÇÃO: Importar o namespace da StaffMemberDataModel
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,9 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         // Database.EnsureCreated();
     }
 
+    // CORREÇÃO: Adicionar o DbSet para a entidade StaffMember
+    public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; } 
+    
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
     public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
@@ -43,6 +47,10 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     {
         base.OnModelCreating(modelBuilder);
         
+        // Aplicação de configurações (como StaffMemberEntityTypeConfiguration)
+        // Se a configuração do StaffMember não estiver em um Assembly separado,
+        // pode precisar ser adicionada explicitamente aqui, mas a chamada
+        // ApplyConfigurationsFromAssembly geralmente é suficiente.
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
         
         modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
@@ -87,7 +95,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.Entity<OrganizationDataModel>()
             .HasMany(o => o.Representatives)
             .WithOne(r => r.Organization)
-            .HasForeignKey(r => r.OrganizationId) // string que referencia Organization.Identifier
+            .HasForeignKey(r => r.OrganizationId) 
             .OnDelete(DeleteBehavior.Cascade);
 
         // Representative — usa CitizenId como PK (não assumimos propriedade Id)
@@ -101,7 +109,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             b.Property(r => r.Nationality).HasMaxLength(80).IsRequired();
             b.Property(r => r.Email).HasMaxLength(150).IsRequired();
             b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
-            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); // mesmo tamanho de Organization.Identifier
+            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); 
         });
     }
 }

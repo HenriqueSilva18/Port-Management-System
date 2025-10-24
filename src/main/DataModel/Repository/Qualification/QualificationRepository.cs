@@ -43,6 +43,26 @@ namespace DataModel.Repository.Qualification
             return QualificationMapper.ToDomain(dataModel);
         }
 
+        // IMPLEMENTAÇÃO NECESSÁRIA PARA RESOLVER O ERRO
+        public async Task<IEnumerable<DomainQualification>> GetByCodesAsync(IEnumerable<Identifier> codes)
+        {
+            if (codes == null || !codes.Any())
+            {
+                return Enumerable.Empty<DomainQualification>();
+            }
+
+            // 1. Converte a lista de Identifier em uma lista de strings de código
+            var codeValues = codes.Select(id => id.Value).ToList();
+
+            // 2. Consulta o banco de dados usando o operador 'Contains' (SQL IN)
+            var dataModels = await _context.Qualifications
+                .Where(q => codeValues.Contains(q.Code))
+                .ToListAsync();
+
+            // 3. Mapeia os DataModels para entidades de Domínio
+            return QualificationMapper.ToDomainList(dataModels);
+        }
+
         public async Task<IEnumerable<DomainQualification>> GetFilteredAsync(string code, string name)
         {
             var query = _context.Qualifications.AsQueryable();
@@ -88,17 +108,5 @@ namespace DataModel.Repository.Qualification
             
             return new Identifier(lastIdString);
         }
-        
-        /*public async Task<bool> IsQualificationInUseAsync(Identifier code)
-        {
-            bool usedByStaff = await _context.Set<StaffDataModel>()
-                .AnyAsync(s => s.QualificationCodes.Contains(code.Value));
-
-            bool usedByResources = await _context.Set<ResourceDataModel>()
-                .AnyAsync(r => r.RequiredQualificationCodes.Contains(code.Value));
-
-            return usedByStaff || usedByResources;
-        }*/
-        
     }
 }

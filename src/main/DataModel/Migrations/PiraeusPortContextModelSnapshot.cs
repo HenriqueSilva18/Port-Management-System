@@ -118,6 +118,53 @@ namespace DataModel.Migrations
                     b.ToTable("Docks", (string)null);
                 });
 
+            modelBuilder.Entity("DataModel.Model.HumanResource.StaffMemberDataModel", b =>
+                {
+                    b.Property<string>("MecanographicNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("CurrentStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("MecanographicNumber");
+
+                    b.ToTable("StaffMembers", (string)null);
+                });
+
+            modelBuilder.Entity("DataModel.Model.Qualification.QualificationDataModel", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Qualifications", (string)null);
+                });
+
             modelBuilder.Entity("DataModel.Model.ShippingAgent.AddressDataModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -458,6 +505,23 @@ namespace DataModel.Migrations
                     b.ToTable("DockAllowedVesselTypes", (string)null);
                 });
 
+            modelBuilder.Entity("StaffMemberQualifications", b =>
+                {
+                    b.Property<string>("StaffMecanographicNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("QualificationCode")
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)");
+
+                    b.HasKey("StaffMecanographicNumber", "QualificationCode");
+
+                    b.HasIndex("QualificationCode");
+
+                    b.ToTable("StaffMemberQualifications", (string)null);
+                });
+
             modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestDataModel", b =>
                 {
                     b.HasOne("DataModel.Model.VisitNotification.NotificationDataModel", null)
@@ -543,6 +607,21 @@ namespace DataModel.Migrations
                     b.HasOne("DataModel.Model.Dock.DockDataModel", null)
                         .WithMany()
                         .HasForeignKey("DockDataModelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StaffMemberQualifications", b =>
+                {
+                    b.HasOne("DataModel.Model.Qualification.QualificationDataModel", null)
+                        .WithMany()
+                        .HasForeignKey("QualificationCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DataModel.Model.HumanResource.StaffMemberDataModel", null)
+                        .WithMany()
+                        .HasForeignKey("StaffMecanographicNumber")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
