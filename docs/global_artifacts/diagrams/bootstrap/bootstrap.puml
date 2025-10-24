@@ -1,0 +1,78 @@
+﻿@startuml PiraeusPort_SimpleInitialization
+title Sequência de Inicialização do Sistema (Host-Driven)
+
+skinparam participantPadding 8
+skinparam sequenceArrowThickness 1
+skinparam maxMessageSize 100
+
+autonumber
+
+participant "Bootstrap" as Host
+participant "ShippingAgentModule" as SAM
+participant "VesselModule" as VM
+participant "VisitNotificationModule" as NM
+participant "CargoManifestModule" as CMM
+participant "DockModule" as DM
+participant "ResourceModule" as RM
+participant "QualificationModule" as QM 
+participant "IAMProvider" as IAM
+participant "<<Singleton>>\nServiceContainer" as Container
+
+activate Host
+
+Host -> SAM : new ShippingAgentModule()
+activate SAM
+
+SAM -> VM : new VesselModule()
+activate VM
+
+VM -> NM : new VisitNotificationModule()
+activate NM
+
+NM -> CMM : new CargoManifestModule()
+activate CMM
+
+CMM -> DM : new DockModule()
+activate DM
+
+DM -> RM : new ResourceModule()
+activate RM
+
+RM -> QM : new QualificationModule()
+activate QM
+
+QM -> IAM : new IAMProvider()
+activate IAM
+
+IAM -> Container : create() 
+activate Container
+Container --> IAM : insert created
+deactivate Container
+deactivate
+
+Host -> Container : set(QualificationModule)
+deactivate QM
+
+Host -> Container : set(ResourceModule)
+deactivate RM
+
+Host -> Container : set(DockModule)
+deactivate DM
+
+Host -> Container : set(CargoManifestModule)
+deactivate CMM
+
+Host -> Container : set(VisitNotificationModule)
+deactivate NM
+
+Host -> Container : set(VesselModule)
+deactivate VM
+
+Host -> Container : set(ShippingAgentModule)
+deactivate SAM
+deactivate Container
+
+deactivate IAM
+deactivate Host
+
+@enduml
