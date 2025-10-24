@@ -39,12 +39,17 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
     }
 
     // Gets a vessel type by its natural Primary Key (Name)
-    public async Task<VesselType> GetByNameAsync(string name)
+    public async Task<VesselType?> GetByNameAsync(string name)
     {
         try
         {
-            VesselTypeDataModel dataModel = await _context.Set<VesselTypeDataModel>()
-                .FirstAsync(v => v.Name == name); // Find by PK
+            VesselTypeDataModel? dataModel = await _context.Set<VesselTypeDataModel>()
+                .SingleOrDefaultAsync(v => v.Name == name);
+
+            if (dataModel == null)
+            {
+                return null; // Return null if not found
+            }
 
             return _vesselTypeMapper.ToDomain(dataModel);
         }

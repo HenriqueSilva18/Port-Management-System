@@ -9,6 +9,10 @@ using Domain.IRepository.StorageArea;
 using DataModel.Repository.StorageArea;
 using Domain.Factory.StorageArea;
 using Application.Services.StorageArea;
+using Domain.IRepository.Vessel;
+using DataModel.Repository.Vessel;
+using Domain.Factory.Vessel;
+using Application.Services.Vessel;
 using Domain.IRepository.Dock;
 using DataModel.Repository.Dock;
 using Domain.Factory.Dock;
@@ -37,7 +41,11 @@ namespace WebApi
             services.AddDbContext<PiraeusPortContext>(options =>
                 options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
             );
-
+            
+            services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
+            services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
+            services.AddScoped<IVesselTypeService, VesselTypeService>();
+            
             services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
             services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
             services.AddScoped<IStorageAreaService, StorageAreaService>();

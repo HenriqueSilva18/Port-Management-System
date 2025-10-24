@@ -36,18 +36,12 @@ public class VesselTypeController : ControllerBase
         return BadRequest(_errorMessages);
     }
 
-    // PUT: api/VesselType/ContainerShip
+    // PUT: api/VesselType/{name}
     // Updates an existing VesselType.
     [HttpPut("{name}")]
-    public async Task<IActionResult> UpdateVesselType(string name, VesselTypeDTO vesselTypeDTO)
+    public async Task<ActionResult<VesselTypeDTO>> UpdateVesselType(string name, [FromBody] UpdateVesselTypeDTO updateDTO)
     {
-        // Check if the name in the URL matches the DTO.
-        if (name != vesselTypeDTO.Name)
-        {
-            return BadRequest("Mismatched name in URL and body.");
-        }
-
-        VesselTypeDTO resultDTO = await _vesselTypeService.UpdateVesselTypeAsync(name, vesselTypeDTO, _errorMessages);
+        VesselTypeDTO resultDTO = await _vesselTypeService.UpdateVesselTypeAsync(name, updateDTO, _errorMessages);
 
         if (resultDTO == null)
         {
@@ -68,7 +62,7 @@ public class VesselTypeController : ControllerBase
         return Ok(dtos);
     }
 
-    // GET: api/VesselType/ContainerShip
+    // GET: api/VesselType/{name}
     // Gets a specific VesselType by its name.
     [HttpGet("{name}")]
     public async Task<ActionResult<VesselTypeDTO>> GetVesselTypeByName(string name)

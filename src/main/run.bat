@@ -8,7 +8,7 @@ echo.
 cd WebApi
 
 echo Executing the project...
-dotnet run 
+dotnet run /p:WarningLevel=0
 if %errorlevel% neq 0 (
     echo Error executing the project.
     exit /b %errorlevel%
