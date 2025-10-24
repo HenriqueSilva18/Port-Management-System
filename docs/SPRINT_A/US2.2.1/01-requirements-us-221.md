@@ -53,7 +53,3 @@ constraints (e.g.: maximum number of rows, bays, and tiers).
 **Output Data:**
 
 * (In)Success of the operation
-
-### 1.6. System Sequence Diagram (SSD)
-
-![US2.2.1-SSD](svg/US2.2.1-SSD.svg)
