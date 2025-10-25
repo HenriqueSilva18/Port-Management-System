@@ -22,7 +22,7 @@ participant "<<component>>\nVesselTypeController" as Controller
 participant "<<component>>\nVesselTypeService" as Service
 participant "<<component>>\nVesselType" as Domain
 participant "<<component>>\nVesselTypeRepository" as Repository
-participant "<<component>>\nPersistence" as Persistence
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
 
 activate Officer #BBDEFB
 Officer -> UI : requests to update existing vessel type

@@ -59,10 +59,10 @@ This document presents the analysis and design views for User Story 2.2.1, which
 
 ### Implementation Sequence Diagrams
 
-#### Create Vessel Type - Implementation Level
+#### Create Vessel Type
 ![US2.2.1 SD Create - Implementation Level](diagrams/level_3_process/US2.2.1-SD-CREATE.png)
 
-#### Update Vessel Type - Implementation Level
+#### Update Vessel Type
 ![US2.2.1 SD Update - Implementation Level](diagrams/level_3_process/US2.2.1-SD-UPDATE.png)
 
 ---

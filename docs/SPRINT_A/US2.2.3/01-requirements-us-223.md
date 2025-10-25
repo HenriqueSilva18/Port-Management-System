@@ -10,7 +10,7 @@ As a **Port Authority Officer**, I want to **register and update docks**, so tha
 
 **From the specifications document:**
 
-* n/a
+* Docks must include attributes such as identifier, name/number, location within port, and physical characteristics (e.g., length, depth, max draft).
 
 **From the client clarifications:**
 
@@ -53,8 +53,4 @@ As a **Port Authority Officer**, I want to **register and update docks**, so tha
 
 * List of vessel types
 * (In)Success of the operation
-
-### 1.6. System Sequence Diagram (SSD)
-
-![US2.2.3-SSD](svg/US2.2.3-SSD.svg)
 

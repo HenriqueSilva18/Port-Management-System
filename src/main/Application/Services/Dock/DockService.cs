@@ -13,24 +13,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 
 // Concrete implementation of the IDockService.
 public class DockService : IDockService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDockFactory _dockFactory;
-    private readonly ILogger<DockService> _logger;
     
     // Define constants for ID generation
     private const string DOCK_PREFIX = "DCK";
     private const string DOCK_DEFAULT_ID = "DCK0000001";
 
-    public DockService(IUnitOfWork unitOfWork, IDockFactory dockFactory, ILogger<DockService> logger)
+    public DockService(IUnitOfWork unitOfWork, IDockFactory dockFactory)
     {
         _unitOfWork = unitOfWork;
         _dockFactory = dockFactory;
-        _logger = logger;
     }
     
     // Gets all Docks.
@@ -106,16 +103,6 @@ public class DockService : IDockService
             // 4. Add to the repository and save
             await _unitOfWork.DockRepository.Add(dock);
             await _unitOfWork.CompleteAsync();
-            
-            string actorId = "ADM0000001"; // As there is no Auth in Sprint A
-            string newDockId = dock.GetId().Value;
-            
-            _logger.LogInformation(
-                "Actor {ActorId} CREATED Dock {DockId} with data: {@DockData}",
-                actorId,
-                newDockId,
-                inputDto
-            );
 
             // 5. Convert back to a DTO and return
             return DockDTO.ToDTO(dock);
@@ -167,15 +154,6 @@ public class DockService : IDockService
             // 4. Tell the repository to update and save the transaction
             await _unitOfWork.DockRepository.Update(dock, errorMessages);
             await _unitOfWork.CompleteAsync();
-            
-            string actorId = "ADM0000001"; // As there is no Auth in Sprint A
-            
-            _logger.LogInformation(
-                "Actor {ActorId} UPDATED Dock {DockId} with data: {@DockData}",
-                actorId,
-                idValue, // The ID of the dock being updated
-                inputDto
-            );
 
             // 5. Return the updated DTO
             return DockDTO.ToDTO(dock);

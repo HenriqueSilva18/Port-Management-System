@@ -24,7 +24,6 @@ namespace Application.Tests.Dock
         private readonly Mock<IDockRepository> _mockDockRepo;
         private readonly Mock<IVesselTypeRepository> _mockVesselTypeRepo;
         private readonly Mock<IDockFactory> _mockDockFactory;
-        private readonly Mock<ILogger<DockService>> _mockLogger;
 
         // System Under Test
         private readonly DockService _service;
@@ -36,14 +35,13 @@ namespace Application.Tests.Dock
             _mockDockRepo = new Mock<IDockRepository>();
             _mockVesselTypeRepo = new Mock<IVesselTypeRepository>();
             _mockDockFactory = new Mock<IDockFactory>();
-            _mockLogger = new Mock<ILogger<DockService>>();
 
             // Configure UnitOfWork to return mocked repositories
             _mockUnitOfWork.Setup(uow => uow.DockRepository).Returns(_mockDockRepo.Object);
             _mockUnitOfWork.Setup(uow => uow.VesselTypeRepository).Returns(_mockVesselTypeRepo.Object);
 
             // SUT
-            _service = new DockService(_mockUnitOfWork.Object, _mockDockFactory.Object, _mockLogger.Object);
+            _service = new DockService(_mockUnitOfWork.Object, _mockDockFactory.Object);
             _realVesselType = new VesselType("ContainerShip", "Mocked Desc", 100, 10, 10, 10);
         }
 
