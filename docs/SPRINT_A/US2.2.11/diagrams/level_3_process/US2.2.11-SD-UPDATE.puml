@@ -1,0 +1,95 @@
+@startuml US2.2.11-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Update Staff Member
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nStaffMemberController" as Controller
+participant "<<component>>\nStaffMemberService" as Service
+participant "<<component>>\nStaffMemberFactory" as Factory
+participant "<<component>>\nStaffMember" as Domain
+participant "<<component>>\nStaffMemberRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to update existing staff member
+activate UI #BBDEFB
+UI -> Controller : PUT /api/StaffMember/{number}\n(StaffMemberDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to update existing staff member
+activate Service #BBDEFB
+
+Service -> Repository : retrieves staff member by mecanographic number
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for staff member by number
+activate Persistence #BBDEFB
+Persistence --> Repository : dataModel
+deactivate Persistence
+
+Repository -> Repository : converts data model to domain model
+Repository --> Service : existingStaffMember
+deactivate Repository
+
+alt if existingStaffMember is found
+
+    Service -> Service : converts DTO status (string) to Enum (CurrentStatus)
+
+    Service -> Factory : creates updated StaffMember instance (or prepares for update)
+    activate Factory #BBDEFB
+    Factory -> Domain : calls UpdateDetails or uses Update Factory method
+    activate Domain #BBDEFB
+    Domain -> Domain : validates update parameters
+    Domain -> Domain : updates name, email, phone, and status
+    Domain --> Factory : updatedStaffMember
+    deactivate Domain
+    Factory --> Service : updatedStaffMember
+    deactivate Factory
+
+    Service -> Repository : updates staff member in repository
+    activate Repository #BBDEFB
+    Repository -> Repository : converts domain model to data model
+    Repository -> Persistence : updates existing data model fields
+    activate Persistence #BBDEFB
+    
+    Repository -> Persistence : marks data model as modified
+    Persistence --> Repository : stateSet
+    
+    Repository -> Persistence : saves changes to database (via UnitOfWork)
+    Persistence --> Repository : saved
+    deactivate Persistence
+
+    Repository -> Repository : converts saved data model back to domain model
+    Repository --> Service : staffMember
+    deactivate Repository
+
+    Service -> Service : completes the operation
+    Service -> Service : converts domain model to DTO
+    Service --> Controller : StaffMemberDTO
+
+else if staff member not found
+
+    Service --> Controller : returns null (leads to 404 Not Found)
+
+end
+
+Controller -> UI : 200 OK (StaffMemberDTO) OR 404 Not Found
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+@enduml

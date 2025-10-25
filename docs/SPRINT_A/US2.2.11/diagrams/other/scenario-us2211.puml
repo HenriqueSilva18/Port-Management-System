@@ -1,0 +1,27 @@
+@startuml US2.2.11-UseCases
+' Título do Diagrama
+title Use Cases for US2.2.11
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Port Authority Officer" as PAO
+
+rectangle "Port Management System" {
+   
+    usecase UC1 as "Register Staff Member"
+    usecase UC2 as "Update Staff Member Details"
+    usecase UC3 as "List/Search Staff Members"
+    usecase UC4 as "Delete Staff Member"
+    usecase UC5 as "Manage Staff Qualifications"
+
+}
+
+PAO -- UC1
+PAO -- UC2
+PAO -- UC3
+PAO -- UC4
+PAO -- UC5
+
+@enduml

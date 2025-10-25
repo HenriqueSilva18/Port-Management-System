@@ -8,11 +8,11 @@ using FluentAssertions;
 
 namespace WebApi.IntegrationTests.Tests
 {
-    public class StorageAreaControllerTests : IClassFixture<WebApplicationFactory<Program>>
+    public class StorageAreaControllerTests : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {
         private readonly HttpClient _client;
 
-        public StorageAreaControllerTests(WebApplicationFactory<Program> factory)
+        public StorageAreaControllerTests(IntegrationTestsWebApplicationFactory<Program> factory)
         {
             _client = factory.CreateClient(); // cria servidor em memória
         }
@@ -29,7 +29,7 @@ namespace WebApi.IntegrationTests.Tests
                 CurrentOccupancyTEUs = 50
             };
 
-            var response = await _client.PostAsJsonAsync("/StorageArea", dto);
+            var response = await _client.PostAsJsonAsync("/api/StorageArea", dto);
             response.StatusCode.Should().Be(HttpStatusCode.Created);
 
             var created = await response.Content.ReadFromJsonAsync<StorageAreaDTO>();
@@ -49,14 +49,14 @@ namespace WebApi.IntegrationTests.Tests
                 CurrentOccupancyTEUs = 200 // inválido
             };
 
-            var response = await _client.PostAsJsonAsync("/StorageArea", dto);
+            var response = await _client.PostAsJsonAsync("/api/StorageArea", dto);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         [Fact]
         public async Task GetAll_ShouldReturnStorageAreas()
         {
-            var response = await _client.GetAsync("/StorageArea");
+            var response = await _client.GetAsync("/api/StorageArea");
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
     }

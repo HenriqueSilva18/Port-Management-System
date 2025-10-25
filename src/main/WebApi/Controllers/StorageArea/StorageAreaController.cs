@@ -1,11 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 using Application.Services.StorageArea;
 using Application.DTO.StorageArea;
 
 namespace WebApi.Controllers.StorageArea
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/[controller]")]
     public class StorageAreaController : ControllerBase
     {
         private readonly IStorageAreaService _storageAreaService;
@@ -15,18 +17,17 @@ namespace WebApi.Controllers.StorageArea
             _storageAreaService = storageAreaService;
         }
 
+        // POST /api/StorageArea
         [HttpPost]
-        public async Task<IActionResult> CreateStorageArea([FromBody] StorageAreaDTO storageAreaDTO)
+        public async Task<IActionResult> CreateStorageArea([FromBody] NoIdStorageAreaDTO dto)
         {
-            if (storageAreaDTO == null)
+            if (dto == null)
                 return BadRequest("The StorageArea payload is required.");
 
             try
             {
-                var createdStorageArea = await _storageAreaService.CreateStorageAreaAsync(storageAreaDTO);
-                return CreatedAtAction(nameof(GetStorageAreaById),
-                    new { id = createdStorageArea.Id },
-                    createdStorageArea);
+                var created = await _storageAreaService.CreateStorageAreaAsync(dto);
+                return Created("api/StorageArea", created);
             }
             catch (ArgumentException ex)
             {
@@ -34,17 +35,28 @@ namespace WebApi.Controllers.StorageArea
             }
         }
 
-        
+        // PUT /api/StorageArea/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateStorageArea(string id, [FromBody] StorageAreaDTO storageAreaDTO)
+        public async Task<IActionResult> UpdateStorageArea(string id, [FromBody] NoIdStorageAreaDTO dto)
         {
-            var result = await _storageAreaService.UpdateStorageAreaAsync(id, storageAreaDTO);
-            if (result == null)
-                return NotFound();
+            if (dto == null)
+                return BadRequest("The StorageArea payload is required.");
 
-            return Ok(result);
+            try
+            {
+                var updated = await _storageAreaService.UpdateStorageAreaAsync(id, dto);
+                if (updated == null)
+                    return NotFound($"StorageArea with id '{id}' not found.");
+
+                return Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
+        // GET /api/StorageArea
         [HttpGet]
         public async Task<IActionResult> GetAllStorageAreas()
         {
@@ -52,26 +64,33 @@ namespace WebApi.Controllers.StorageArea
             return Ok(storageAreas);
         }
 
+        // GET /api/StorageArea/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetStorageAreaById(string id)
         {
             var storageArea = await _storageAreaService.GetStorageAreaByIdAsync(id);
             if (storageArea == null)
-            {
-                return NotFound();
-            }
+                return NotFound($"StorageArea with id '{id}' not found.");
+
             return Ok(storageArea);
         }
-        
+
+        // DELETE /api/StorageArea/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteStorageArea(string id)
         {
-            var result = await _storageAreaService.DeleteStorageAreaAsync(id);
-            if (!result)
+            try
             {
-                return NotFound();
+                var result = await _storageAreaService.DeleteStorageAreaAsync(id);
+                if (!result)
+                    return NotFound($"StorageArea with id '{id}' not found.");
+
+                return NoContent(); // 204 – sucesso sem conteúdo
             }
-            return NoContent();
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

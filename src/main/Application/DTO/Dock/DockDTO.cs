@@ -5,22 +5,28 @@ using Domain.Model.Vessel;
 using System.Collections.Generic;
 using System.Linq;
 
+// Data Transfer Object (DTO) for the Dock entity.
 public class DockDTO
 {
-    public string Id { get; set; }
+    // Public get/set properties for JSON serialization.
+    public string? Id { get; set; }
     public string Location { get; set; }
     public string Name { get; set; }
     public double Length { get; set; }
     public double Depth { get; set; }
     public double MaxDraft { get; set; }
-    public ICollection<string> AvailableVesselTypeNames { get; set; }
     
-    // Construtor vazio para serialização.
-    public DockDTO() {
+    // The list of names (PKs) of the allowed vessel types.
+    public ICollection<string> AllowedVesselTypeNames { get; set; }
+    
+    // Empty constructor for serialization.
+    public DockDTO() 
+    {
+        AllowedVesselTypeNames = new List<string>();
     }
     
-    // Construtor completo.
-    public DockDTO(string id, string location, string name, double length, double depth, double maxDraft, ICollection<string> availableVesselTypeNames)
+    // Full constructor.
+    public DockDTO(string id, string location, string name, double length, double depth, double maxDraft, ICollection<string> allowedVesselTypeNames)
     {
         this.Id = id;
         this.Location = location;
@@ -28,20 +34,24 @@ public class DockDTO
         this.Length = length;
         this.Depth = depth;
         this.MaxDraft = maxDraft;
-        this.AvailableVesselTypeNames = availableVesselTypeNames;
+        this.AllowedVesselTypeNames = allowedVesselTypeNames;
     }
     
-    // Converte uma entidade de domínio Dock para DockDTO.
-    static public DockDTO ToDTO(Dock dock) {
+    // --- Static Mappers ---
+
+    // Converts a Dock (domain entity) into a DockDTO.
+    static public DockDTO ToDTO(Dock dock) 
+    {
+        // 1. Convert the collection of IVesselType entities
+        // into a list of strings (their names/PKs).
+        ICollection<string> vesselTypeNames = dock.GetAllowedVesselTypes()
+            .Select(vt => vt.GetName())
+            .ToList();
         
-        // Converte a coleção de objetos IVesselType para uma lista de strings (nomes/chaves)
-        ICollection<string> vesselTypeNames = dock.GetAvailableVesselTypes()
-                                                  .Select(vt => vt.GetName())
-                                                  .ToList();
-        
+        // 2. Create the DTO
         DockDTO dto = new DockDTO(
-            dock.GetId().Value,         // Extrai o valor 'string' do VO Identifier
-            dock.GetLocation().Value,   // Extrai o valor 'string' do VO Location
+            dock.GetId().Value,
+            dock.GetLocation().Value,
             dock.GetName(),
             dock.GetLength(),
             dock.GetDepth(),
@@ -52,42 +62,9 @@ public class DockDTO
         return dto;
     }
     
-    // Converte uma lista de entidades de domínio Dock para uma lista de DockDTO.
+    // Converts a list of Dock domain entities to a list of DockDTOs.
     static public IEnumerable<DockDTO> ToDTO(IEnumerable<Dock> docks)
     {
-        List<DockDTO> dtos = new List<DockDTO>();
-
-        foreach( Dock dock in docks ) {
-            DockDTO dto = ToDTO(dock);
-            dtos.Add(dto);
-        }
-
-        return dtos;
-    }
-    
-    // Converte um DockDTO de volta para uma entidade de domínio Dock.
-    static public Dock ToDomain(DockDTO dto, ICollection<IVesselType> availableVesselTypes) {
-        
-        Dock dock = new Dock(
-            dto.Id, 
-            dto.Location, 
-            dto.Name,
-            dto.Length,
-            dto.Depth,
-            dto.MaxDraft,
-            availableVesselTypes
-        );
-
-        return dock;
-    }
-    
-    // Atualiza as propriedades simples de uma Dock com base nos dados de um DockDTO.
-    static public Dock UpdateToDomain(Dock dock, DockDTO dto) {
-        
-        dock.UpdateLocation(dto.Location);
-        dock.UpdateName(dto.Name);
-        dock.UpdateDimensions(dto.Length, dto.Depth, dto.MaxDraft);
-        
-        return dock;
+        return docks.Select(ToDTO).ToList();
     }
 }

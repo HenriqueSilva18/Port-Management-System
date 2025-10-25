@@ -58,11 +58,7 @@
 * Confirmation message (success or error)
 * Organization summary including representatives
 
-### 1.6. System Sequence Diagram (SSD)
-
-![US2.2.5-SSD](svg/US2.2.5-SSD.svg)
-
-### 1.7. Other Relevant Remarks
+### 1.6. Other Relevant Remarks
 
 **(i) special requirements:**
 - At least one representative is mandatory.

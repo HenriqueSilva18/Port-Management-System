@@ -11,7 +11,7 @@
         public string? Id { get; set; }
         
         // NotificationId
-        public string NotificationId { get; set; }
+        public string? NotificationId { get; set; }
         
         public string Description { get; set; }
         

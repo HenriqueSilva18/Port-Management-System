@@ -11,13 +11,13 @@ public interface IVesselTypeService
     Task<IEnumerable<VesselTypeDTO>> GetAllAsync();
 
     // Gets a single vessel type by its name (PK).
-    Task<VesselTypeDTO> GetByNameAsync(string name);
+    Task<VesselTypeDTO?> GetByNameAsync(string name);
 
     // Creates a new vessel type.
     Task<VesselTypeDTO> CreateVesselTypeAsync(VesselTypeDTO vesselTypeDTO, List<string> errorMessages);
 
     // Updates an existing vessel type.
-    Task<VesselTypeDTO> UpdateVesselTypeAsync(string name, VesselTypeDTO vesselTypeDTO, List<string> errorMessages);
+    Task<VesselTypeDTO> UpdateVesselTypeAsync(string name, UpdateVesselTypeDTO updateVesselTypeDTO, List<string> errorMessages);
     
     // Searches for vessel types based on filters.
     Task<IEnumerable<VesselTypeDTO>> SearchAsync(string? nameFilter, string? descriptionFilter);

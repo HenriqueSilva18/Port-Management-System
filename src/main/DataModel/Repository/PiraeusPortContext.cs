@@ -5,21 +5,30 @@ using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
 using DataModel.Model.ShippingAgent;
 using DataModel.Model.CargoManifest;
+using DataModel.Model.VisitNotification; 
+using DataModel.Configuration.CargoManifest;
+using DataModel.Configuration.VisitNotification;
+using DataModel.Configuration.Qualification;
+using DataModel.Model.Qualification;
+using DataModel.Model.HumanResource; // <--- CORREÇÃO: Importar o namespace da StaffMemberDataModel
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Reflection;
 
-public class PiraeusPortContext : DbContext
+public class PiraeusPortContext : DbContext, IPiraeusPortContext
 {
     protected readonly IConfiguration Configuration;
 
     public PiraeusPortContext(DbContextOptions<PiraeusPortContext> options)
         : base(options)
     {
-        Database.EnsureCreated();
+        // Database.EnsureCreated();
     }
 
+    // CORREÇÃO: Adicionar o DbSet para a entidade StaffMember
+    public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; } 
+    
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
     public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
@@ -29,16 +38,27 @@ public class PiraeusPortContext : DbContext
     public virtual DbSet<AddressDataModel> Addresses { get; set; }
     public virtual DbSet<ManifestDataModel> Manifests { get; set; }
     public virtual DbSet<ManifestEntryDataModel> ManifestEntries { get; set; }
+    public virtual DbSet<NotificationDataModel> Notifications { get; set; }
+    public virtual DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
+    public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
+    public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-
-        // Dock <-> VesselType (many-to-many)
-        modelBuilder.Entity<DockDataModel>()
-            .HasMany(d => d.AvailableVesselTypes)
-            .WithMany()
-            .UsingEntity("DockAvailableVesselTypes");
+        
+        // Aplicação de configurações (como StaffMemberEntityTypeConfiguration)
+        // Se a configuração do StaffMember não estiver em um Assembly separado,
+        // pode precisar ser adicionada explicitamente aqui, mas a chamada
+        // ApplyConfigurationsFromAssembly geralmente é suficiente.
+        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+        
+        modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new ManifestEntryEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new SafetyOfficerEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
 
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>
@@ -75,7 +95,7 @@ public class PiraeusPortContext : DbContext
         modelBuilder.Entity<OrganizationDataModel>()
             .HasMany(o => o.Representatives)
             .WithOne(r => r.Organization)
-            .HasForeignKey(r => r.OrganizationId) // string que referencia Organization.Identifier
+            .HasForeignKey(r => r.OrganizationId) 
             .OnDelete(DeleteBehavior.Cascade);
 
         // Representative — usa CitizenId como PK (não assumimos propriedade Id)
@@ -89,47 +109,7 @@ public class PiraeusPortContext : DbContext
             b.Property(r => r.Nationality).HasMaxLength(80).IsRequired();
             b.Property(r => r.Email).HasMaxLength(150).IsRequired();
             b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
-            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); // mesmo tamanho de Organization.Identifier
+            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); 
         });
-        
-        // Configuration for the Manifest Aggregate
-        modelBuilder.Entity<ManifestDataModel>(b =>
-        {
-            b.ToTable("Manifests");
-            b.HasKey(m => m.Id); // Define the PK
-
-            // Tell EF that the Id is provided by the application (not auto-incremented)
-            b.Property(m => m.Id)
-                .ValueGeneratedNever()
-                .HasMaxLength(60); // Define a max length (e.g., 60)
-
-            b.Property(m => m.NotificationId).HasMaxLength(60).IsRequired();
-            b.Property(m => m.Description).HasMaxLength(500); // Example length
-
-            // One-to-Many relationship: Manifest (1) -> ManifestEntries (N)
-            b.HasMany(m => m.ManifestEntries)      // One Manifest has many Entries
-                .WithOne(e => e.Manifest)            // One Entry has one Manifest
-                .HasForeignKey(e => e.ManifestId)    // The FK is in ManifestEntry.ManifestId
-                .OnDelete(DeleteBehavior.Cascade);  // If the Manifest is deleted, delete its Entries
-        });
-
-        // Configuration for the ManifestEntry Entity
-        modelBuilder.Entity<ManifestEntryDataModel>(b =>
-        {
-            b.ToTable("ManifestEntries");
-            b.HasKey(e => e.Id); // Define the PK
-
-            // Tell EF that the Id is provided by the application
-            b.Property(e => e.Id)
-                .ValueGeneratedNever()
-                .HasMaxLength(60); // Define a max length
-
-            b.Property(e => e.ContainerISO).HasMaxLength(11).IsRequired(); // ISO 6346 (4 letters + 7 digits)
-            b.Property(e => e.Description).HasMaxLength(500);
-        });
-        
-        // --- End of Manifest Aggregate ---
-        
-        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 }

@@ -6,232 +6,234 @@ using Domain.Model.Shared;
 using Domain.Model.Vessel;
 using Domain.IRepository.Dock;
 using Domain.IRepository.Vessel;
+using Domain.Factory.Dock;
+using Application.Utils;
+using DataModel.UnitOfWork;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-public class DockService
+// Concrete implementation of the IDockService.
+public class DockService : IDockService
 {
-    private readonly IDockRepository _dockRepository;
-    private readonly IVesselTypeRepository _vesselTypeRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IDockFactory _dockFactory;
     
-    public DockService(IDockRepository dockRepository, IVesselTypeRepository vesselTypeRepository)
+    // Define constants for ID generation
+    private const string DOCK_PREFIX = "DCK";
+    private const string DOCK_DEFAULT_ID = "DCK0000001";
+
+    public DockService(IUnitOfWork unitOfWork, IDockFactory dockFactory)
     {
-        _dockRepository = dockRepository;
-        _vesselTypeRepository = vesselTypeRepository;
+        _unitOfWork = unitOfWork;
+        _dockFactory = dockFactory;
     }
     
-    // Obtém todas as Docas (Docks).
+    // Gets all Docks.
     public async Task<IEnumerable<DockDTO>> GetAllAsync()
     {
-        IEnumerable<Dock> docks = await _dockRepository.GetDocksAsync();
+        // Use the repository via UnitOfWork
+        IEnumerable<Dock> docks = await _unitOfWork.DockRepository.GetAllAsync();
         
+        // Convert domain entities to DTOs
         return DockDTO.ToDTO(docks);
     }
     
-    // Obtém uma Doca específica pelo seu ‘id’.
+    // Gets a specific Dock by its string ID.
     public async Task<DockDTO> GetByIdAsync(string idValue)
     {
         Identifier id;
         try
         {
+            // Validate and create the Identifier Value Object
             id = new Identifier(idValue);
-        }
-        catch (ArgumentException)
-        {
-            return null; 
-        }
-
-        Dock dock = await _dockRepository.GetDockByIdAsync(id);
-
-        if (dock != null)
-        {
-            return DockDTO.ToDTO(dock);
-        }
-        
-        return null;
-    }
-    
-    // Adiciona uma nova Doca.
-    public async Task<DockDTO> Add(DockDTO dto, List<string> errorMessages)
-    {
-        Identifier id;
-        try
-        {
-            // Validar o formato do ‘id’
-            id = new Identifier(dto.Id);
         }
         catch (ArgumentException ex)
         {
-            errorMessages.Add("Formato de ID inválido: " + ex.Message);
-            return null;
+            return null; // Invalid ID format
         }
 
-        // Verificar se a Doca já existe
-        bool bExists = await _dockRepository.DockExists(id);
-        if (bExists)
+        Dock dock = await _unitOfWork.DockRepository.GetByIdAsync(id);
+
+        if (dock == null)
         {
-            errorMessages.Add("Já existe uma Doca com o ID: " + dto.Id);
-            return null;
+            return null; // Not found
         }
+        
+        return DockDTO.ToDTO(dock);
+    }
 
-        // Obter a coleção de entidades VesselType
-        ICollection<IVesselType> vesselTypes;
+    // Searches for Docks based on optional filter criteria.
+    public async Task<IEnumerable<DockDTO>> SearchAsync(string? nameFilter, string? locationFilter, string? vesselTypeName)
+    {
+        var docks = await _unitOfWork.DockRepository.SearchAsync(nameFilter, locationFilter, vesselTypeName);
+        return DockDTO.ToDTO(docks);
+    }
+
+    // Creates a new Dock.
+    public async Task<DockDTO> CreateDockAsync(DockDTO dto, List<string> errorMessages)
+    {
         try
         {
-            vesselTypes = await GetVesselTypesFromNames(dto.AvailableVesselTypeNames, errorMessages);
-            if (vesselTypes == null)
+            // 1. Generate the next sequential ID
+            string lastId = await _unitOfWork.DockRepository.GetLastDockIdValueAsync();
+            string newIdValue = IdentifierUtils.GenerateNextId(DOCK_PREFIX, lastId, DOCK_DEFAULT_ID);
+
+            // 2. Convert DTO's list of strings (VesselType names)
+            // into a collection of domain entities (ICollection<IVesselType>)
+            ICollection<IVesselType> allowedVesselTypes = 
+                await LoadVesselTypesFromNames(dto.AllowedVesselTypeNames, errorMessages);
+            
+            // If any vessel type was not found, LoadVesselTypesFromNames will add an error
+            if (errorMessages.Any())
             {
                 return null;
             }
-        }
-        catch (ArgumentException ex)
-        {
-             errorMessages.Add(ex.Message);
-             return null;
-        }
 
+            // 3. Use the Factory to create the Domain entity
+            Dock dock = _dockFactory.NewDock(
+                newIdValue,
+                dto.Location,
+                dto.Name,
+                dto.Length,
+                dto.Depth,
+                dto.MaxDraft,
+                allowedVesselTypes
+            );
 
-        // Converter DTO para Domínio
-        Dock dock;
-        try
-        {
-            // Invocar o construtor da Doca, que valida os parametros
-            dock = DockDTO.ToDomain(dto, vesselTypes);
+            // 4. Add to the repository and save the transaction
+            await _unitOfWork.DockRepository.Add(dock);
+            await _unitOfWork.CompleteAsync();
+
+            // 5. Convert the new domain entity back to a DTO and return
+            return DockDTO.ToDTO(dock);
         }
-        catch (ArgumentException ex) // Apanha validações do construtor
+        catch (Exception ex)
         {
-            errorMessages.Add("Erro de validação: " + ex.Message);
+            // Catches validation errors from the entity constructor
+            errorMessages.Add(ex.Message);
             return null;
         }
-
-        // Adicionar ao repositório
-        Dock dockSaved = await _dockRepository.Add(dock);
-
-        // Retornar o DTO do objeto guardado
-        return DockDTO.ToDTO(dockSaved);
     }
-    
-    // Atualiza uma Doca existente.
-    public async Task<bool> Update(string idValue, DockDTO dto, List<string> errorMessages)
-    {
-        // Garantir que o ID da rota é o mesmo do DTO
-        if (idValue != dto.Id)
-        {
-            errorMessages.Add("Conflito no ID. O ID da rota não corresponde ao do objeto.");
-            return false;
-        }
 
+    // Updates an existing Dock.
+    public async Task<DockDTO> UpdateDockAsync(string idValue, DockDTO dto, List<string> errorMessages)
+    {
         Identifier id;
         try
         {
-            // Validar o formato do ‘id’
             id = new Identifier(idValue);
         }
         catch (ArgumentException ex)
         {
-            errorMessages.Add("Formato de ID inválido: " + ex.Message);
-            return false;
+            errorMessages.Add($"Invalid ID format: {ex.Message}");
+            return null;
         }
         
-        // Obter a entidade Dock existente
-        Dock dock = await _dockRepository.GetDockByIdAsync(id);
+        // 1. Fetch the existing domain entity
+        Dock dock = await _unitOfWork.DockRepository.GetByIdAsync(id);
         if (dock == null)
         {
-            errorMessages.Add("Doca com ID " + idValue + " não encontrada.");
-            return false;
+            errorMessages.Add($"Dock with ID '{idValue}' not found.");
+            return null;
         }
 
-        // Atualizar as propriedades simples
         try
         {
-            DockDTO.UpdateToDomain(dock, dto);
-        }
-        catch (ArgumentException ex)
-        {
-            errorMessages.Add("Erro de validação na atualização: " + ex.Message);
-            return false;
-        }
-        
-        // Sincronizar a coleção de VesselTypes
-        bool syncOk = await SynchronizeVesselTypes(dock, dto.AvailableVesselTypeNames, errorMessages);
-        if (!syncOk)
-        {
-            return false;
-        }
-        
-        // Guardar as alterações no repositório
-        await _dockRepository.Update(dock, errorMessages);
+            // 2. Update simple properties using entity methods
+            dock.UpdateName(dto.Name);
+            dock.UpdateLocation(new Location(dto.Location));
+            dock.UpdateDimensions(dto.Length, dto.Depth, dto.MaxDraft);
 
-        // Retorna true se não houve erros
-        return errorMessages.Count == 0;
+            // 3. Synchronize the complex collection (M-M relationship)
+            bool syncOk = await SynchronizeVesselTypes(dock, dto.AllowedVesselTypeNames, errorMessages);
+            if (!syncOk)
+            {
+                // An error occurred (e.g., vessel type not found or tried to remove last type)
+                return null;
+            }
+
+            // 4. Tell the repository to update and save the transaction
+            await _unitOfWork.DockRepository.Update(dock, errorMessages);
+            await _unitOfWork.CompleteAsync();
+
+            // 5. Return the updated DTO
+            return DockDTO.ToDTO(dock);
+        }
+        catch (Exception ex)
+        {
+            // Catches validation errors from entity methods
+            errorMessages.Add(ex.Message);
+            return null;
+        }
     }
-    
-    
-    // Helper para obter uma lista de objetos IVesselType
-    private async Task<ICollection<IVesselType>> GetVesselTypesFromNames(ICollection<string> typeNames, List<string> errorMessages)
+
+    // --- Private Helper Methods ---
+
+    // Converts a list of vessel type names into a collection of IVesselType entities.
+    private async Task<ICollection<IVesselType>> LoadVesselTypesFromNames(ICollection<string> typeNames, List<string> errorMessages)
     {
-        // Validação da regra de negócio "um ou mais"
+        var vesselTypes = new List<IVesselType>();
+        
         if (typeNames == null || !typeNames.Any())
         {
-            throw new ArgumentException("A Doca deve ter pelo menos um Tipo de Navio (VesselType) disponível.");
+            // This is a validation error, the domain entity constructor will catch it,
+            // but we can be more explicit here.
+            errorMessages.Add("A dock must have at least one allowed vessel type.");
+            return null;
         }
 
-        ICollection<IVesselType> vesselTypes = new List<IVesselType>();
-        
-        foreach (string typeName in typeNames.Distinct()) // Usa Distinct para evitar processamento duplicado
+        foreach (var name in typeNames)
         {
-            IVesselType vt = await _vesselTypeRepository.GetByNameAsync(typeName);
-            if (vt == null)
+            var vesselType = await _unitOfWork.VesselTypeRepository.GetByNameAsync(name);
+            if (vesselType == null)
             {
-                // Se *qualquer* tipo não for encontrado, a operação falha.
-                errorMessages.Add($"O Tipo de Navio (VesselType) '{typeName}' não foi encontrado.");
-                return null; 
+                errorMessages.Add($"VesselType with name '{name}' not found.");
+                // Return immediately if any type is invalid
+                return null;
             }
-            vesselTypes.Add(vt);
+            vesselTypes.Add(vesselType);
         }
-        
         return vesselTypes;
     }
-    
-    // Helper para sincronizar a coleção de VesselTypes da entidade Dock
+
+    // Compares the dock's current list of vessel types with the desired list and applies changes.
     private async Task<bool> SynchronizeVesselTypes(Dock dock, ICollection<string> desiredTypeNames, List<string> errorMessages)
     {
-        // Obter estado atual e desejado
-        var currentTypeNames = dock.GetAvailableVesselTypes()
+        var currentTypeNames = dock.GetAllowedVesselTypes()
                                    .Select(vt => vt.GetName())
                                    .ToHashSet();
         
         var desiredTypesSet = desiredTypeNames.ToHashSet();
 
-        // Identificar quais remover
+        // 1. Find types to REMOVE
         var namesToRemove = currentTypeNames.Where(n => !desiredTypesSet.Contains(n)).ToList();
         foreach (string nameToRemove in namesToRemove)
         {
-            IVesselType typeToRemove = dock.GetAvailableVesselTypes().First(vt => vt.GetName() == nameToRemove);
+            IVesselType typeToRemove = dock.GetAllowedVesselTypes().First(vt => vt.GetName() == nameToRemove);
             
-            // Tenta remover. A entidade 'Dock' irá bloquear se for o último item.
+            // Try to remove. The Dock entity will block if it's the last item.
             if (!dock.RemoveVesselType(typeToRemove))
             {
-                errorMessages.Add($"Não foi possível remover o tipo '{nameToRemove}'. A Doca deve ter pelo menos um tipo de navio disponível.");
+                errorMessages.Add($"Cannot remove type '{nameToRemove}'. A Dock must have at least one allowed vessel type.");
                 return false;
             }
         }
 
-        // Identificar quais adicionar
+        // 2. Find types to ADD
         var namesToAdd = desiredTypesSet.Where(n => !currentTypeNames.Contains(n)).ToList();
         foreach (string nameToAdd in namesToAdd)
         {
-            // Obter a entidade IVesselType do repositório
-            IVesselType typeToAdd = await _vesselTypeRepository.GetByNameAsync(nameToAdd);
+            // Get the IVesselType entity from the repository
+            IVesselType typeToAdd = await _unitOfWork.VesselTypeRepository.GetByNameAsync(nameToAdd);
             if (typeToAdd == null)
             {
-                errorMessages.Add($"Tipo de Navio '{nameToAdd}' para adicionar não foi encontrado.");
+                errorMessages.Add($"VesselType '{nameToAdd}' to add was not found.");
                 return false;
             }
             
-            // Adiciona (a entidade 'Dock' irá lidar com duplicados se necessário)
+            // Add (The Dock entity will handle duplicates)
             dock.AddVesselType(typeToAdd);
         }
 

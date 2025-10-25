@@ -1,4 +1,5 @@
 ﻿using Application.DTO.StorageArea;
+using Application.Utils;
 using Domain.Factory.StorageArea;
 using Domain.IRepository.StorageArea;
 using Domain.Model.StorageArea;
@@ -23,11 +24,14 @@ namespace Application.Services.StorageArea
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<StorageAreaDTO> CreateStorageAreaAsync(StorageAreaDTO dto)
+        public async Task<StorageAreaDTO> CreateStorageAreaAsync(NoIdStorageAreaDTO dto)
         {
-            
+            var lastId = await _storageAreaRepository.GetLastStorageAreaIdAsync();
+            string newIdValue = IdentifierUtils.GenerateNextId("STO", lastId?.Value, "STO0000001");
+            var id = new Identifier(newIdValue);
 
             var storageArea = _storageAreaFactory.NewStorageArea(
+                id,
                 dto.Name,
                 dto.Location,
                 dto.Type,
@@ -85,7 +89,7 @@ namespace Application.Services.StorageArea
             return StorageAreaDTO.ToDTO(storageArea);
         }
 
-        public async Task<StorageAreaDTO?> UpdateStorageAreaAsync(string id, StorageAreaDTO dto)
+        public async Task<StorageAreaDTO?> UpdateStorageAreaAsync(string id, NoIdStorageAreaDTO dto)
         {
             var existingStorageArea = _storageAreaRepository.GetById(id);
             if (existingStorageArea == null)

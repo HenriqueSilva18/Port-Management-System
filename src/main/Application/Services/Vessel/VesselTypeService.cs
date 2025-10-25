@@ -63,7 +63,7 @@ public class VesselTypeService : IVesselTypeService
     }
 
     // Updates an existing vessel type.
-    public async Task<VesselTypeDTO> UpdateVesselTypeAsync(string name, VesselTypeDTO dto, List<string> errorMessages)
+    public async Task<VesselTypeDTO> UpdateVesselTypeAsync(string name, UpdateVesselTypeDTO dto, List<string> errorMessages)
     {
         // 1. Find the existing domain entity.
         VesselType vesselType = await _unitOfWork.VesselTypeRepository.GetByNameAsync(name);
@@ -112,7 +112,7 @@ public class VesselTypeService : IVesselTypeService
     }
 
     // Gets a single vessel type by its name (PK).
-    public async Task<VesselTypeDTO> GetByNameAsync(string name)
+    public async Task<VesselTypeDTO?> GetByNameAsync(string name)
     {
         var vesselType = await _unitOfWork.VesselTypeRepository.GetByNameAsync(name);
         if (vesselType == null)

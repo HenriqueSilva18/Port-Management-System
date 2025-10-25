@@ -11,6 +11,15 @@ using DataModel.Repository.CargoManifest;
 using Domain.IRepository.Vessel; 
 using Domain.Factory.Vessel;
 using DataModel.Repository.Vessel;
+using Domain.IRepository.Dock;
+using Domain.Factory.Dock;
+using DataModel.Repository.Dock;
+using Domain.IRepository.VisitNotification;
+using Domain.Factory.VisitNotification;
+using DataModel.Repository.VisitNotification;
+using Domain.IRepository.Qualification;
+using Domain.Factory.Qualification;
+using DataModel.Repository.Qualification;
 
 namespace DataModel.UnitOfWork
 {
@@ -28,18 +37,33 @@ namespace DataModel.UnitOfWork
         
         private IVesselTypeRepository _vesselTypeRepository;
         private readonly IVesselTypeFactory _vesselTypeFactory;
+        
+        private IDockRepository _dockRepository;
+        private readonly IDockFactory _dockFactory;
+        
+        private INotificationRepository _notificationRepository;
+        private readonly INotificationFactory _notificationFactory;
+        
+        private IQualificationRepository _qualificationRepository;
+        private readonly IQualificationFactory _qualificationFactory;
 
         public UnitOfWork(PiraeusPortContext context,
             IStorageAreaFactory storageAreaFactory,
             IManifestFactory manifestFactory,
             IManifestEntryFactory manifestEntryFactory,
-            IVesselTypeFactory vesselTypeFactory)
+            IVesselTypeFactory vesselTypeFactory,
+            IDockFactory dockFactory,
+            INotificationFactory notificationFactory,
+            IQualificationFactory qualificationFactory)
         {
             _context = context;
             _storageAreaFactory = storageAreaFactory;
             _manifestFactory = manifestFactory;
             _manifestEntryFactory = manifestEntryFactory;
             _vesselTypeFactory = vesselTypeFactory;
+            _dockFactory = dockFactory;
+            _notificationFactory = notificationFactory;
+            _qualificationFactory = qualificationFactory;
         }
 
         public IGenericRepository Generic
@@ -84,6 +108,35 @@ namespace DataModel.UnitOfWork
             get
             {
                 return _vesselTypeRepository ??= new VesselTypeRepository(_context, _vesselTypeFactory);
+            }
+        }
+        
+        public IDockRepository DockRepository
+        {
+            get
+            {
+                return _dockRepository ??= new DockRepository(_context, _dockFactory, _vesselTypeFactory);
+            }
+        }
+        
+        public INotificationRepository NotificationRepository
+        {
+            get
+            {
+                return _notificationRepository ??= new NotificationRepository(
+                    _context, 
+                    _notificationFactory, 
+                    _manifestFactory, 
+                    _manifestEntryFactory
+                );
+            }
+        }
+        
+        public IQualificationRepository QualificationRepository
+        {
+            get
+            {
+                return _qualificationRepository ??= new QualificationRepository(_context); 
             }
         }
 
