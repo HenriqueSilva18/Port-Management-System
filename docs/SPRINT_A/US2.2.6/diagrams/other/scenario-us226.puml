@@ -1,0 +1,57 @@
+@startuml US2.2.6-SCENARIO
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam usecase {
+    BackgroundColor #BBDEFB
+}
+
+title Use Case Diagram: US2.2.6 - Register and Manage Representatives
+
+actor "Port Authority Officer" as Officer
+
+rectangle "Port Management System" {
+    usecase "Create Representative" as UC1
+    usecase "Update Representative Contact" as UC2
+    usecase "Deactivate Representative" as UC3
+    usecase "View Representatives" as UC4
+    usecase "Get Representative Details" as UC5
+}
+
+Officer --> UC1 : creates new representative for organization
+Officer --> UC2 : updates representative contact information
+Officer --> UC3 : deactivates representative
+Officer --> UC4 : views all representatives of an organization
+Officer --> UC5 : gets specific representative details
+
+note right of UC1
+  Representative must include:
+  - Name (no numbers)
+  - Citizen ID (unique within org)
+  - Nationality
+  - Email and phone
+end note
+
+note right of UC2
+  Can only update:
+  - Email address
+  - Phone number
+end note
+
+note right of UC3
+  Cannot deactivate
+  the last representative
+  of an organization
+end note
+
+note right of UC4
+  Returns list of all
+  representatives for
+  the organization
+end note
+
+@enduml

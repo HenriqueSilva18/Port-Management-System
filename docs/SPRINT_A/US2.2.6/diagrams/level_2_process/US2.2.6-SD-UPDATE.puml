@@ -1,0 +1,81 @@
+@startuml US2.2.6-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.6 - Update Representative Contact (Component Level)
+
+actor "Port Authority Officer" as Officer
+participant "RepresentativeController" as Controller
+participant "RepresentativeService" as Service
+participant "OrganizationRepository" as Repository
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : PUT /api/Organization/{orgId}/Representative/{citizenId}\n(RepresentativeDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : UpdateContactAsync(organizationIdentifier, citizenId, dto, errors)
+activate Service #BBDEFB
+
+Service -> Repository : GetOrganizationByIdAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization data
+deactivate DB
+Repository -> DB : SELECT * FROM Representatives WHERE OrganizationId = ?
+activate DB #BBDEFB
+DB --> Repository : representatives data
+deactivate DB
+Repository --> Service : Organization (with representatives)
+deactivate Repository
+
+alt Organization found
+    Service -> Service : Find representative by CitizenId
+
+    alt Representative found
+        Service -> Representative : UpdateContact(email, phone)
+        activate Representative #BBDEFB
+        Representative --> Service : success (boolean)
+        deactivate Representative
+
+        alt Update successful
+            Service -> Repository : UpdateOrganizationAsync(organization)
+            activate Repository #BBDEFB
+            Repository -> DB : UPDATE Organizations...
+            activate DB #BBDEFB
+            Repository -> DB : UPDATE Representatives...
+            DB --> Repository : success
+            deactivate DB
+            Repository --> Service : Organization (updated)
+            deactivate Repository
+
+            Service --> Controller : true (success)
+        else Update failed
+            Service --> Controller : false + error message
+        end
+    else Representative not found
+        Service --> Controller : false + error message
+    end
+else Organization not found
+    Service --> Controller : false + error message
+end
+
+deactivate Service
+Controller --> Officer : 200 OK / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml

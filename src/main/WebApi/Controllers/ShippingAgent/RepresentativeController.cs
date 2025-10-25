@@ -18,11 +18,7 @@ namespace WebApi.Controllers.ShippingAgent
             _service = service;
         }
 
-        // ========================= ROTAS ANINHADAS POR ORGANIZATION =========================
-
-        /// <summary>
-        /// Lista os representatives de uma Organization.
-        /// </summary>
+       
         [HttpGet("api/Organization/{organizationIdentifier}/Representative")]
         public async Task<ActionResult<IEnumerable<RepresentativeDTO>>> GetAll(string organizationIdentifier)
         {
@@ -41,9 +37,6 @@ namespace WebApi.Controllers.ShippingAgent
             }
         }
 
-        /// <summary>
-        /// Obtém um representative por CitizenId dentro da Organization.
-        /// </summary>
         [HttpGet("api/Organization/{organizationIdentifier}/Representative/{citizenId}")]
         public async Task<ActionResult<RepresentativeDTO>> GetById(string organizationIdentifier, string citizenId)
         {
@@ -63,9 +56,7 @@ namespace WebApi.Controllers.ShippingAgent
             }
         }
 
-        /// <summary>
-        /// Cria um representative associado à Organization.
-        /// </summary>
+      
         [HttpPost("api/Organization/{organizationIdentifier}/Representative")]
         public async Task<ActionResult<RepresentativeDTO>> Create(
             string organizationIdentifier,
@@ -95,9 +86,7 @@ namespace WebApi.Controllers.ShippingAgent
             }
         }
 
-        /// <summary>
-        /// Atualiza contactos (email/phone) do representative na Organization.
-        /// </summary>
+       
         [HttpPut("api/Organization/{organizationIdentifier}/Representative/{citizenId}")]
         public async Task<ActionResult> Update(
             string organizationIdentifier,
@@ -122,9 +111,7 @@ namespace WebApi.Controllers.ShippingAgent
             }
         }
 
-        /// <summary>
-        /// Desativa (ou remove do agregado) um representative da Organization.
-        /// </summary>
+       
         [HttpDelete("api/Organization/{organizationIdentifier}/Representative/{citizenId}")]
         public async Task<ActionResult> Deactivate(string organizationIdentifier, string citizenId)
         {

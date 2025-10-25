@@ -1,0 +1,95 @@
+@startuml US2.2.6-SD-UPDATE-IMPL
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.6 - Update Representative Contact (Implementation Level)
+
+actor "Port Authority Officer" as Officer
+participant "RepresentativeController" as Controller
+participant "RepresentativeService" as Service
+participant "OrganizationRepository" as Repository
+participant "Organization" as Domain
+participant "Representative" as RepDomain
+participant "Email" as EmailVO
+participant "Phone" as PhoneVO
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : PUT /api/Organization/{orgId}/Representative/{citizenId}\n(RepresentativeDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : UpdateContactAsync(organizationIdentifier, citizenId, dto, errors)
+activate Service #BBDEFB
+
+Service -> Repository : GetOrganizationByIdAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization data
+deactivate DB
+Repository -> DB : SELECT * FROM Representatives WHERE OrganizationId = ?
+activate DB #BBDEFB
+DB --> Repository : representatives data
+deactivate DB
+Repository --> Service : Organization (with representatives)
+deactivate Repository
+
+alt Organization found
+    Service -> Service : Find representative by CitizenId
+
+    alt Representative found
+        Service -> EmailVO : new Email(dto.Email)
+        activate EmailVO #BBDEFB
+        EmailVO --> Service : email (validated)
+        deactivate EmailVO
+
+        Service -> PhoneVO : new Phone(dto.Phone)
+        activate PhoneVO #BBDEFB
+        PhoneVO --> Service : phone (validated)
+        deactivate PhoneVO
+
+        Service -> RepDomain : UpdateContact(email, phone)
+        activate RepDomain #BBDEFB
+        RepDomain --> Service : success (boolean)
+        deactivate RepDomain
+
+        alt Update successful
+            Service -> Repository : UpdateOrganizationAsync(organization)
+            activate Repository #BBDEFB
+            Repository -> DB : UPDATE Organizations...
+            activate DB #BBDEFB
+            Repository -> DB : UPDATE Representatives SET Email=?, Phone=? WHERE CitizenId=?
+            DB --> Repository : success
+            deactivate DB
+            Repository --> Service : Organization (updated)
+            deactivate Repository
+
+            Service --> Controller : true (success)
+        else Update failed
+            Service --> Controller : false + error message
+        end
+    else Representative not found
+        Service --> Controller : false + error message
+    end
+else Organization not found
+    Service --> Controller : false + error message
+end
+
+deactivate Service
+Controller --> Officer : 200 OK / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml

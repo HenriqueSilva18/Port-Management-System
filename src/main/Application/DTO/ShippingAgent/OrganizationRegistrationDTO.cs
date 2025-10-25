@@ -1,7 +1,4 @@
-// ==========================================
-// Application.DTO.ShippingAgent/OrganizationRegistrationDTO.cs
-// (DTO específico para o registo inicial com pelo menos 1 Representative)
-// ==========================================
+
 namespace Application.DTO.ShippingAgent
 {
 	public class OrganizationRegistrationDTO
@@ -16,7 +13,6 @@ namespace Application.DTO.ShippingAgent
 		public string City { get; set; } = default!;
 		public string Country { get; set; } = default!;
 
-		// Representatives (mín. 1)
 		public List<RepresentativeDTO> Representatives { get; set; } = new List<RepresentativeDTO>();
 	}
 }

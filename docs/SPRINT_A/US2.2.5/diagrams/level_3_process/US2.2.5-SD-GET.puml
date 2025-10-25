@@ -1,0 +1,79 @@
+@startuml US2.2.5-SD-GET-IMPL
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.5 - Get Organization Details (Implementation Level)
+
+actor "Port Authority Officer" as Officer
+participant "OrganizationController" as Controller
+participant "OrganizationService" as Service
+participant "OrganizationRepository" as Repository
+participant "OrganizationMapper" as Mapper
+participant "Organization" as Domain
+participant "Representative" as RepDomain
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : GET /api/Organization/{id}
+activate Controller #BBDEFB
+
+Controller -> Service : GetOrganizationByIdAsync(id)
+activate Service #BBDEFB
+
+Service -> IdVO : new Identifier(id)
+activate IdVO #BBDEFB
+IdVO --> Service : identifier (validated)
+deactivate IdVO
+
+Service -> Repository : GetOrganizationByIdAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization data
+deactivate DB
+Repository -> DB : SELECT * FROM Representatives WHERE OrganizationId = ?
+activate DB #BBDEFB
+DB --> Repository : representatives data
+deactivate DB
+
+Repository -> Mapper : ToDomain(organizationData, representativesData)
+activate Mapper #BBDEFB
+Mapper -> Domain : new Organization(...)
+activate Domain #BBDEFB
+Domain --> Mapper : organization (domain entity)
+deactivate Domain
+Mapper --> Repository : Organization (domain entity)
+deactivate Mapper
+
+Repository --> Service : Organization (domain entity with representatives)
+deactivate Repository
+
+alt Organization found
+    Service -> Mapper : ToDTO(organization)
+    activate Mapper #BBDEFB
+    Mapper --> Service : OrganizationDTO (with representatives)
+    deactivate Mapper
+    Service --> Controller : OrganizationDTO (with representatives)
+    Controller --> Officer : 200 OK (OrganizationDTO)
+else Organization not found
+    Service --> Controller : null
+    Controller --> Officer : 404 Not Found
+end
+
+deactivate Service
+deactivate Controller
+deactivate Officer
+
+@enduml

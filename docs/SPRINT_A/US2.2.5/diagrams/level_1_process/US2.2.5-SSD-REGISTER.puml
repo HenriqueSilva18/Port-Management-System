@@ -1,0 +1,43 @@
+@startuml US2.2.5-SSD-REGISTER
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.5 - Register New Shipping Agent Organization
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to register a new shipping agent organization
+activate System #BBDEFB
+System --> Officer : asks organization registration data\n(identifier, legal name, alternative name, tax number, address)
+deactivate System
+
+Officer -> System : types organization details\n(id, legalName, alternativeName, taxNumber, address)
+activate System #BBDEFB
+System --> Officer : asks for at least one representative data\n(name, citizen ID, nationality, email, phone)
+deactivate System
+
+Officer -> System : provides representative details\n(name, citizenId, nationality, email, phone)
+activate System #BBDEFB
+System --> Officer : shows all data and requests confirmation
+deactivate System
+
+Officer -> System : confirms registration
+activate System #BBDEFB
+System --> Officer : displays success/error message\n(organization registered with representatives)
+deactivate System
+
+@enduml

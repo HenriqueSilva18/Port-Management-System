@@ -1,4 +1,3 @@
-// Ficheiro: OrganizationDomainTests.cs
 
 using Domain.Model.ShippingAgent;
 using Domain.Model.Shared;
@@ -11,10 +10,10 @@ namespace Domain.Tests.ShippingAgent
 {
     public class OrganizationDomainTests
     {
-        // --- Helpers para Reps ---
+       
         private static Representative MakeRepresentative(string citizenId, string name)
         {
-            // Nota: O construtor do Representative também fará validações.
+            
             return new Representative(
                 name,
                 citizenId,
@@ -29,7 +28,7 @@ namespace Domain.Tests.ShippingAgent
             return new Address("Rua Teste", "Porto", "4000-000", "PT");
         }
 
-        // --- Testes de Criação (Construtor) ---
+        
 
         [Fact]
         public void Constructor_WithValidParameters_ShouldCreateInstance()
@@ -76,8 +75,7 @@ namespace Domain.Tests.ShippingAgent
             );
             Assert.Contains("Organization must have at least one representative.", ex.Message);
         }
-
-        // --- Testes de Métodos de Coleção (Representatives) ---
+        
 
         [Fact]
         public void AddRepresentative_WithNewRepresentative_ShouldReturnTrue()
@@ -102,15 +100,15 @@ namespace Domain.Tests.ShippingAgent
             var existingRep = MakeRepresentative("CIT001", "Rep A");
             var org = new Organization("ORG1234567", "Name", "Alt", "999999990", MakeAddress(), new List<Representative> { existingRep });
 
-            // Tentar adicionar o mesmo rep (mesmo CitizenId)
+           
             var duplicateRep = MakeRepresentative("CIT001", "Rep A Duplicado");
 
             // Act
             bool result = org.AddRepresentative(duplicateRep);
 
             // Assert
-            Assert.False(result); // Falha ao adicionar, pois já existe
-            Assert.Single(org.GetRepresentatives()); // A lista permanece com 1
+            Assert.False(result); 
+            Assert.Single(org.GetRepresentatives()); 
         }
 
         [Fact]
@@ -139,15 +137,15 @@ namespace Domain.Tests.ShippingAgent
             var org = new Organization("ORG1234567", "Name", "Alt", "999999990", MakeAddress(), new List<Representative> { repToRemove });
 
             // Act
-            // Tentar remover o último (a regra de negócio proíbe)
+          
             bool result = org.RemoveRepresentative(new CitizenId("CIT001"));
 
             // Assert
             Assert.False(result);
-            Assert.Single(org.GetRepresentatives()); // Continua com 1
+            Assert.Single(org.GetRepresentatives()); 
         }
 
-        // --- Testes de Atualização de Propriedades ---
+        
 
         [Fact]
         public void UpdateNames_WithValidNames_ShouldReturnTrueAndUpdate()

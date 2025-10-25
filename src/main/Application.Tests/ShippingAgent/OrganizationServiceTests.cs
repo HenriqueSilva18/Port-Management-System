@@ -18,8 +18,7 @@ namespace Application.Tests.ShippingAgent
         private readonly Mock<IRepresentativeRepository> _mockRepRepo;
         private readonly OrganizationService _service;
 
-        // --- Helpers ---
-        // CORRIGIDO: DTO completo com todos os campos de RepresentativeDTO
+       
         private static OrganizationDTO MakeDTO(string id) => new OrganizationDTO {
             Id = id,
             LegalName = "Name " + id,
@@ -30,7 +29,7 @@ namespace Application.Tests.ShippingAgent
                 new RepresentativeDTO { 
                     CitizenId = "CIT001", 
                     Name = "Rep A",
-                    // Adicionados os campos que faltam para que RepresentativeDTO.ToDomain() funcione
+                    
                     Nationality = "PT", 
                     Email = "a@a.pt",
                     Phone = "+3519"
@@ -46,11 +45,11 @@ namespace Application.Tests.ShippingAgent
         public OrganizationServiceTests()
         {
             _mockOrgRepo = new Mock<IOrganizationRepository>(MockBehavior.Strict);
-            _mockRepRepo = new Mock<IRepresentativeRepository>(); // Removido MockBehavior.Strict para RepRepo
+            _mockRepRepo = new Mock<IRepresentativeRepository>(); 
             _service = new OrganizationService(_mockOrgRepo.Object, _mockRepRepo.Object);
         }
 
-        // --- Testes Get All ---
+        
 
         [Fact]
         public async Task GetAllAsync_ShouldReturnListOfOrganizations()
@@ -68,7 +67,7 @@ namespace Application.Tests.ShippingAgent
             _mockOrgRepo.Verify(r => r.GetOrganizationsAsync(), Times.Once);
         }
 
-        // --- Testes Get By Id ---
+       
 
         [Fact]
         public async Task GetByIdAsync_WhenFound_ShouldReturnDTO()
@@ -101,7 +100,7 @@ namespace Application.Tests.ShippingAgent
             _mockOrgRepo.Verify(r => r.GetOrganizationByIdAsync(It.Is<Identifier>(i => i.Value == "ORG1234567")), Times.Once);
         }
 
-        // --- Testes Add (Usando OrganizationDTO) ---
+       
 
         [Fact]
         public async Task Add_WithValidDTO_ShouldReturnCreatedDTO()
@@ -146,7 +145,7 @@ namespace Application.Tests.ShippingAgent
             _mockOrgRepo.Verify(r => r.Add(It.IsAny<Organization>()), Times.Never);
         }
 
-        // --- Testes Update ---
+        
 
         [Fact]
         public async Task Update_WithValidDTO_ShouldReturnTrue()
@@ -205,16 +204,14 @@ namespace Application.Tests.ShippingAgent
             var errors = new List<string>();
 
             _mockOrgRepo.Setup(r => r.GetOrganizationByIdAsync(It.Is<Identifier>(i => i.Value == id))).ReturnsAsync(domain);
-            // NOTA: O _mockOrgRepo.Update NÃO é configurado, porque a lógica de serviço
-            // corrigida (que verifica o bool de domain.UpdateNames) deve
-            // retornar 'false' ANTES de chamar _mockOrgRepo.Update.
+            
 
             // Act
             var result = await _service.Update(id, dto, errors);
 
             // Assert
             Assert.False(result);
-            // A mensagem de erro específica depende da correção no OrganizatonService.cs
+            
             Assert.Contains(errors, e => e.ToLower().Contains("validação") || e.ToLower().Contains("nomes inválidos"));
             _mockOrgRepo.Verify(r => r.Update(It.IsAny<Organization>(), errors), Times.Never);
         }

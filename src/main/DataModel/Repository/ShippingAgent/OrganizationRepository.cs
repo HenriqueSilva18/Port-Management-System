@@ -32,7 +32,7 @@ public class OrganizationRepository : GenericRepository<Organization>, IOrganiza
         return _organizationMapper.ToDomain(orgDMs);
     }
 
-    // Procura por Identifier (não por Id)
+   
     public async Task<Organization> GetOrganizationByIdAsync(Identifier id)
     {
         var orgDM = await _context.Set<OrganizationDataModel>()
@@ -50,7 +50,7 @@ public class OrganizationRepository : GenericRepository<Organization>, IOrganiza
         foreach (var repDomain in organization.GetRepresentatives())
         {
             var repDM = _representativeMapper.ToDataModel(repDomain);
-            // garante FK para a Organization (Identifier)
+            
             repDM.OrganizationId = orgDM.Identifier;
             orgDM.Representatives.Add(repDM);
         }
