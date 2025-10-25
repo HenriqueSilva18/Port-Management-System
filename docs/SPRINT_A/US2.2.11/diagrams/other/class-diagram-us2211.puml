@@ -1,0 +1,188 @@
+@startuml US2.2.11-CD-IMPLEMENTATION
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    class StaffMember {
+        - MecanographicNumber : string <<PK>>
+        - Name : string
+        - Email : string
+        - Phone : string
+        - CurrentStatus : CurrentStatus <<Enum>>
+        - _qualifications : ISet<Qualification>
+        
+        + StaffMember(number, name, email, phone, status, qualifications)
+        + UpdateDetails(name, email, phone, status) : void
+        + AddQualification(qualification) : bool
+        + RemoveQualification(qualification) : bool
+    }
+    
+    ' Dependency on Qualification Entity (from US2.2.10)
+    class Qualification {}
+    
+    interface IStaffMemberRepository {
+        + GetAllAsync() : Task<IEnumerable<StaffMember>>
+        + GetByNumberAsync(number) : Task<StaffMember?>
+        + ExistsByNumberAsync(number) : Task<bool>
+        + SearchAsync(number, name, status) : Task<IEnumerable<StaffMember>>
+        + AddAsync(staffMember) : Task<StaffMember>
+        + UpdateAsync(staffMember) : Task<StaffMember>
+        + RemoveAsync(staffMember) : Task<bool>
+    }
+
+    interface IStaffMemberFactory {
+        + Create(number, name, email, phone, status, qualifications) : StaffMember
+        + Update(existing, name, email, phone, status) : StaffMember
+    }
+
+    class StaffMemberFactory {
+        + Create(...) : StaffMember
+        + Update(...) : StaffMember
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IStaffMemberService {
+        + GetStaffMembersAsync(number, name, status) : Task<IEnumerable<StaffMemberDTO>>
+        + GetByNumberAsync(number) : Task<StaffMemberDTO?>
+        + CreateStaffMemberAsync(staffMemberDTO) : Task<StaffMemberDTO>
+        + UpdateStaffMemberAsync(number, staffMemberDTO) : Task<StaffMemberDTO>
+        + DeleteStaffMemberAsync(number) : Task<bool>
+        + AddQualificationToStaffMemberAsync(number, qualificationCode) : Task<StaffMemberDTO?>
+        + RemoveQualificationFromStaffMemberAsync(number, qualificationCode) : Task<StaffMemberDTO?>
+    }
+
+    class StaffMemberService {
+        - _unitOfWork : IUnitOfWork
+        - _staffRepository : IStaffMemberRepository
+        - _qualificationRepository : IQualificationRepository
+        
+        + CreateStaffMemberAsync(...) : Task<StaffMemberDTO>
+        + UpdateStaffMemberAsync(...) : Task<StaffMemberDTO>
+        + GetStaffMembersAsync(...) : Task<IEnumerable<StaffMemberDTO>>
+        ' ... other CRUD and relationship methods
+    }
+
+    class StaffMemberDTO {
+        + MecanographicNumber : string
+        + Name : string
+        + Email : string
+        + Phone : string
+        + CurrentStatus : string
+        + Qualifications : IEnumerable<QualificationDTO>
+        
+        + {static} ToDTO(staffMember) : StaffMemberDTO
+    }
+    
+    ' Dependency on Qualification DTO (from US2.2.10)
+    class QualificationDTO {}
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class StaffMemberController {
+        - _staffService : IStaffMemberService
+        
+        + StaffMemberController(staffService)
+        + CreateStaffMember(staffDTO) : Task<IActionResult>
+        + UpdateStaffMember(number, staffDTO) : Task<IActionResult>
+        + GetStaffMembers(number, name, status) : Task<IActionResult>
+        + DeleteStaffMember(number) : Task<IActionResult>
+        + AddQualification(...) : Task<IActionResult>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class StaffMemberDataModel {
+        + MecanographicNumber : string <<PK>>
+        + Name : string
+        + Email : string
+        + Phone : string
+        + CurrentStatus : string
+        + Qualifications : ICollection<QualificationDataModel>
+    }
+    
+    ' Dependency on Qualification Data Model (from US2.2.10)
+    class QualificationDataModel {}
+    
+    class StaffMemberRepository {
+        - _staffMapper : StaffMemberMapper
+        - _staffFactory : IStaffMemberFactory
+        
+        + StaffMemberRepository(context, factory, mapper)
+        + AddAsync(staffMember) : Task<StaffMember>
+        + UpdateAsync(staffMember) : Task<StaffMember>
+        ' ... other repository methods
+    }
+
+    class StaffMemberMapper {
+        - _staffFactory : IStaffMemberFactory
+        
+        + ToDomain(dataModel) : StaffMember
+        + ToDataModel(domain) : StaffMemberDataModel
+        + UpdateDataModel(dataModel, domain) : void
+    }
+
+    class StaffMemberEntityTypeConfiguration {
+        + Configure(builder) : void
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+StaffMemberRepository ..|> IStaffMemberRepository
+StaffMemberFactory ..|> IStaffMemberFactory
+StaffMemberService ..|> IStaffMemberService
+
+' Main Flow: Controller -> Service -> Repository
+StaffMemberController --> IStaffMemberService : uses
+StaffMemberService --> IStaffMemberRepository : uses
+StaffMemberService --> IStaffMemberFactory : uses
+
+' Data Layer Flow
+StaffMemberRepository --> StaffMemberMapper : uses
+StaffMemberMapper --> IStaffMemberFactory : uses
+StaffMemberMapper --> StaffMemberDataModel : converts
+
+' DTO Usage
+StaffMemberService --> StaffMemberDTO : returns/accepts
+StaffMemberController --> StaffMemberDTO : uses
+
+' Domain Creation
+StaffMemberFactory --> StaffMember : creates
+
+' Associations
+StaffMember "1" *-- "*" Qualification : has
+StaffMemberDataModel "1" *-- "*" QualificationDataModel : has
+
+' Layout improvements
+StaffMember -[hidden]-> IStaffMemberRepository
+StaffMemberService -[hidden]-> StaffMemberController
+StaffMemberRepository -[hidden]-> StaffMemberMapper
+StaffMemberMapper -[hidden]-> StaffMemberDataModel
+StaffMember -[hidden]-> Qualification
+StaffMemberDTO -[hidden]-> QualificationDTO
+
+@enduml

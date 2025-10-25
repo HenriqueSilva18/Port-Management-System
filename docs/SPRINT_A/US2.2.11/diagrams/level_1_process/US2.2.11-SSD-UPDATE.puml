@@ -1,0 +1,44 @@
+@startuml US2.2.11-SSD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.11 - Update Staff Member
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to update an existing staff member
+activate System #BBDEFB
+System --> Officer : asks for the mecanographic number of the staff member
+deactivate System
+
+Officer -> System : provides mecanographic number
+activate System #BBDEFB
+System -> System : searches and retrieves staff member details
+System --> Officer : displays current staff member details\n(name, email, phone, status, qualifications)
+deactivate System
+
+Officer -> System : types new staff member details\n(new name, new email, new phone, new status)
+activate System #BBDEFB
+System --> Officer : shows updated data and requests confirmation
+deactivate System
+
+Officer -> System : confirms data
+activate System #BBDEFB
+System --> Officer : displays success/error message
+deactivate System
+
+@enduml

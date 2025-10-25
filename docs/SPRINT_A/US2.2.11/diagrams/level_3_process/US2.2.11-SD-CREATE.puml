@@ -1,0 +1,102 @@
+@startuml US2.2.11-SD-REGISTER
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Register Staff Member
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nStaffMemberController" as Controller
+participant "<<component>>\nStaffMemberService" as Service
+participant "<<component>>\nStaffMemberFactory" as Factory
+participant "<<component>>\nStaffMember" as Domain
+participant "<<component>>\nStaffMemberRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to register a new staff member
+activate UI #BBDEFB
+UI -> Controller : POST /api/StaffMember\n(StaffMemberDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to create a new staff member
+activate Service #BBDEFB
+
+Service -> Repository : checks if staff member already exists (by mecanographic number)
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for existing staff member
+activate Persistence #BBDEFB
+Persistence --> Repository : exists (boolean)
+deactivate Persistence
+Repository --> Service : exists
+deactivate Repository
+alt if staff member does not exist
+
+    Service -> Service : converts DTO status (string) to Enum (CurrentStatus)
+    
+    Service -> Repository : retrieves associated Qualifications (if any)
+    activate Repository #BBDEFB
+    Repository -> Persistence : queries database for Qualifications
+    activate Persistence #BBDEFB
+    Persistence --> Repository : qualification domains
+    deactivate Persistence
+    Repository --> Service : qualification domains
+    deactivate Repository
+
+    Service -> Factory : creates new StaffMember instance
+    activate Factory #BBDEFB
+    Factory -> Domain : calls StaffMember constructor
+    activate Domain #BBDEFB
+    Domain -> Domain : validates required properties (number, name, email, phone)
+    Domain -> Domain : instantiates StaffMember with provided parameters
+    Domain --> Factory : staffMember
+    deactivate Domain
+    Factory --> Service : staffMember
+    deactivate Factory
+
+    Service -> Repository : adds staff member to repository
+    activate Repository #BBDEFB
+    Repository -> Repository : converts domain model to data model
+    Repository -> Persistence : adds data model to database context
+    activate Persistence #BBDEFB
+    Persistence --> Repository : entityEntry
+    deactivate Persistence
+
+    Repository -> Persistence : saves changes to database (via UnitOfWork)
+    activate Persistence #BBDEFB
+    Persistence --> Repository : saved
+    deactivate Persistence
+
+    Repository -> Repository : converts saved data model back to domain model
+
+    Repository --> Service : staffMember
+    deactivate Repository
+
+    Service -> Service : completes the operation
+    Service -> Service : converts domain model to DTO
+    Service --> Controller : StaffMemberDTO
+
+else if staff member already exists or validation fails
+
+    Service --> Controller : throws ArgumentException / ConflictException
+
+end
+
+Controller -> UI : 201 Created (StaffMemberDTO) OR 409 Conflict/400 Bad Request
+deactivate Controller
+UI --> Officer : displays success/error message
+deactivate UI
+
+@enduml
