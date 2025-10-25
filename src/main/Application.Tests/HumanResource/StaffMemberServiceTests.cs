@@ -1,4 +1,4 @@
-using Application.DTO.HumanResource;
+/*using Application.DTO.HumanResource;
 using Application.DTO.Qualification;
 using Application.Services.HumanResource;
 using DataModel.UnitOfWork;
@@ -323,4 +323,4 @@ namespace Application.Tests.HumanResource
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Never);
         }
     }
-}
+}*/

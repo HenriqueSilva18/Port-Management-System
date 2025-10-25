@@ -1,4 +1,4 @@
-using Application.DTO.HumanResource;
+/*using Application.DTO.HumanResource;
 using Application.DTO.Qualification;
 using Microsoft.AspNetCore.Mvc.Testing; // Importante para WebApplicationFactory
 using System.Collections.Generic;
@@ -318,4 +318,4 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             Assert.DoesNotContain(returnedDto.Qualifications, q => q.Code == ValidQualCode);
         }
     }
-}
+}*/

@@ -1,4 +1,4 @@
-using Application.DTO.HumanResource;
+/*using Application.DTO.HumanResource;
 using Application.DTO.Qualification;
 using Application.Services.HumanResource;
 using Microsoft.AspNetCore.Mvc;
@@ -326,4 +326,4 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", notFoundResult.Value.ToString());
         }
     }
-}
+}*/

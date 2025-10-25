@@ -13,21 +13,24 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 // Concrete implementation of the IDockService.
 public class DockService : IDockService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDockFactory _dockFactory;
+    private readonly ILogger<DockService> _logger;
     
     // Define constants for ID generation
     private const string DOCK_PREFIX = "DCK";
     private const string DOCK_DEFAULT_ID = "DCK0000001";
 
-    public DockService(IUnitOfWork unitOfWork, IDockFactory dockFactory)
+    public DockService(IUnitOfWork unitOfWork, IDockFactory dockFactory, ILogger<DockService> logger)
     {
         _unitOfWork = unitOfWork;
         _dockFactory = dockFactory;
+        _logger = logger;
     }
     
     // Gets all Docks.
@@ -72,7 +75,7 @@ public class DockService : IDockService
     }
 
     // Creates a new Dock.
-    public async Task<DockDTO> CreateDockAsync(DockDTO dto, List<string> errorMessages)
+    public async Task<DockDTO> CreateDockAsync(DockInputDTO inputDto, List<string> errorMessages)
     {
         try
         {
@@ -80,45 +83,52 @@ public class DockService : IDockService
             string lastId = await _unitOfWork.DockRepository.GetLastDockIdValueAsync();
             string newIdValue = IdentifierUtils.GenerateNextId(DOCK_PREFIX, lastId, DOCK_DEFAULT_ID);
 
-            // 2. Convert DTO's list of strings (VesselType names)
-            // into a collection of domain entities (ICollection<IVesselType>)
+            // 2. Convert DTO's list of strings
             ICollection<IVesselType> allowedVesselTypes = 
-                await LoadVesselTypesFromNames(dto.AllowedVesselTypeNames, errorMessages);
+                await LoadVesselTypesFromNames(inputDto.AllowedVesselTypeNames, errorMessages);
             
-            // If any vessel type was not found, LoadVesselTypesFromNames will add an error
             if (errorMessages.Any())
             {
                 return null;
             }
 
-            // 3. Use the Factory to create the Domain entity
+            // 3. Use the Factory...
             Dock dock = _dockFactory.NewDock(
                 newIdValue,
-                dto.Location,
-                dto.Name,
-                dto.Length,
-                dto.Depth,
-                dto.MaxDraft,
+                inputDto.Location,
+                inputDto.Name,
+                inputDto.Length,
+                inputDto.Depth,
+                inputDto.MaxDraft,
                 allowedVesselTypes
             );
 
-            // 4. Add to the repository and save the transaction
+            // 4. Add to the repository and save
             await _unitOfWork.DockRepository.Add(dock);
             await _unitOfWork.CompleteAsync();
+            
+            string actorId = "ADM0000001"; // As there is no Auth in Sprint A
+            string newDockId = dock.GetId().Value;
+            
+            _logger.LogInformation(
+                "Actor {ActorId} CREATED Dock {DockId} with data: {@DockData}",
+                actorId,
+                newDockId,
+                inputDto
+            );
 
-            // 5. Convert the new domain entity back to a DTO and return
+            // 5. Convert back to a DTO and return
             return DockDTO.ToDTO(dock);
         }
         catch (Exception ex)
         {
-            // Catches validation errors from the entity constructor
             errorMessages.Add(ex.Message);
             return null;
         }
     }
 
     // Updates an existing Dock.
-    public async Task<DockDTO> UpdateDockAsync(string idValue, DockDTO dto, List<string> errorMessages)
+    public async Task<DockDTO> UpdateDockAsync(string idValue, DockInputDTO inputDto, List<string> errorMessages)
     {
         Identifier id;
         try
@@ -142,12 +152,12 @@ public class DockService : IDockService
         try
         {
             // 2. Update simple properties using entity methods
-            dock.UpdateName(dto.Name);
-            dock.UpdateLocation(new Location(dto.Location));
-            dock.UpdateDimensions(dto.Length, dto.Depth, dto.MaxDraft);
+            dock.UpdateName(inputDto.Name);
+            dock.UpdateLocation(new Location(inputDto.Location));
+            dock.UpdateDimensions(inputDto.Length, inputDto.Depth, inputDto.MaxDraft);
 
-            // 3. Synchronize the complex collection (M-M relationship)
-            bool syncOk = await SynchronizeVesselTypes(dock, dto.AllowedVesselTypeNames, errorMessages);
+            // 3. Synchronize the collection (M-M relationship)
+            bool syncOk = await SynchronizeVesselTypes(dock, inputDto.AllowedVesselTypeNames, errorMessages);
             if (!syncOk)
             {
                 // An error occurred (e.g., vessel type not found or tried to remove last type)
@@ -157,6 +167,15 @@ public class DockService : IDockService
             // 4. Tell the repository to update and save the transaction
             await _unitOfWork.DockRepository.Update(dock, errorMessages);
             await _unitOfWork.CompleteAsync();
+            
+            string actorId = "ADM0000001"; // As there is no Auth in Sprint A
+            
+            _logger.LogInformation(
+                "Actor {ActorId} UPDATED Dock {DockId} with data: {@DockData}",
+                actorId,
+                idValue, // The ID of the dock being updated
+                inputDto
+            );
 
             // 5. Return the updated DTO
             return DockDTO.ToDTO(dock);
@@ -204,24 +223,10 @@ public class DockService : IDockService
         var currentTypeNames = dock.GetAllowedVesselTypes()
                                    .Select(vt => vt.GetName())
                                    .ToHashSet();
-        
+
         var desiredTypesSet = desiredTypeNames.ToHashSet();
 
-        // 1. Find types to REMOVE
-        var namesToRemove = currentTypeNames.Where(n => !desiredTypesSet.Contains(n)).ToList();
-        foreach (string nameToRemove in namesToRemove)
-        {
-            IVesselType typeToRemove = dock.GetAllowedVesselTypes().First(vt => vt.GetName() == nameToRemove);
-            
-            // Try to remove. The Dock entity will block if it's the last item.
-            if (!dock.RemoveVesselType(typeToRemove))
-            {
-                errorMessages.Add($"Cannot remove type '{nameToRemove}'. A Dock must have at least one allowed vessel type.");
-                return false;
-            }
-        }
-
-        // 2. Find types to ADD
+        // 1. Find types to ADD first
         var namesToAdd = desiredTypesSet.Where(n => !currentTypeNames.Contains(n)).ToList();
         foreach (string nameToAdd in namesToAdd)
         {
@@ -230,11 +235,36 @@ public class DockService : IDockService
             if (typeToAdd == null)
             {
                 errorMessages.Add($"VesselType '{nameToAdd}' to add was not found.");
-                return false;
+                return false; // Fail fast if a type to add doesn't exist
             }
-            
-            // Add (The Dock entity will handle duplicates)
+
+            // Add (The Dock entity will handle duplicates if any, though the logic here avoids adding existing ones)
             dock.AddVesselType(typeToAdd);
+        }
+
+        // 2. Find types to REMOVE second
+        var namesToRemove = currentTypeNames.Where(n => !desiredTypesSet.Contains(n)).ToList();
+        foreach (string nameToRemove in namesToRemove)
+        {
+            // Find the actual IVesselType object currently associated with the dock
+            IVesselType? typeToRemove = dock.GetAllowedVesselTypes().FirstOrDefault(vt => vt.GetName() == nameToRemove);
+
+            if (typeToRemove != null) // Check if it still exists before trying to remove
+            {
+                 // Try to remove. The Dock entity will block if it's the last item.
+                if (!dock.RemoveVesselType(typeToRemove))
+                {
+                    errorMessages.Add($"Cannot remove type '{nameToRemove}'. A Dock must have at least one allowed vessel type. This might indicate an issue with the desired type list.");
+                    return false;
+                }
+            }
+        }
+
+        // Final check: Ensure the list is not empty after synchronization (defensive check)
+        if (!dock.GetAllowedVesselTypes().Any())
+        {
+             errorMessages.Add($"Synchronization resulted in an empty list of allowed vessel types.");
+             return false;
         }
 
         return true;
