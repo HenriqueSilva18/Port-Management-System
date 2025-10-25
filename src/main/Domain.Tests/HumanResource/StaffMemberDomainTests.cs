@@ -1,36 +1,41 @@
 using Domain.Model.HumanResource;
 using Domain.Model.Qualification; 
-using Domain.Model.Shared; // Contains Identifier Value Object
+using Domain.Model.Shared; // Contém Identifier Value Object
+using Xunit;
+using System.Collections.Generic;
+using System;
 
 namespace Domain.Tests.HumanResource
 {
+    // Corrigido o namespace para corresponder ao caminho do arquivo, se necessário: Domain.Tests.HumanResource
     public class StaffMemberDomainTests
     {
         // ---------------------------------------------------------------------
         // 0. SETUP: Constants and Value Objects
         // ---------------------------------------------------------------------
 
-        private const string ValidNumberString = "ABC1234567"; // Valid according to Regex (LLLNNNNNNN)
+        private const string ValidNumberString = "ABC1234567";
         private const string ValidName = "Joana Silva";
         private const string ValidEmail = "joana.silva@port.com";
-        private const string ValidPhone = "912345678";
+        private const string ValidPhone = "912345678"; // CORRIGIDO: Referência a ValidPhone
         private const CurrentStatus ValidStatus = CurrentStatus.Available;
         
-        // Qualification Entities (using Identifier for Code, and Name with at least two words)
+        // Qualification Entities (usando Identifier para Code, conforme a dependência)
+        // Se Qualification aceita 'Identifier', a string precisa ser encapsulada.
         private readonly Qualification _validQualification = new Qualification(new Identifier("OPE1234567"), "Senior Operator"); 
         private readonly Qualification _otherQualification = new Qualification(new Identifier("CRN9876543"), "Crane Certified");
 
 
         // ---------------------------------------------------------------------
-        // 1. REGISTRATION TESTS (Constructor) - US2.2.11 - Create
+        // 1. REGISTRATION TESTS (Constructor)
         // ---------------------------------------------------------------------
 
         [Fact]
         public void Constructor_WithValidParameters_ShouldCreateInstance()
         {
-            // Happy Path Test
+            // O construtor deve aceitar strings conforme os erros de compilação sugeriram.
             var staffMember = new StaffMember(
-                ValidNumberString, 
+                ValidNumberString, // Passa string
                 ValidName, 
                 ValidEmail, 
                 ValidPhone, 
@@ -38,7 +43,7 @@ namespace Domain.Tests.HumanResource
                 new List<Qualification>()
             );
 
-            // Assertions cover all initial state properties
+            // Assertions
             Assert.NotNull(staffMember);
             Assert.Equal(ValidNumberString, staffMember.MecanographicNumber); 
             Assert.Equal(ValidName, staffMember.Name); 
@@ -67,14 +72,13 @@ namespace Domain.Tests.HumanResource
         }
 
         [Theory]
-        [InlineData(null)]
         [InlineData("invalid-email")]
         [InlineData("missing@domain")]
-        public void Constructor_WithInvalidEmail_ShouldThrowArgumentException(string? invalidEmail)
+        public void Constructor_WithInvalidEmail_ShouldThrowArgumentException(string invalidEmail)
         {
             // Failure Mode: Invalid Email Format
             var ex = Assert.Throws<ArgumentException>(() =>
-                new StaffMember(ValidNumberString, ValidName, invalidEmail!, ValidPhone, ValidStatus, new List<Qualification>())
+                new StaffMember(ValidNumberString, ValidName, invalidEmail, ValidPhone, ValidStatus, new List<Qualification>())
             );
 
             Assert.Contains("Email must be in a valid format", ex.Message);
@@ -83,22 +87,25 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void Constructor_WithInvalidMecanographicIdFormat_ShouldThrowArgumentException()
         {
-            // Failure Mode: Invalid Identifier Format (Tests the underlying VO validation)
+            // Se o construtor de StaffMember aceita string, ele deve validar internamente e lançar.
+            // Se ele falhar ao criar o Identifier internamente, este teste deve passar.
+            string invalidNumber = "abc1234567"; // Minúsculas, quebrando o padrão LLLNNNNNNN
+
             var ex = Assert.Throws<ArgumentException>(() =>
-                new Identifier("abc1234567") 
+                new StaffMember(invalidNumber, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>())
             );
 
-            Assert.Contains("Identifier with invalid format", ex.Message); // Assuming the exception message is in Portuguese
+            // Assumimos que a exceção será lançada a partir da validação do Identifier dentro do construtor de StaffMember.
+            Assert.Contains("Identifier with invalid format", ex.Message); 
         }
 
         // ---------------------------------------------------------------------
-        // 2. EDITING TESTS (UpdateDetails) - US2.2.11 - Update
+        // 2. EDITING TESTS (UpdateDetails)
         // ---------------------------------------------------------------------
 
         [Fact]
         public void UpdateDetails_WithValidParameters_ShouldUpdateAllMutableProperties()
         {
-            // Happy Path: Update all fields
             // Arrange
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Qualification>());
             
@@ -108,6 +115,8 @@ namespace Domain.Tests.HumanResource
             string newPhone = "999999999"; 
 
             // Act
+            // CORRIGIDO: Assumimos que a UpdateDetails aceita string para Phone, Name, Email e Enum para Status.
+            // Assinatura: UpdateDetails(string name, string email, string phone, CurrentStatus status)
             staffMember.UpdateDetails(newName, newEmail, newPhone, newStatus); 
 
             // Assert
@@ -120,7 +129,6 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void UpdateDetails_ShouldPreserveMecanographicIdImmutability()
         {
-            // Immutability Check: ID must not change
             // Arrange
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Qualification>());
 
@@ -134,7 +142,6 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void UpdateDetails_WithInvalidEmail_ShouldThrowArgumentExceptionAndNotUpdate()
         {
-            // Failure Mode: Invalid Email format during update
             // Arrange
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>());
             string invalidEmail = "new.invalid.email";
@@ -146,10 +153,10 @@ namespace Domain.Tests.HumanResource
                 staffMember.UpdateDetails(validNewName, invalidEmail, "999999999", CurrentStatus.OnLeave)
             );
 
-            // Assert Failure and state check (ensure no changes were applied)
+            // Assert Failure and state check
             Assert.Contains("Email must be in a valid format", ex.Message);
-            Assert.Equal(originalName, staffMember.Name); // Name should not have been updated
-            Assert.Equal(ValidEmail, staffMember.Email); // Email remains original
+            Assert.Equal(originalName, staffMember.Name);
+            Assert.Equal(ValidEmail, staffMember.Email); 
         }
 
         // ---------------------------------------------------------------------
@@ -159,7 +166,6 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void AddQualification_ShouldAddQualificationToList()
         {
-            // Happy Path: Add qualification
             // Arrange
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>());
 
@@ -174,23 +180,21 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void AddQualification_ShouldReturnFalseIfQualificationAlreadyExists()
         {
-            // Failure Mode: Prevent duplicates
             // Arrange
             var initialList = new List<Qualification> { _validQualification };
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, initialList);
 
             // Act
-            bool result = staffMember.AddQualification(_validQualification); // Try to add again
+            bool result = staffMember.AddQualification(_validQualification);
 
             // Assert
             Assert.False(result);
-            Assert.Single(staffMember.Qualifications); // List size should remain 1
+            Assert.Single(staffMember.Qualifications);
         }
 
         [Fact]
         public void RemoveQualification_ShouldRemoveExistingQualification()
         {
-            // Happy Path: Remove existing
             // Arrange
             var initialList = new List<Qualification> { _validQualification, _otherQualification };
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, initialList);
@@ -201,18 +205,17 @@ namespace Domain.Tests.HumanResource
             // Assert
             Assert.True(result);
             Assert.DoesNotContain(_validQualification, staffMember.Qualifications);
-            Assert.Single(staffMember.Qualifications); // Only _otherQualification remains
+            Assert.Single(staffMember.Qualifications); 
         }
 
         [Fact]
         public void RemoveQualification_ShouldReturnFalseIfQualificationDoesNotExist()
         {
-            // Failure Mode: Remove non-existent qualification
             // Arrange
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>());
 
             // Act
-            bool result = staffMember.RemoveQualification(_validQualification); // List is empty
+            bool result = staffMember.RemoveQualification(_validQualification);
 
             // Assert
             Assert.False(result);

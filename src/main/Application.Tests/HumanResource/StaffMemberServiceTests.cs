@@ -8,29 +8,33 @@ using Domain.IRepository.Qualification;
 using Domain.Model.HumanResource;
 using Domain.Model.Qualification;
 using Domain.Model.Shared;
+using Moq;
+using Xunit;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Application.Tests.HumanResource
 {
-    // The test class for the application service, ensuring business logic flow and dependency orchestration.
     public class StaffMemberServiceTests
     {
-        // Mocks for dependencies, allowing isolation of the service logic.
+        // Mocks for dependencies
         private readonly Mock<IUnitOfWork> _mockUnitOfWork;
         private readonly Mock<IStaffMemberRepository> _mockStaffMemberRepo;
         private readonly Mock<IQualificationRepository> _mockQualificationRepo;
         private readonly Mock<IStaffMemberFactory> _mockStaffMemberFactory;
         
-        // The System Under Test (SUT) - the service implementation.
+        // The System Under Test (SUT)
         private readonly StaffMemberService _service;
 
-        // Constants for robust and reusable test data.
+        // Constants
         private const string ValidNumber = "ABC1234567";
         private const string ValidName = "Joana Silva";
         private const string ValidEmail = "joana.silva@port.com";
         private const string ValidStatusString = "Available";
         private const string ValidQualCode = "OPE1234567";
 
-        // Domain Model entities used for setting up mock return values.
+        // Domain Model entities
         private readonly Qualification _mockQualification;
         private readonly StaffMember _mockStaffMember;
         
@@ -45,13 +49,14 @@ namespace Application.Tests.HumanResource
             _mockStaffMemberFactory = new Mock<IStaffMemberFactory>();
 
             // Setup common entities used as mock return values.
-            // Note: Qualification constructor uses a Value Object (Identifier).
             _mockQualification = new Qualification(new Identifier(ValidQualCode), "Senior Operator");
+            
+            // CORRIGIDO: Usando a string ValidNumber no construtor da entidade de Domínio.
             _mockStaffMember = new StaffMember(
                 ValidNumber, ValidName, ValidEmail, "912345678", CurrentStatus.Available, new List<Qualification>()
             );
 
-            // Instantiate the service (SUT) by injecting all mocked dependencies.
+            // Instantiate the service (SUT)
             _service = new StaffMemberService(
                 _mockUnitOfWork.Object, 
                 _mockStaffMemberRepo.Object, 
@@ -77,13 +82,12 @@ namespace Application.Tests.HumanResource
                 Qualifications = new List<QualificationDTO>()
             };
             
-            // Setup 1: Repository confirms the Staff Member does NOT exist (pre-condition for creation).
             _mockStaffMemberRepo.Setup(repo => repo.ExistsByNumberAsync(ValidNumber)).ReturnsAsync(false);
             
-            // Setup 2: Mock the Qualification Repository to return an empty list, as no qualifications are specified.
+            // MockQualificationRepo está correto (espera List<Identifier>)
             _mockQualificationRepo.Setup(repo => repo.GetByCodesAsync(It.IsAny<List<Identifier>>())).ReturnsAsync(new List<Qualification>());
             
-            // Setup 3: Mock the Factory to successfully return the domain entity when called with correct parameters.
+            // MockFactory está correto (espera string para number)
             _mockStaffMemberFactory.Setup(f => f.Create(
                 ValidNumber, 
                 ValidName, 
@@ -97,13 +101,11 @@ namespace Application.Tests.HumanResource
             var result = await _service.CreateStaffMemberAsync(createDto);
 
             // Assert
-            // 1. Verify the result is successful and contains the correct identifier.
             Assert.NotNull(result);
             Assert.Equal(ValidNumber, result.MecanographicNumber);
             
-            // 2. Verify that the correct persistence calls were made exactly once.
             _mockStaffMemberRepo.Verify(repo => repo.AddAsync(It.IsAny<StaffMember>()), Times.Once);
-            _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Once); // Ensures transaction commit.
+            _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Once); 
         }
 
         [Fact]
@@ -111,16 +113,12 @@ namespace Application.Tests.HumanResource
         {
             // Arrange
             var createDto = new StaffMemberDTO { MecanographicNumber = ValidNumber, CurrentStatus = ValidStatusString };
-
-            // Setup: Repository confirms the Staff Member already exists.
             _mockStaffMemberRepo.Setup(repo => repo.ExistsByNumberAsync(ValidNumber)).ReturnsAsync(true);
 
             // Act & Assert
-            // Expect an ArgumentException, as per the service implementation's business rule for duplicates.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateStaffMemberAsync(createDto));
             Assert.Contains($"Staff member with number '{ValidNumber}' already exists.", ex.Message);
             
-            // Verify persistence calls were NEVER made because the check failed early.
             _mockStaffMemberRepo.Verify(repo => repo.AddAsync(It.IsAny<StaffMember>()), Times.Never);
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Never);
         }
@@ -132,16 +130,12 @@ namespace Application.Tests.HumanResource
         {
             // Arrange
             var createDto = new StaffMemberDTO { MecanographicNumber = ValidNumber, CurrentStatus = invalidStatus };
-
-            // Setup: Ensure repository check is passed so we hit the Enum parsing logic.
             _mockStaffMemberRepo.Setup(repo => repo.ExistsByNumberAsync(ValidNumber)).ReturnsAsync(false);
 
             // Act & Assert
-            // Verify that the service throws an exception when the DTO status string cannot be parsed into the domain Enum.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateStaffMemberAsync(createDto));
             Assert.Contains($"Invalid status value '{invalidStatus}'", ex.Message);
             
-            // Verify no changes were persisted.
             _mockStaffMemberRepo.Verify(repo => repo.AddAsync(It.IsAny<StaffMember>()), Times.Never);
         }
 
@@ -155,18 +149,14 @@ namespace Application.Tests.HumanResource
             // Arrange
             var updateDto = new StaffMemberDTO { Name = "New Name", CurrentStatus = ValidStatusString };
             var nonExistentNumber = "XYZ9999999";
-
-            // Setup: Repository simulates a 'not found' scenario by returning null.
-            // Use default(StaffMember) to correctly handle Nullable Reference Types (NRT) for null return.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(nonExistentNumber)).ReturnsAsync(default(StaffMember));
 
             // Act
             var result = await _service.UpdateStaffMemberAsync(nonExistentNumber, updateDto);
 
             // Assert
-            // The service must return null if the entity cannot be retrieved for update.
             Assert.Null(result);
-            _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Never); // No save operation should occur.
+            _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Never);
         }
 
         [Fact]
@@ -179,31 +169,28 @@ namespace Application.Tests.HumanResource
                 Name = "New Name", 
                 Email = "new@email.com", 
                 Phone = "999888777", 
-                CurrentStatus = "OnLeave" // New status for the update
+                CurrentStatus = "OnLeave" 
             };
             
-            // Setup 1: Repository finds the existing member.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(staffMember);
             
-            // Setup 2: Mock the Factory to process the update and return the modified entity instance.
+            // Factory setup está correto (espera string para phone e enum para status)
             _mockStaffMemberFactory.Setup(f => f.Update(
                 staffMember, 
                 updateDto.Name, 
                 updateDto.Email, 
                 updateDto.Phone, 
-                CurrentStatus.OnLeave // Verify correct enum conversion happened
+                CurrentStatus.OnLeave
             )).Returns(staffMember); 
 
             // Act
             var result = await _service.UpdateStaffMemberAsync(ValidNumber, updateDto);
 
             // Assert
-            // 1. Verify success and that the DTO reflects the updated state.
             Assert.NotNull(result);
             Assert.Equal("New Name", result.Name);
             
-            // 2. Verify persistence calls.
-            _mockStaffMemberRepo.Verify(repo => repo.Update(staffMember), Times.Once); // Verify domain update was persisted.
+            _mockStaffMemberRepo.Verify(repo => repo.Update(staffMember), Times.Once); 
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Once);
         }
         
@@ -216,8 +203,6 @@ namespace Application.Tests.HumanResource
         {
             // Arrange
             string nonExistentNumber = "XYZ9999999";
-
-            // Setup: Repository returns null when searching for the staff member.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(nonExistentNumber)).ReturnsAsync(default(StaffMember));
 
             // Act
@@ -225,7 +210,6 @@ namespace Application.Tests.HumanResource
 
             // Assert
             Assert.Null(result);
-            // Verify that the Qualification repository was not accessed, and nothing was saved.
             _mockQualificationRepo.Verify(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()), Times.Never);
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Never);
         }
@@ -237,15 +221,13 @@ namespace Application.Tests.HumanResource
             var staffMember = _mockStaffMember;
             var nonExistentCode = "ZZZ0000000";
             
-            // Setup 1: Staff Member found.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(staffMember);
             
-            // Setup 2: Qualification not found (returns null). Use default(Qualification) for NRT compatibility.
+            // MockQualificationRepo está correto (espera Identifier)
             _mockQualificationRepo.Setup(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()))
                 .ReturnsAsync(default(Qualification));
 
             // Act & Assert
-            // Expect an ArgumentException if the qualification entity cannot be found in the system.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => 
                 _service.AddQualificationToStaffMemberAsync(ValidNumber, nonExistentCode));
             
@@ -257,21 +239,18 @@ namespace Application.Tests.HumanResource
         public async Task AddQualificationToStaffMemberAsync_WhenAlreadyHasQualification_ShouldThrowArgumentException()
         {
             // Arrange
-            // Create a mock of the domain entity with loose behavior to allow method calls.
+            // Usa o construtor correto (string ID)
             var mockStaffMemberWithQual = new Mock<StaffMember>(MockBehavior.Loose, ValidNumber, ValidName, ValidEmail, "912345678", CurrentStatus.Available, new List<Qualification>());
             
-            // Crucial Setup: Mock the domain method to return FALSE, simulating the domain rule violation (duplicate).
+            // Crucial Setup: Mock the domain method to return FALSE
             mockStaffMemberWithQual.Setup(m => m.AddQualification(It.IsAny<Qualification>())).Returns(false); 
 
-            // Setup 1: Staff Member found.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(mockStaffMemberWithQual.Object);
             
-            // Setup 2: Qualification found.
             _mockQualificationRepo.Setup(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()))
                 .ReturnsAsync(_mockQualification);
 
             // Act & Assert
-            // Verify that the service correctly translates the domain failure (false return) into an application exception.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => 
                 _service.AddQualificationToStaffMemberAsync(ValidNumber, ValidQualCode));
             
@@ -283,14 +262,12 @@ namespace Application.Tests.HumanResource
         public async Task AddQualificationToStaffMemberAsync_WithValidQualification_ShouldUpdateAndReturnDTO()
         {
             // Arrange
-            // Setup a mock entity to return true from the domain method (successful addition).
+            // Usa o construtor correto (string ID)
             var mockStaffMemberToAdd = new Mock<StaffMember>(MockBehavior.Loose, ValidNumber, ValidName, ValidEmail, "912345678", CurrentStatus.Available, new List<Qualification>());
             mockStaffMemberToAdd.Setup(m => m.AddQualification(It.IsAny<Qualification>())).Returns(true); 
 
-            // Setup 1: Staff Member found.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(mockStaffMemberToAdd.Object);
             
-            // Setup 2: Qualification found.
             _mockQualificationRepo.Setup(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()))
                 .ReturnsAsync(_mockQualification);
 
@@ -300,7 +277,6 @@ namespace Application.Tests.HumanResource
             // Assert
             Assert.NotNull(result);
             
-            // Verify persistence calls (Update and CompleteAsync)
             _mockStaffMemberRepo.Verify(repo => repo.Update(mockStaffMemberToAdd.Object), Times.Once);
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Once);
         }
@@ -311,15 +287,12 @@ namespace Application.Tests.HumanResource
             // Arrange
             var nonExistentCode = "ZZZ0000000";
             
-            // Setup 1: Staff Member found.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(_mockStaffMember);
             
-            // Setup 2: Qualification not found (returns null). Use default(Qualification).
             _mockQualificationRepo.Setup(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()))
                 .ReturnsAsync(default(Qualification));
 
             // Act & Assert
-            // Expect exception because the qualification to be removed does not exist in the system.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => 
                 _service.RemoveQualificationFromStaffMemberAsync(ValidNumber, nonExistentCode));
             
@@ -331,20 +304,18 @@ namespace Application.Tests.HumanResource
         public async Task RemoveQualificationFromStaffMemberAsync_WhenQualificationNotHeld_ShouldThrowArgumentException()
         {
             // Arrange
+            // Usa o construtor correto (string ID)
             var mockStaffMemberNoQual = new Mock<StaffMember>(MockBehavior.Loose, ValidNumber, ValidName, ValidEmail, "912345678", CurrentStatus.Available, new List<Qualification>());
             
-            // Crucial Setup: Mock the domain method to return false, simulating the domain rule violation (item not found in collection).
+            // Crucial Setup: Mock the domain method to return false
             mockStaffMemberNoQual.Setup(m => m.RemoveQualification(It.IsAny<Qualification>())).Returns(false); 
 
-            // Setup 1: Staff Member found.
             _mockStaffMemberRepo.Setup(repo => repo.GetByNumberAsync(ValidNumber)).ReturnsAsync(mockStaffMemberNoQual.Object);
             
-            // Setup 2: Qualification found.
             _mockQualificationRepo.Setup(repo => repo.GetByCodeAsync(It.IsAny<Identifier>()))
                 .ReturnsAsync(_mockQualification);
 
             // Act & Assert
-            // Verify the service correctly translates the domain failure (false return) into an application exception.
             var ex = await Assert.ThrowsAsync<ArgumentException>(() => 
                 _service.RemoveQualificationFromStaffMemberAsync(ValidNumber, ValidQualCode));
             

@@ -1,135 +1,321 @@
 using Application.DTO.HumanResource;
+using Application.DTO.Qualification;
+using Microsoft.AspNetCore.Mvc.Testing; // Importante para WebApplicationFactory
+using System.Collections.Generic;
 using System.Net;
-using System.Net.Http.Json; 
-
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Xunit;
+using WebApi; // Namespace onde está a sua classe Startup
 
 namespace WebApi.IntegrationTests.Tests.HumanResource
 {
-    // Uses the custom WebApplicationFactory to set up the in-memory test server
-    public class StaffMemberApiIntegrationTests : IClassFixture<IntegrationTestsWebApplicationFactory<Program>> 
+    // Usa WebApplicationFactory<Startup> diretamente.
+    // Trocámos IClassFixture<CustomWebApplicationFactory<Startup>> por IClassFixture<WebApplicationFactory<Startup>>
+    public class StaffMemberApiIntegrationTests : IClassFixture<WebApplicationFactory<Startup>>
     {
         private readonly HttpClient _client;
-        private const string BaseUrl = "/api/StaffMember";
-        private const string ValidNumber = "INT9876543";
-        private const string ValidQualCode = "TESTQUAL12";
+        private const string BaseUrl = "api/StaffMember";
+        private const string ValidNumber = "ABC1234567";
+        private const string ValidQualCode = "OPE1234567";
+        private const string NonExistentNumber = "XYZ9999999";
 
-        public StaffMemberApiIntegrationTests(IntegrationTestsWebApplicationFactory<Program> factory)
+        // Opções de Serialização para garantir que os nomes das propriedades correspondem ao C#
+        private readonly JsonSerializerOptions _options = new JsonSerializerOptions
         {
+            PropertyNameCaseInsensitive = true
+        };
+
+        // O construtor recebe a WebApplicationFactory<Startup>
+        public StaffMemberApiIntegrationTests(WebApplicationFactory<Startup> factory)
+        {
+            // Cria um HttpClient que usa o servidor de teste
             _client = factory.CreateClient();
         }
 
-        // Test the full CRUD flow (POST -> GET -> PUT -> DELETE)
-        [Fact]
-        public async Task Post_Get_Put_Delete_StaffMember_E2E_Flow()
+        // Helper para criar conteúdo JSON
+        private static StringContent GetJsonContent(object obj)
         {
-            // --- 1. POST (Create) ---
+            var json = JsonSerializer.Serialize(obj);
+            return new StringContent(json, Encoding.UTF8, "application/json");
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. POST (Create) Tests
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task Post_CreateStaffMember_WithValidData_ReturnsCreated()
+        {
+            // Arrange
             var createDto = new StaffMemberDTO
             {
                 MecanographicNumber = ValidNumber,
-                Name = "E2E Test User",
-                Email = "e2e.test@port.com",
-                Phone = "911223344",
+                Name = "Test User",
+                Email = "test@port.com",
+                Phone = "912345678",
+                CurrentStatus = "Available",
+                Qualifications = new List<QualificationDTO>()
+            };
+            
+            // Act
+            var response = await _client.PostAsync(BaseUrl, GetJsonContent(createDto));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode); // 201
+            
+            // Verifica o Location Header (para onde o recurso pode ser obtido)
+            Assert.Contains($"{BaseUrl}/{ValidNumber}", response.Headers.Location.ToString());
+            
+            var responseString = await response.Content.ReadAsStringAsync();
+            var returnedDto = JsonSerializer.Deserialize<StaffMemberDTO>(responseString, _options);
+            Assert.Equal(ValidNumber, returnedDto.MecanographicNumber);
+        }
+
+        [Fact]
+        public async Task Post_CreateStaffMember_WithInvalidDomainData_ReturnsBadRequest()
+        {
+            // Arrange - Email Inválido
+            var invalidDto = new StaffMemberDTO
+            {
+                MecanographicNumber = "TXY1111111",
+                Name = "Invalid User",
+                Email = "bad-email", // Vai falhar a validação de domínio
                 CurrentStatus = "Available"
             };
 
-            var postResponse = await _client.PostAsJsonAsync(BaseUrl, createDto);
+            // Act
+            var response = await _client.PostAsync(BaseUrl, GetJsonContent(invalidDto));
 
-            // Assert POST: Should return 201 Created
-            Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
-            var createdStaff = await postResponse.Content.ReadFromJsonAsync<StaffMemberDTO>();
-            Assert.Equal(ValidNumber, createdStaff.MecanographicNumber);
-
-            // --- 2. GET (Verify Creation) ---
-            var getResponse = await _client.GetAsync($"{BaseUrl}/{ValidNumber}");
-            
-            // Assert GET: Should return 200 OK
-            Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
-            var fetchedStaff = await getResponse.Content.ReadFromJsonAsync<StaffMemberDTO>();
-            Assert.Equal("E2E Test User", fetchedStaff.Name);
-
-            // --- 3. PUT (Update) ---
-            var updateDto = new StaffMemberDTO
-            {
-                MecanographicNumber = ValidNumber,
-                Name = "Updated Name", // Change
-                Email = "updated.email@port.com",
-                Phone = "999888777", // Change
-                CurrentStatus = "OnLeave" // Change
-            };
-
-            var putResponse = await _client.PutAsJsonAsync($"{BaseUrl}/{ValidNumber}", updateDto);
-            
-            // Assert PUT: Should return 200 OK
-            Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
-            var updatedStaff = await putResponse.Content.ReadFromJsonAsync<StaffMemberDTO>();
-            Assert.Equal("Updated Name", updatedStaff.Name);
-            Assert.Equal("OnLeave", updatedStaff.CurrentStatus);
-
-            // --- 4. DELETE (Cleanup) ---
-            var deleteResponse = await _client.DeleteAsync($"{BaseUrl}/{ValidNumber}");
-            
-            // Assert DELETE: Should return 204 No Content
-            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
-
-            // Final Verification: GET should now return 404
-            var verifyDeleteResponse = await _client.GetAsync($"{BaseUrl}/{ValidNumber}");
-            Assert.Equal(HttpStatusCode.NotFound, verifyDeleteResponse.StatusCode);
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); // 400
+            var responseString = await response.Content.ReadAsStringAsync();
+            // Verifica se a mensagem de erro da ArgumentException do serviço/domínio foi retornada
+            Assert.Contains("Email must be in a valid format", responseString); 
         }
 
         [Fact]
-        public async Task Post_DuplicateStaffMember_ShouldReturnBadRequest()
+        public async Task Post_CreateStaffMember_WhenAlreadyExists_ReturnsBadRequest()
         {
-            string number = "DUP1111111";
-            var dto = new StaffMemberDTO { MecanographicNumber = number, Name = "Dup", Email = "a@b.c", CurrentStatus = "Available" };
+            // Arrange
+            var duplicateDto = new StaffMemberDTO
+            {
+                MecanographicNumber = ValidNumber, 
+                Name = "Duplicate User",
+                Email = "dup@port.com",
+                CurrentStatus = "Available"
+            };
             
-            // 1. First call (should succeed)
-            await _client.PostAsJsonAsync(BaseUrl, dto);
-            
-            // 2. Second call (should fail due to ArgumentException from service)
-            var response2 = await _client.PostAsJsonAsync(BaseUrl, dto);
+            // SETUP: Criar o item uma primeira vez (para que o teste falhe na segunda tentativa)
+            await _client.PostAsync(BaseUrl, GetJsonContent(duplicateDto));
+
+            // Act - Tentar criar novamente
+            var response = await _client.PostAsync(BaseUrl, GetJsonContent(duplicateDto));
 
             // Assert
-            Assert.Equal(HttpStatusCode.BadRequest, response2.StatusCode); // Check for 400 Bad Request
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); // 400
+            var responseString = await response.Content.ReadAsStringAsync();
+            Assert.Contains($"Staff member with number '{ValidNumber}' already exists.", responseString);
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. GET (Read) Tests
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task GetByNumber_WhenExists_ReturnsOk()
+        {
+            // SETUP: Garantir que o StaffMember existe
+            var setupDto = new StaffMemberDTO { MecanographicNumber = ValidNumber, Name = "Setup", Email = "setup@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupDto));
+            
+            // Act
+            var response = await _client.GetAsync($"{BaseUrl}/{ValidNumber}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); // 200
+            var responseString = await response.Content.ReadAsStringAsync();
+            var returnedDto = JsonSerializer.Deserialize<StaffMemberDTO>(responseString, _options);
+            Assert.Equal(ValidNumber, returnedDto.MecanographicNumber);
+        }
+
+        [Fact]
+        public async Task GetByNumber_WhenNotFound_ReturnsNotFound()
+        {
+            // Act
+            var response = await _client.GetAsync($"{BaseUrl}/{NonExistentNumber}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // 404
+            var responseString = await response.Content.ReadAsStringAsync();
+            Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", responseString);
         }
         
         [Fact]
-        public async Task Get_NonExistentStaffMember_ShouldReturnNotFound()
+        public async Task GetStaffMembers_ReturnsOkAndList()
         {
-            // Act
-            var response = await _client.GetAsync($"{BaseUrl}/ZZZ0000000");
-
-            // Assert
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // Check for 404 Not Found
-        }
-
-        [Fact]
-        public async Task AddQualification_ToNonExistentStaffMember_ShouldReturnNotFound()
-        {
-            // Act
-            var response = await _client.PostAsync($"{BaseUrl}/ZZZ0000000/qualification/{ValidQualCode}", null);
-
-            // Assert
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // Check for 404 Not Found
-        }
-
-        [Fact]
-        public async Task AddQualification_WithInvalidQualificationCode_ShouldReturnBadRequest()
-        {
-            // NOTE: This test requires a valid StaffMember to exist first, but the Qualification code must be invalid.
-            // Assuming the test setup/database has a valid StaffMember with number "AXX1000000".
-            // Since we don't have control over the in-memory database content for *Qualification*, 
-            // we simulate the failure by expecting the service's ArgumentException due to invalid code.
+            // SETUP: Garantir que pelo menos um StaffMember existe
+            var setupDto = new StaffMemberDTO { MecanographicNumber = "DUM1111111", Name = "Dummy", Email = "dummy@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupDto));
             
-            // Setup a guaranteed valid Staff Member first
-            string memberNum = "QAL1000000";
-            await _client.PostAsJsonAsync(BaseUrl, new StaffMemberDTO { MecanographicNumber = memberNum, Name = "QalUser", Email = "q@l.c", CurrentStatus = "Available" });
+            // Act - Sem filtros
+            var response = await _client.GetAsync(BaseUrl);
 
-            // Act with an invalid code (which will likely not exist in the seeded data)
-            string invalidQualCode = "INV9999999"; 
-            var response = await _client.PostAsync($"{BaseUrl}/{memberNum}/qualification/{invalidQualCode}", null);
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); // 200
+            var responseString = await response.Content.ReadAsStringAsync();
+            var list = JsonSerializer.Deserialize<List<StaffMemberDTO>>(responseString, _options);
+            Assert.NotNull(list);
+            Assert.True(list.Count >= 1); // Deve conter pelo menos o item que acabamos de criar
+        }
 
-            // Assert: The service throws ArgumentException which the controller catches as 400 Bad Request
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        // ---------------------------------------------------------------------
+        // 3. PUT (Update) Tests
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task Put_UpdateStaffMember_WhenExistsAndValid_ReturnsOk()
+        {
+            // SETUP: Garantir que o StaffMember existe
+            var setupDto = new StaffMemberDTO { MecanographicNumber = ValidNumber, Name = "Old Name", Email = "old@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupDto));
+            
+            // Arrange
+            var updateDto = new StaffMemberDTO { Name = "Updated Name", CurrentStatus = "OnLeave" };
+
+            // Act
+            var response = await _client.PutAsync($"{BaseUrl}/{ValidNumber}", GetJsonContent(updateDto));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); // 200
+            var responseString = await response.Content.ReadAsStringAsync();
+            var returnedDto = JsonSerializer.Deserialize<StaffMemberDTO>(responseString, _options);
+            Assert.Equal("Updated Name", returnedDto.Name);
+            Assert.Equal("OnLeave", returnedDto.CurrentStatus);
+        }
+
+        [Fact]
+        public async Task Put_UpdateStaffMember_WhenNotFound_ReturnsNotFound()
+        {
+            // Arrange
+            var updateDto = new StaffMemberDTO { Name = "Non Existent Update" };
+
+            // Act
+            var response = await _client.PutAsync($"{BaseUrl}/{NonExistentNumber}", GetJsonContent(updateDto));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // 404
+            var responseString = await response.Content.ReadAsStringAsync();
+            Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", responseString);
+        }
+        
+        [Fact]
+        public async Task Put_UpdateStaffMember_WithInvalidDomainData_ReturnsBadRequest()
+        {
+            // SETUP: Garantir que o StaffMember existe
+            var setupDto = new StaffMemberDTO { MecanographicNumber = ValidNumber, Name = "Test", Email = "test@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupDto));
+            
+            // Arrange - Tentativa de mudar para email inválido
+            var invalidUpdate = new StaffMemberDTO { Email = "invalid_email_format" };
+
+            // Act
+            var response = await _client.PutAsync($"{BaseUrl}/{ValidNumber}", GetJsonContent(invalidUpdate));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode); // 400
+            var responseString = await response.Content.ReadAsStringAsync();
+            Assert.Contains("Email must be in a valid format", responseString); 
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. DELETE Tests
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task DeleteStaffMember_WhenExists_ReturnsNoContent()
+        {
+            // SETUP: Criar um item para ser eliminado
+            var numberToDelete = "DEL3333333";
+            var setupDto = new StaffMemberDTO { MecanographicNumber = numberToDelete, Name = "To Delete", Email = "del@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupDto));
+
+            // Act
+            var response = await _client.DeleteAsync($"{BaseUrl}/{numberToDelete}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode); // 204
+            
+            // VERIFICAÇÃO: Tentar obter o item eliminado deve retornar 404
+            var getResponse = await _client.GetAsync($"{BaseUrl}/{numberToDelete}");
+            Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode); 
+        }
+
+        [Fact]
+        public async Task DeleteStaffMember_WhenNotFound_ReturnsNotFound()
+        {
+            // Act
+            var response = await _client.DeleteAsync($"{BaseUrl}/{NonExistentNumber}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // 404
+            var responseString = await response.Content.ReadAsStringAsync();
+            Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", responseString);
+        }
+        
+        // ---------------------------------------------------------------------
+        // 5. QUALIFICATION Management Tests (PUT / DELETE)
+        // ---------------------------------------------------------------------
+
+        [Fact]
+        public async Task Put_AddQualification_WhenSuccessful_ReturnsOk()
+        {
+            // SETUP: Garantir StaffMember (S1) existe
+            var setupS1 = new StaffMemberDTO { MecanographicNumber = ValidNumber, Name = "Qual Test", Email = "qual@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupS1));
+            // NOTA: Para que este teste funcione, a Qualification com código ValidQualCode deve existir no DB do ambiente de teste.
+
+            // Act - Adicionar qualificação
+            var response = await _client.PutAsync($"{BaseUrl}/{ValidNumber}/qualification/{ValidQualCode}", null);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); // 200
+            var responseString = await response.Content.ReadAsStringAsync();
+            var returnedDto = JsonSerializer.Deserialize<StaffMemberDTO>(responseString, _options);
+            // Verifica se a lista de Qualifications no DTO retornado contém a qualificação adicionada
+            Assert.Contains(returnedDto.Qualifications, q => q.Code == ValidQualCode);
+        }
+
+        [Fact]
+        public async Task Put_AddQualification_WhenStaffMemberNotFound_ReturnsNotFound()
+        {
+            // Act
+            var response = await _client.PutAsync($"{BaseUrl}/{NonExistentNumber}/qualification/{ValidQualCode}", null);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // 404
+        }
+        
+        [Fact]
+        public async Task Delete_RemoveQualification_WhenSuccessful_ReturnsOk()
+        {
+            // SETUP: Garantir StaffMember (S1) existe e tem a Qualification (Q1)
+            var setupS1 = new StaffMemberDTO { MecanographicNumber = ValidNumber, Name = "Qual Test", Email = "qual@port.com", CurrentStatus = "Available" };
+            await _client.PostAsync(BaseUrl, GetJsonContent(setupS1));
+            // Adicionar a qualificação primeiro (para garantir que está lá para ser removida)
+            await _client.PutAsync($"{BaseUrl}/{ValidNumber}/qualification/{ValidQualCode}", null);
+
+            // Act - Remover a qualificação
+            var response = await _client.DeleteAsync($"{BaseUrl}/{ValidNumber}/qualification/{ValidQualCode}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); // 200
+            var responseString = await response.Content.ReadAsStringAsync();
+            var returnedDto = JsonSerializer.Deserialize<StaffMemberDTO>(responseString, _options);
+            // Verifica se a lista de Qualifications no DTO retornado NÃO contém a qualificação removida
+            Assert.DoesNotContain(returnedDto.Qualifications, q => q.Code == ValidQualCode);
         }
     }
 }
