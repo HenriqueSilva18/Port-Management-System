@@ -1,0 +1,100 @@
+@startuml US2.2.3-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - Update Dock
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nDockController" as Controller
+participant "<<component>>\nDockService" as Service
+participant "<<component>>\nDock" as Domain
+participant "<<component>>\nDockRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to update existing dock
+activate UI #BBDEFB
+UI -> Controller : PUT /api/Dock/{id}\n(DockInputDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to update existing dock
+activate Service #BBDEFB
+
+Service -> Repository : retrieves dock by ID
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for dock by ID
+activate Persistence #BBDEFB
+Persistence --> Repository : DockDataModel
+deactivate Persistence
+
+Repository -> Repository : converts DockDataModel to domain model via DockMapper
+Repository --> Service : dock
+deactivate Repository
+
+Service -> Service : loads vessel types from names
+Service -> Service : validates vessel types exist
+
+Service -> Domain : updates dock details
+activate Domain #BBDEFB
+Domain -> Domain : validates update parameters
+Domain -> Domain : updates name
+Domain -> Domain : updates location
+Domain -> Domain : updates dimensions (length, depth, maxDraft)
+Domain -> Domain : synchronizes allowed vessel types
+Domain -> Domain : adds new vessel types
+Domain -> Domain : removes old vessel types
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Repository : updates dock in repository
+activate Repository #BBDEFB
+Repository -> Persistence : finds existing DockDataModel in database
+activate Persistence #BBDEFB
+Persistence --> Repository : existingDockDataModel
+deactivate Persistence
+
+Repository -> Repository : updates DockDataModel with new values
+Repository -> Repository : updates name field
+Repository -> Repository : updates location field
+Repository -> Repository : updates length field
+Repository -> Repository : updates depth field
+Repository -> Repository : updates maxDraft field
+Repository -> Repository : synchronizes allowed vessel types collection
+
+Repository -> Persistence : marks DockDataModel as modified
+activate Persistence #BBDEFB
+Persistence --> Repository : stateSet
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : dock
+deactivate Repository
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DockDTO
+Service --> Controller : DockDTO
+deactivate Service
+
+Controller -> UI : 200 OK (DockDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+@enduml

@@ -58,15 +58,9 @@ public class DockController : ControllerBase
     // PUT: api/Dock/{id}
     // Updates an existing Dock.
     [HttpPut("{id}")]
-    public async Task<IActionResult> PutDock(string id, DockDTO dto)
+    public async Task<IActionResult> PutDock(string id, DockInputDTO inputDto)
     {
-        // Validation: the ID in the route must match the ID in the object (DTO)
-        if (id != dto.Id)
-        {
-            return BadRequest("Route ID does not match object ID.");
-        }
-        
-        DockDTO resultDTO = await _dockService.UpdateDockAsync(id, dto, _errorMessages);
+        DockDTO resultDTO = await _dockService.UpdateDockAsync(id, inputDto, _errorMessages);
 
         if (resultDTO == null)
         {
@@ -80,17 +74,17 @@ public class DockController : ControllerBase
     // POST: api/Dock
     // Creates a new Dock.
     [HttpPost]
-    public async Task<ActionResult<DockDTO>> PostDock(DockDTO dto)
+    public async Task<ActionResult<DockDTO>> PostDock(DockInputDTO inputDto)
     {
-        DockDTO resultDto = await _dockService.CreateDockAsync(dto, _errorMessages);
+        // The service call now correctly matches
+        DockDTO resultDto = await _dockService.CreateDockAsync(inputDto, _errorMessages);
 
         if (resultDto == null)
         {
-            // If the service returns null, return the validation errors
             return BadRequest(_errorMessages);
         }
         
-        // Return 201 Created with a link to the new resource
+        // Return 201 Created
         return CreatedAtAction(nameof(GetDockById), new { id = resultDto.Id }, resultDto);
     }
 }

@@ -14,10 +14,10 @@ public interface IDockService
     Task<DockDTO> GetByIdAsync(string idValue);
 
     // Creates a new Dock based on the DTO.
-    Task<DockDTO> CreateDockAsync(DockDTO dto, List<string> errorMessages);
+    Task<DockDTO> CreateDockAsync(DockInputDTO inputDto, List<string> errorMessages);
     
     // Updates an existing Dock.
-    Task<DockDTO> UpdateDockAsync(string idValue, DockDTO dto, List<string> errorMessages);
+    Task<DockDTO> UpdateDockAsync(string idValue, DockInputDTO inputDto, List<string> errorMessages);
     
     // Searches for Docks based on optional filter criteria.
     Task<IEnumerable<DockDTO>> SearchAsync(string? nameFilter, string? locationFilter, string? vesselTypeName);

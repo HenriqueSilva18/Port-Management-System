@@ -13,6 +13,8 @@ namespace Application.DTO.ShippingAgent
 		public string AlternativeName { get; set; }
 		public string Street { get; set; }
 		public string PostalCode { get; set; }
+		public string City { get; set; } = default!;
+		public string Country { get; set; } = default!;
 
 		// Representatives (mín. 1)
 		public List<RepresentativeDTO> Representatives { get; set; } = new List<RepresentativeDTO>();

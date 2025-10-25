@@ -1,0 +1,88 @@
+@startuml US2.2.3-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - Create Dock
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nDockController" as Controller
+participant "<<component>>\nDockService" as Service
+participant "<<component>>\nDock" as Domain
+participant "<<component>>\nDockRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to create a new dock
+activate UI #BBDEFB
+UI -> Controller : POST /api/Dock\n(DockInputDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to create a new dock
+activate Service #BBDEFB
+
+Service -> Repository : gets last dock ID value
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for last dock ID
+activate Persistence #BBDEFB
+Persistence --> Repository : lastIdValue
+deactivate Persistence
+Repository --> Service : lastIdValue
+deactivate Repository
+
+Service -> Service : generates next sequential dock ID
+Service -> Service : loads vessel types from names
+Service -> Service : validates vessel types exist
+
+Service -> Domain : creates new dock instance via DockFactory
+activate Domain #BBDEFB
+Domain -> Domain : validates dock ID prefix (DCK)
+Domain -> Domain : validates dock name
+Domain -> Domain : validates dock dimensions (length, depth, maxDraft)
+Domain -> Domain : validates allowed vessel types collection
+Domain -> Domain : instantiates dock with provided parameters
+Domain --> Service : dock
+deactivate Domain
+
+Service -> Repository : adds dock to repository
+activate Repository #BBDEFB
+Repository -> Repository : converts domain model to DockDataModel
+Repository -> Repository : synchronizes allowed vessel types
+Repository -> Persistence : adds DockDataModel to database context
+activate Persistence #BBDEFB
+Persistence --> Repository : entityEntry
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : dock
+deactivate Repository
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DockDTO
+Service --> Controller : DockDTO
+
+deactivate Service
+
+Controller -> UI : 201 Created (DockDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+
+@enduml

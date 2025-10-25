@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Application.Services.ShippingAgent; // Para OrganizationService
 using Application.DTO.ShippingAgent;      // Para OrganizationDTO
+using System; // Para StringComparison
+using System.Linq; // Para .Any()
 
 /**
  * Controlador API para gerir Organizações (Organizations) e os seus Representantes.
@@ -14,7 +16,7 @@ using Application.DTO.ShippingAgent;      // Para OrganizationDTO
 public class OrganizationController : ControllerBase
 {
     private readonly OrganizationService _organizationService;
-    private readonly List<string> _errorMessages = new List<string>();
+    // private readonly List<string> _errorMessages = new List<string>();
 
     public OrganizationController(OrganizationService organizationService)
     {
@@ -41,12 +43,10 @@ public class OrganizationController : ControllerBase
     public async Task<ActionResult<OrganizationDTO>> GetOrganizationById(string id)
     {
         var dto = await _organizationService.GetByIdAsync(id);
-
         if (dto == null)
         {
             return NotFound($"Organization with ID '{id}' not found or invalid ID format.");
         }
-
         return Ok(dto);
     }
 
@@ -58,21 +58,20 @@ public class OrganizationController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<OrganizationDTO>> PostOrganization(OrganizationDTO dto)
     {
-        var resultDto = await _organizationService.Add(dto, _errorMessages);
+        var errorMessages = new List<string>();
+        var resultDto = await _organizationService.Add(dto, errorMessages);
 
         if (resultDto != null)
         {
-            // Retorna 201 Created
             return CreatedAtAction(
                 nameof(GetOrganizationById),
-                new { id = resultDto.Id }, // Usa o ID da organização como parâmetro da rota
+                new { id = resultDto.Id },
                 resultDto
             );
         }
         else
         {
-            // Retorna 400 Bad Request com erros
-            return BadRequest(_errorMessages);
+            return BadRequest(errorMessages);
         }
     }
 
@@ -85,24 +84,44 @@ public class OrganizationController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> PutOrganization(string id, OrganizationDTO dto)
     {
-        // Validação de correspondência de IDs
         if (id != dto.Id)
         {
             return BadRequest("O ID da rota não corresponde ao ID do objeto.");
         }
 
-        bool wasUpdated = await _organizationService.Update(id, dto, _errorMessages);
+        var errorMessages = new List<string>();
+        bool wasUpdated = await _organizationService.Update(id, dto, errorMessages);
 
         if (!wasUpdated)
         {
-             // Retorna 400 ou 404 (se não encontrado) com erros
-             if (_errorMessages.Contains("Not found", StringComparer.OrdinalIgnoreCase))
-                 return NotFound(_errorMessages);
-            return BadRequest(_errorMessages);
+            // CORRIGIDO (Tentativa 4): Se a atualização falhou,
+            // verificar novamente se a organização existe.
+            // Se *ainda* não existir, então a falha foi provavelmente "NotFound".
+            // Caso contrário, foi uma validação ("BadRequest").
+            var checkIfExists = await _organizationService.GetByIdAsync(id);
+            if (checkIfExists == null)
+            {
+                // Mesmo que a lista de erros não contenha "não encontrada"
+                // (por ex., se o erro foi no formato do ID antes do Get),
+                // o estado final é que a entidade não existe para ser atualizada.
+                // Adicionamos a mensagem padrão se não houver nenhuma, para clareza.
+                if (!errorMessages.Any()) {
+                    errorMessages.Add($"Organization with ID '{id}' not found or invalid ID format.");
+                }
+                return NotFound(errorMessages); // Retorna 404
+            }
+            else
+            {
+                // A organização existe, então a falha deve ter sido validação.
+                // Adicionamos uma mensagem genérica se a lista estiver vazia.
+                if (!errorMessages.Any()) {
+                    errorMessages.Add($"Update failed for organization with ID '{id}'. Check input data for validation errors.");
+                }
+                return BadRequest(errorMessages); // Retorna 400
+            }
         }
 
-        // Retorna 200 OK ou 204 No Content
-        return Ok();
+        return Ok(); // Retorna 200 OK em caso de sucesso
     }
 
     // DELETE: A remoção de uma Organização pode ter regras complexas

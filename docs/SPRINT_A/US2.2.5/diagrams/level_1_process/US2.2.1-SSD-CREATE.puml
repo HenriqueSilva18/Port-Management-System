@@ -1,0 +1,39 @@
+@startuml US2.2.1-SSD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.1 - Create Vessel Type
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to create a new vessel type
+activate System #BBDEFB
+System --> Officer : asks vessel type creation data\n(name, description, capacity, max rows, bays, tiers)
+deactivate System
+
+Officer -> System : types vessel type details\n(name, description, capacity, maxRows, maxBays, maxTier)
+activate System #BBDEFB
+System --> Officer : shows all data and requests confirmation
+deactivate System
+
+Officer -> System : confirms data
+activate System #BBDEFB
+System --> Officer : displays success/error message
+deactivate System
+
+
+@enduml

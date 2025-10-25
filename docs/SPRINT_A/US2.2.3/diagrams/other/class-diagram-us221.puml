@@ -1,0 +1,221 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    interface IDock {
+        + GetId() : Identifier
+        + GetLocation() : Location
+        + GetName() : string
+        + GetLength() : double
+        + GetDepth() : double
+        + GetMaxDraft() : double
+        + GetAllowedVesselTypes() : IEnumerable<IVesselType>
+    }
+
+    class Dock {
+        - Id : Identifier
+        - Location : Location
+        - Name : string
+        - Length : double
+        - Depth : double
+        - MaxDraft : double
+        - AllowedVesselTypes : ICollection<IVesselType>
+        
+        + Dock(id, location, name, length, depth, maxDraft, allowedVesselTypes)
+        + UpdateLocation(newLocation) : bool
+        + UpdateName(name) : bool
+        + UpdateDimensions(length, depth, maxDraft) : bool
+        + AddVesselType(vesselType) : bool
+        + RemoveVesselType(vesselType) : bool
+        - IsValidParameters(name, length, depth, maxDraft, vesselTypes) : bool
+    }
+
+    interface IDockRepository {
+        + GetAllAsync() : Task<IEnumerable<Dock>>
+        + GetByIdAsync(id) : Task<Dock>
+        + GetLastDockIdValueAsync() : Task<string>
+        + DockExistsAsync(id) : Task<bool>
+        + SearchAsync(nameFilter, locationFilter, vesselTypeName) : Task<IEnumerable<Dock>>
+        + Add(dock) : Task<Dock>
+        + Update(dock, errorMessages) : Task<Dock>
+    }
+
+    interface IDockFactory {
+        + NewDock(idValue, locationValue, name, length, depth, maxDraft, allowedVesselTypes) : Dock
+    }
+
+    class DockFactory {
+        + NewDock(idValue, locationValue, name, length, depth, maxDraft, allowedVesselTypes) : Dock
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IDockService {
+        + GetAllAsync() : Task<IEnumerable<DockDTO>>
+        + GetByIdAsync(idValue) : Task<DockDTO>
+        + CreateDockAsync(inputDto, errorMessages) : Task<DockDTO>
+        + UpdateDockAsync(idValue, inputDto, errorMessages) : Task<DockDTO>
+        + SearchAsync(nameFilter, locationFilter, vesselTypeName) : Task<IEnumerable<DockDTO>>
+    }
+
+    class DockService {
+        - _unitOfWork : IUnitOfWork
+        - _dockFactory : IDockFactory
+        
+        + DockService(unitOfWork, dockFactory)
+        + CreateDockAsync(inputDto, errorMessages) : Task<DockDTO>
+        + UpdateDockAsync(idValue, inputDto, errorMessages) : Task<DockDTO>
+        + GetAllAsync() : Task<IEnumerable<DockDTO>>
+        + GetByIdAsync(idValue) : Task<DockDTO>
+        + SearchAsync(nameFilter, locationFilter, vesselTypeName) : Task<IEnumerable<DockDTO>>
+        - LoadVesselTypesFromNames(typeNames, errorMessages) : Task<ICollection<IVesselType>>
+        - SynchronizeVesselTypes(dock, desiredTypeNames, errorMessages) : Task<bool>
+    }
+
+    class DockDTO {
+        + Id : string
+        + Location : string
+        + Name : string
+        + Length : double
+        + Depth : double
+        + MaxDraft : double
+        + AllowedVesselTypeNames : ICollection<string>
+        
+        + DockDTO()
+        + DockDTO(id, location, name, length, depth, maxDraft, allowedVesselTypeNames)
+        + {static} ToDTO(dock) : DockDTO
+        + {static} ToDTO(docks) : IEnumerable<DockDTO>
+    }
+
+    class DockInputDTO {
+        + Location : string
+        + Name : string
+        + Length : double
+        + Depth : double
+        + MaxDraft : double
+        + AllowedVesselTypeNames : ICollection<string>
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class DockController {
+        - _dockService : IDockService
+        - _errorMessages : List<string>
+        
+        + DockController(dockService)
+        + PostDock(inputDto) : Task<ActionResult<DockDTO>>
+        + PutDock(id, inputDto) : Task<IActionResult>
+        + GetDocks() : Task<ActionResult<IEnumerable<DockDTO>>>
+        + GetDockById(id) : Task<ActionResult<DockDTO>>
+        + SearchDocks(nameFilter, locationFilter, vesselTypeName) : Task<ActionResult<IEnumerable<DockDTO>>>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class DockDataModel {
+        + Id : string
+        + Location : string
+        + Name : string
+        + Length : double
+        + Depth : double
+        + MaxDraft : double
+        + AllowedVesselTypes : ICollection<VesselTypeDataModel>
+        
+        + DockDataModel()
+        + DockDataModel(dock)
+    }
+
+    class DockRepository {
+        - _dockMapper : DockMapper
+        - _vesselTypeMapper : VesselTypeMapper
+        
+        + DockRepository(context, dockFactory, vesselTypeFactory)
+        + GetAllAsync() : Task<IEnumerable<Dock>>
+        + GetByIdAsync(id) : Task<Dock>
+        + GetLastDockIdValueAsync() : Task<string>
+        + DockExistsAsync(id) : Task<bool>
+        + SearchAsync(nameFilter, locationFilter, vesselTypeName) : Task<IEnumerable<Dock>>
+        + Add(dock) : Task<Dock>
+        + Update(dock, errorMessages) : Task<Dock>
+        - SynchronizeAllowedVesselTypes(dockDataModel, dockDomain) : Task
+    }
+
+    class DockMapper {
+        - _dockFactory : IDockFactory
+        - _vesselTypeMapper : VesselTypeMapper
+        
+        + DockMapper(dockFactory, vesselTypeMapper)
+        + ToDomain(dataModel) : Dock
+        + ToDomain(dataModels) : IEnumerable<Dock>
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+Dock ..|> IDock
+DockRepository ..|> IDockRepository
+DockFactory ..|> IDockFactory
+DockService ..|> IDockService
+
+' Main Flow: Controller -> Service -> Repository
+DockController --> IDockService : uses
+DockService --> IDockRepository : uses
+DockService --> IDockFactory : uses
+
+' Data Layer Flow
+DockRepository --> DockMapper : uses
+DockRepository --> VesselTypeMapper : uses
+DockMapper --> IDockFactory : uses
+DockMapper --> VesselTypeMapper : uses
+DockMapper --> DockDataModel : converts
+DockMapper --> Dock : converts
+
+' DTO Usage
+DockService --> DockDTO : returns
+DockService --> DockInputDTO : accepts
+DockController --> DockDTO : uses
+DockController --> DockInputDTO : uses
+
+' Data Persistence
+DockRepository --> DockDataModel : persists
+
+' Domain Creation
+DockFactory --> Dock : creates
+
+' Layout improvements for vertical orientation
+Dock -[hidden]-> DockService
+DockService -[hidden]-> DockController
+DockRepository -[hidden]-> DockMapper
+DockMapper -[hidden]-> DockDataModel
+
+' Force vertical stacking
+Dock -[hidden]-> IDock
+DockService -[hidden]-> IDockService
+DockRepository -[hidden]-> IDockRepository
+DockFactory -[hidden]-> IDockFactory
+
+@enduml
