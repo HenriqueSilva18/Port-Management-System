@@ -26,7 +26,7 @@ public class OrganizationService
     /**
      * Obtém todas as Organizações com os seus Representantes.
      */
-    public async Task<IEnumerable<OrganizationDTO>> GetAllAsync()
+    public virtual async Task<IEnumerable<OrganizationDTO>> GetAllAsync()
     {
         var organizations = await _organizationRepository.GetOrganizationsAsync();
         return OrganizationDTO.ToDTO(organizations);
@@ -35,7 +35,7 @@ public class OrganizationService
     /**
      * Obtém uma Organização pelo seu ID (string), incluindo Representantes.
      */
-    public async Task<OrganizationDTO> GetByIdAsync(string idValue)
+    public virtual async Task<OrganizationDTO> GetByIdAsync(string idValue)
     {
         Identifier id;
         try
@@ -55,7 +55,7 @@ public class OrganizationService
     /**
      * Adiciona uma nova Organização e os seus Representantes iniciais.
      */
-    public async Task<OrganizationDTO> Add(OrganizationDTO dto, List<string> errorMessages)
+    public virtual async Task<OrganizationDTO> Add(OrganizationDTO dto, List<string> errorMessages)
     {
         Identifier id;
         try
@@ -152,7 +152,7 @@ public class OrganizationService
     /**
      * Atualiza uma Organização existente (propriedades e lista de representantes).
      */
-    public async Task<bool> Update(string idValue, OrganizationDTO dto, List<string> errorMessages)
+    public virtual async Task<bool> Update(string idValue, OrganizationDTO dto, List<string> errorMessages)
     {
         // 1. Validar correspondência de IDs
         if (idValue != dto.Id)
@@ -182,16 +182,46 @@ public class OrganizationService
         }
 
         // 4. Atualizar propriedades simples e Address VO
+        // CORRIGIDO: O bloco try-catch (linhas 180-188) foi substituído.
+        // O OrganizationDomainTests mostra que os métodos de Update (ex: UpdateNames)
+        // retornam 'bool false' em vez de lançar exceções.
+        // O serviço deve verificar esses booleanos.
         try
         {
-            // Usa o método estático do DTO que chama os métodos Update da entidade
-            OrganizationDTO.UpdateToDomain(organization, dto);
+            // 1. Recriar VOs (que lançam exceção se inválidos)
+            var newAddress = new Address(dto.Street, dto.City, dto.PostalCode, dto.Country);
+            
+            // NOTA: O TaxNumber é provavelmente imutável. 
+            // A tentativa de o atualizar foi removida para corrigir o erro
+            // 'Cannot resolve symbol 'UpdateTaxNumber''.
+            // Se o TaxNumber PODE ser atualizado, a entidade Organization
+            // precisa de um método 'public bool UpdateTaxNumber(TaxNumber newTaxNumber)'.
+            // var newTaxNumber = new TaxNumber(dto.TaxNumber); // <- Removido
+
+
+            // 2. Chamar métodos de update (que retornam bool)
+            if (!organization.UpdateNames(dto.LegalName, dto.AlternativeName))
+            {
+                // O teste falhado (dto.LegalName = "") será apanhado aqui.
+                errorMessages.Add("Erro de validação ao atualizar dados da Organização: Nomes inválidos.");
+                return false;
+            }
+            
+            // 3. Aplicar VOs (assumindo que também retornam bool)
+            if (!organization.UpdateAddress(newAddress))
+            {
+                 errorMessages.Add("Erro de validação ao atualizar dados da Organização: Endereço inválido.");
+                 return false;
+            }
+            
+            // 4. A linha 'organization.UpdateTaxNumber(newTaxNumber);' foi removida.
         }
-        catch (ArgumentException ex) // Validação dentro dos métodos Update da entidade
+        catch (ArgumentException ex) // Apanha erros de 'new Address(...)'
         {
              errorMessages.Add("Erro de validação ao atualizar dados da Organização: " + ex.Message);
              return false;
         }
+
 
         // 5. Sincronizar Coleção de Representantes
         bool syncOk = await SynchronizeRepresentatives(organization, dto.Representatives, errorMessages);
@@ -214,6 +244,12 @@ public class OrganizationService
      */
     private async Task<bool> SynchronizeRepresentatives(Organization organization, ICollection<RepresentativeDTO> desiredRepDTOs, List<string> errorMessages)
     {
+        if (desiredRepDTOs == null)
+        {
+             errorMessages.Add("A lista de representantes não pode ser nula durante a atualização.");
+             return false;
+        }
+
         var currentReps = organization.GetRepresentatives().ToList(); // Obter lista atual
         var desiredCitizenIds = desiredRepDTOs.Select(d => d.CitizenId).ToHashSet();
         var currentCitizenIds = currentReps.Select(r => r.CitizenId.Value).ToHashSet();

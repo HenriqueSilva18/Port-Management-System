@@ -2,6 +2,7 @@ namespace Domain.Model.Shared;
 
 using System;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 
 public class Email
 {
@@ -18,12 +19,9 @@ public class Email
 	private static bool IsValid(string email)
 	{
 		if (string.IsNullOrWhiteSpace(email)) return false;
-		try
-		{
-			var m = new MailAddress(email);
-			return m.Address == email; // Ensure it matches exactly
-		}
-		catch { return false; }
+		
+		string pattern = @"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$";
+		return Regex.IsMatch(email, pattern, RegexOptions.IgnoreCase);
 	}
 	public override string ToString() => Value;
 	public override bool Equals(object? obj) => obj is Email other && this.Value == other.Value;
