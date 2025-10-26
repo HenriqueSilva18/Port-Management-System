@@ -1,0 +1,40 @@
+@startuml US2.2.12-SSD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - Register Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Operator #BBDEFB
+Operator -> System : requests to create a new physical resource
+activate System #BBDEFB
+System --> Operator : asks physical resource creation data\n(description, type, capacity, assigned area, status, setup time, qualifications)
+deactivate System
+
+Operator -> System : types resource details\n(description, type, containersPerHour, assignedArea, status, setupTimeMinutes, requiredQualifications)
+activate System #BBDEFB
+System --> Operator : shows all data and requests confirmation
+deactivate System
+
+Operator -> System : confirms data
+activate System #BBDEFB
+System --> Operator : displays success/error message
+deactivate System
+
+
+@enduml
+

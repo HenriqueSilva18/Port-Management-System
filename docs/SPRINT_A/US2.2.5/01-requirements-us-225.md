@@ -55,3 +55,4 @@ As a **Port Authority Officer**, I want to **register new shipping agent organiz
 * Organization registration confirmation
 * Organization details with associated representatives
 * Error messages for validation failures
+

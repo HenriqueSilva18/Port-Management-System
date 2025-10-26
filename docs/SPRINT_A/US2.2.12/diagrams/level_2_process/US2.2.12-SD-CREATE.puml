@@ -1,0 +1,45 @@
+@startuml US2.2.12-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Register Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMaster Data" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to create a new physical resource
+activate UI #BBDEFB
+UI --> Operator : asks physical resource creation data\n(description, type, capacity, assigned area, status, setup time, qualifications)
+deactivate UI
+
+Operator -> UI : types resource details\n(description, type, containersPerHour, assignedArea, status, setupTimeMinutes, requiredQualifications)
+activate UI #BBDEFB
+UI --> Operator : shows all data and requests confirmation
+deactivate UI
+
+Operator -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : creates and stores physical resource
+activate MasterData #BBDEFB
+MasterData --> UI : physical resource created success/error
+deactivate MasterData
+UI --> Operator : displays success/error message
+deactivate UI
+
+
+@enduml
+

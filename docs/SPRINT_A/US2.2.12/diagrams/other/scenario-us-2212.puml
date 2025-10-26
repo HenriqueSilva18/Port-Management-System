@@ -1,0 +1,27 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US2.2.12
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Logistics Operator" as LO
+
+rectangle "Port Management System" {
+
+    usecase UC1 as "Register Physical Resource"
+    usecase UC2 as "Update Physical Resource"
+    usecase UC3 as "Deactivate Physical Resource"
+    usecase UC4 as "Search/Filter Resources"
+    usecase UC5 as "View Resource Status History"
+}
+
+LO -- UC1
+LO -- UC2
+LO -- UC3
+LO -- UC4
+LO -- UC5
+
+@enduml
+

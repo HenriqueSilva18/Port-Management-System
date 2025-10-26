@@ -1,0 +1,45 @@
+@startuml US2.2.12-SSD-DEACTIVATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - Deactivate Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Operator #BBDEFB
+Operator -> System : requests to deactivate a physical resource
+activate System #BBDEFB
+System --> Operator : asks resource code
+deactivate System
+
+Operator -> System : types resource code (RES0000001)
+activate System #BBDEFB
+System --> Operator : displays current resource data and asks for deactivation reason
+deactivate System
+
+Operator -> System : types deactivation reason\n("Scheduled maintenance")
+activate System #BBDEFB
+System --> Operator : shows all data and requests confirmation
+deactivate System
+
+Operator -> System : confirms deactivation
+activate System #BBDEFB
+System --> Operator : displays success/error message\n(resource deactivated, reason logged)
+deactivate System
+
+
+@enduml
+

@@ -132,3 +132,4 @@ RepresentativeController ..> RepresentativeDTO : uses
 OrganizationRepository ..> Organization : manages
 
 @enduml
+

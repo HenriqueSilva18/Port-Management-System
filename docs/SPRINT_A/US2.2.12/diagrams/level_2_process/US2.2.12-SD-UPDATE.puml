@@ -1,0 +1,54 @@
+@startuml US2.2.12-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Update Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMaster Data" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to update an existing physical resource
+activate UI #BBDEFB
+UI --> Operator : asks resource code
+deactivate UI
+
+Operator -> UI : types resource code (RES0000001)
+activate UI #BBDEFB
+UI -> MasterData : queries for existing physical resource
+activate MasterData #BBDEFB
+MasterData --> UI : returns current resource data
+deactivate MasterData
+UI --> Operator : displays current resource data and asks for new data\n(description, status, setup time, assigned area, capacity, qualifications)
+deactivate UI
+
+Operator -> UI : types updated resource details
+activate UI #BBDEFB
+UI --> Operator : shows all updated data and requests confirmation
+deactivate UI
+
+Operator -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : updates and stores physical resource
+activate MasterData #BBDEFB
+MasterData --> UI : physical resource updated success/error
+deactivate MasterData
+UI --> Operator : displays success/error message
+deactivate UI
+
+
+@enduml
+
