@@ -1,0 +1,31 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US2.2.8
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Shipping Agent Representative" as AGENT
+actor "Port Authority Officer" as OFFICER
+
+rectangle "Port Management System" {
+
+  usecase UC1 as "Create Vessel Visit Notification"
+  usecase UC2 as "Submit Vessel Visit Notification"
+  usecase UC3 as "View/Search Notifications"
+  usecase UC4 as "Approve Notification"
+  usecase UC5 as "Reject Notification"
+  usecase UC6 as "Withdraw Notification"
+}
+
+AGENT -- UC1
+AGENT -- UC2
+AGENT -- UC3
+AGENT -- UC6
+
+OFFICER -- UC3
+OFFICER -- UC4
+OFFICER -- UC5
+
+@enduml

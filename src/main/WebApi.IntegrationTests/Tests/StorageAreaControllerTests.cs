@@ -1,9 +1,8 @@
-﻿using Xunit;
-using System.Net;
+﻿using System.Net;
+using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Application.DTO.StorageArea;
-using Microsoft.AspNetCore.Mvc.Testing;
 using FluentAssertions;
 
 namespace WebApi.IntegrationTests.Tests

@@ -37,6 +37,7 @@ namespace Domain.Model.Qualification
         
         private void Validate(Identifier code, string name)
         {
+            
             if (code == null || string.IsNullOrWhiteSpace(code.Value))
                 throw new ArgumentException("Code cannot be empty.");
 

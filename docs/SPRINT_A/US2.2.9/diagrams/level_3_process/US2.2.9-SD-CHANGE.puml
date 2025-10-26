@@ -1,0 +1,76 @@
+@startuml US2.2.9-SD-CHANGE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.9 - Change In-Progress Vessel Visit Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nNotificationController" as Controller
+participant "<<component>>\nNotificationService" as Service
+participant "<<component>>\nNotification (Domain)" as Domain
+participant "<<component>>\nNotificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Agent #BBDEFB
+Agent -> UI : requests to change an in-progress notification
+activate UI #BBDEFB
+UI -> Controller : PUT /api/Notification/{id}\n(NotificationUpdateDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to update notification
+activate Service #BBDEFB
+
+Service -> Repository : retrieves notification by ID
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for existing notification
+activate Persistence #BBDEFB
+Persistence --> Repository : notificationDataModel
+deactivate Persistence
+Repository --> Service : Notification (Domain object)
+deactivate Repository
+
+Service -> Domain : validates current status == IN_PROGRESS
+activate Domain #BBDEFB
+Domain -> Domain : applies updates to allowed fields\n(e.g. cargo, expected arrival/departure, crew)
+Domain -> Domain : keeps status IN_PROGRESS
+Domain --> Service : updated Notification
+deactivate Domain
+
+Service -> Repository : updates notification in repository
+activate Repository #BBDEFB
+Repository -> Repository : converts domain model to data model
+Repository -> Persistence : updates entity in DbContext
+activate Persistence #BBDEFB
+Persistence --> Repository : updated
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+Repository --> Service : updated Notification
+deactivate Repository
+
+Service -> Service : converts updated Notification to NotificationDTO
+Service --> Controller : NotificationDTO
+deactivate Service
+
+Controller -> UI : 200 OK (NotificationDTO)
+deactivate Controller
+UI --> Agent : displays success message\n(status remains IN_PROGRESS)
+deactivate UI
+
+@enduml

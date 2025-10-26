@@ -1,0 +1,52 @@
+@startuml US2.2.9-SD-CHANGE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.9 - Change In-Progress Vessel Visit Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nVessel Visit Notification Management" as VVN
+
+activate Agent #BBDEFB
+Agent -> UI : requests to change an in-progress vessel visit notification
+activate UI #BBDEFB
+UI --> Agent : asks to select the notification (status = IN_PROGRESS)
+deactivate UI
+
+Agent -> UI : selects notification to change
+activate UI #BBDEFB
+UI -> VVN : retrieves current notification data
+activate VVN #BBDEFB
+VVN --> UI : current notification data
+deactivate VVN
+UI --> Agent : shows current data (vessel, arrival/departure,\ncargo, crew, requirements) and asks for changes
+deactivate UI
+
+Agent -> UI : edits notification details\n(arrival/departure, cargo, crew, requirements, etc.)
+activate UI #BBDEFB
+UI --> Agent : shows all updated data and requests confirmation
+deactivate UI
+
+Agent -> UI : confirms changes
+activate UI #BBDEFB
+UI -> VVN : updates and stores notification (keep status IN_PROGRESS)
+activate VVN #BBDEFB
+VVN --> UI : update success/error
+deactivate VVN
+UI --> Agent : displays success/error message
+deactivate UI
+
+@enduml

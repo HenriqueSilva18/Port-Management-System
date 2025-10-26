@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Application.Utils;
 using DataModel.Mapper.Qualification;
+using System.Linq;
 
 // Alias
 using DomainQualification = Domain.Model.Qualification.Qualification;
@@ -46,38 +47,53 @@ namespace Application.Services.Qualification
             return QualificationDTO.ToDTO(qualification);
         }
 
-
         public async Task<QualificationDTO> UpdateQualificationAsync(string code, NameQualificationDTO nameQualificationDTO)
         {
-            var codeId = new Identifier(code);
-            var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
+            try
+            {
+                var codeId = new Identifier(code);
+                var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
 
-            if (qualification == null)
+                if (qualification == null)
+                    return null;
+
+                if (qualification.Name != nameQualificationDTO.Name && 
+                    await _qualificationRepo.ExistsByNameAsync(nameQualificationDTO.Name))
+                {
+                    throw new ArgumentException($"A qualification with name '{nameQualificationDTO.Name}' already exists.");
+                }
+
+                var updated = qualification.UpdateName(nameQualificationDTO.Name);
+                if (!updated)
+                {
+                    throw new ArgumentException("Invalid name provided for update. Check length and word count.");
+                }
+
+                _qualificationRepo.Update(qualification);
+                await _unitOfWork.CompleteAsync();
+
+                return QualificationDTO.ToDTO(qualification);
+            }
+            catch (ArgumentException ex) when (ex.Message.Contains("Identificador com formato inválido"))
+            {
+                // Invalid code format
                 return null;
-
-            if (qualification.Name != nameQualificationDTO.Name && 
-                await _qualificationRepo.ExistsByNameAsync(nameQualificationDTO.Name))
-            {
-                throw new ArgumentException($"A qualification with name '{nameQualificationDTO.Name}' already exists.");
             }
-
-            var updated = qualification.UpdateName(nameQualificationDTO.Name);
-            if (!updated)
-            {
-                throw new ArgumentException("Invalid name provided for update. Check length and word count.");
-            }
-
-            _qualificationRepo.Update(qualification);
-            await _unitOfWork.CompleteAsync();
-
-            return QualificationDTO.ToDTO(qualification);
         }
 
         public async Task<QualificationDTO> GetQualificationByCodeAsync(string code)
         {
-            var codeId = new Identifier(code);
-            var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
-            return QualificationDTO.ToDTO(qualification);
+            try
+            {
+                var codeId = new Identifier(code);
+                var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
+                return QualificationDTO.ToDTO(qualification);
+            }
+            catch (ArgumentException ex) when (ex.Message.Contains("Identificador com formato inválido"))
+            {
+                // Invalid code format
+                return null;
+            }
         }
 
         // Fulfills AC5: GetAll (if code/name are null) and Filterable
@@ -99,24 +115,26 @@ namespace Application.Services.Qualification
             return qualifications.Select(QualificationDTO.ToDTO);
         }
 
-
-
         // New Delete method
         public async Task<bool> DeleteQualificationAsync(string code)
         {
-            var codeId = new Identifier(code);
-            var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
+            try
+            {
+                var codeId = new Identifier(code);
+                var qualification = await _qualificationRepo.GetByCodeAsync(codeId);
 
-            if (qualification == null)
-                return false; // Not found
+                if (qualification == null)
+                    return false; // Not found
 
-            /*if (await _qualificationRepo.IsQualificationInUseAsync(codeId))
-                throw new InvalidOperationException($"Qualification '{code}' is currently in use and cannot be deleted.");
-            */
-
-            _qualificationRepo.Delete(qualification);
-            await _unitOfWork.CompleteAsync();
-            return true;
+                _qualificationRepo.Delete(qualification);
+                await _unitOfWork.CompleteAsync();
+                return true;
+            }
+            catch (ArgumentException ex) when (ex.Message.Contains("Identificador com formato inválido"))
+            {
+                // Invalid code format
+                return false;
+            }
         }
     }
 }

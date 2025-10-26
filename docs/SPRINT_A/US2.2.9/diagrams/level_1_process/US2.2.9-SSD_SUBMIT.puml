@@ -1,0 +1,33 @@
+@startuml US2.2.9-SSD-SUBMIT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.9 - Submit Vessel Visit Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Agent #BBDEFB
+Agent -> System : requests to submit an in-progress vessel visit notification
+activate System #BBDEFB
+System --> Agent : validates readiness and shows summary\n(vessel, arrival/departure, cargo, crew, requirements)
+deactivate System
+
+Agent -> System : confirms submission
+activate System #BBDEFB
+System --> Agent : displays success/error message\nand sets status to SUBMITTED (approval pending)
+deactivate System
+
+@enduml

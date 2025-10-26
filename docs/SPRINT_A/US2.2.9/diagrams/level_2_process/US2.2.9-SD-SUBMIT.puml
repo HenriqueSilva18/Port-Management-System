@@ -1,0 +1,42 @@
+@startuml US2.2.9-SD-SUBMIT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.9 - Submit Vessel Visit Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nVessel Visit Notification Management" as VVN
+
+activate Agent #BBDEFB
+Agent -> UI : requests to submit an in-progress vessel visit notification
+activate UI #BBDEFB
+UI -> VVN : retrieves current notification summary
+activate VVN #BBDEFB
+VVN --> UI : summary (vessel, arrival/departure,\ncargo, crew, requirements)
+deactivate VVN
+UI --> Agent : shows summary and requests confirmation
+deactivate UI
+
+Agent -> UI : confirms submission
+activate UI #BBDEFB
+UI -> VVN : submit notification (transition IN_PROGRESS → SUBMITTED)
+activate VVN #BBDEFB
+VVN --> UI : submission success/error (status = SUBMITTED)
+deactivate VVN
+UI --> Agent : displays success/error message
+deactivate UI
+
+@enduml
