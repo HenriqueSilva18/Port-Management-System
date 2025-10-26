@@ -1,4 +1,4 @@
-﻿// src/main/Domain/Model/VisitNotification/DecisionLogEntry.cs
+﻿
 using System;
 using Domain.Model.Shared;
 
@@ -9,7 +9,7 @@ namespace Domain.Model.VisitNotification
     {
         public DateTime Timestamp { get; private set; }
         // The ID of the staff member who made the decision.
-        public Identifier OfficerId { get; private set; } 
+        public CitizenId OfficerId { get; private set; } 
         // Must be APPROVED or REJECTED
         public NotificationStatus DecisionOutcome { get; private set; } 
         // Stores rejection reason (if REJECTED) or assigned dock ID (if APPROVED)
@@ -19,7 +19,7 @@ namespace Domain.Model.VisitNotification
         private DecisionLogEntry() { }
 
         // Public constructor for creation.
-        public DecisionLogEntry(DateTime timestamp, Identifier officerId, NotificationStatus decisionOutcome, string reasonOrDockInfo)
+        public DecisionLogEntry(DateTime timestamp, CitizenId officerId, NotificationStatus decisionOutcome, string reasonOrDockInfo)
         {
             if (officerId == null) throw new ArgumentNullException(nameof(officerId));
             

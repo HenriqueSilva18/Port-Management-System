@@ -31,16 +31,12 @@ namespace Application.DTO.VisitNotification
         // --- Value Objects / Children ---
         public CrewInformationDTO CrewInfo { get; set; }
         public List<DecisionLogEntryDTO> DecisionLog { get; set; }
-        
-        // *** REMOVED Manifests List ***
-        // public List<ManifestDTO> Manifests { get; set; } 
 
         // Default constructor.
         public NotificationDTO() 
         {
             CrewInfo = new CrewInformationDTO();
             DecisionLog = new List<DecisionLogEntryDTO>();
-            // Manifests = new List<ManifestDTO>(); // Removed
         }
         
         // --- Static Mappers ---
@@ -75,9 +71,9 @@ namespace Application.DTO.VisitNotification
                 SafetyOfficers = notification.CrewInfo.SafetyOfficers
                     .Select(so => new SafetyOfficerDTO 
                     { 
-                        Id = so.Id.Value, // <-- Map ID
+                        Id = so.Id.Value,
                         Name = so.Name, 
-                        Nationality = so.Nationality // <-- Map Nationality
+                        Nationality = so.Nationality
                     })
                     .ToList()
             };
@@ -92,9 +88,6 @@ namespace Application.DTO.VisitNotification
                     ReasonOrDockInfo = dl.ReasonOrDockInfo
                 })
                 .ToList();
-
-            // 4. *** REMOVED Manifest mapping ***
-            // dto.Manifests = ManifestDTO.ToDTO(notification.Manifests).ToList(); // Removed
 
             return dto;
         }

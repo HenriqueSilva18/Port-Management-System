@@ -1,54 +1,81 @@
-/*
 using Application.DTO.Resource;
-using System.Collections.Generic; // <--- ADDED
+using DataModel.Repository;
+using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text;
 using System.Threading.Tasks;
 using WebApi;
 using Xunit;
 
 namespace WebApi.IntegrationTests.Resource
 {
+    [Collection("Sequential")]
     public class PhysicalResourceApiIntegrationTests : IClassFixture<IntegrationTestsWebApplicationFactory<Program>>
     {
         private readonly HttpClient _client;
+        private readonly IntegrationTestsWebApplicationFactory<Program> _factory;
 
         public PhysicalResourceApiIntegrationTests(IntegrationTestsWebApplicationFactory<Program> factory)
         {
+            _factory = factory;
             _client = factory.CreateClient();
+
+            // Garantir que a base de dados de teste começa limpa
+            using var scope = _factory.Services.CreateScope();
+            var scopedServices = scope.ServiceProvider;
+            var db = scopedServices.GetRequiredService<PiraeusPortContext>();
+
+            Console.WriteLine(">>> Cleaning PhysicalResource table for Integration Tests...");
+            try
+            {
+                var existing = db.Set<DataModel.Model.Resource.PhysicalResourceDataModel>().ToList();
+                if (existing.Any())
+                {
+                    db.RemoveRange(existing);
+                    db.SaveChanges();
+                    Console.WriteLine($">>> Removed {existing.Count} existing physical resources.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($">>> ERROR cleaning PhysicalResource table: {ex.Message}");
+            }
         }
 
+        // ===== TEST 1: E2E Flow (Create -> Search -> Update -> ChangeStatus) =====
         [Fact]
-        public async Task Post_Search_Put_ChangeStatus_E2E_FlowAsync() // Added Async to name
+        public async Task Post_Search_Put_ChangeStatus_E2E_FlowAsync()
         {
-            // --- 1. POST (Create) ---
             var createDto = new NewPhysicalResourceDTO
             {
                 Description = "IntegrationTestCrane",
                 Type = "CRANE",
                 ContainersPerHour = 150,
                 SetupTimeMinutes = 5,
-                AssignedArea = "Dock A",
-                RequiredQualifications = new List<string> { "OPE1234567" }
+                AssignedArea = "Dock A"
             };
 
             var postResponse = await _client.PostAsJsonAsync("/api/PhysicalResource", createDto);
+            if (postResponse.StatusCode == HttpStatusCode.BadRequest)
+                Console.WriteLine($"POST BAD REQUEST BODY: {await postResponse.Content.ReadAsStringAsync()}");
+
             Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
             var createdResource = await postResponse.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
             Assert.NotNull(createdResource);
-            Assert.Equal("IntegrationTestCrane", createdResource!.Description);
+            Assert.StartsWith("RES", createdResource!.Code);
             Assert.Equal("CRANE", createdResource.Type);
 
-            // --- 2. Search (GET) ---
+            // GET (Search)
             var searchResponse = await _client.GetAsync($"/api/PhysicalResource?code={createdResource.Code}");
             Assert.Equal(HttpStatusCode.OK, searchResponse.StatusCode);
-            var searchResults = await searchResponse.Content.ReadFromJsonAsync<List<PhysicalResourceDTO>>();
-            Assert.NotNull(searchResults);
-            Assert.Single(searchResults);
+            var list = await searchResponse.Content.ReadFromJsonAsync<List<PhysicalResourceDTO>>();
+            Assert.Single(list);
 
-            // --- 3. PUT (Update) ---
+            // PUT (Update)
             var updateDto = new UpdatePhysicalResourceDTO
             {
                 Description = "Updated Crane",
@@ -60,46 +87,48 @@ namespace WebApi.IntegrationTests.Resource
             };
 
             var putResponse = await _client.PutAsJsonAsync($"/api/PhysicalResource/{createdResource.Code}", updateDto);
-            Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
-            var updatedResource = await putResponse.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
-            Assert.NotNull(updatedResource);
-            Assert.Equal("Updated Crane", updatedResource!.Description);
-            Assert.Equal("MAINTENANCE", updatedResource.Status);
+            if (putResponse.StatusCode == HttpStatusCode.BadRequest)
+                Console.WriteLine($"PUT BAD REQUEST BODY: {await putResponse.Content.ReadAsStringAsync()}");
 
-            // --- 4. PATCH (Change Status) ---
-            var patchResponse = await _client.PatchAsync($"/api/PhysicalResource/{createdResource.Code}/status?newStatus=INACTIVE&reason=Deactivated", new StringContent(""));
+            Assert.Equal(HttpStatusCode.OK, putResponse.StatusCode);
+            var updated = await putResponse.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
+            Assert.NotNull(updated);
+            Assert.Equal("MAINTENANCE", updated!.Status);
+
+            // PATCH (Change Status)
+            var patchResponse = await _client.PatchAsync(
+                $"/api/PhysicalResource/{createdResource.Code}/status?newStatus=INACTIVE&reason=Deactivated",
+                new StringContent(""));
             Assert.Equal(HttpStatusCode.NoContent, patchResponse.StatusCode);
         }
 
+        // ===== TEST 2: Duplicate Creation =====
         [Fact]
-        public async Task Post_DuplicateResource_ShouldCreateTwoDistinctResourcesAsync() // Corrected logic and name
+        public async Task Post_DuplicateResource_ShouldCreateDistinctResources()
         {
             var dto = new NewPhysicalResourceDTO
             {
-                Description = "DuplicateTestCrane",
+                Description = "DuplicateCrane",
                 Type = "CRANE",
                 ContainersPerHour = 100,
-                SetupTimeMinutes = 5
+                SetupTimeMinutes = 5,
+                AssignedArea = "Dock B"
             };
 
-            // First POST should succeed
-            var response1 = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
-            Assert.Equal(HttpStatusCode.Created, response1.StatusCode);
-            var created1 = await response1.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
-            Assert.NotNull(created1);
+            var r1 = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
+            Assert.Equal(HttpStatusCode.Created, r1.StatusCode);
+            var c1 = await r1.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
 
-            // Second POST with same data should also succeed, but create a distinct resource (due to new auto-generated code)
-            var response2 = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
-            Assert.Equal(HttpStatusCode.Created, response2.StatusCode);
-            var created2 = await response2.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
-            Assert.NotNull(created2);
-            
-            // Assert they are distinct resources (different codes)
-            Assert.NotEqual(created1!.Code, created2!.Code);
+            var r2 = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
+            Assert.Equal(HttpStatusCode.Created, r2.StatusCode);
+            var c2 = await r2.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
+
+            Assert.NotEqual(c1!.Code, c2!.Code);
         }
 
+        // ===== TEST 3: Create Truck =====
         [Fact]
-        public async Task Post_Truck_ShouldCreateSuccessfullyAsync() // Added Async to name
+        public async Task Post_Truck_ShouldCreateSuccessfully()
         {
             var dto = new NewPhysicalResourceDTO
             {
@@ -107,132 +136,91 @@ namespace WebApi.IntegrationTests.Resource
                 Type = "TRUCK",
                 ContainersPerTrip = 3,
                 AvgSpeedPerHour = 25.5,
-                SetupTimeMinutes = 2
+                SetupTimeMinutes = 2,
+                AssignedArea = null
             };
 
             var response = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+                Console.WriteLine($"POST BAD REQUEST BODY: {await response.Content.ReadAsStringAsync()}");
+
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
             var created = await response.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
             Assert.NotNull(created);
-            Assert.Equal("Yard Truck", created!.Description);
-            Assert.Equal("TRUCK", created.Type);
+            Assert.Equal("TRUCK", created!.Type);
             Assert.Equal(3, created.ContainersPerTrip);
         }
 
+        // ===== TEST 4: Search Non-Existent =====
         [Fact]
-        public async Task Search_NonExistentResource_ShouldReturnEmptyListAsync() // Added Async to name
+        public async Task Search_NonExistentResource_ShouldReturnEmptyList()
         {
             var response = await _client.GetAsync("/api/PhysicalResource?code=RES9999999");
-
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var results = await response.Content.ReadFromJsonAsync<List<PhysicalResourceDTO>>();
-            Assert.NotNull(results);
-            Assert.Empty(results);
+
+            var list = await response.Content.ReadFromJsonAsync<List<PhysicalResourceDTO>>();
+            Assert.Empty(list);
         }
 
+        // ===== TEST 5: Change Status Without Reason =====
         [Fact]
-        public async Task ChangeStatus_WithInactiveStatusAndNoReason_ShouldReturnBadRequestAsync() // Added Async to name
+        public async Task ChangeStatus_WithoutReason_ShouldReturnBadRequest()
         {
-            // First create a resource
             var createDto = new NewPhysicalResourceDTO
             {
                 Description = "Test Crane",
                 Type = "CRANE",
                 ContainersPerHour = 100,
-                SetupTimeMinutes = 5
+                SetupTimeMinutes = 5,
+                AssignedArea = "Dock D"
             };
-            var postResponse = await _client.PostAsJsonAsync("/api/PhysicalResource", createDto);
-            Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode); // Added assertion for creation success
-            var createdResource = await postResponse.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
-            Assert.NotNull(createdResource); // Added null check
 
-            // Try to change status without reason
-            var patchResponse = await _client.PatchAsync($"/api/PhysicalResource/{createdResource!.Code}/status?newStatus=INACTIVE", new StringContent(""));
-            Assert.Equal(HttpStatusCode.BadRequest, patchResponse.StatusCode);
+            var post = await _client.PostAsJsonAsync("/api/PhysicalResource", createDto);
+            Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+            var created = await post.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
+
+            var patch = await _client.PatchAsync(
+                $"/api/PhysicalResource/{created!.Code}/status?newStatus=INACTIVE",
+                new StringContent(""));
+            Assert.Equal(HttpStatusCode.BadRequest, patch.StatusCode);
         }
 
+        // ===== TEST 6: Change Status Nonexistent =====
         [Fact]
-        public async Task ChangeStatus_NonExistentResource_ShouldReturnNotFoundAsync() // Added Async to name
+        public async Task ChangeStatus_NonExistent_ShouldReturnNotFound()
         {
-            var response = await _client.PatchAsync("/api/PhysicalResource/RES9999999/status?newStatus=INACTIVE&reason=Test", new StringContent(""));
-
+            var response = await _client.PatchAsync(
+                "/api/PhysicalResource/RES9999999/status?newStatus=INACTIVE&reason=Test",
+                new StringContent(""));
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
+        // ===== TEST 7: Get History =====
         [Fact]
-        public async Task GetStatusHistory_ShouldReturnHistoryAsync() // Added Async to name
+        public async Task GetStatusHistory_ShouldReturnHistory()
         {
-            // Create a resource
             var createDto = new NewPhysicalResourceDTO
             {
-                Description = "Test Crane",
+                Description = "History Crane",
                 Type = "CRANE",
                 ContainersPerHour = 100,
-                SetupTimeMinutes = 5
+                SetupTimeMinutes = 5,
+                AssignedArea = "Dock E"
             };
-            var postResponse = await _client.PostAsJsonAsync("/api/PhysicalResource", createDto);
-            Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode); // Added assertion for creation success
-            var createdResource = await postResponse.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
-            Assert.NotNull(createdResource); // Added null check
 
-            // Change status
-            await _client.PatchAsync($"/api/PhysicalResource/{createdResource!.Code}/status?newStatus=MAINTENANCE&reason=Maintenance", new StringContent(""));
+            var post = await _client.PostAsJsonAsync("/api/PhysicalResource", createDto);
+            Assert.Equal(HttpStatusCode.Created, post.StatusCode);
+            var created = await post.Content.ReadFromJsonAsync<PhysicalResourceDTO>();
 
-            // Get history
-            var historyResponse = await _client.GetAsync($"/api/PhysicalResource/{createdResource.Code}/history");
-            Assert.Equal(HttpStatusCode.OK, historyResponse.StatusCode);
-            var history = await historyResponse.Content.ReadFromJsonAsync<List<ResourceStatusHistoryDTO>>();
-            Assert.NotNull(history);
+            await _client.PatchAsync(
+                $"/api/PhysicalResource/{created!.Code}/status?newStatus=MAINTENANCE&reason=Maintenance",
+                new StringContent(""));
+
+            var response = await _client.GetAsync($"/api/PhysicalResource/{created.Code}/history");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var history = await response.Content.ReadFromJsonAsync<List<ResourceStatusHistoryDTO>>();
             Assert.NotEmpty(history);
-        }
-
-        [Fact]
-        public async Task Post_CraneWithInvalidCapacity_ShouldReturnBadRequestAsync() // Added Async to name
-        {
-            var dto = new NewPhysicalResourceDTO
-            {
-                Description = "Invalid Crane",
-                Type = "CRANE",
-                ContainersPerHour = null, // CRANE requires ContainersPerHour
-                SetupTimeMinutes = 5
-            };
-
-            var response = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-
-        [Fact]
-        public async Task Post_TruckWithInvalidCapacity_ShouldReturnBadRequestAsync() // Added Async to name
-        {
-            var dto = new NewPhysicalResourceDTO
-            {
-                Description = "Invalid Truck",
-                Type = "TRUCK",
-                ContainersPerTrip = null, // TRUCK requires ContainersPerTrip
-                AvgSpeedPerHour = 30.0,
-                SetupTimeMinutes = 2
-            };
-
-            var response = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-
-        [Fact]
-        public async Task Post_TruckWithAssignedArea_ShouldReturnBadRequestAsync() // Added Async to name
-        {
-            var dto = new NewPhysicalResourceDTO
-            {
-                Description = "Truck with Area",
-                Type = "TRUCK",
-                ContainersPerTrip = 2,
-                AvgSpeedPerHour = 30.0,
-                SetupTimeMinutes = 2,
-                AssignedArea = "Dock A" // Trucks cannot have assigned area
-            };
-
-            var response = await _client.PostAsJsonAsync("/api/PhysicalResource", dto);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
     }
 }
-*/

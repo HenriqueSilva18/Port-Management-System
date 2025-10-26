@@ -1,4 +1,4 @@
-﻿// src/main/Domain/Model/VisitNotification/Notification.cs
+﻿
 using Domain.Model.Shared;
 using Domain.Model.Vessel;       // Assuming you have an IMO class here
 using Domain.Model.CargoManifest; // For CargoType
@@ -49,22 +49,15 @@ namespace Domain.Model.VisitNotification
 
         private readonly List<DecisionLogEntry> _decisionLog = new List<DecisionLogEntry>();
         public IEnumerable<DecisionLogEntry> DecisionLog => _decisionLog.AsReadOnly();
-        
-        // NOTE: The List<Manifest> has been removed.
-        // Manifests are separate Aggregates that will point to this Notification's Id.
-        // This Notification aggregate is not responsible for managing the Manifest lifecycle.
 
         // --- Constructors ---
 
         // Private constructor for persistence/mapping (e.g., EF Core).
         private Notification() 
         {
-            // Required for EF Core to materialize the object
-            // and populate private-set properties and collections.
         }
         
         // Public constructor for creating a new Notification.
-        // This constructor enforces all creation rules (invariants).
         public Notification(
             Identifier id,
             CitizenId representativeId,
@@ -80,8 +73,7 @@ namespace Domain.Model.VisitNotification
             // --- 1. Validate parameters ---
             
             if (id == null) throw new ArgumentNullException(nameof(id));
-            // Enforce the ID prefix for this specific aggregate.
-            if (!id.Value.StartsWith("VNF")) // VNF for Visit NotiFication
+            if (!id.Value.StartsWith("VNF"))
             {
                 throw new ArgumentException("Notification Id must start with 'VNF'.", nameof(id));
             }
@@ -116,15 +108,9 @@ namespace Domain.Model.VisitNotification
             
             // --- 4. Set initial state ---
             
-            // All new notifications start as IN_PROGRESS.
             this.Status = NotificationStatus.IN_PROGRESS; 
-            // These are null until a decision is made.
             this.AssignedDock = null; 
             this.RejectionReason = null;
         }
-        
-        // --- Public Methods (State Transitions) ---
-        
-        // (Other methods like Submit(), Approve(), Reject() would go here...)
     }
 }

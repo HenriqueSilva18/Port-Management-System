@@ -1,8 +1,8 @@
-﻿// src/main/Domain/Model/VisitNotification/CrewInformation.cs
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Domain.Model.CargoManifest; // Import the CargoType enum
+using Domain.Model.CargoManifest;
 
 namespace Domain.Model.VisitNotification
 {
@@ -38,7 +38,6 @@ namespace Domain.Model.VisitNotification
 
         // --- Validation Method ---
         
-        // This is the crucial domain rule check.
         // Checks if safety officers are present when cargo is HAZMAT.
         public bool IsValidForCargoType(CargoType cargoType)
         {
@@ -49,8 +48,7 @@ namespace Domain.Model.VisitNotification
             }
             return true;
         }
-
-
+        
         // --- Value Object Equality Methods ---
         
          public override bool Equals(object? obj)
@@ -58,9 +56,6 @@ namespace Domain.Model.VisitNotification
              if (obj == null || GetType() != obj.GetType()) return false;
              CrewInformation other = (CrewInformation)obj;
              
-             // SequenceEqual checks if the lists contain the same officers.
-             // Since SafetyOfficer.Equals() now checks by ID, this checks
-             // if the same officers are present in the same order.
              return CaptainName == other.CaptainName &&
                     NumCrewMembers == other.NumCrewMembers &&
                     SafetyOfficers.SequenceEqual(other.SafetyOfficers);
@@ -71,10 +66,9 @@ namespace Domain.Model.VisitNotification
              HashCode hash = new HashCode();
              hash.Add(CaptainName);
              hash.Add(NumCrewMembers);
-             // Add each officer to the hash code.
              foreach (var officer in _safetyOfficers)
              {
-                 hash.Add(officer); // This will use SafetyOfficer.GetHashCode()
+                 hash.Add(officer);
              }
              return hash.ToHashCode();
         }

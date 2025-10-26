@@ -15,17 +15,21 @@ using Microsoft.Extensions.Hosting;
 using DataModel.UnitOfWork;
 using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
+using DataModel.Repository.Resource; 
 
 // Domain Interfaces
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
+using Domain.IRepository.Resource; 
 
 // Application
 using Application.Services.HumanResource;
+using Application.Services.Resource; 
 
 // Domain Factories
 using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
+using Domain.Factory.Resource; 
 
 // DataModel Models
 using DataModel.Model.Qualification;
@@ -82,12 +86,17 @@ namespace WebApi.IntegrationTests
                 // DI necessário para StaffMember feature
                 services.AddScoped<IStaffMemberRepository, StaffMemberRepository>();
                 services.AddScoped<IQualificationRepository, QualificationRepository>();
-
                 services.AddScoped<IStaffMemberFactory, StaffMemberFactory>();
                 services.AddScoped<IQualificationFactory, QualificationFactory>();
+                services.AddScoped<IStaffMemberService, StaffMemberService>();
+
+                // DI necessário para PhysicalResource feature
+                services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
+                services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
+                services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
+                services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
                 services.AddScoped<IUnitOfWork, UnitOfWork>();
-                services.AddScoped<IStaffMemberService, StaffMemberService>();
             });
 
             builder.UseEnvironment("Development");
@@ -113,8 +122,6 @@ namespace WebApi.IntegrationTests
                 });
                 db.SaveChanges();
             }
-
-            // Importante: NÃO seedar StaffMember "ABC1234567" para não estragar POST válido
 
             return host;
         }

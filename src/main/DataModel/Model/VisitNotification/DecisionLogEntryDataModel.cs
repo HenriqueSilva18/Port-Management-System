@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Domain.Model.VisitNotification; // For domain classes
+using Domain.Model.VisitNotification;
 
 namespace DataModel.Model.VisitNotification
 {
@@ -15,11 +15,10 @@ namespace DataModel.Model.VisitNotification
 
         // Flattened properties from the VO
         public DateTime Timestamp { get; set; }
-        public string OfficerId { get; set; } // Storing Identifier.Value
-        public NotificationStatus DecisionOutcome { get; set; } // Enum maps directly
+        public string OfficerId { get; set; }
+        public NotificationStatus DecisionOutcome { get; set; }
         public string? ReasonOrDockInfo { get; set; }
-
-        // --- Foreign Key to link back to the Notification ---
+        
         public string NotificationId { get; set; }
         public virtual NotificationDataModel Notification { get; set; }
 
@@ -28,7 +27,6 @@ namespace DataModel.Model.VisitNotification
         public DecisionLogEntryDataModel() { }
 
         // Constructor to map from the Domain VO.
-        // Requires the parent Notification ID.
         public DecisionLogEntryDataModel(DecisionLogEntry logEntry, string notificationId)
         {
             Timestamp = logEntry.Timestamp;

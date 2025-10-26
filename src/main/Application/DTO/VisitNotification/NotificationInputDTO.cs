@@ -6,7 +6,6 @@ using Application.DTO.CargoManifest; // For ManifestWithEntriesInputDTO
 namespace Application.DTO.VisitNotification
 {
     // Input DTO for Notification (used in POST requests).
-    // Now includes Manifest data.
     public class NotificationInputDTO
     {
         // --- Required Foreign Keys ---
@@ -31,7 +30,7 @@ namespace Application.DTO.VisitNotification
         public NotificationInputDTO()
         {
             CrewInfo = new CrewInformationInputDTO();
-            Manifests = new List<ManifestWithEntriesInputDTO>(); // Initialize the list
+            Manifests = new List<ManifestWithEntriesInputDTO>();
         }
     }
 }

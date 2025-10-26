@@ -1,15 +1,13 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using Domain.Model.VisitNotification; // For SafetyOfficer domain class
+using Domain.Model.VisitNotification; 
 
 namespace DataModel.Model.VisitNotification
 {
     // DataModel representing a SafetyOfficer for persistence.
-    // This is "owned" by a NotificationDataModel.
     public class SafetyOfficerDataModel
     {
-        // Primary Key (e.g., "SAF1234567")
-        // We use the Identifier's value as the PK.
+        // Primary Key
         public string Id { get; set; }
 
         public string Name { get; set; }
@@ -24,12 +22,11 @@ namespace DataModel.Model.VisitNotification
         public SafetyOfficerDataModel() { }
 
         // Constructor to map from the Domain VO.
-        // Requires the parent Notification ID to establish the link.
         public SafetyOfficerDataModel(SafetyOfficer officer, string notificationId)
         {
-            Id = officer.Id.Value; // <-- Changed
+            Id = officer.Id.Value;
             Name = officer.Name;
-            Nationality = officer.Nationality; // <-- Changed
+            Nationality = officer.Nationality;
             NotificationId = notificationId;
         }
     }

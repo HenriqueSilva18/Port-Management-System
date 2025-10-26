@@ -4,31 +4,30 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using Domain.Model.VisitNotification; // For domain classes
-using Domain.Model.CargoManifest;     // For CargoType enum
-// We NO LONGER need DataModel.Model.CargoManifest
+using Domain.Model.CargoManifest;     
 
 namespace DataModel.Model.VisitNotification
 {
     // DataModel for the Notification aggregate root.
     public class NotificationDataModel
     {
-        // Primary Key (e.g., "VNF1234567")
+        // Primary Key
         [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.None)] // ID provided by application
+        [DatabaseGenerated(DatabaseGeneratedOption.None)]
         public string Id { get; set; }
 
         // --- Foreign Keys (storing Identifier.Value or IMO.Value) ---
         public string RepresentativeId { get; set; }
         public string OrganizationId { get; set; }
         public string VesselIMO { get; set; }
-        public string? AssignedDock { get; set; } // Nullable Identifier.Value
+        public string? AssignedDock { get; set; }
 
         // --- Cargo & Schedule Details ---
         public int CargoVolume { get; set; }
         public string SpecialRequirements { get; set; }
         public DateTime ExpectedArrival { get; set; }
         public DateTime ExpectedDeparture { get; set; }
-        public CargoType CargoType { get; set; } // Enum maps directly
+        public CargoType CargoType { get; set; }
 
         // --- Status & Rejection Reason ---
         public NotificationStatus Status { get; set; }
@@ -45,9 +44,6 @@ namespace DataModel.Model.VisitNotification
         
         // 1-to-Many relationship with DecisionLogEntries
         public virtual ICollection<DecisionLogEntryDataModel> DecisionLog { get; set; }
-
-        // *** NOTE: The Manifests collection was REMOVED. ***
-        // Manifests are a separate aggregate and will reference this Notification's Id.
         
         // Default constructor (required by EF Core).
         public NotificationDataModel()
@@ -73,8 +69,7 @@ namespace DataModel.Model.VisitNotification
 
             Status = notification.Status;
             RejectionReason = notification.RejectionReason;
-
-            // Map flattened Crew Info
+            
             CaptainName = notification.CrewInfo.CaptainName;
             NumCrewMembers = notification.CrewInfo.NumCrewMembers;
 
@@ -87,8 +82,6 @@ namespace DataModel.Model.VisitNotification
             DecisionLog = notification.DecisionLog
                 .Select(dl => new DecisionLogEntryDataModel(dl, this.Id))
                 .ToHashSet();
-            
-            // No manifest mapping needed here.
         }
     }
 }

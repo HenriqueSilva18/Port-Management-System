@@ -1,6 +1,6 @@
 ﻿using DataModel.Model.VisitNotification;
 using Domain.Model.VisitNotification;
-using Domain.Model.Shared; // For Identifier
+using Domain.Model.Shared;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -28,7 +28,6 @@ namespace DataModel.Mapper.VisitNotification
         }
 
         // Converts a SafetyOfficer domain VO to a SafetyOfficerDataModel.
-        // Requires the parent Notification ID to link the data model.
         public SafetyOfficerDataModel ToDataModel(SafetyOfficer domain, string notificationId)
         {
             if (domain == null) return null;

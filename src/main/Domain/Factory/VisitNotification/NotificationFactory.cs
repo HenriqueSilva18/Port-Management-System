@@ -1,4 +1,4 @@
-﻿// src/main/Domain/Factory/VisitNotification/NotificationFactory.cs
+﻿
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,16 +29,15 @@ namespace Domain.Factory.VisitNotification
             CargoType cargoType,
             string captainName,
             int numCrewMembers,
-            IEnumerable<Tuple<string, string, string>>? safetyOfficersData) // <-- Updated signature
+            IEnumerable<Tuple<string, string, string>>? safetyOfficersData)
         {
             // 1. Create simple Value Objects and Identifiers
-            Identifier id = new Identifier(idValue); // Assumes "VNF..."
+            Identifier id = new Identifier(idValue);
             CitizenId representativeId = new CitizenId(representativeCitizenIdValue);
             Identifier organizationId = new Identifier(organizationIdValue);
-            IMO vesselIMO = new IMO(vesselIMOValue); // Assumes IMO VO exists
+            IMO vesselIMO = new IMO(vesselIMOValue);
 
-            // 2. Create complex Value Objects (CrewInformation needs SafetyOfficers)
-            
+            // 2. Create complex Value Objects
             // 2a. Build the list of SafetyOfficer VOs
             List<SafetyOfficer> safetyOfficers = new List<SafetyOfficer>();
             if (safetyOfficersData != null)
@@ -51,8 +50,8 @@ namespace Domain.Factory.VisitNotification
                     // Construct each SafetyOfficer VO
                     safetyOfficers.Add(new SafetyOfficer(
                         officerId, 
-                        officerData.Item2, // Name
-                        officerData.Item3  // Nationality
+                        officerData.Item2,
+                        officerData.Item3
                     ));
                 }
             }
@@ -61,8 +60,6 @@ namespace Domain.Factory.VisitNotification
             CrewInformation crewInfo = new CrewInformation(captainName, numCrewMembers, safetyOfficers);
 
             // 3. Create the Aggregate Root
-            // We pass the VOs to the constructor, which will
-            // perform the final validation (like the HAZMAT rule).
             return new Notification(
                 id,
                 representativeId,

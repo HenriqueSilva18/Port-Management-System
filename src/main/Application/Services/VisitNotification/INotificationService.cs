@@ -9,7 +9,7 @@ namespace Application.Services.VisitNotification
     // Interface for the Notification application service.
     public interface INotificationService
     {
-        // --- Retrieval methods (Return Output DTOs) ---
+        // --- Retrieval methods ---
         Task<IEnumerable<NotificationDTO>> GetAllAsync();
         Task<NotificationDTO?> GetByIdAsync(string notificationId);
         Task<IEnumerable<NotificationDTO>> GetNotificationsByAgentAsync(string representativeId);
@@ -21,10 +21,10 @@ namespace Application.Services.VisitNotification
             DateTime? startDate = null,
             DateTime? endDate = null);
 
-        // --- Creation (Uses Input DTO) ---
+        // --- Creation ---
         Task<NotificationDTO?> AddNotificationAsync(NotificationInputDTO notificationInputDTO, List<string> errorMessages);
         
-        // --- State Transitions (Use IDs and specific parameters) ---
+        // --- State Transitions ---
         Task<NotificationDTO?> SubmitNotificationAsync(string notificationId, List<string> errorMessages);
         Task<NotificationDTO?> WithdrawNotificationAsync(string notificationId, List<string> errorMessages);
         Task<NotificationDTO?> ApproveNotificationAsync(string notificationId, string officerId, string assignedDockId, List<string> errorMessages);

@@ -14,19 +14,19 @@ namespace DataModel.Configuration.VisitNotification
             
             // Set the primary key (auto-generated long Id)
             b.HasKey(dl => dl.Id);
-            b.Property(dl => dl.Id).ValueGeneratedOnAdd(); // Explicitly auto-generated
+            b.Property(dl => dl.Id).ValueGeneratedOnAdd();
             
             // Configure properties
             b.Property(dl => dl.Timestamp).IsRequired();
             
-            b.Property(dl => dl.OfficerId) // Stores the Identifier.Value
+            b.Property(dl => dl.OfficerId)
                 .HasMaxLength(60)
                 .IsRequired();
             
-            b.Property(dl => dl.ReasonOrDockInfo) // Stores rejection reason OR assigned dock ID
+            b.Property(dl => dl.ReasonOrDockInfo)
                 .HasMaxLength(500); 
             
-            b.Property(dl => dl.DecisionOutcome).IsRequired(); // Enum maps directly
+            b.Property(dl => dl.DecisionOutcome).IsRequired();
 
             // Foreign Key: Links back to the Notification
             b.Property(dl => dl.NotificationId)
@@ -34,7 +34,6 @@ namespace DataModel.Configuration.VisitNotification
                 .HasMaxLength(60);
 
             // Relationship: DecisionLogEntry belongs to one Notification
-            // If the Notification is deleted, its logs are deleted too.
             b.HasOne(dl => dl.Notification)
                 .WithMany(n => n.DecisionLog)
                 .HasForeignKey(dl => dl.NotificationId)
