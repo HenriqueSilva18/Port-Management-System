@@ -93,12 +93,16 @@ namespace Domain.Model.StorageArea
 
         private bool IsValidParameters(string name, int capacity)
         {
+            
             if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
+            {
                 return false;
+            }
 
             if (capacity <= 0)
+            {
                 return false;
-
+            }
             return true;
         }
 
@@ -193,13 +197,13 @@ namespace Domain.Model.StorageArea
             if (distanceInMeters < 0)
                 return false;
 
-            if (!ServesAllDocks() && !_servedDockIds.Contains(dockId))
+            if (!_servedDockIds.Contains(dockId))
                 return false;
 
             _dockDistances[dockId] = distanceInMeters;
             return true;
         }
-
+        
         public bool ServesAllDocks()
         {
             return _servedDockIds.Count == 0;
@@ -222,10 +226,18 @@ namespace Domain.Model.StorageArea
 
         public double GetOccupancyPercentage()
         {
-            return _maximumCapacityTEUs > 0
+            return _currentOccupancyTEUs > 0
                 ? (double)_currentOccupancyTEUs / _maximumCapacityTEUs * 100
                 : 0;
         }
+
+        public double? GetDockDistance(Identifier dockId)
+        {
+            return _dockDistances.ContainsKey(dockId)
+                ? _dockDistances[dockId]
+                : null;
+        }
+
 
         public Identifier GetId()
         {

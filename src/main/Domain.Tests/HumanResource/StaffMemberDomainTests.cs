@@ -16,8 +16,8 @@ namespace Domain.Tests.HumanResource
         private const string ValidPhone = "912345678"; 
         private const CurrentStatus ValidStatus = CurrentStatus.Available;
         
-        private readonly Qualification _validQualification = new Qualification(new Identifier("OPE1234567"), "Senior Operator"); 
-        private readonly Qualification _otherQualification = new Qualification(new Identifier("CRN9876543"), "Crane Certified");
+        private readonly Model.Qualification.Qualification _validQualification = new Model.Qualification.Qualification(new Identifier("OPE1234567"), "Senior Operator"); 
+        private readonly Model.Qualification.Qualification _otherQualification = new Model.Qualification.Qualification(new Identifier("CRN9876543"), "Crane Certified");
 
         [Fact]
         public void Constructor_WithValidParameters_ShouldCreateInstance()
@@ -28,7 +28,7 @@ namespace Domain.Tests.HumanResource
                 ValidEmail, 
                 ValidPhone, 
                 ValidStatus, 
-                new List<Qualification>()
+                new List<Model.Qualification.Qualification>()
             );
 
             Assert.NotNull(staffMember);
@@ -47,7 +47,7 @@ namespace Domain.Tests.HumanResource
         public void Constructor_WithInvalidName_ShouldThrowArgumentException(string? invalidName)
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                new StaffMember(ValidNumberString, invalidName!, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>())
+                new StaffMember(ValidNumberString, invalidName!, ValidEmail, ValidPhone, ValidStatus, new List<Model.Qualification.Qualification>())
             );
 
             Assert.Contains("Name must not be null, empty, or just whitespace", ex.Message);
@@ -59,7 +59,7 @@ namespace Domain.Tests.HumanResource
         public void Constructor_WithInvalidEmail_ShouldThrowArgumentException(string invalidEmail)
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                new StaffMember(ValidNumberString, ValidName, invalidEmail, ValidPhone, ValidStatus, new List<Qualification>())
+                new StaffMember(ValidNumberString, ValidName, invalidEmail, ValidPhone, ValidStatus, new List<Model.Qualification.Qualification>())
             );
 
             Assert.Contains("Email must be in a valid format", ex.Message);
@@ -71,7 +71,7 @@ namespace Domain.Tests.HumanResource
             string invalidNumber = "abc1234567"; 
 
             var ex = Assert.Throws<ArgumentException>(() =>
-                new StaffMember(invalidNumber, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>())
+                new StaffMember(invalidNumber, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Model.Qualification.Qualification>())
             );
 
             Assert.Contains("Identificador com formato inválido", ex.Message); 
@@ -80,7 +80,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void UpdateDetails_WithValidParameters_ShouldUpdateAllMutableProperties()
         {
-            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Qualification>());
+            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Model.Qualification.Qualification>());
             
             string newName = "Joana Nova";
             string newEmail = "joana.nova@port.com";
@@ -98,7 +98,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void UpdateDetails_ShouldPreserveMecanographicIdImmutability()
         {
-            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Qualification>());
+            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, CurrentStatus.Available, new List<Model.Qualification.Qualification>());
 
             staffMember.UpdateDetails("Temp Name", "temp@port.com", "111111111", CurrentStatus.Training); 
 
@@ -108,7 +108,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void AddQualification_ShouldAddQualificationToList()
         {
-            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>());
+            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Model.Qualification.Qualification>());
 
             bool result = staffMember.AddQualification(_validQualification);
 
@@ -119,7 +119,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void AddQualification_ShouldReturnFalseIfQualificationAlreadyExists()
         {
-            var initialList = new List<Qualification> { _validQualification };
+            var initialList = new List<Model.Qualification.Qualification> { _validQualification };
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, initialList);
 
             bool result = staffMember.AddQualification(_validQualification);
@@ -131,7 +131,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void RemoveQualification_ShouldRemoveExistingQualification()
         {
-            var initialList = new List<Qualification> { _validQualification, _otherQualification };
+            var initialList = new List<Model.Qualification.Qualification> { _validQualification, _otherQualification };
             var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, initialList);
 
             bool result = staffMember.RemoveQualification(_validQualification);
@@ -144,7 +144,7 @@ namespace Domain.Tests.HumanResource
         [Fact]
         public void RemoveQualification_ShouldReturnFalseIfQualificationDoesNotExist()
         {
-            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Qualification>());
+            var staffMember = new StaffMember(ValidNumberString, ValidName, ValidEmail, ValidPhone, ValidStatus, new List<Model.Qualification.Qualification>());
 
             bool result = staffMember.RemoveQualification(_validQualification);
 
