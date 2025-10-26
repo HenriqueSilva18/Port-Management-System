@@ -1,0 +1,71 @@
+@startuml US2.2.9-SD-SUBMIT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.9 - Submit Vessel Visit Notification (Level 3)
+
+actor "Shipping Agent Representative" as Agent
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nNotificationController" as Controller
+participant "<<component>>\nNotificationService" as Service
+participant "<<component>>\nNotification (Domain)" as Domain
+participant "<<component>>\nNotificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Agent #BBDEFB
+Agent -> UI : requests to submit an in-progress notification
+activate UI #BBDEFB
+UI -> Controller : PATCH /api/Notification/{id}/submit
+activate Controller #BBDEFB
+
+Controller -> Service : submit notification (id)
+activate Service #BBDEFB
+
+Service -> Repository : get notification by id
+activate Repository #BBDEFB
+Repository -> Persistence : query notification (includes crew & decision log)
+activate Persistence #BBDEFB
+Persistence --> Repository : notificationDataModel
+deactivate Persistence
+Repository --> Service : Notification (mapped)
+deactivate Repository
+
+Service -> Domain : validate current status == IN_PROGRESS
+activate Domain #BBDEFB
+Domain -> Domain : Submit() transition\n(IN_PROGRESS → SUBMITTED)
+Domain -> Domain : append DecisionLogEntry("SUBMITTED")
+Domain --> Service : submitted Notification
+deactivate Domain
+
+Service -> Repository : update(notification)
+activate Repository #BBDEFB
+Repository -> Repository : map Domain -> DataModel
+Repository -> Persistence : save changes
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+Repository --> Service : submitted Notification
+deactivate Repository
+
+Service -> Service : map Domain -> NotificationDTO
+Service --> Controller : NotificationDTO (status = SUBMITTED)
+deactivate Service
+
+Controller -> UI : 200 OK (NotificationDTO)
+deactivate Controller
+UI --> Agent : displays success message\n(approval pending)
+deactivate UI
+
+@enduml
