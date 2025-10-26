@@ -55,7 +55,7 @@ namespace WebApi.Controllers.CargoManifest
         // POST: api/Manifest
         // Creates a new Manifest aggregate root.
         [HttpPost]
-        public async Task<ActionResult<ManifestDTO>> PostManifest(ManifestDTO manifestDTO)
+        public async Task<ActionResult<ManifestDTO>> PostManifest(ManifestInputDTO manifestDTO)
         {
             ManifestDTO resultDTO = await _manifestService.AddManifestAsync(manifestDTO, _errorMessages);
 
@@ -70,7 +70,7 @@ namespace WebApi.Controllers.CargoManifest
         // POST: api/Manifest/{manifestId}/entries
         // Adds a new ManifestEntry (like a container) to an existing Manifest.
         [HttpPost("{manifestId}/entries")]
-        public async Task<ActionResult<ManifestDTO>> PostManifestEntry(string manifestId, [FromBody] ManifestEntryDTO entryDTO)
+        public async Task<ActionResult<ManifestDTO>> PostManifestEntry(string manifestId, [FromBody] ManifestEntryInputDTO entryDTO)
         {
             ManifestDTO updatedManifestDTO = await _manifestService.AddEntryToManifestAsync(manifestId, entryDTO, _errorMessages);
 

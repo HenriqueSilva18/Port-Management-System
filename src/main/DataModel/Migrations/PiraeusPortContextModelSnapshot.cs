@@ -43,8 +43,6 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NotificationId");
-
                     b.ToTable("Manifests", (string)null);
                 });
 
@@ -163,6 +161,79 @@ namespace DataModel.Migrations
                     b.HasKey("Code");
 
                     b.ToTable("Qualifications", (string)null);
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceDataModel", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("Code");
+
+                    b.Property<string>("AssignedArea")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<double?>("AvgSpeedPerHour")
+                        .HasColumnType("double");
+
+                    b.Property<int?>("ContainersPerHour")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ContainersPerTrip")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("SetupTimeSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("PhysicalResource", (string)null);
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.ResourceStatusHistoryDataModel", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("Id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("ResourceCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedAt");
+
+                    b.HasIndex("ResourceCode");
+
+                    b.ToTable("ResourceStatusHistory", (string)null);
                 });
 
             modelBuilder.Entity("DataModel.Model.ShippingAgent.AddressDataModel", b =>
@@ -462,18 +533,16 @@ namespace DataModel.Migrations
 
             modelBuilder.Entity("DataModel.Model.VisitNotification.SafetyOfficerDataModel", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("CertificationNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
+                    b.Property<string>("Id")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Nationality")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
@@ -505,6 +574,21 @@ namespace DataModel.Migrations
                     b.ToTable("DockAllowedVesselTypes", (string)null);
                 });
 
+            modelBuilder.Entity("PhysicalResourceQualification", b =>
+                {
+                    b.Property<string>("PhysicalResourceCode")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("QualificationCode")
+                        .HasColumnType("varchar(15)");
+
+                    b.HasKey("PhysicalResourceCode", "QualificationCode");
+
+                    b.HasIndex("QualificationCode");
+
+                    b.ToTable("PhysicalResourceQualification");
+                });
+
             modelBuilder.Entity("StaffMemberQualifications", b =>
                 {
                     b.Property<string>("StaffMecanographicNumber")
@@ -520,15 +604,6 @@ namespace DataModel.Migrations
                     b.HasIndex("QualificationCode");
 
                     b.ToTable("StaffMemberQualifications", (string)null);
-                });
-
-            modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestDataModel", b =>
-                {
-                    b.HasOne("DataModel.Model.VisitNotification.NotificationDataModel", null)
-                        .WithMany("Manifests")
-                        .HasForeignKey("NotificationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestEntryDataModel", b =>
@@ -611,6 +686,21 @@ namespace DataModel.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PhysicalResourceQualification", b =>
+                {
+                    b.HasOne("DataModel.Model.Resource.PhysicalResourceDataModel", null)
+                        .WithMany()
+                        .HasForeignKey("PhysicalResourceCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DataModel.Model.Qualification.QualificationDataModel", null)
+                        .WithMany()
+                        .HasForeignKey("QualificationCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StaffMemberQualifications", b =>
                 {
                     b.HasOne("DataModel.Model.Qualification.QualificationDataModel", null)
@@ -639,8 +729,6 @@ namespace DataModel.Migrations
             modelBuilder.Entity("DataModel.Model.VisitNotification.NotificationDataModel", b =>
                 {
                     b.Navigation("DecisionLog");
-
-                    b.Navigation("Manifests");
 
                     b.Navigation("SafetyOfficers");
                 });

@@ -1,0 +1,33 @@
+@startuml US2.2.5-SSD-GET
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.5 - Get Organization Details
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests organization details by ID
+activate System #BBDEFB
+System --> Officer : asks for organization identifier
+deactivate System
+
+Officer -> System : provides organization ID
+activate System #BBDEFB
+System --> Officer : displays organization details\n(legal name, alternative name, tax number, address, representatives)
+deactivate System
+
+@enduml

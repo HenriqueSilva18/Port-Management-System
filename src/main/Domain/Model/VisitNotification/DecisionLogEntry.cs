@@ -1,31 +1,35 @@
-﻿using System;
+﻿// src/main/Domain/Model/VisitNotification/DecisionLogEntry.cs
+using System;
 using Domain.Model.Shared;
 
 namespace Domain.Model.VisitNotification
 {
-    // // Value Object representing a decision made on the notification (approve/reject).
+    // Value Object representing a decision made on the notification (approve/reject).
     public class DecisionLogEntry
     {
         public DateTime Timestamp { get; private set; }
-        public Identifier OfficerId { get; private set; } // // Assuming officers have Identifiers
-        public NotificationStatus DecisionOutcome { get; private set; } // // Must be APPROVED or REJECTED
-        public string? ReasonOrDockInfo { get; private set; } // // Stores rejection reason or assigned dock ID
+        // The ID of the staff member who made the decision.
+        public Identifier OfficerId { get; private set; } 
+        // Must be APPROVED or REJECTED
+        public NotificationStatus DecisionOutcome { get; private set; } 
+        // Stores rejection reason (if REJECTED) or assigned dock ID (if APPROVED)
+        public string ReasonOrDockInfo { get; private set; } 
 
-        // // Private constructor for persistence/mapping
+        // Private constructor for persistence/mapping.
         private DecisionLogEntry() { }
 
-        // // Public constructor
-        public DecisionLogEntry(DateTime timestamp, Identifier officerId, NotificationStatus decisionOutcome, string? reasonOrDockInfo)
+        // Public constructor for creation.
+        public DecisionLogEntry(DateTime timestamp, Identifier officerId, NotificationStatus decisionOutcome, string reasonOrDockInfo)
         {
             if (officerId == null) throw new ArgumentNullException(nameof(officerId));
-            // // Ensures only valid decision outcomes are logged
+            
+            // Ensures only valid *final* decision outcomes are logged.
             if (decisionOutcome != NotificationStatus.APPROVED && decisionOutcome != NotificationStatus.REJECTED)
                 throw new ArgumentException("Decision outcome must be APPROVED or REJECTED.", nameof(decisionOutcome));
-            if (decisionOutcome == NotificationStatus.REJECTED && string.IsNullOrWhiteSpace(reasonOrDockInfo))
-                throw new ArgumentException("Rejection reason cannot be empty.", nameof(reasonOrDockInfo));
-            if (decisionOutcome == NotificationStatus.APPROVED && string.IsNullOrWhiteSpace(reasonOrDockInfo))
-                 throw new ArgumentException("Assigned dock information cannot be empty for approval.", nameof(reasonOrDockInfo));
-
+            
+            // A reason or a dock must be provided for the decision.
+            if (string.IsNullOrWhiteSpace(reasonOrDockInfo))
+                throw new ArgumentException("A reason or dock info must be provided.", nameof(reasonOrDockInfo));
 
             Timestamp = timestamp;
             OfficerId = officerId;
@@ -33,7 +37,8 @@ namespace Domain.Model.VisitNotification
             ReasonOrDockInfo = reasonOrDockInfo;
         }
 
-        // // --- Value Object Equality Methods ---
+        // --- Value Object Equality Methods ---
+        
         public override bool Equals(object? obj)
         {
              if (obj == null || GetType() != obj.GetType()) return false;

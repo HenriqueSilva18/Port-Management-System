@@ -1,3 +1,6 @@
+using DataModel.Configuration.Resource;
+using DataModel.Model.Resource;
+
 namespace DataModel.Repository;
 
 using DataModel.Model;
@@ -42,6 +45,10 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
     public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
+    public virtual DbSet<PhysicalResourceDataModel> PhysicalResources { get; set; }
+    public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
+
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,6 +66,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new SafetyOfficerEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
+        //modelBuilder.ApplyConfiguration(new PhysicalResourceEntityTypeConfiguration());
 
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>
@@ -111,5 +119,35 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
             b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); 
         });
+        
+        // PhysicalResource
+        modelBuilder.Entity<PhysicalResourceDataModel>(entity =>
+        {
+            entity.ToTable("PhysicalResource");
+            entity.HasKey(e => e.Code);
+
+            // Many-to-Many com Qualification
+            entity.HasMany(r => r.RequiredQualifications)
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>(
+                    "PhysicalResourceQualification", // ✅ Nome da junction table
+                    j => j.HasOne<QualificationDataModel>()
+                        .WithMany()
+                        .HasForeignKey("QualificationCode"),
+                    j => j.HasOne<PhysicalResourceDataModel>()
+                        .WithMany()
+                        .HasForeignKey("PhysicalResourceCode")
+                );
+        });
+
+        // ResourceStatusHistory
+        modelBuilder.Entity<ResourceStatusHistoryDataModel>(entity =>
+        {
+            entity.ToTable("ResourceStatusHistory");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.ResourceCode);
+            entity.HasIndex(e => e.ChangedAt);
+        });
+        
     }
 }

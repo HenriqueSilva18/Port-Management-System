@@ -1,0 +1,123 @@
+@startuml US2.2.5-SD-REGISTER-IMPL
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.5 - Register Organization (Implementation Level)
+
+actor "Port Authority Officer" as Officer
+participant "OrganizationController" as Controller
+participant "OrganizationService" as Service
+participant "OrganizationRepository" as Repository
+participant "OrganizationFactory" as Factory
+participant "Organization" as Domain
+participant "Representative" as RepDomain
+participant "Address" as AddressVO
+participant "Identifier" as IdVO
+participant "TaxNumber" as TaxVO
+participant "CitizenId" as CitizenVO
+participant "Email" as EmailVO
+participant "Phone" as PhoneVO
+participant "Nationality" as NatVO
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : POST /api/Organization\n(OrganizationDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : RegisterOrganizationAsync(dto, errorMessages)
+activate Service #BBDEFB
+
+Service -> IdVO : new Identifier(dto.Id)
+activate IdVO #BBDEFB
+IdVO --> Service : identifier (validated)
+deactivate IdVO
+
+Service -> Repository : OrganizationExistsAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization exists check result
+deactivate DB
+Repository --> Service : exists (boolean)
+deactivate Repository
+
+alt Organization does not exist
+    Service -> AddressVO : new Address(street, city, postalCode, country)
+    activate AddressVO #BBDEFB
+    AddressVO --> Service : address (validated)
+    deactivate AddressVO
+
+    Service -> TaxVO : new TaxNumber(dto.TaxNumber)
+    activate TaxVO #BBDEFB
+    TaxVO --> Service : taxNumber (validated)
+    deactivate TaxVO
+
+    loop For each representative
+        Service -> CitizenVO : new CitizenId(rep.CitizenId)
+        activate CitizenVO #BBDEFB
+        CitizenVO --> Service : citizenId (validated)
+        deactivate CitizenVO
+
+        Service -> NatVO : new Nationality(rep.Nationality)
+        activate NatVO #BBDEFB
+        NatVO --> Service : nationality (validated)
+        deactivate NatVO
+
+        Service -> EmailVO : new Email(rep.Email)
+        activate EmailVO #BBDEFB
+        EmailVO --> Service : email (validated)
+        deactivate EmailVO
+
+        Service -> PhoneVO : new Phone(rep.Phone)
+        activate PhoneVO #BBDEFB
+        PhoneVO --> Service : phone (validated)
+        deactivate PhoneVO
+
+        Service -> RepDomain : new Representative(name, citizenId, nationality, email, phone)
+        activate RepDomain #BBDEFB
+        RepDomain --> Service : representative (validated)
+        deactivate RepDomain
+    end
+
+    Service -> Factory : NewOrganization(id, legalName, alternativeName, taxNumber, address, representatives)
+    activate Factory #BBDEFB
+    Factory -> Domain : new Organization(id, legalName, alternativeName, taxNumber, address, representatives)
+    activate Domain #BBDEFB
+    Domain --> Factory : organization (aggregate root)
+    deactivate Domain
+    Factory --> Service : Organization (domain entity)
+    deactivate Factory
+
+    Service -> Repository : AddOrganizationAsync(organization)
+    activate Repository #BBDEFB
+    Repository -> DB : INSERT INTO Organizations...
+    activate DB #BBDEFB
+    Repository -> DB : INSERT INTO Representatives...
+    DB --> Repository : success
+    deactivate DB
+    Repository --> Service : Organization (saved)
+    deactivate Repository
+
+    Service --> Controller : OrganizationDTO (success)
+else Organization already exists
+    Service --> Controller : null + error message
+end
+
+deactivate Service
+Controller --> Officer : 201 Created / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml

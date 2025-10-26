@@ -2,7 +2,7 @@
 
 namespace Application.DTO.VisitNotification
 {
-    // // DTO for the CrewInformation Value Object.
+    // DTO for the CrewInformation Value Object (used for OUTPUT).
     public class CrewInformationDTO
     {
         public string CaptainName { get; set; }

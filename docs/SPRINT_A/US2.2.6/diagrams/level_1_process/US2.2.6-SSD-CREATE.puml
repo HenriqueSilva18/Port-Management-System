@@ -1,0 +1,43 @@
+@startuml US2.2.6-SSD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.6 - Create Representative
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to create a new representative for an organization
+activate System #BBDEFB
+System --> Officer : asks for organization identifier
+deactivate System
+
+Officer -> System : provides organization ID
+activate System #BBDEFB
+System --> Officer : asks for representative data\n(name, citizen ID, nationality, email, phone)
+deactivate System
+
+Officer -> System : provides representative details\n(name, citizenId, nationality, email, phone)
+activate System #BBDEFB
+System --> Officer : shows all data and requests confirmation
+deactivate System
+
+Officer -> System : confirms creation
+activate System #BBDEFB
+System --> Officer : displays success/error message\n(representative created and associated with organization)
+deactivate System
+
+@enduml

@@ -1,0 +1,95 @@
+@startuml US2.2.6-SD-DEACTIVATE-IMPL
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.6 - Deactivate Representative (Implementation Level)
+
+actor "Port Authority Officer" as Officer
+participant "RepresentativeController" as Controller
+participant "RepresentativeService" as Service
+participant "OrganizationRepository" as Repository
+participant "Organization" as Domain
+participant "Representative" as RepDomain
+participant "CitizenId" as CitizenVO
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : DELETE /api/Organization/{orgId}/Representative/{citizenId}
+activate Controller #BBDEFB
+
+Controller -> Service : DeactivateAsync(organizationIdentifier, citizenId, errors)
+activate Service #BBDEFB
+
+Service -> Repository : GetOrganizationByIdAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization data
+deactivate DB
+Repository -> DB : SELECT * FROM Representatives WHERE OrganizationId = ?
+activate DB #BBDEFB
+DB --> Repository : representatives data
+deactivate DB
+Repository --> Service : Organization (with representatives)
+deactivate Repository
+
+alt Organization found
+    Service -> Service : Find representative by CitizenId
+
+    alt Representative found
+        Service -> Service : Check if it's the last representative
+
+        alt Not the last representative
+            Service -> CitizenVO : new CitizenId(citizenId)
+            activate CitizenVO #BBDEFB
+            CitizenVO --> Service : citizenId (validated)
+            deactivate CitizenVO
+
+            Service -> Domain : RemoveRepresentative(citizenId)
+            activate Domain #BBDEFB
+            Domain --> Service : success (boolean)
+            deactivate Domain
+
+            alt Removal successful
+                Service -> Repository : UpdateOrganizationAsync(organization)
+                activate Repository #BBDEFB
+                Repository -> DB : UPDATE Organizations...
+                activate DB #BBDEFB
+                Repository -> DB : DELETE FROM Representatives WHERE CitizenId = ?
+                DB --> Repository : success
+                deactivate DB
+                Repository --> Service : Organization (updated)
+                deactivate Repository
+
+                Service --> Controller : true (success)
+            else Removal failed
+                Service --> Controller : false + error message
+            end
+        else Last representative
+            Service --> Controller : false + error message\n("Cannot deactivate last representative")
+        end
+    else Representative not found
+        Service --> Controller : false + error message
+    end
+else Organization not found
+    Service --> Controller : false + error message
+end
+
+deactivate Service
+Controller --> Officer : 200 OK / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml

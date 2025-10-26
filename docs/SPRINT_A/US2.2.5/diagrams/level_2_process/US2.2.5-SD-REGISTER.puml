@@ -1,0 +1,68 @@
+@startuml US2.2.5-SD-REGISTER
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.5 - Register Organization (Component Level)
+
+actor "Port Authority Officer" as Officer
+participant "OrganizationController" as Controller
+participant "OrganizationService" as Service
+participant "OrganizationRepository" as Repository
+participant "OrganizationFactory" as Factory
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : POST /api/Organization\n(OrganizationDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : RegisterOrganizationAsync(dto, errorMessages)
+activate Service #BBDEFB
+
+Service -> Repository : OrganizationExistsAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization exists check result
+deactivate DB
+Repository --> Service : exists (boolean)
+deactivate Repository
+
+alt Organization does not exist
+    Service -> Factory : NewOrganization(id, legalName, alternativeName, taxNumber, address, representatives)
+    activate Factory #BBDEFB
+    Factory --> Service : Organization (domain entity)
+    deactivate Factory
+
+    Service -> Repository : AddOrganizationAsync(organization)
+    activate Repository #BBDEFB
+    Repository -> DB : INSERT INTO Organizations...
+    activate DB #BBDEFB
+    Repository -> DB : INSERT INTO Representatives...
+    DB --> Repository : success
+    deactivate DB
+    Repository --> Service : Organization (saved)
+    deactivate Repository
+
+    Service --> Controller : OrganizationDTO (success)
+else Organization already exists
+    Service --> Controller : null + error message
+end
+
+deactivate Service
+Controller --> Officer : 201 Created / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml

@@ -1,0 +1,113 @@
+@startuml US2.2.6-DOMAIN-MODEL
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam class {
+    BackgroundColor #BBDEFB
+}
+
+title Domain Model Excerpt: US2.2.6 - Representative Management within Organization Aggregate
+
+package "Shipping Agent Domain" {
+    class Organization <<Aggregate Root>> {
+        - Identifier _id
+        - string _legalName
+        - string _alternativeName
+        - TaxNumber _taxNumber
+        - Address _address
+        - List<Representative> _representatives
+        --
+        + AddRepresentative(representative) : bool
+        + RemoveRepresentative(citizenId) : bool
+        + GetRepresentatives() : IEnumerable<Representative>
+    }
+
+    class Representative <<Entity>> {
+        - CitizenId _citizenId
+        - string _name
+        - Nationality _nationality
+        - Email _email
+        - Phone _phone
+        --
+        + Representative(name, citizenId, nationality, email, phone)
+        + UpdateContact(email, phone) : bool
+        + GetId() : CitizenId
+        + GetName() : string
+        + GetCitizenId() : CitizenId
+        + GetNationality() : Nationality
+        + GetEmail() : Email
+        + GetPhone() : Phone
+    }
+}
+
+package "Value Objects" {
+    class CitizenId <<Value Object>> {
+        - string _value
+        --
+        + CitizenId(value)
+        + Value : string
+        + Equals(obj) : bool
+        + GetHashCode() : int
+    }
+
+    class Email <<Value Object>> {
+        - string _value
+        --
+        + Email(value)
+        + Value : string
+        + Equals(obj) : bool
+        + GetHashCode() : int
+    }
+
+    class Phone <<Value Object>> {
+        - string _value
+        --
+        + Phone(value)
+        + Value : string
+        + Equals(obj) : bool
+        + GetHashCode() : int
+    }
+
+    class Nationality <<Value Object>> {
+        - string _value
+        --
+        + Nationality(value)
+        + Value : string
+        + Equals(obj) : bool
+        + GetHashCode() : int
+    }
+}
+
+' Relationships
+Organization ||--o{ Representative : "1..*"
+Representative ||--|| CitizenId : "has"
+Representative ||--|| Nationality : "has"
+Representative ||--|| Email : "has"
+Representative ||--|| Phone : "has"
+
+note top of Organization
+  Aggregate Root
+  - Manages Representatives
+  - Ensures business invariants
+  - Must have at least one representative
+  - Controls representative lifecycle
+end note
+
+note top of Representative
+  Entity within Organization aggregate
+  - CitizenId is primary key
+  - Name cannot contain numbers
+  - Contact info can be updated
+  - Cannot exist without organization
+end note
+
+note bottom of Representative
+  Business Rules:
+  - Name validation (no numbers)
+  - Unique CitizenId within organization
+  - Contact information validation
+  - Cannot be removed if last representative
+end note
+
+@enduml

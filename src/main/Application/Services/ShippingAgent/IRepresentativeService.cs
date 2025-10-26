@@ -2,10 +2,7 @@ using Application.DTO.ShippingAgent;
 
 namespace Application.Services.ShippingAgent
 {
-    /// <summary>
-    /// Gestão de Representatives SEM OrganizationId no DTO.
-    /// A associação é dada pela rota (organizationIdentifier).
-    /// </summary>
+  
     public interface IRepresentativeService
     {
         Task<IEnumerable<RepresentativeDTO>> GetByOrganizationAsync(string organizationIdentifier);

@@ -7,10 +7,7 @@ using System.Linq;
 
 public class Representative : IRepresentative
 {
-	/**
-     * Identificador civil do representante (Value Object).
-     * Atua como a chave primária ([Key]) desta entidade.
-     */
+	
 	[Key]
 	private CitizenId _citizenId;
 	public CitizenId CitizenId => _citizenId;
@@ -29,30 +26,22 @@ public class Representative : IRepresentative
 
 	private Representative() { } // EF Core
 
-	/**
-     * Construtor público.
-     * @param name Nome completo.
-     * @param citizenIdValue Número de identificação civil (será a chave).
-     * @param nationalityValue Nacionalidade.
-     * @param emailValue Endereço de email.
-     * @param phoneValue Número de telefone.
-     */
+
 	public Representative(string name, string citizenIdValue, string nationalityValue, string emailValue, string phoneValue)
 	{
-		// 1. Validar nome
+	
 		if (!IsValidName(name))
 		{
 			throw new ArgumentException("Invalid Representative name.", nameof(name));
 		}
 
-		// 2. Criar VOs (eles validam-se a si próprios)
-		// O CitizenId é criado primeiro pois é a chave
+		
 		_citizenId = new CitizenId(citizenIdValue);
 		_nationality = new Nationality(nationalityValue);
 		_email = new Email(emailValue);
 		_phone = new Phone(phoneValue);
 
-		// 3. Atribuir nome
+		
 		_name = name;
 	}
 
@@ -79,22 +68,21 @@ public class Representative : IRepresentative
 		catch (ArgumentException) { return false; }
 	}
 
-	// --- Interface Implementation ---
-	// GetId agora retorna o CitizenId
+	
 	public CitizenId GetId() => this.CitizenId;
 	public string GetName() => this.Name;
-	public CitizenId GetCitizenId() => this.CitizenId; // Mantido por consistência se necessário
+	public CitizenId GetCitizenId() => this.CitizenId; 
 	public Nationality GetNationality() => this.Nationality;
 	public Email GetEmail() => this.Email;
 	public Phone GetPhone() => this.Phone;
 
-	// --- Entity Equality (based on CitizenId) ---
+	
 	public override bool Equals(object? obj)
 	{
 		if (obj == null || GetType() != obj.GetType()) return false;
 		Representative other = (Representative)obj;
-		// Compara usando o Value Object CitizenId
+		
 		return this.CitizenId == other.CitizenId;
 	}
-	public override int GetHashCode() => this.CitizenId.GetHashCode(); // Usa o HashCode do CitizenId
+	public override int GetHashCode() => this.CitizenId.GetHashCode();
 }

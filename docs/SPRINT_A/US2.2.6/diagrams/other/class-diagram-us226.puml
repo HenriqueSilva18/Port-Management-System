@@ -1,0 +1,134 @@
+@startuml US2.2.6-CLASS-DIAGRAM
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam class {
+    BackgroundColor #BBDEFB
+}
+
+title Class Diagram: US2.2.6 - Representative Management
+
+package "Domain Layer" {
+    class Organization {
+        - Identifier _id
+        - string _legalName
+        - string _alternativeName
+        - TaxNumber _taxNumber
+        - Address _address
+        - List<Representative> _representatives
+        --
+        + AddRepresentative(representative) : bool
+        + RemoveRepresentative(citizenId) : bool
+        + GetRepresentatives() : IEnumerable<Representative>
+    }
+
+    class Representative {
+        - CitizenId _citizenId
+        - string _name
+        - Nationality _nationality
+        - Email _email
+        - Phone _phone
+        --
+        + Representative(name, citizenId, nationality, email, phone)
+        + UpdateContact(email, phone) : bool
+        + GetId() : CitizenId
+        + GetName() : string
+        + GetCitizenId() : CitizenId
+        + GetNationality() : Nationality
+        + GetEmail() : Email
+        + GetPhone() : Phone
+    }
+
+    class CitizenId {
+        - string _value
+        --
+        + CitizenId(value)
+        + Value : string
+    }
+
+    class Email {
+        - string _value
+        --
+        + Email(value)
+        + Value : string
+    }
+
+    class Phone {
+        - string _value
+        --
+        + Phone(value)
+        + Value : string
+    }
+
+    class Nationality {
+        - string _value
+        --
+        + Nationality(value)
+        + Value : string
+    }
+}
+
+package "Application Layer" {
+    class RepresentativeService {
+        - IOrganizationRepository _organizationRepository
+        --
+        + GetByOrganizationAsync(organizationIdentifier) : Task<IEnumerable<RepresentativeDTO>>
+        + GetByIdAsync(organizationIdentifier, citizenId) : Task<RepresentativeDTO>
+        + CreateAsync(organizationIdentifier, dto, errors) : Task<RepresentativeDTO>
+        + UpdateContactAsync(organizationIdentifier, citizenId, dto, errors) : Task<bool>
+        + DeactivateAsync(organizationIdentifier, citizenId, errors) : Task<bool>
+    }
+
+    class RepresentativeDTO {
+        + string CitizenId
+        + string Name
+        + string Nationality
+        + string Email
+        + string Phone
+        --
+        + ToDTO(representative) : RepresentativeDTO
+        + ToDTO(representatives) : IEnumerable<RepresentativeDTO>
+        + ToDomain(dto) : Representative
+        + UpdateToDomain(representative, dto) : Representative
+    }
+}
+
+package "Infrastructure Layer" {
+    class OrganizationRepository {
+        - PiraeusPortContext _context
+        --
+        + GetOrganizationByIdAsync(id) : Task<Organization>
+        + UpdateOrganizationAsync(organization) : Task<Organization>
+    }
+}
+
+package "Interface Layer" {
+    class RepresentativeController {
+        - IRepresentativeService _service
+        --
+        + GetAll(organizationIdentifier) : Task<ActionResult<IEnumerable<RepresentativeDTO>>>
+        + GetById(organizationIdentifier, citizenId) : Task<ActionResult<RepresentativeDTO>>
+        + Create(organizationIdentifier, dto) : Task<ActionResult<RepresentativeDTO>>
+        + UpdateContact(organizationIdentifier, citizenId, dto) : Task<ActionResult<RepresentativeDTO>>
+        + Deactivate(organizationIdentifier, citizenId) : Task<ActionResult>
+    }
+}
+
+' Relationships
+Organization ||--o{ Representative : contains
+Representative ||--|| CitizenId : has
+Representative ||--|| Nationality : has
+Representative ||--|| Email : has
+Representative ||--|| Phone : has
+
+RepresentativeService ..> Organization : uses
+RepresentativeService ..> RepresentativeDTO : creates
+RepresentativeService ..> OrganizationRepository : uses
+
+RepresentativeController ..> RepresentativeService : uses
+RepresentativeController ..> RepresentativeDTO : uses
+
+OrganizationRepository ..> Organization : manages
+
+@enduml

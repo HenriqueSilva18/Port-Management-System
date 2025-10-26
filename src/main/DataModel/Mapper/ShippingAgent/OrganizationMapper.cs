@@ -1,9 +1,9 @@
 namespace DataModel.Mapper.ShippingAgent;
 
-using DataModel.Model.ShippingAgent;   // OrganizationDataModel, RepresentativeDataModel, AddressDataModel
-using Domain.Model.ShippingAgent;      // Organization, Representative
-using Domain.Model.Shared;             // Address VO
-using Domain.Factory.ShippingAgent;    // IOrganizationFactory
+using DataModel.Model.ShippingAgent;   
+using Domain.Model.ShippingAgent;      
+using Domain.Model.Shared;             
+using Domain.Factory.ShippingAgent;   
 using System.Collections.Generic;
 using System.Linq;
 using System;
@@ -40,9 +40,9 @@ public class OrganizationMapper
             .Select(repDM => _representativeMapper.ToDomain(repDM))
             .ToList();
 
-        // Alinhado ao teu modelo: usa Identifier (não existe Id na classe)
+        
         var orgDomain = _organizationFactory.NewOrganization(
-            orgDM.Identifier,            // <— era orgDM.Id
+            orgDM.Identifier,            
             orgDM.LegalName,
             orgDM.AlternativeName,
             orgDM.TaxNumber,
@@ -58,7 +58,7 @@ public class OrganizationMapper
 
     public OrganizationDataModel ToDataModel(Organization organization)
     {
-        // Mapeamento manual (não há construtor OrganizationDataModel(Organization))
+        
         var addr = new AddressDataModel
         {
             Id = Guid.NewGuid(),
@@ -70,12 +70,12 @@ public class OrganizationMapper
 
         var dm = new OrganizationDataModel
         {
-            Identifier     = organization.GetId().Value,          // <— usa o Identifier do domínio
+            Identifier     = organization.GetId().Value,          
             LegalName      = organization.GetLegalName(),
             AlternativeName= organization.GetAlternativeName(),
             TaxNumber      = organization.GetTaxNumber().Value,
-            Street         = organization.GetAddress().Street,     // mantém espelhado
-            PostalCode     = organization.GetAddress().PostalCode, // mantém espelhado
+            Street         = organization.GetAddress().Street,     
+            PostalCode     = organization.GetAddress().PostalCode,
             Address        = addr,
             AddressId      = addr.Id,
             Representatives = new List<RepresentativeDataModel>()
@@ -99,7 +99,7 @@ public class OrganizationMapper
         orgDataModel.Address.PostalCode = dAddr.PostalCode;
         orgDataModel.Address.Country    = dAddr.Country;
 
-        // Representatives sincronizados no repositório
+        
         return true;
     }
 }

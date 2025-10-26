@@ -19,5 +19,6 @@ public interface IUnitOfWork : IDisposable
     IDockRepository DockRepository { get; }
     INotificationRepository NotificationRepository { get; }
     IQualificationRepository QualificationRepository { get; }
+    ISafetyOfficerRepository SafetyOfficerRepository { get; }
     Task<int> CompleteAsync();
 }

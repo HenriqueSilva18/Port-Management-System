@@ -47,7 +47,7 @@ public class Organization : IOrganization
 		{
 			throw new ArgumentException("Organization must have at least one representative.", nameof(representatives));
 		}
-		// Verifica duplicados usando o CitizenId (comparação de VOs)
+		
 		if (representatives.GroupBy(r => r.CitizenId).Any(g => g.Count() > 1))
 		{
 			throw new ArgumentException("Duplicate representatives detected based on Citizen ID.", nameof(representatives));
@@ -71,32 +71,32 @@ public class Organization : IOrganization
 		return true;
 	}
 
-	// --- Métodos de gestão ---
+	
 
 	public bool AddRepresentative(Representative representative)
 	{
-		// Usa a comparação do CitizenId VO
+		
 		if (representative == null || _representatives.Any(r => r.CitizenId == representative.CitizenId))
 		{
-			return false; // Não pode adicionar nulo ou duplicado por CitizenId
+			return false; 
 		}
 		_representatives.Add(representative);
 		return true;
 	}
 
-	public bool RemoveRepresentative(CitizenId representativeCitizenId) // Parâmetro alterado para CitizenId
+	public bool RemoveRepresentative(CitizenId representativeCitizenId) 
 	{
 		if (_representatives.Count <= 1)
 		{
-			return false; // Não pode remover o último
+			return false; 
 		}
-		// Usa a comparação do CitizenId VO
+		
 		var representativeToRemove = _representatives.FirstOrDefault(r => r.CitizenId == representativeCitizenId);
 		if (representativeToRemove != null)
 		{
 			return _representatives.Remove(representativeToRemove);
 		}
-		return false; // Não encontrado
+		return false; 
 	}
 
 	public bool UpdateAddress(Address newAddress)
@@ -114,7 +114,7 @@ public class Organization : IOrganization
 		return true;
 	}
 
-	// --- Implementação da Interface ---
+	
 	public Identifier GetId() => this.Id;
 	public string GetLegalName() => this.LegalName;
 	public string GetAlternativeName() => this.AlternativeName;
@@ -122,12 +122,12 @@ public class Organization : IOrganization
 	public Address GetAddress() => this.Address;
 	public IEnumerable<Representative> GetRepresentatives() => this.Representatives;
 
-	// --- Igualdade (Aggregate Root) ---
+	
 	public override bool Equals(object? obj)
 	{
 		if (obj == null || GetType() != obj.GetType()) return false;
 		Organization other = (Organization)obj;
-		return this.Id == other.Id; // Compara Identifiers da Organização
+		return this.Id == other.Id; 
 	}
-	public override int GetHashCode() => this.Id.GetHashCode(); // Usa HashCode do Identifier da Organização
+	public override int GetHashCode() => this.Id.GetHashCode(); 
 }

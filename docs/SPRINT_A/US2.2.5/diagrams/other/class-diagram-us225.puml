@@ -1,0 +1,196 @@
+@startuml US2.2.5-CLASS-DIAGRAM
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam class {
+    BackgroundColor #BBDEFB
+}
+
+title Class Diagram: US2.2.5 - Organization Management
+
+package "Domain Layer" {
+    class Organization {
+        - Identifier _id
+        - string _legalName
+        - string _alternativeName
+        - TaxNumber _taxNumber
+        - Address _address
+        - List<Representative> _representatives
+        --
+        + Organization(id, legalName, alternativeName, taxNumber, address, representatives)
+        + AddRepresentative(representative) : bool
+        + RemoveRepresentative(citizenId) : bool
+        + UpdateAddress(address) : bool
+        + UpdateNames(legalName, alternativeName) : bool
+        + GetId() : Identifier
+        + GetLegalName() : string
+        + GetAlternativeName() : string
+        + GetTaxNumber() : TaxNumber
+        + GetAddress() : Address
+        + GetRepresentatives() : IEnumerable<Representative>
+    }
+
+    class Representative {
+        - CitizenId _citizenId
+        - string _name
+        - Nationality _nationality
+        - Email _email
+        - Phone _phone
+        --
+        + Representative(name, citizenId, nationality, email, phone)
+        + UpdateContact(email, phone) : bool
+        + GetId() : CitizenId
+        + GetName() : string
+        + GetCitizenId() : CitizenId
+        + GetNationality() : Nationality
+        + GetEmail() : Email
+        + GetPhone() : Phone
+    }
+
+    class Identifier {
+        - string _value
+        --
+        + Identifier(value)
+        + Value : string
+    }
+
+    class TaxNumber {
+        - string _value
+        --
+        + TaxNumber(value)
+        + Value : string
+    }
+
+    class Address {
+        - string _street
+        - string _city
+        - string _postalCode
+        - string _country
+        --
+        + Address(street, city, postalCode, country)
+        + Street : string
+        + City : string
+        + PostalCode : string
+        + Country : string
+    }
+
+    class CitizenId {
+        - string _value
+        --
+        + CitizenId(value)
+        + Value : string
+    }
+
+    class Email {
+        - string _value
+        --
+        + Email(value)
+        + Value : string
+    }
+
+    class Phone {
+        - string _value
+        --
+        + Phone(value)
+        + Value : string
+    }
+
+    class Nationality {
+        - string _value
+        --
+        + Nationality(value)
+        + Value : string
+    }
+}
+
+package "Application Layer" {
+    class OrganizationService {
+        - IOrganizationRepository _organizationRepository
+        - IRepresentativeRepository _representativeRepository
+        --
+        + RegisterOrganizationAsync(dto, errorMessages) : Task<OrganizationDTO>
+        + GetOrganizationByTaxNumberAsync(taxNumber) : Task<OrganizationDTO>
+        + GetAllOrganizationsAsync() : Task<IEnumerable<OrganizationDTO>>
+    }
+
+    class OrganizationDTO {
+        + string Id
+        + string LegalName
+        + string AlternativeName
+        + string TaxNumber
+        + string Street
+        + string City
+        + string PostalCode
+        + string Country
+        + ICollection<RepresentativeDTO> Representatives
+        --
+        + ToDTO(organization) : OrganizationDTO
+        + ToDTO(organizations) : IEnumerable<OrganizationDTO>
+        + ToDomain(dto, representatives) : Organization
+        + UpdateToDomain(organization, dto) : Organization
+    }
+
+    class RepresentativeDTO {
+        + string CitizenId
+        + string Name
+        + string Nationality
+        + string Email
+        + string Phone
+        --
+        + ToDTO(representative) : RepresentativeDTO
+        + ToDTO(representatives) : IEnumerable<RepresentativeDTO>
+        + ToDomain(dto) : Representative
+        + UpdateToDomain(representative, dto) : Representative
+    }
+}
+
+package "Infrastructure Layer" {
+    class OrganizationRepository {
+        - PiraeusPortContext _context
+        - OrganizationMapper _mapper
+        --
+        + GetOrganizationByIdAsync(id) : Task<Organization>
+        + AddOrganizationAsync(organization) : Task<Organization>
+        + OrganizationExistsAsync(id) : Task<bool>
+        + GetOrganizationsAsync() : Task<IEnumerable<Organization>>
+    }
+
+    class OrganizationMapper {
+        + ToDomain(dataModel) : Organization
+        + ToDataModel(domain) : OrganizationDataModel
+    }
+}
+
+package "Interface Layer" {
+    class OrganizationController {
+        - OrganizationService _organizationService
+        --
+        + RegisterOrganization(dto) : Task<ActionResult<OrganizationDTO>>
+        + GetOrganizationById(id) : Task<ActionResult<OrganizationDTO>>
+        + GetAllOrganizations() : Task<ActionResult<IEnumerable<OrganizationDTO>>>
+    }
+}
+
+' Relationships
+Organization ||--o{ Representative : contains
+Organization ||--|| Identifier : has
+Organization ||--|| TaxNumber : has
+Organization ||--|| Address : has
+Representative ||--|| CitizenId : has
+Representative ||--|| Nationality : has
+Representative ||--|| Email : has
+Representative ||--|| Phone : has
+
+OrganizationService ..> Organization : uses
+OrganizationService ..> OrganizationDTO : creates
+OrganizationService ..> RepresentativeDTO : creates
+OrganizationService ..> OrganizationRepository : uses
+
+OrganizationController ..> OrganizationService : uses
+OrganizationController ..> OrganizationDTO : uses
+
+OrganizationRepository ..> Organization : manages
+OrganizationRepository ..> OrganizationMapper : uses
+
+@enduml

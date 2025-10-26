@@ -24,11 +24,14 @@ public class IMO
     // Valida o formato e o dígito verificador do número IMO.
     private static bool IsValid(string imoValue)
     {
-        // 1. Validação de formato básico (ex: "IMO 1234567")
+        // 1. Validação de formato básico (ex: "IMO1234567")
         if (string.IsNullOrWhiteSpace(imoValue))
             return false;
             
-        var match = Regex.Match(imoValue, @"^IMO (\d{7})$");
+        // --- CORREÇÃO AQUI ---
+        // Regex atualizado: ^IMO -> "IMO" no início
+        //                 \\d{7}$ -> 7 dígitos no fim (sem espaço entre eles)
+        var match = Regex.Match(imoValue, @"^IMO(\d{7})$"); // Removido o espaço
         
         if (!match.Success)
             return false;
@@ -39,15 +42,14 @@ public class IMO
         
         // Tenta extrair o dígito verificador (o 7º dígito)
         if (!int.TryParse(numberPart.Substring(6), out int checkDigit))
-            return false; // Isto não deve falhar devido ao Regex, mas é uma boa prática
+            return false; // Não deveria acontecer se o Regex passou, mas é seguro verificar
 
         int sum = 0;
-        int weight = 7;
-
-        // Calcula a soma ponderada dos primeiros 6 dígitos
+        int weight = 7; // O peso começa em 7 para o primeiro dígito
+        
         foreach (char c in firstSixDigits)
         {
-            // (int)char.GetNumericValue(c) converte o char '9' para o int 9
+            // Converte o char '9' para o int 9
             sum += (int)char.GetNumericValue(c) * weight;
             weight--; // peso decrescente (7, 6, 5, 4, 3, 2)
         }
@@ -93,7 +95,7 @@ public class IMO
     /**
      * Sobrecarga do operador de igualdade.
      */
-    public static bool operator ==(IMO left, IMO right)
+    public static bool operator ==(IMO? left, IMO? right)
     {
         if (ReferenceEquals(left, null))
         {
@@ -103,9 +105,9 @@ public class IMO
     }
 
     /**
-     * Sobrecarga do operador de diferença.
+     * Sobrecarga do operador de desigualdade.
      */
-    public static bool operator !=(IMO left, IMO right)
+    public static bool operator !=(IMO? left, IMO? right)
     {
         return !(left == right);
     }

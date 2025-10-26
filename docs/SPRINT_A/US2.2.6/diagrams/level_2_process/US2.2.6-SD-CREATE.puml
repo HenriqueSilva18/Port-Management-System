@@ -1,0 +1,78 @@
+@startuml US2.2.6-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.6 - Create Representative (Component Level)
+
+actor "Port Authority Officer" as Officer
+participant "RepresentativeController" as Controller
+participant "RepresentativeService" as Service
+participant "OrganizationRepository" as Repository
+participant "RepresentativeFactory" as Factory
+participant "Database" as DB
+
+activate Officer #BBDEFB
+Officer -> Controller : POST /api/Organization/{orgId}/Representative\n(RepresentativeDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : CreateAsync(organizationIdentifier, dto, errors)
+activate Service #BBDEFB
+
+Service -> Repository : GetOrganizationByIdAsync(identifier)
+activate Repository #BBDEFB
+Repository -> DB : SELECT * FROM Organizations WHERE Id = ?
+activate DB #BBDEFB
+DB --> Repository : organization data
+deactivate DB
+Repository -> DB : SELECT * FROM Representatives WHERE OrganizationId = ?
+activate DB #BBDEFB
+DB --> Repository : representatives data
+deactivate DB
+Repository --> Service : Organization (with existing representatives)
+deactivate Repository
+
+alt Organization found
+    Service -> Service : Check if representative already exists by CitizenId
+
+    alt Representative does not exist
+        Service -> Factory : NewRepresentative(name, citizenId, nationality, email, phone)
+        activate Factory #BBDEFB
+        Factory --> Service : Representative (domain entity)
+        deactivate Factory
+
+        Service -> Repository : UpdateOrganizationAsync(organization with new representative)
+        activate Repository #BBDEFB
+        Repository -> DB : UPDATE Organizations...
+        activate DB #BBDEFB
+        Repository -> DB : INSERT INTO Representatives...
+        DB --> Repository : success
+        deactivate DB
+        Repository --> Service : Organization (updated)
+        deactivate Repository
+
+        Service --> Controller : RepresentativeDTO (success)
+    else Representative already exists
+        Service --> Controller : null + error message
+    end
+else Organization not found
+    Service --> Controller : null + error message
+end
+
+deactivate Service
+Controller --> Officer : 201 Created / 400 Bad Request
+deactivate Controller
+deactivate Officer
+
+@enduml
