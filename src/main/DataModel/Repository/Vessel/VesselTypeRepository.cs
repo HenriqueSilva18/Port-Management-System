@@ -58,6 +58,27 @@ public class VesselTypeRepository : GenericRepository<VesselType>, IVesselTypeRe
             throw;
         }
     }
+    
+    public VesselType? GetByName(string name)
+    {
+        try
+        {
+            // Use the synchronous version
+            VesselTypeDataModel? dataModel = _context.Set<VesselTypeDataModel>()
+                .SingleOrDefault(v => v.Name == name);
+
+            if (dataModel == null)
+            {
+                return null; // Return null if not found
+            }
+
+            return _vesselTypeMapper.ToDomain(dataModel);
+        }
+        catch (Exception)
+        {
+            throw;
+        }
+    }
 
     // Checks if a vessel type with the specified name already exists
     public async Task<bool> VesselTypeExistsAsync(string name)

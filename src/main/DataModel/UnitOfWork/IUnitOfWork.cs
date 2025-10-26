@@ -18,6 +18,7 @@ public interface IUnitOfWork : IDisposable
     IManifestRepository ManifestRepository { get; }
     IManifestEntryRepository ManifestEntryRepository { get; }
     IVesselTypeRepository VesselTypeRepository { get; }
+    IVesselRecordRepository VesselRecordRepository { get; }
     IDockRepository DockRepository { get; }
     INotificationRepository NotificationRepository { get; }
     IQualificationRepository QualificationRepository { get; }
@@ -27,7 +28,7 @@ public interface IUnitOfWork : IDisposable
     IOrganizationRepository OrganizationRepository { get; }
     IRepresentativeRepository RepresentativeRepository { get; }
     IStaffMemberRepository StaffMemberRepository { get; } 
-    IVesselRecordRepository VesselRecordRepository { get; }
+    
     
     Task<int> CompleteAsync();
 }

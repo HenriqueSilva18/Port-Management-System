@@ -12,6 +12,7 @@ public interface IVesselTypeRepository : IGenericRepository<VesselType>
 
     // Gets a vessel type by its Primary Key (Name)
     Task<VesselType?> GetByNameAsync(string name);
+    VesselType? GetByName(string name);
 
     // Checks if a vessel type with the specified name already exists
     Task<bool> VesselTypeExistsAsync(string name);

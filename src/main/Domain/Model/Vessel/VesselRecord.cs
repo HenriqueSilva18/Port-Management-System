@@ -4,81 +4,70 @@ using System.ComponentModel.DataAnnotations;
 using System;
 using System.Linq;
 
+// Represents the Vessel Record entity
 public class VesselRecord : IVesselRecord
 {
 
     [Key]
-    private IMO _imo;
+    public IMO IMO { get; private set; }
+    public string Name { get; private set; }
+    public string Owner { get; private set; }
+    public IVesselType VesselType { get; private set; }
     
-    private string _name;
-    private string _owner;
-    private IVesselType _vesselType;
-    
-    public IMO IMO
-    {
-        get { return _imo; }
-    }
-    
-    public string Name
-    {
-        get { return _name; }
-    }
-    
-    public string Owner
-    {
-        get { return _owner; }
-    }
-    
-    public IVesselType VesselType // <--- ADICIONADO
-    {
-        get { return _vesselType; }
-    }
-    
-    
-    // Construtor privado para persistência.
+    // Private constructor for persistence
     private VesselRecord() {} 
     
-    // Construtor público com validação.
+    // Public constructor for creating a new VesselRecord
     public VesselRecord(string imoValue, string name, string owner, IVesselType vesselType)
     {
         if (!IsValidParameters(name, owner))
         {
-            throw new ArgumentException("Argumentos inválidos passados ao construtor VesselRecord.");
+            throw new ArgumentException("Invalid parameters: name and owner must be within 50 characters long without any numbers.");
         }
         
         if (vesselType == null)
         {
-            throw new ArgumentNullException(nameof(vesselType), "O VesselType não pode ser nulo.");
+            throw new ArgumentNullException(nameof(vesselType), "VesselType cannot be null.");
         }
         
-        _imo = new IMO(imoValue); // A validação do 'imoValue' é delegada ao construtor
-        _name = name;
-        _owner = owner;
-        _vesselType = vesselType;
+        IMO = new IMO(imoValue); // Constructor is responsible for validating imo number.
+        Name = name;
+        Owner = owner;
+        VesselType = vesselType;
     }
     
-    // Método de validação dos parâmetros 'name' e 'owner'.
+    // Validation for name and owner
     private bool IsValidParameters(string name, string owner)
     {
-        // Validação para Name
+        // Validation for name
         if( string.IsNullOrWhiteSpace(name) ||
-            name.Length > 50 || // Limite de 50 caracteres
-            ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])) // Proíbe números
+            name.Length > 50 || //50 characters limit
+            ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])) // Forbids numbers
             return false;
 
-        // Validação para Owner
+        // Validation for name
         if( string.IsNullOrWhiteSpace(owner) ||
-            owner.Length > 50 || // Limite de 50 caracteres
-            ContainsAny(owner, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])) // Proíbe números
+            owner.Length > 50 || // 50 characters limit
+            ContainsAny(owner, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])) // Forbids numbers
             return false;
         
         return true;
     }
     
-    // Método helper "ContainsAny"
+    // Helper Method
     private bool ContainsAny(string stringToCheck, params string[] parameters)
     {
         return parameters.Any(parameter => stringToCheck.Contains(parameter));
+    }
+    
+    // Method to update non-key properties
+    public bool UpdateDetails(string name, string owner, IVesselType vesselType)
+    {
+        if (UpdateName(name)&&UpdateOwner(owner)&&UpdateVesselType(vesselType)) {
+            return true;
+        }
+
+        return false;
     }
     
     public bool UpdateName(string name)
@@ -88,7 +77,7 @@ public class VesselRecord : IVesselRecord
             ContainsAny(name, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]))
             return false;
             
-        _name = name;
+        Name = name;
         return true;
     }
     
@@ -99,7 +88,7 @@ public class VesselRecord : IVesselRecord
             ContainsAny(owner, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]))
             return false;
             
-        _owner = owner;
+        Owner = owner;
         return true;
     }
     
@@ -108,7 +97,7 @@ public class VesselRecord : IVesselRecord
         if (vesselType == null)
             return false;
             
-        _vesselType = vesselType;
+        VesselType = vesselType;
         return true;
     }
 

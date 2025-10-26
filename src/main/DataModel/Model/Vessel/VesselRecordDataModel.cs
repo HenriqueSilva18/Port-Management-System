@@ -8,26 +8,19 @@ public class VesselRecordDataModel
 {
     [Key]
     public string IMO { get; set; } 
-    
     public string Name { get; set; }
     public string Owner { get; set; }
-    
     public string VesselTypeName { get; set; }
     
-    [ForeignKey("VesselTypeName")]
-    public VesselTypeDataModel VesselType { get; set; }
-    
-    // Construtor público vazio, necessário para o Entity Framework.
     public VesselRecordDataModel() {}
     
-    // Construtor para converter a entidade de Domínio para o DataModel.
     public VesselRecordDataModel(VesselRecord vesselRecord)
     {
-        IMO = vesselRecord.GetIMO().Value; 
+        IMO = vesselRecord.IMO.ToString(); 
         
-        Name = vesselRecord.GetName();
-        Owner = vesselRecord.GetOwner();
+        Name = vesselRecord.Name;
+        Owner = vesselRecord.Owner;
         
-        VesselTypeName = vesselRecord.GetVesselType().GetName();
+        VesselTypeName = vesselRecord.VesselType.GetName();
     }
 }

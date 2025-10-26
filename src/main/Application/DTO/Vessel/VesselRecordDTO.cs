@@ -3,17 +3,21 @@ namespace Application.DTO.Vessel;
 using Domain.Model.Vessel;
 using System.Collections.Generic;
 
+// Data Transfer Object (DTO) for VesselRecord
 public class VesselRecordDTO
 {
 
+    // Public get/set properties for JSON serialization.
     public string IMO { get; set; }
     public string Name { get; set; }
     public string Owner { get; set; }
     public string VesselTypeName { get; set; }
     
+    // Empty constructor.
     public VesselRecordDTO() {
     }
     
+    // Constructor with parameters.
     public VesselRecordDTO(string imo, string name, string owner, string vesselTypeName)
     {
         this.IMO = imo;
@@ -22,6 +26,7 @@ public class VesselRecordDTO
         this.VesselTypeName = vesselTypeName;
     }
     
+    // Static helper method to convert a Domain Entity into this DTO.
     static public VesselRecordDTO ToDTO(VesselRecord vesselRecord) {
         
         VesselRecordDTO dto = new VesselRecordDTO(

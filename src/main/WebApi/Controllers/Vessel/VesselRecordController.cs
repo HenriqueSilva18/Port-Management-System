@@ -10,16 +10,64 @@ using Application.DTO.Vessel;
 [ApiController]
 public class VesselRecordController : ControllerBase
 {   
-    private readonly VesselRecordService _vesselRecordService;
+    private readonly IVesselRecordService _vesselRecordService;
     
     List<string> _errorMessages = new List<string>();
     
-    public VesselRecordController(VesselRecordService vesselRecordService)
+    public VesselRecordController(IVesselRecordService vesselRecordService)
     {
         _vesselRecordService = vesselRecordService;
     }
     
+    // POST: api/VesselRecord
+    // Creates a new VesselRecord.
+    [HttpPost]
+    public async Task<ActionResult<VesselRecordDTO>> PostVesselRecord(VesselRecordDTO vesselRecordDTO)
+    {
+        VesselRecordDTO resultDto = await _vesselRecordService.CreateVesselRecordAsync(vesselRecordDTO, _errorMessages);
+        
+        if(resultDto != null)
+        {
+            return CreatedAtAction(
+                nameof(GetVesselRecordByImo), 
+                new { imo = resultDto.IMO },
+                resultDto
+            );
+        }
+        return BadRequest(new
+        {
+            Message = "VesselRecord creation failed",
+            Errors = _errorMessages,
+            Input = vesselRecordDTO
+        });
+        return BadRequest(_errorMessages);
+    }
+    
+    // PUT: api/VesselRecord/IMO 9074729
+    // Updates an existing VesselRecord.
+    [HttpPut("{imo}")]
+    public async Task<IActionResult> PutVesselRecord(string imo, VesselRecordDTO vesselRecordDTO)
+    {
+        // Check if the imo in the URL matches the DTO.
+        if (imo != vesselRecordDTO.IMO)
+        {
+            return BadRequest("Mismatched IMO in URL and body.");
+        }
+        
+        VesselRecordDTO resultDTO = await _vesselRecordService.UpdateVesselRecordAsync(imo, vesselRecordDTO, _errorMessages);
+
+        if (resultDTO == null)
+        {
+            // Return 400 Bad Request if update fails (e.g., not found or validation error)
+            return BadRequest(_errorMessages);
+        }
+        
+        // Return 200 OK with the updated object.
+        return Ok(resultDTO); 
+    }
+    
     // GET: api/VesselRecord
+    // Gets all VesselRecords.
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VesselRecordDTO>>> GetVesselRecords()
     {
@@ -28,6 +76,7 @@ public class VesselRecordController : ControllerBase
     }
     
     // GET: api/VesselRecord/IMO 9074729
+    // Gets a specific VesselRecord by its IMO.
     [HttpGet("{imo}")]
     public async Task<ActionResult<VesselRecordDTO>> GetVesselRecordByImo(string imo)
     {
@@ -41,42 +90,30 @@ public class VesselRecordController : ControllerBase
         return Ok(dto);
     }
     
-    // PUT: api/VesselRecord/IMO 9074729
-    [HttpPut("{imo}")]
-    public async Task<IActionResult> PutVesselRecord(string imo, VesselRecordDTO dto)
+    // GET: api/VesselRecord/search?imo
+    // Searches for VesselRecords based on imo number.
+    [HttpGet("search/imo")]
+    public async Task<ActionResult<IEnumerable<VesselRecordDTO>>> SearchVesselRecordsByIMO(string? imo)
     {
-        if (imo != dto.IMO)
-        {
-            return BadRequest("O IMO da rota não corresponde ao IMO do objeto.");
-        }
-        
-        bool wasUpdated = await _vesselRecordService.Update(imo, dto, _errorMessages);
-
-        if (!wasUpdated)
-        {
-            return BadRequest(_errorMessages);
-        }
-        
-        return Ok(); 
+        var dtos = await _vesselRecordService.SearchVesselRecordsByIMO(imo);
+        return Ok(dtos);
     }
     
-    // POST: api/VesselRecord
-    [HttpPost]
-    public async Task<ActionResult<VesselRecordDTO>> PostVesselRecord(VesselRecordDTO dto)
+    // GET: api/VesselRecord/search?name
+    // Searches for VesselRecords based on name.
+    [HttpGet("search/name")]
+    public async Task<ActionResult<IEnumerable<VesselRecordDTO>>> SearchVesselRecordsByName(string? name)
     {
-        VesselRecordDTO resultDto = await _vesselRecordService.Add(dto, _errorMessages);
-
-        if(resultDto != null)
-        {
-            return CreatedAtAction(
-                nameof(GetVesselRecordByImo), 
-                new { imo = resultDto.IMO },
-                resultDto
-            );
-        }
-        else
-        {
-            return BadRequest(_errorMessages);
-        }
+        var dtos = await _vesselRecordService.SearchVesselRecordsByName(name);
+        return Ok(dtos);
+    }
+    
+    // GET: api/VesselRecord/search?operator
+    // Searches for VesselRecords based on operator.
+    [HttpGet("search/operator")]
+    public async Task<ActionResult<IEnumerable<VesselRecordDTO>>> SearchVesselRecordsByOperator(string? op)
+    {
+        var dtos = await _vesselRecordService.SearchVesselRecordsByOperator(op);
+        return Ok(dtos);
     }
 }
