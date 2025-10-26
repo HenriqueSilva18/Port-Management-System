@@ -1,0 +1,159 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+
+  enum NotificationStatus {
+    IN_PROGRESS
+    SUBMITTED
+    APPROVED
+    REJECTED
+    WITHDRAWN
+  }
+
+  class Notification {
+    - _id : Identifier
+    - _representativeId : CitizenId
+    - _organizationId : Identifier
+    - _vesselIMO : IMO
+    - _cargoVolume : int
+    - _specialRequirements : string
+    - _expectedArrival : DateTime
+    - _expectedDeparture : DateTime
+    - _cargoType : CargoType
+    - _status : NotificationStatus
+    - _assignedDock : Identifier
+    - _rejectionReason : string
+    - _lastUpdated : DateTime
+    --
+    + GetId() : Identifier
+    + GetStatus() : NotificationStatus
+    + GetVesselIMO() : IMO
+    + GetExpectedArrival() : DateTime
+    + GetExpectedDeparture() : DateTime
+    + GetAssignedDock() : Identifier
+    + GetRejectionReason() : string
+    + GetLastUpdated() : DateTime
+  }
+
+  interface INotificationRepository {
+    + GetByIdAsync(id:string) : Task<Notification?>
+    + FindByCriteriaAsync(organizationId:string, vesselIMO:string?, status:NotificationStatus?, representativeId:string?, fromDate:DateTime?, toDate:DateTime?) : Task<IEnumerable<Notification>>
+  }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+
+  class NotificationDTO {
+    + Id : string
+    + VesselIMO : string
+    + Status : string
+    + RepresentativeId : string
+    + OrganizationId : string
+    + ExpectedArrival : DateTime
+    + ExpectedDeparture : DateTime
+    + AssignedDock : string
+    + RejectionReason : string
+    + LastUpdated : DateTime
+    --
+    + {static} ToDTO(domain:Notification) : NotificationDTO
+    + {static} ToDTO(domains:IEnumerable<Notification>) : IEnumerable<NotificationDTO>
+  }
+
+  interface INotificationService {
+    + GetNotificationByIdAsync(id:string, requesterOrgId:string) : Task<NotificationDTO?>
+    + SearchNotificationsAsync(requesterOrgId:string, vesselIMO:string?, status:string?, representativeId:string?, fromDate:DateTime?, toDate:DateTime?) : Task<IEnumerable<NotificationDTO>>
+  }
+
+  class NotificationService {
+    - _notificationRepository : INotificationRepository
+    - _unitOfWork : IUnitOfWork
+    --
+    + NotificationService(repo, uow)
+    + GetNotificationByIdAsync(id, requesterOrgId) : Task<NotificationDTO?>
+    + SearchNotificationsAsync(requesterOrgId, vesselIMO, status, representativeId, fromDate, toDate) : Task<IEnumerable<NotificationDTO>>
+  }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+  class NotificationController {
+    - _notificationService : INotificationService
+    --
+    + NotificationController(service)
+    + GetById(id:string) : Task<IActionResult>
+    + Search(vesselIMO:string?, status:string?, representativeId:string?, fromDate:DateTime?, toDate:DateTime?) : Task<IActionResult>
+  }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+
+  class NotificationDataModel {
+    + Id : string
+    + RepresentativeId : string
+    + OrganizationId : string
+    + VesselIMO : string
+    + CargoVolume : int
+    + SpecialRequirements : string
+    + ExpectedArrival : DateTime
+    + ExpectedDeparture : DateTime
+    + CargoType : int
+    + Status : int
+    + AssignedDock : string
+    + RejectionReason : string
+    + LastUpdated : DateTime
+  }
+
+  class NotificationMapper {
+    + ToDomain(dataModel:NotificationDataModel) : Notification
+    + ToDomain(dataModels:IEnumerable<NotificationDataModel>) : IEnumerable<Notification>
+    + ToDataModel(domain:Notification) : NotificationDataModel
+  }
+
+  class NotificationRepository {
+    - _mapper : NotificationMapper
+    - _context : PiraeusPortContext
+    --
+    + NotificationRepository(context, mapper)
+    + GetByIdAsync(id:string) : Task<Notification?>
+    + FindByCriteriaAsync(organizationId:string, vesselIMO:string?, status:NotificationStatus?, representativeId:string?, fromDate:DateTime?, toDate:DateTime?) : Task<IEnumerable<Notification>>
+  }
+}
+
+' === RELATIONSHIPS ===
+NotificationRepository ..|> INotificationRepository
+NotificationController --> INotificationService : uses
+NotificationService --> INotificationRepository : uses
+NotificationService --> NotificationDTO : returns
+NotificationRepository --> NotificationMapper : uses
+NotificationMapper --> NotificationDataModel : converts
+NotificationMapper --> Notification : converts
+
+' Layout helpers
+Notification -[hidden]-> NotificationService
+NotificationService -[hidden]-> NotificationController
+NotificationRepository -[hidden]-> NotificationMapper
+NotificationMapper -[hidden]-> NotificationDataModel
+
+@enduml

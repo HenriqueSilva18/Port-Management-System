@@ -1,0 +1,48 @@
+@startuml US2.2.10-SD-SEARCH
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.10 - Search/View Vessel Visit Notifications
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nVessel Visit Notification Management" as VVN
+
+activate Agent #BBDEFB
+Agent -> UI : requests to view vessel visit notifications
+activate UI #BBDEFB
+UI --> Agent : asks optional search filters\n(vessel IMO, status, representative, time period)
+deactivate UI
+
+Agent -> UI : provides search filters
+activate UI #BBDEFB
+UI -> VVN : validates and executes search query
+activate VVN #BBDEFB
+VVN -> VVN : filters notifications by organization, vessel, status,\nrepresentative, and time period
+VVN --> UI : returns filtered list of notifications
+deactivate VVN
+UI --> Agent : displays list with status, dock assignment,\nrejection reason, and last updated timestamp
+deactivate UI
+
+Agent -> UI : selects a notification to view details
+activate UI #BBDEFB
+UI -> VVN : retrieves full details of selected notification
+activate VVN #BBDEFB
+VVN --> UI : notification details (vessel, cargo, crew,\nstatus, approval info, rejection reason)
+deactivate VVN
+UI --> Agent : displays full notification details
+deactivate UI
+
+@enduml

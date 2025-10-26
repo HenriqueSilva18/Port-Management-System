@@ -1,0 +1,45 @@
+@startuml US2.2.10-SSD-SEARCH
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.10 - Search/View Vessel Visit Notifications
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Agent #BBDEFB
+Agent -> System : requests to view vessel visit notifications
+activate System #BBDEFB
+System --> Agent : asks optional search filters\n(vessel IMO, status, representative, time period)
+deactivate System
+
+Agent -> System : provides filters (e.g., status=SUBMITTED,\nfromDate,toDate, vesselIMO, representativeId)
+activate System #BBDEFB
+System -> System : validates filters and organization scope\n(agent + same organization)
+System --> Agent : shows query summary and requests confirmation
+deactivate System
+
+Agent -> System : confirms search
+activate System #BBDEFB
+System -> System : retrieves matching notifications
+System --> Agent : displays list with status, dock (if any),\nrejection reason (if any), ETA/ETD, last updated
+deactivate System
+
+Agent -> System : selects a notification to view details
+activate System #BBDEFB
+System --> Agent : displays detailed notification information
+deactivate System
+
+@enduml
