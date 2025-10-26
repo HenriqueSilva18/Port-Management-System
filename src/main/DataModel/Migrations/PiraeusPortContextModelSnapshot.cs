@@ -534,29 +534,25 @@ namespace DataModel.Migrations
             modelBuilder.Entity("DataModel.Model.VisitNotification.SafetyOfficerDataModel", b =>
                 {
                     b.Property<string>("Id")
-                        .HasMaxLength(60)
-                        .HasColumnType("varchar(60)");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Nationality")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("NotificationId")
                         .IsRequired()
-                        .HasMaxLength(60)
                         .HasColumnType("varchar(60)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("NotificationId");
 
-                    b.ToTable("SafetyOfficers", (string)null);
+                    b.ToTable("SafetyOfficers");
                 });
 
             modelBuilder.Entity("DockDataModelVesselTypeDataModel", b =>

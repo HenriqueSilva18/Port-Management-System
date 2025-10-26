@@ -1,0 +1,92 @@
+@startuml US2.2.13-SD-REGISTER
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Create Qualification
+
+actor "Logistics Operator" as Operator
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nQualificationController" as Controller
+participant "<<component>>\nQualificationService" as Service
+participant "<<component>>\nQualification" as Domain
+participant "<<component>>\nQualificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Operator #BBDEFB
+Operator -> UI : requests to register a new qualification
+activate UI #BBDEFB
+UI -> Controller : POST /api/Qualification\n(NameQualificationDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to create a new qualification
+activate Service #BBDEFB
+
+Service -> Repository : gets last qualification ID
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for last qualification code
+activate Persistence #BBDEFB
+Persistence --> Repository : lastCode
+deactivate Persistence
+Repository --> Service : lastCode
+deactivate Repository
+
+Service -> Service : generates next qualification code\n(QUA0000001, QUA0000002, etc.)
+
+Service -> Repository : checks if qualification name already exists
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for existing qualification name
+activate Persistence #BBDEFB
+Persistence --> Repository : exists
+deactivate Persistence
+Repository --> Service : exists
+deactivate Repository
+
+Service -> Domain : creates new qualification instance
+activate Domain #BBDEFB
+Domain -> Domain : validates qualification code (≤ 15 chars)
+Domain -> Domain : validates qualification name (2-150 chars, ≥ 2 words)
+Domain -> Domain : instantiates qualification with provided parameters
+Domain --> Service : qualification
+deactivate Domain
+
+Service -> Repository : adds qualification to repository
+activate Repository #BBDEFB
+Repository -> Repository : converts domain model to data model
+Repository -> Persistence : adds data model to database context
+activate Persistence #BBDEFB
+Persistence --> Repository : entityEntry
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : qualification
+deactivate Repository
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DTO
+Service --> Controller : QualificationDTO
+
+deactivate Service
+
+Controller -> UI : 201 Created (QualificationDTO)
+deactivate Controller
+UI --> Operator : displays success message
+deactivate UI
+
+
+@enduml

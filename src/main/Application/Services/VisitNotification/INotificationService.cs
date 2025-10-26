@@ -29,9 +29,6 @@ namespace Application.Services.VisitNotification
         Task<NotificationDTO?> WithdrawNotificationAsync(string notificationId, List<string> errorMessages);
         Task<NotificationDTO?> ApproveNotificationAsync(string notificationId, string officerId, string assignedDockId, List<string> errorMessages);
         Task<NotificationDTO?> RejectNotificationAsync(string notificationId, string officerId, string reason, List<string> errorMessages);
-
-        // --- Update (Consider specific Input DTOs if needed) ---
-        // For now, let's assume updates might need a more specific DTO or separate methods
-        // Task<NotificationDTO?> UpdateNotificationDetailsAsync(string notificationId, NotificationUpdateDTO updateDTO, List<string> errorMessages); 
+        Task<NotificationDTO?> UpdateNotificationAsync(string notificationId, NotificationUpdateDTO updateDto, List<string> errorMessages);
     }
 }

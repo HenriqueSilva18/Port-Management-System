@@ -16,7 +16,7 @@ namespace DataModel.Mapper.VisitNotification
             if (dm == null) return null;
             
             // Reconstruct the Identifier VO
-            Identifier id = new Identifier(dm.Id);
+            CitizenId id = new CitizenId(dm.Id);
             
             return new SafetyOfficer(id, dm.Name, dm.Nationality);
         }

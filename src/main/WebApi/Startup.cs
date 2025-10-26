@@ -20,6 +20,12 @@ using Application.Services.Dock;
 using DataModel.Repository;
 using DataModel.UnitOfWork;
 
+using Domain.IRepository.HumanResource; // Novo
+using DataModel.Repository.HumanResource; // Novo
+using Domain.Factory.HumanResource; // Novo
+using DataModel.Mapper.HumanResource; // Novo
+using Application.Services.HumanResource; // Novo
+
 namespace WebApi
 {
     public class Startup
@@ -31,7 +37,7 @@ namespace WebApi
 
         public IConfiguration Configuration { get; }
 
-        // Mantemos simples para não duplicar muita DI (Program.cs já trata do resto)
+        // Adicionando as dependências do StaffMember
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddControllers();
@@ -54,6 +60,13 @@ namespace WebApi
             services.AddScoped<IDockFactory, DockFactory>();
             services.AddScoped<IDockService, DockService>();
             
+            // ========== HumanResource: StaffMember Aggregate (ADICIONADO) ==========
+            services.AddScoped<IStaffMemberRepository, StaffMemberRepository>();
+            services.AddScoped<IStaffMemberFactory, StaffMemberFactory>();
+            services.AddTransient<StaffMemberMapper>();
+            services.AddScoped<IStaffMemberService, StaffMemberService>();
+
+            // Unit of Work (Já estava aqui, mas é bom confirmar)
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             services.AddEndpointsApiExplorer();

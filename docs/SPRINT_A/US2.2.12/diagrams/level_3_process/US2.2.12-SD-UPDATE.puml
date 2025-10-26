@@ -1,0 +1,132 @@
+@startuml US2.2.12-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Update Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nPhysicalResourceController" as Controller
+participant "<<component>>\nPhysicalResourceService" as Service
+participant "<<component>>\nPhysicalResource" as Domain
+participant "<<component>>\nPhysicalResourceRepository" as Repository
+participant "<<component>>\nResourceStatusHistory" as HistoryDomain
+participant "<<component>>\nResourceStatusHistoryRepository" as HistoryRepo
+participant "<<component>>\nQualificationRepository" as QualRepo
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Operator #BBDEFB
+Operator -> UI : requests to update an existing physical resource
+activate UI #BBDEFB
+UI -> Controller : GET /api/PhysicalResource?code=RES0000001
+activate Controller #BBDEFB
+
+Controller -> Service : GetByCodeAsync(code)
+activate Service #BBDEFB
+Service -> Repository : GetByCodeAsync(code)
+activate Repository #BBDEFB
+Repository -> Persistence : query database for resource
+activate Persistence #BBDEFB
+Persistence --> Repository : resource data
+deactivate Persistence
+Repository --> Service : physicalResource
+deactivate Repository
+Service --> Controller : PhysicalResourceDTO
+deactivate Service
+
+Controller --> UI : 200 OK (current resource data)
+deactivate Controller
+UI --> Operator : displays current resource data
+deactivate UI
+
+Operator -> UI : types updated resource details
+activate UI #BBDEFB
+UI -> Controller : PUT /api/PhysicalResource/{code}\n(UpdatePhysicalResourceDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : UpdateAsync(code, UpdateDTO)
+activate Service #BBDEFB
+
+Service -> Repository : GetByCodeAsync(code)
+activate Repository #BBDEFB
+Repository -> Persistence : query database for resource
+activate Persistence #BBDEFB
+Persistence --> Repository : resource data
+deactivate Persistence
+Repository --> Service : physicalResource
+deactivate Repository
+
+Service -> QualRepo : validate qualifications exist
+activate QualRepo #BBDEFB
+QualRepo --> Service : qualifications validated
+deactivate QualRepo
+
+alt status changed
+    Service -> Domain : resource.CheckStatusChange()
+    activate Domain #BBDEFB
+    Domain --> Service : status changed
+    deactivate Domain
+
+    Service -> Service : CreateStatusHistoryEntry(...)
+    Service -> HistoryDomain : new ResourceStatusHistory(...)
+    activate HistoryDomain #BBDEFB
+    HistoryDomain --> HistoryDomain : validates history data
+    HistoryDomain --> Service : resourceStatusHistory
+    deactivate HistoryDomain
+
+    Service -> HistoryRepo : AddAsync(history)
+    activate HistoryRepo #BBDEFB
+    HistoryRepo -> Persistence : adds status history to database
+    activate Persistence #BBDEFB
+    Persistence --> HistoryRepo : history saved
+    deactivate Persistence
+    HistoryRepo --> Service : history added
+    deactivate HistoryRepo
+end
+
+Service -> Domain : resource.Update(...)
+activate Domain #BBDEFB
+Domain -> Domain : validates description
+Domain -> Domain : validates status
+Domain -> Domain : validates setup time
+Domain -> Domain : validates capacity by type
+Domain -> Domain : validates assigned area by type
+Domain -> Domain : updates all fields
+Domain --> Service : resource updated
+deactivate Domain
+
+Service -> Repository : Update(resource)
+activate Repository #BBDEFB
+Repository -> Repository : converts domain model to data model
+Repository -> Persistence : updates data model in database
+activate Persistence #BBDEFB
+Persistence --> Repository : resource updated
+deactivate Persistence
+Repository --> Service : resource updated
+deactivate Repository
+
+Service -> Service : converts domain model to DTO
+Service --> Controller : PhysicalResourceDTO
+
+deactivate Service
+
+Controller -> UI : 200 OK (PhysicalResourceDTO)
+deactivate Controller
+UI --> Operator : displays success message
+deactivate UI
+
+
+@enduml
+

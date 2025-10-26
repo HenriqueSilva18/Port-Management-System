@@ -2,58 +2,48 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Transactions; // Required for TransactionScope (optional but good practice)
+using System.Transactions;
 
-// Application Layer
 using Application.DTO.VisitNotification;
-using Application.DTO.CargoManifest; // Added
+using Application.DTO.CargoManifest;
 using Application.Utils;
+using Domain.IRepository.ShippingAgent;
 
-// Domain/Infra Layer
 using Domain.IRepository.VisitNotification;
-using Domain.IRepository.CargoManifest; // Added
+using Domain.IRepository.CargoManifest;
 using Domain.Factory.VisitNotification;
-using Domain.Factory.CargoManifest; // Added
+using Domain.Factory.CargoManifest;
 using Domain.Model.VisitNotification;
 using Domain.Model.Shared;
 using Domain.Model.Vessel;
 using Domain.Model.CargoManifest;
-// Assuming you create this repository interface
-// using Domain.IRepository.VisitNotification; // Placeholder for SafetyOfficer repo (If needed)
-using DataModel.UnitOfWork; // Added for IUnitOfWork
+using DataModel.UnitOfWork;
 
 namespace Application.Services.VisitNotification
 {
     // Implementation of the INotificationService.
     public class NotificationService : INotificationService
     {
-        // Use UnitOfWork to manage transaction
         private readonly IUnitOfWork _unitOfWork;
         private readonly INotificationFactory _notificationFactory;
-        private readonly IManifestFactory _manifestFactory;         // Added
-        private readonly IManifestEntryFactory _manifestEntryFactory; // Added
-        // Placeholder - you need to create ISafetyOfficerRepository if needed for SAF ID generation
-        // private readonly ISafetyOfficerRepository _safetyOfficerRepository;
-        private readonly ISafetyOfficerRepository _safetyOfficerRepository;
+        private readonly IManifestFactory _manifestFactory;
+        private readonly IManifestEntryFactory _manifestEntryFactory;
 
         public NotificationService(
-            IUnitOfWork unitOfWork, // Inject IUnitOfWork
+            IUnitOfWork unitOfWork,
             INotificationFactory notificationFactory,
-            IManifestFactory manifestFactory,         // Inject Manifest Factory
-            IManifestEntryFactory manifestEntryFactory, // Inject Manifest Entry Factory
+            IManifestFactory manifestFactory,
+            IManifestEntryFactory manifestEntryFactory,
             ISafetyOfficerRepository safetyOfficerRepository
-            // ISafetyOfficerRepository safetyOfficerRepository // Inject Safety Officer Repo if needed
             )
         {
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _notificationFactory = notificationFactory ?? throw new ArgumentNullException(nameof(notificationFactory));
-            _manifestFactory = manifestFactory ?? throw new ArgumentNullException(nameof(manifestFactory));             // Store injected factory
-            _manifestEntryFactory = manifestEntryFactory ?? throw new ArgumentNullException(nameof(manifestEntryFactory)); // Store injected factory
-            _safetyOfficerRepository = safetyOfficerRepository ?? throw new ArgumentNullException(nameof(safetyOfficerRepository));
-            // _safetyOfficerRepository = safetyOfficerRepository ?? throw new ArgumentNullException(nameof(safetyOfficerRepository));
+            _manifestFactory = manifestFactory ?? throw new ArgumentNullException(nameof(manifestFactory));
+            _manifestEntryFactory = manifestEntryFactory ?? throw new ArgumentNullException(nameof(manifestEntryFactory));
         }
 
-        // --- Retrieval Methods (No changes needed here) ---
+        // --- Retrieval Methods ---
 
         public async Task<IEnumerable<NotificationDTO>> GetAllAsync()
         {
@@ -114,31 +104,85 @@ namespace Application.Services.VisitNotification
 
             try
             {
+                // 1. Validar RepresentativeCitizenId
+                CitizenId repCitizenId;
+                try
+                {
+                    // (Esta lógica de usar 'RepresentativeCitizenId' está correta)
+                    repCitizenId = new CitizenId(notificationInputDTO.RepresentativeCitizenId);
+                }
+                catch (Exception ex)
+                {
+                    errorMessages.Add($"Invalid Representative Citizen ID format: {ex.Message}");
+                    return null;
+                }
+                
+                // (Esta chamada ao RepresentativeRepository está correta)
+                var representative = await _unitOfWork.RepresentativeRepository.GetRepresentativeByIdAsync(repCitizenId);
+                if (representative == null)
+                {
+                    errorMessages.Add($"Representative not found with Citizen ID: {notificationInputDTO.RepresentativeCitizenId}");
+                    return null;
+                }
+
+                // 2. Descobrir OrganizationId
+                // --- CORREÇÃO AQUI ---
+                // Alterar o nome do método para corresponder à interface
+                var organization = await _unitOfWork.OrganizationRepository.FindByRepresentativeIdAsync(repCitizenId);
+                if (organization == null)
+                {
+                    errorMessages.Add($"Representative {notificationInputDTO.RepresentativeCitizenId} is not assigned to any organization.");
+                    return null;
+                }
+                
+                string foundOrganizationIdValue = organization.Id.Value;
+                
+                // 3. Validar VesselIMO (Goal: Verificar se existe)
+                IMO vesselIMO;
+                try
+                {
+                    // O construtor do IMO valida o formato e o check-digit
+                    vesselIMO = new IMO(notificationInputDTO.VesselIMO);
+                }
+                catch (Exception ex)
+                {
+                    errorMessages.Add($"Invalid Vessel IMO format: {ex.Message}");
+                    return null;
+                }
+
+                // Agora usamos o repositório através do UnitOfWork
+                // Usamos o método 'VesselRecordExists'
+                bool vesselExists = await _unitOfWork.VesselRecordRepository.VesselRecordExists(vesselIMO);
+                if (!vesselExists)
+                {
+                    errorMessages.Add($"Vessel Record not found for IMO: {notificationInputDTO.VesselIMO}");
+                    return null;
+                }
+                
                 // 1. Generate Parent (Notification) Id
                 var lastNotificationId = await _unitOfWork.NotificationRepository.GetLastNotificationIdAsync();
                 string newNotificationIdValue = IdentifierUtils.GenerateNextId("VNF", lastNotificationId?.Value, "VNF0000001");
 
                 // 2. Prepare Safety Officer data (Generate IDs - if using sequential SAF IDs)
                 var safetyOfficersData = new List<Tuple<string, string, string>>();
-                // var lastSafetyOfficerId = await _safetyOfficerRepository.GetLastSafetyOfficerIdAsync(); // Uncomment if using SAF IDs
-                var lastSafetyOfficerId = await _unitOfWork.SafetyOfficerRepository.GetLastSafetyOfficerIdAsync(); // <-- Use UnitOfWork
-                int officerCounter = 0;
+                
                 if (notificationInputDTO.CrewInfo?.SafetyOfficers != null)
                 {
                     foreach (var soInput in notificationInputDTO.CrewInfo.SafetyOfficers)
                     {
-                        string newOfficerIdValue = IdentifierUtils.GenerateNextId("SAF", lastSafetyOfficerId?.Value, "SAF0000001", officerCounter);
-                        safetyOfficersData.Add(new Tuple<string, string, string>(newOfficerIdValue, soInput.Name, soInput.Nationality));
-                        lastSafetyOfficerId = new Identifier(newOfficerIdValue);
-                        officerCounter++;
+                        safetyOfficersData.Add(new Tuple<string, string, string>(
+                            soInput.CitizenId,
+                            soInput.Name, 
+                            soInput.Nationality
+                        ));
                     }
                 }
 
                 // 3. Create Notification Aggregate using Factory
                 Notification notification = _notificationFactory.NewNotification(
                     newNotificationIdValue,
-                    notificationInputDTO.RepresentativeId,
-                    notificationInputDTO.OrganizationId,
+                    notificationInputDTO.RepresentativeCitizenId,
+                    foundOrganizationIdValue,
                     notificationInputDTO.VesselIMO,
                     notificationInputDTO.CargoVolume,
                     notificationInputDTO.SpecialRequirements,
@@ -328,7 +372,123 @@ namespace Application.Services.VisitNotification
                 return null;
             }
         }
-        // --- Update ---
-        // TODO: Implement update method if needed
+        
+        
+        public async Task<NotificationDTO?> UpdateNotificationAsync(string notificationId, NotificationUpdateDTO updateDto, List<string> errorMessages)
+        {
+             try
+            {
+                var id = new Identifier(notificationId);
+                // Incluir SafetyOfficers ao carregar para reconstruir CrewInfo corretamente
+                var notification = await _unitOfWork.NotificationRepository.GetByIdAsync(id); // Assumindo que GetByIdAsync carrega o necessário ou adaptá-lo
+
+                if (notification == null)
+                {
+                    errorMessages.Add("Notification not found.");
+                    return null;
+                }
+
+                // *** REGRA PRINCIPAL: Só pode alterar se estiver IN_PROGRESS ***
+                if (notification.Status != NotificationStatus.IN_PROGRESS)
+                {
+                    errorMessages.Add($"Notification cannot be updated because its status is '{notification.Status}'. Only 'IN_PROGRESS' notifications can be changed.");
+                    return null;
+                }
+
+                // --- ATUALIZAR DADOS DA NOTIFICAÇÃO ---
+
+                // 1. Validar e Reconstruir Value Objects (Ex: CrewInformation)
+                // É mais seguro reconstruir o VO e validar
+                List<SafetyOfficer> updatedSafetyOfficers = new List<SafetyOfficer>();
+                if (updateDto.CrewInfo?.SafetyOfficers != null)
+                {
+                    foreach (var soInput in updateDto.CrewInfo.SafetyOfficers)
+                    {
+                        try {
+                            var officerId = new CitizenId(soInput.CitizenId);
+                            // Validação da nacionalidade (3 letras) pode ser adicionada aqui se necessário
+                             if (soInput.Nationality?.Length != 3) {
+                                 errorMessages.Add($"Invalid nationality format for Safety Officer {soInput.Name}. Must be 3 letters.");
+                                 return null;
+                             }
+                            updatedSafetyOfficers.Add(new SafetyOfficer(officerId, soInput.Name, soInput.Nationality));
+                        } catch (ArgumentException ex) {
+                             errorMessages.Add($"Invalid data for Safety Officer: {ex.Message}");
+                             return null;
+                        }
+                    }
+                }
+                CrewInformation newCrewInfo;
+                try {
+                     newCrewInfo = new CrewInformation(
+                         updateDto.CrewInfo.CaptainName,
+                         updateDto.CrewInfo.NumCrewMembers,
+                         updatedSafetyOfficers
+                     );
+                } catch (ArgumentException ex) {
+                    errorMessages.Add($"Invalid Crew Information: {ex.Message}");
+                    return null;
+                }
+
+                // 2. Re-validar Regras de Domínio Críticas após a mudança
+                 if (updateDto.ExpectedArrival >= updateDto.ExpectedDeparture) {
+                      errorMessages.Add("Expected arrival must be before expected departure.");
+                      return null;
+                 }
+                 if (!newCrewInfo.IsValidForCargoType(updateDto.CargoType)) { // Usa o NOVO CargoType
+                     errorMessages.Add("Invalid crew information for the specified cargo type (e.g., HAZMAT requires safety officers).");
+                     return null;
+                 }
+
+
+                // 3. Atualizar a Entidade de Domínio
+                // A forma MAIS SEGURA é ter métodos na classe Notification
+                // Ex: notification.UpdateVisitDetails(updateDto.CargoVolume, updateDto.SpecialRequirements, ...)
+                //     notification.UpdateCrew(newCrewInfo);
+                //     notification.UpdateSchedule(updateDto.ExpectedArrival, updateDto.ExpectedDeparture);
+
+                // Alternativa (Menos Segura - Usando Reflection, como nos outros métodos):
+                // CUIDADO: Isto ignora potenciais lógicas de validação nos setters da classe Notification
+                 try {
+                    typeof(Notification).GetProperty("CargoVolume")?.SetValue(notification, updateDto.CargoVolume);
+                    typeof(Notification).GetProperty("SpecialRequirements")?.SetValue(notification, updateDto.SpecialRequirements ?? string.Empty);
+                    typeof(Notification).GetProperty("ExpectedArrival")?.SetValue(notification, updateDto.ExpectedArrival);
+                    typeof(Notification).GetProperty("ExpectedDeparture")?.SetValue(notification, updateDto.ExpectedDeparture);
+                    typeof(Notification).GetProperty("CargoType")?.SetValue(notification, updateDto.CargoType);
+                    typeof(Notification).GetProperty("CrewInfo")?.SetValue(notification, newCrewInfo); // Atribui o VO reconstruído
+                 } catch (Exception ex) {
+                      // Capturar erros de Reflection ou de setters internos
+                      errorMessages.Add($"Internal error updating notification properties: {ex.Message}");
+                      return null;
+                 }
+
+                // --- FIM DA ATUALIZAÇÃO ---
+
+                // 4. Persistir as Alterações
+                var updatedNotification = await _unitOfWork.NotificationRepository.Update(notification, errorMessages);
+                if (updatedNotification == null)
+                {
+                    // Update do repositório pode ter falhado (concorrência, etc.)
+                    // errorMessages já deve ter a razão
+                    return null;
+                }
+
+                await _unitOfWork.CompleteAsync();
+
+                return NotificationDTO.ToDTO(updatedNotification);
+
+            }
+            catch (ArgumentException ex) // Captura erros de criação de Identifier/CitizenId
+            {
+                 errorMessages.Add($"Invalid input data: {ex.Message}");
+                 return null;
+            }
+            catch (Exception ex)
+            {
+                errorMessages.Add($"Failed to update notification: {ex.Message}");
+                // TODO: Log ex for debugging
+                return null;
+            }
+        }
     }
 }

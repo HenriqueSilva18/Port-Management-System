@@ -17,7 +17,7 @@ namespace DataModel.Repository
             // Base path -> WebApi (onde estão os appsettings)
             var basePath = Path.Combine(Directory.GetCurrentDirectory(), "../WebApi");
 
-            // Carrega o ficheiro base + o ficheiro específico do ambiente
+           
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(basePath)
                 .AddJsonFile("appsettings.json", optional: true)

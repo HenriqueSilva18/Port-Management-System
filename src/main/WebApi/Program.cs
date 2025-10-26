@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Diagnostics;
 
 using Application.Services;
 using Application.Services.Dock;
@@ -7,7 +8,8 @@ using Application.Services.Vessel;
 using Application.Services.ShippingAgent;
 using Application.Services.CargoManifest;
 using Application.Services.VisitNotification;
-using Application.Services.HumanResource; // <-- NOVO
+using Application.Services.HumanResource;
+using Application.Services.Qualification;
 
 using DataModel.Repository;
 using DataModel.Repository.Dock;
@@ -16,7 +18,8 @@ using DataModel.Repository.Vessel;
 using DataModel.Repository.ShippingAgent;
 using DataModel.Repository.CargoManifest;
 using DataModel.Repository.VisitNotification;
-using DataModel.Repository.HumanResource; // <-- NOVO
+using DataModel.Repository.HumanResource;
+using DataModel.Repository.Qualification;
 
 using DataModel.Mapper;
 using DataModel.Mapper.Dock;
@@ -24,9 +27,11 @@ using DataModel.Mapper.Vessel;
 using DataModel.Mapper.ShippingAgent;
 using DataModel.Mapper.CargoManifest;
 using DataModel.Mapper.VisitNotification;
-using DataModel.Mapper.HumanResource; // <-- NOVO
+using DataModel.Mapper.HumanResource;
+using DataModel.Mapper.Qualification;
 
 using DataModel.UnitOfWork;
+using DataModel.Model.Qualification;
 
 using Domain.Factory;
 using Domain.Factory.Dock;
@@ -35,14 +40,8 @@ using Domain.Factory.StorageArea;
 using Domain.Factory.ShippingAgent;
 using Domain.Factory.CargoManifest;
 using Domain.Factory.VisitNotification;
-using Domain.Factory.HumanResource; // <-- NOVO
-
-using Domain.IRepository.Qualification;
+using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
-using DataModel.Repository.Qualification;
-using Application.Services.Qualification;
-using Application.Services.Resource;
-using DataModel.Mapper.Qualification;
 
 using Domain.IRepository;
 using Domain.IRepository.Dock;
@@ -51,76 +50,98 @@ using Domain.IRepository.Vessel;
 using Domain.IRepository.ShippingAgent;
 using Domain.IRepository.CargoManifest;
 using Domain.IRepository.VisitNotification;
-using Domain.IRepository.HumanResource; // <-- NOVO
-
-using Application.Utils;
-using DataModel.Mapper.Resource;
-using DataModel.Repository.Resource;
-using Domain.Factory.Resource;
-using Domain.IRepository.Resource;
+using Domain.IRepository.HumanResource;
+using Domain.IRepository.Qualification;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-
-var isIntegrationTest = builder.Configuration.GetValue<bool?>("IsIntegrationTest");
-var connectionString = builder.Configuration.GetConnectionString("PiraeusPortDatabase");
-
-if (isIntegrationTest != true)
-{
-    if (!string.IsNullOrEmpty(connectionString))
+// ============================================
+// MVC + Swagger
+// ============================================
+// SUPRESSÕES CRÍTICAS: impedem o [ApiController] de devolver ProblemDetails e 400 automáticos
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
     {
-        builder.Services.AddDbContext<PiraeusPortContext>(opt =>
-            opt.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
-        );
-    }
-    else
-    {
-        Console.WriteLine("Aviso: Connection string 'PiraeusPortDatabase' não encontrada. A saltar o registo do DbContext de MySQL.");
-    }
-}
+        options.SuppressModelStateInvalidFilter = true; // deixa o controller/service decidir quando devolver 400
+        options.SuppressMapClientErrors = true;         // evita ProblemDetails automático em 4xx
+    });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ---------------- StorageArea ----------------
+// ============================================
+// Base de Dados
+// ============================================
+var isIntegrationTest = builder.Configuration.GetValue<bool?>("IsIntegrationTest") ?? false;
+var connectionString = builder.Configuration.GetConnectionString("PiraeusPortDatabase");
+
+// Regra:
+// - Se IsIntegrationTest -> InMemory
+// - Caso contrário, se existir conn string -> MySQL
+// - Caso contrário -> InMemory (fallback dev)
+if (isIntegrationTest)
+{
+    builder.Services.AddDbContext<PiraeusPortContext>(opt =>
+        opt.UseInMemoryDatabase("IntegrationTestsDb"));
+}
+else if (!string.IsNullOrWhiteSpace(connectionString))
+{
+    builder.Services.AddDbContext<PiraeusPortContext>(opt =>
+        opt.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+}
+else
+{
+    builder.Services.AddDbContext<PiraeusPortContext>(opt =>
+        opt.UseInMemoryDatabase("FallbackDb"));
+}
+
+// Satisfazer construtores que pedem DbContext base
+builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<PiraeusPortContext>());
+
+// ============================================
+// Unit of Work / Repositórios / Mappers / Factories / Services
+// ============================================
+
+// Genérico / UoW
+builder.Services.AddScoped<IGenericRepository, GenericRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// StorageArea
 builder.Services.AddScoped<IStorageAreaRepository, StorageAreaRepository>();
 builder.Services.AddScoped<IStorageAreaFactory, StorageAreaFactory>();
 builder.Services.AddScoped<IStorageAreaService, StorageAreaService>();
 
-// ========== Vessel: VesselType ==========
+// VesselType
 builder.Services.AddScoped<IVesselTypeRepository, VesselTypeRepository>();
 builder.Services.AddScoped<IVesselTypeFactory, VesselTypeFactory>();
 builder.Services.AddTransient<VesselTypeMapper>();
-builder.Services.AddScoped<VesselTypeService>();                 
-builder.Services.AddScoped<IVesselTypeService, VesselTypeService>(); 
+builder.Services.AddScoped<IVesselTypeService, VesselTypeService>();
 
-// ---------------- VesselRecord ----------------
+// VesselRecord
 builder.Services.AddScoped<IVesselRecordRepository, VesselRecordRepository>();
 builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
 builder.Services.AddTransient<VesselRecordMapper>();
 builder.Services.AddScoped<VesselRecordService>();
 
-// ========== Dock ==========
+// Dock
 builder.Services.AddScoped<IDockRepository, DockRepository>();
 builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddTransient<DockMapper>();
 builder.Services.AddScoped<IDockService, DockService>();
 
-// ========== ShippingAgent: Representative ==========
+// ShippingAgent: Representative
 builder.Services.AddScoped<IRepresentativeRepository, RepresentativeRepository>();
 builder.Services.AddScoped<IRepresentativeFactory, RepresentativeFactory>();
 builder.Services.AddTransient<RepresentativeMapper>();
-builder.Services.AddScoped<IRepresentativeService, RepresentativeService>(); 
-builder.Services.AddScoped<RepresentativeService>();                         
+builder.Services.AddScoped<IRepresentativeService, RepresentativeService>();
 
-// ========== ShippingAgent: Organization ==========
+// ShippingAgent: Organization
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IOrganizationFactory, OrganizationFactory>();
 builder.Services.AddTransient<OrganizationMapper>();
-builder.Services.AddScoped<OrganizationService>();                           
+builder.Services.AddScoped<OrganizationService>();
 
-// ========== CargoManifest ==========
+// CargoManifest
 builder.Services.AddScoped<IManifestRepository, ManifestRepository>();
 builder.Services.AddScoped<IManifestEntryRepository, ManifestEntryRepository>();
 builder.Services.AddScoped<IManifestFactory, ManifestFactory>();
@@ -129,47 +150,85 @@ builder.Services.AddTransient<ManifestMapper>();
 builder.Services.AddTransient<ManifestEntryMapper>();
 builder.Services.AddScoped<IManifestService, ManifestService>();
 
-// ========== VisitNotification Aggregate ==========
+// VisitNotification
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationFactory, NotificationFactory>();
 builder.Services.AddTransient<NotificationMapper>();
 builder.Services.AddTransient<SafetyOfficerMapper>();
 builder.Services.AddTransient<DecisionLogEntryMapper>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<ISafetyOfficerRepository, SafetyOfficerRepository>();
 
-// ========== Qualification Aggregate ==========
-builder.Services.AddScoped<IQualificationFactory, Domain.Factory.Qualification.QualificationFactory>();
-builder.Services.AddScoped<Domain.IRepository.Qualification.IQualificationRepository, DataModel.Repository.Qualification.QualificationRepository>();
-builder.Services.AddTransient<DataModel.Mapper.Qualification.QualificationMapper>(); 
-builder.Services.AddScoped<Application.Services.Qualification.IQualificationService, Application.Services.Qualification.QualificationService>();
+// Qualification
+builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
+builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
+builder.Services.AddTransient<QualificationMapper>();
+builder.Services.AddScoped<IQualificationService, QualificationService>();
 
-// ========== HumanResource: StaffMember Aggregate (NOVA SEÇÃO) ==========
+// HumanResource: StaffMember
 builder.Services.AddScoped<IStaffMemberRepository, StaffMemberRepository>();
 builder.Services.AddScoped<IStaffMemberFactory, StaffMemberFactory>();
 builder.Services.AddTransient<StaffMemberMapper>();
 builder.Services.AddScoped<IStaffMemberService, StaffMemberService>();
 
-// ========== PhysicalResource ==========
-builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
-builder.Services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
-builder.Services.AddTransient<PhysicalResourceMapper>();
-builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
-
-// ========== PhysicalResource History ==========
-builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
-builder.Services.AddTransient<ResourceStatusHistoryMapper>();
-
-// UoW (regista só 1 vez)
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<ISafetyOfficerRepository, SafetyOfficerRepository>();
+builder.Services.AddTransient<SafetyOfficerMapper>();
 
 var app = builder.Build();
-
 
 if (/* app.Environment.IsDevelopment() */ true)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+// ============================================
+// Exception Handler Global
+// ============================================
+app.UseExceptionHandler(appErr =>
+{
+    appErr.Run(async ctx =>
+    {
+        var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
+        ctx.Response.ContentType = "application/json";
+
+        var statusCode =
+            ex is ArgumentException or ArgumentNullException or FormatException or InvalidOperationException
+                ? StatusCodes.Status400BadRequest
+            : ex is KeyNotFoundException
+                ? StatusCodes.Status404NotFound
+            : ex is DbUpdateConcurrencyException
+                ? StatusCodes.Status404NotFound
+            : ex is DbUpdateException
+                ? StatusCodes.Status409Conflict
+            : StatusCodes.Status500InternalServerError;
+
+        ctx.Response.StatusCode = statusCode;
+
+        // Corpo simples com a mensagem (sem ProblemDetails)
+        await ctx.Response.WriteAsJsonAsync(new { error = ex?.Message });
+    });
+});
+
+// ============================================
+// Seed mínimo para testes (apenas quando InMemory)
+// ============================================
+using (var scope = app.Services.CreateScope())
+{
+    var ctx = scope.ServiceProvider.GetRequiredService<PiraeusPortContext>();
+
+    if (ctx.Database.IsInMemory())
+    {
+        if (!ctx.Qualifications.Any(q => q.Code == "OPE1234567"))
+        {
+            ctx.Qualifications.Add(new QualificationDataModel
+            {
+                Code = "OPE1234567",
+                Name = "Heavy Equipment Operator"
+            });
+        }
+
+        await ctx.SaveChangesAsync();
+    }
 }
 
 app.UseHttpsRedirection();

@@ -1,0 +1,54 @@
+@startuml US2.2.12-SD-DEACTIVATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Deactivate Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMaster Data" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to deactivate a physical resource
+activate UI #BBDEFB
+UI --> Operator : asks resource code
+deactivate UI
+
+Operator -> UI : types resource code (RES0000001)
+activate UI #BBDEFB
+UI -> MasterData : queries for existing physical resource
+activate MasterData #BBDEFB
+MasterData --> UI : returns current resource data
+deactivate MasterData
+UI --> Operator : displays current resource data and asks for deactivation reason
+deactivate UI
+
+Operator -> UI : types deactivation reason\n("Scheduled maintenance")
+activate UI #BBDEFB
+UI --> Operator : shows all data and requests confirmation
+deactivate UI
+
+Operator -> UI : confirms deactivation
+activate UI #BBDEFB
+UI -> MasterData : deactivates physical resource and logs reason
+activate MasterData #BBDEFB
+MasterData --> UI : physical resource deactivated success/error\n(reason logged in history)
+deactivate MasterData
+UI --> Operator : displays success/error message\n(resource deactivated, reason logged)
+deactivate UI
+
+
+@enduml
+

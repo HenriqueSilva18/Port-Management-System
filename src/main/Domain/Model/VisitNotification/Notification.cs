@@ -16,7 +16,7 @@ namespace Domain.Model.VisitNotification
         public Identifier Id { get; private set; }
         
         // Foreign key to the Representative who submitted this.
-        public Identifier RepresentativeId { get; private set; }
+        public CitizenId RepresentativeId { get; private set; }
         
         // Foreign key to the Organization (Shipping Agent).
         public Identifier OrganizationId { get; private set; }
@@ -67,7 +67,7 @@ namespace Domain.Model.VisitNotification
         // This constructor enforces all creation rules (invariants).
         public Notification(
             Identifier id,
-            Identifier representativeId,
+            CitizenId representativeId,
             Identifier organizationId,
             IMO vesselIMO,
             int cargoVolume,

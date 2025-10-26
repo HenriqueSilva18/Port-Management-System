@@ -7,23 +7,24 @@ namespace Application.Services.HumanResource
 
     public interface IStaffMemberService
     {
-        // CRUD: Create (método simplificado para StaffMemberService)
+       
         Task<StaffMemberDTO> CreateStaffMemberAsync(StaffMemberDTO staffMemberDTO);
+        
+        Task<StaffMemberDTO?> GetByNumberAsync(string mecanographicNumber);
+        
+        Task<List<StaffMemberDTO>> GetAllAsync();
 
-        // CRUD: Read - Obter por número mecanográfico
-        Task<StaffMemberDTO> GetByNumberAsync(string mecanographicNumber);
-
-        // CRUD: Read - Obter todos ou filtrar
+      
         Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status);
         
-        // CRUD: Update
-        Task<StaffMemberDTO> UpdateStaffMemberAsync(string mecanographicNumber, StaffMemberDTO staffMemberDTO);
+       
+        Task<StaffMemberDTO?> UpdateStaffMemberAsync(string mecanographicNumber, StaffMemberDTO staffMemberDTO);
 
-        // CRUD: Delete
+       
         Task<bool> DeleteStaffMemberAsync(string mecanographicNumber);
 
-        // Ações específicas de relacionamento
-        Task<StaffMemberDTO> AddQualificationToStaffMemberAsync(string mecanographicNumber, string qualificationCode);
-        Task<StaffMemberDTO> RemoveQualificationFromStaffMemberAsync(string mecanographicNumber, string qualificationCode);
+        
+        Task<StaffMemberDTO?> AddQualificationToStaffMemberAsync(string mecanographicNumber, string qualificationCode);
+        Task<StaffMemberDTO?> RemoveQualificationFromStaffMemberAsync(string mecanographicNumber, string qualificationCode);
     }
 }

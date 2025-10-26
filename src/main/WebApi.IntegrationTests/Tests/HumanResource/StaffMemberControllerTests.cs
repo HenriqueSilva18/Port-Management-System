@@ -1,4 +1,4 @@
-/*using Application.DTO.HumanResource;
+using Application.DTO.HumanResource;
 using Application.DTO.Qualification;
 using Application.Services.HumanResource;
 using Microsoft.AspNetCore.Mvc;
@@ -8,13 +8,10 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
 using Xunit;
-using WebApi.Controllers.HumanResource; // Inclui o namespace do controlador
+using WebApi.Controllers.HumanResource; 
 
 namespace WebApi.IntegrationTests.Tests.HumanResource
 {
-    // NOTA: Certifique-se de que este projeto tem referências a Moq e Xunit.
-    // Instale: NuGet Packages Moq, xunit, xunit.runner.visualstudio, e Microsoft.NET.Test.Sdk.
-
     public class StaffMemberControllerTests
     {
         private readonly Mock<IStaffMemberService> _mockService;
@@ -27,6 +24,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         private const string ValidQualCode = "OPE1234567";
         private const string NonExistentNumber = "XYZ9999999";
         private const string ServiceExceptionMessage = "Business rule violation.";
+        private const string RequiredPayloadMessage = "Staff Member payload is required.";
 
         // DTOs mockados
         private readonly StaffMemberDTO _validDto;
@@ -51,7 +49,6 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
                 Name = "Novo Nome",
                 Email = "novo.email@port.com",
                 CurrentStatus = "OnLeave",
-                // Incluir todas as propriedades que podem ser atualizadas
                 Phone = "999888777" 
             };
         }
@@ -73,8 +70,8 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             // Assert
             var actionResult = Assert.IsType<CreatedAtRouteResult>(result);
             Assert.Equal((int)HttpStatusCode.Created, actionResult.StatusCode); // 201
-            Assert.Equal(nameof(_controller.GetStaffMemberByNumber), actionResult.RouteName);
-            // CORRIGIDO: O RouteValue deve usar o nome do parâmetro do método GetStaffMemberByNumber
+            // CORREÇÃO: Usar o nome da rota definido no [HttpGet]
+            Assert.Equal("GetStaffMemberByNumberRoute", actionResult.RouteName); 
             Assert.Equal(ValidNumber, actionResult.RouteValues["mecanographicNumber"]); 
             Assert.IsType<StaffMemberDTO>(actionResult.Value);
         }
@@ -92,13 +89,10 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.BadRequest, badRequest.StatusCode); // 400
-            // CORRIGIDO: Verifica se a mensagem de erro do serviço foi encapsulada em um objeto anónimo {Message = ...}
-            var errorObject = Assert.IsAssignableFrom<object>(badRequest.Value);
-            var messageProp = errorObject.GetType().GetProperty("Message").GetValue(errorObject, null);
-            Assert.Contains(ServiceExceptionMessage, messageProp.ToString());
+            // CORREÇÃO: O Controller agora devolve a string pura.
+            Assert.Equal(ServiceExceptionMessage, badRequest.Value);
         }
         
-        // Teste para payload nulo (verificação do controlador)
         [Fact]
         public async Task CreateStaffMember_WithNullPayload_ShouldReturnBadRequest()
         {
@@ -107,7 +101,8 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
 
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Contains("Staff Member payload is required.", badRequest.Value.ToString());
+            // CORREÇÃO: O Controller devolve a string pura.
+            Assert.Equal(RequiredPayloadMessage, badRequest.Value);
         }
 
 
@@ -119,7 +114,6 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task GetStaffMemberByNumber_WhenFound_ShouldReturnOk()
         {
             // Arrange
-            // CORRIGIDO: O controlador chama GetByNumberAsync
             _mockService.Setup(s => s.GetByNumberAsync(ValidNumber))
                 .ReturnsAsync(_validDto);
 
@@ -136,9 +130,9 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task GetStaffMemberByNumber_WhenNotFound_ShouldReturnNotFound()
         {
             // Arrange
-            // CORRIGIDO: O controlador chama GetByNumberAsync
+            
             _mockService.Setup(s => s.GetByNumberAsync(NonExistentNumber))
-                .ReturnsAsync(default(StaffMemberDTO));
+                .ReturnsAsync((StaffMemberDTO?)null); 
 
             // Act
             var result = await _controller.GetStaffMemberByNumber(NonExistentNumber);
@@ -173,8 +167,9 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task UpdateStaffMember_WhenNotFound_ShouldReturnNotFound()
         {
             // Arrange
+            // CORREÇÃO DE NULLABILITY (Se o NRT estiver ativo)
             _mockService.Setup(s => s.UpdateStaffMemberAsync(NonExistentNumber, _updateDto))
-                .ReturnsAsync(default(StaffMemberDTO));
+                .ReturnsAsync((StaffMemberDTO?)null);
 
             // Act
             var result = await _controller.UpdateStaffMember(NonExistentNumber, _updateDto);
@@ -198,10 +193,8 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.BadRequest, badRequest.StatusCode); // 400
-            // CORRIGIDO: Verifica se a mensagem de erro do serviço foi encapsulada em um objeto anónimo {Message = ...}
-            var errorObject = Assert.IsAssignableFrom<object>(badRequest.Value);
-            var messageProp = errorObject.GetType().GetProperty("Message").GetValue(errorObject, null);
-            Assert.Contains(ServiceExceptionMessage, messageProp.ToString());
+            // CORREÇÃO: O Controller agora devolve a string pura.
+            Assert.Equal(ServiceExceptionMessage, badRequest.Value);
         }
 
         // ---------------------------------------------------------------------
@@ -263,8 +256,9 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task AddQualification_WhenStaffMemberNotFound_ShouldReturnNotFound()
         {
             // Arrange
+          
             _mockService.Setup(s => s.AddQualificationToStaffMemberAsync(NonExistentNumber, ValidQualCode))
-                .ReturnsAsync(default(StaffMemberDTO));
+                .ReturnsAsync((StaffMemberDTO?)null);
 
             // Act
             var result = await _controller.AddQualification(NonExistentNumber, ValidQualCode);
@@ -288,10 +282,8 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             // Assert
             var badRequest = Assert.IsType<BadRequestObjectResult>(result);
             Assert.Equal((int)HttpStatusCode.BadRequest, badRequest.StatusCode); // 400
-            // CORRIGIDO: Verifica o formato da mensagem de erro
-            var errorObject = Assert.IsAssignableFrom<object>(badRequest.Value);
-            var messageProp = errorObject.GetType().GetProperty("Message").GetValue(errorObject, null);
-            Assert.Contains(ServiceExceptionMessage, messageProp.ToString());
+            // CORREÇÃO: O Controller agora devolve a string pura.
+            Assert.Equal(ServiceExceptionMessage, badRequest.Value);
         }
 
         [Fact]
@@ -313,9 +305,9 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         [Fact]
         public async Task RemoveQualification_WhenStaffMemberNotFound_ShouldReturnNotFound()
         {
-            // Arrange
+            
             _mockService.Setup(s => s.RemoveQualificationFromStaffMemberAsync(NonExistentNumber, ValidQualCode))
-                .ReturnsAsync(default(StaffMemberDTO));
+                .ReturnsAsync((StaffMemberDTO?)null);
 
             // Act
             var result = await _controller.RemoveQualification(NonExistentNumber, ValidQualCode);
@@ -326,4 +318,4 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", notFoundResult.Value.ToString());
         }
     }
-}*/
+}

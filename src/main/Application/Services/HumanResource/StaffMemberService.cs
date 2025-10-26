@@ -1,169 +1,210 @@
+using Application.DTO.HumanResource;
+using Domain.IRepository.HumanResource;
+using Domain.IRepository.Qualification;
+using Domain.Factory.HumanResource;
+using Domain.Factory.Qualification;
+using Domain.Model.HumanResource;
+using Domain.Model.Shared;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using DataModel.UnitOfWork;
+
 namespace Application.Services.HumanResource
 {
-    using Application.DTO.HumanResource;
-    using Domain.IRepository.HumanResource;
-    using Domain.IRepository.Qualification;
-    using Domain.Factory.HumanResource;
-    using Domain.Factory.Qualification;
-    using DataModel.UnitOfWork;
-    using Domain.Model.Shared;
-    using Domain.Model.HumanResource; // Importar para usar CurrentStatus
-    using Domain.Model.Qualification; // <--- CORREÇÃO: Adicionar esta linha
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Threading.Tasks;
-
     public class StaffMemberService : IStaffMemberService
     {
+        private readonly IStaffMemberRepository _staffMemberRepo;
+        private readonly IQualificationRepository _qualificationRepo;
+        private readonly IStaffMemberFactory _staffMemberFactory;
+        private readonly IQualificationFactory _qualificationFactory;
         private readonly IUnitOfWork _unitOfWork;
-        private readonly IStaffMemberRepository _staffRepository;
-        private readonly IQualificationRepository _qualificationRepository;
-        private readonly IStaffMemberFactory _staffFactory;
 
         public StaffMemberService(
-            IUnitOfWork unitOfWork,
-            IStaffMemberRepository staffRepository,
-            IQualificationRepository qualificationRepository,
-            IStaffMemberFactory staffFactory)
+            IStaffMemberRepository staffMemberRepo,
+            IQualificationRepository qualificationRepo,
+            IStaffMemberFactory staffMemberFactory,
+            IQualificationFactory qualificationFactory,
+            IUnitOfWork unitOfWork)
         {
+            _staffMemberRepo = staffMemberRepo;
+            _qualificationRepo = qualificationRepo;
+            _staffMemberFactory = staffMemberFactory;
+            _qualificationFactory = qualificationFactory;
             _unitOfWork = unitOfWork;
-            _staffRepository = staffRepository;
-            _qualificationRepository = qualificationRepository;
-            _staffFactory = staffFactory;
         }
 
-        // ----------------- CRUD IMPLEMENTATION -----------------
-
-        public async Task<StaffMemberDTO> CreateStaffMemberAsync(StaffMemberDTO staffMemberDTO)
+        private CurrentStatus ParseStatus(string statusString)
         {
-            if (await _staffRepository.ExistsByNumberAsync(staffMemberDTO.MecanographicNumber))
+            if (string.IsNullOrWhiteSpace(statusString))
+                return CurrentStatus.Available; // default amigável
+
+            if (!Enum.TryParse<CurrentStatus>(statusString, true, out var currentStatus))
+                throw new ArgumentException($"Invalid staff member status value: {statusString}. Must be one of the defined statuses.", nameof(statusString));
+
+            return currentStatus;
+        }
+
+        private StaffMemberDTO ToDTO(StaffMember staff) => StaffMemberDTO.ToDTO(staff);
+        private IEnumerable<StaffMemberDTO> ToDTO(IEnumerable<StaffMember> staffMembers) => StaffMemberDTO.ToDTO(staffMembers);
+
+        // ========== CREATE ==========
+        public async Task<StaffMemberDTO> CreateStaffMemberAsync(StaffMemberDTO staffDTO)
+        {
+            var currentStatus = ParseStatus(staffDTO.CurrentStatus);
+
+            var mecanographicNumberIdentifier = new Identifier(staffDTO.MecanographicNumber);
+
+            if (await _staffMemberRepo.ExistsByNumberAsync(mecanographicNumberIdentifier))
             {
-                throw new ArgumentException($"Staff member with number '{staffMemberDTO.MecanographicNumber}' already exists.");
+                
+                throw new ArgumentException($"Staff member with number '{staffDTO.MecanographicNumber}' already exists.");
             }
-            
-            // CONVERSÃO DE TIPO (STRING -> ENUM)
-            if (!Enum.TryParse(staffMemberDTO.CurrentStatus, true, out CurrentStatus staffStatus))
+
+           
+            var qualifications = new List<Domain.Model.Qualification.Qualification>();
+            if (staffDTO.Qualifications != null && staffDTO.Qualifications.Any())
             {
-                throw new ArgumentException($"Invalid status value '{staffMemberDTO.CurrentStatus}' provided.");
+                foreach (var qDto in staffDTO.Qualifications)
+                {
+                    var qualIdentifier = new Identifier(qDto.Code);
+                    var qualification = await _qualificationRepo.GetByCodeAsync(qualIdentifier);
+                    if (qualification != null) qualifications.Add(qualification);
+                }
             }
-            
-            // 1. Obtém as qualificações existentes
-            // O tipo agora é resolvido corretamente para List<Qualification>
-            var qualificationDomains = new List<Qualification>(); 
-            if (staffMemberDTO.Qualifications?.Any() == true)
-            {
-                var codes = staffMemberDTO.Qualifications.Select(q => new Identifier(q.Code)).ToList();
-                qualificationDomains.AddRange(await _qualificationRepository.GetByCodesAsync(codes));
-            }
-            
-            // 2. Cria o objeto de Domínio StaffMember
-            // O argumento qualificationDomains (List<Qualification>) agora corresponde ao parâmetro esperado (IEnumerable<Qualification>)
-            var staffMember = _staffFactory.Create(
-                staffMemberDTO.MecanographicNumber,
-                staffMemberDTO.Name,
-                staffMemberDTO.Email,
-                staffMemberDTO.Phone,
-                staffStatus, 
-                qualificationDomains
+
+            var staffMember = _staffMemberFactory.Create(
+                staffDTO.MecanographicNumber,
+                staffDTO.Name,
+                staffDTO.Email,
+                staffDTO.Phone,                 
+                currentStatus,
+                qualifications
             );
 
-            await _staffRepository.AddAsync(staffMember);
+            await _staffMemberRepo.AddAsync(staffMember);
             await _unitOfWork.CompleteAsync();
 
-            return StaffMemberDTO.ToDTO(staffMember);
+            return ToDTO(staffMember);
         }
 
-        public async Task<StaffMemberDTO> GetByNumberAsync(string mecanographicNumber)
+        // ========== READ: GetByNumber ==========
+        public async Task<StaffMemberDTO?> GetByNumberAsync(string mecanographicNumber)
         {
-            if (string.IsNullOrWhiteSpace(mecanographicNumber)) return null;
-            var staff = await _staffRepository.GetByNumberAsync(mecanographicNumber.Trim());
-            return StaffMemberDTO.ToDTO(staff);
+            Identifier id;
+            try { id = new Identifier(mecanographicNumber); } catch { return null; }
+
+            var staff = await _staffMemberRepo.GetByNumberAsync(id);
+            return staff == null ? null : ToDTO(staff);
         }
 
+        // ========== READ: GetAll ==========
+        public async Task<List<StaffMemberDTO>> GetAllAsync()
+        {
+           
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty);
+            return ToDTO(staffMembers).ToList();
+        }
+
+        // ========== READ: Get ==========
         public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status)
         {
-            var staff = await _staffRepository.GetFilteredAsync(number, name, status);
-            return StaffMemberDTO.ToDTO(staff);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status);
+            return ToDTO(staffMembers);
         }
 
-        public async Task<StaffMemberDTO> UpdateStaffMemberAsync(string mecanographicNumber, StaffMemberDTO staffMemberDTO)
+        // ========== UPDATE ==========
+        public async Task<StaffMemberDTO?> UpdateStaffMemberAsync(string number, StaffMemberDTO staffDTO)
         {
-            var staffMember = await _staffRepository.GetByNumberAsync(mecanographicNumber);
-            if (staffMember == null)
+            Identifier numberIdentifier;
+            try
             {
+                numberIdentifier = new Identifier(number);
+            }
+            catch
+            {
+                
                 return null;
             }
+
+            var existingStaff = await _staffMemberRepo.GetByNumberAsync(numberIdentifier);
+            if (existingStaff == null) return null;
+
+            var newStatus = ParseStatus(staffDTO.CurrentStatus ?? existingStaff.CurrentStatus.ToString());
+
             
-            if (!Enum.TryParse(staffMemberDTO.CurrentStatus, true, out CurrentStatus staffStatus))
-            {
-                throw new ArgumentException($"Invalid status value '{staffMemberDTO.CurrentStatus}' provided.");
-            }
+            var name = staffDTO.Name ?? existingStaff.Name;
+            var email = staffDTO.Email ?? existingStaff.Email;
+            var phone = staffDTO.Phone ?? existingStaff.Phone;
 
-            var updatedStaffMember = _staffFactory.Update(
-                staffMember, 
-                staffMemberDTO.Name, 
-                staffMemberDTO.Email, 
-                staffMemberDTO.Phone, 
-                staffStatus
-            );
+            var updatedStaff = _staffMemberFactory.Update(existingStaff, name, email, phone, newStatus);
 
-            _staffRepository.Update(updatedStaffMember);
+            await _staffMemberRepo.Update(updatedStaff);
             await _unitOfWork.CompleteAsync();
 
-            return StaffMemberDTO.ToDTO(updatedStaffMember);
+            return ToDTO(updatedStaff);
         }
 
+        // ========== ADD QUALIFICATION ==========
+        public async Task<StaffMemberDTO?> AddQualificationToStaffMemberAsync(string number, string qualificationCode)
+        {
+            Identifier numberIdentifier;
+            try { numberIdentifier = new Identifier(number); } catch { return null; }
+
+            var staff = await _staffMemberRepo.GetByNumberAsync(numberIdentifier);
+            if (staff == null) return null;
+
+            var qualificationCodeIdentifier = new Identifier(qualificationCode);
+            var qualification = await _qualificationRepo.GetByCodeAsync(qualificationCodeIdentifier);
+            if (qualification == null)
+                throw new ArgumentException($"Qualification with code {qualificationCode} not found.");
+
+            if (!staff.AddQualification(qualification))
+                throw new ArgumentException($"Staff Member {number} already has qualification {qualificationCode}.");
+
+            await _staffMemberRepo.Update(staff);
+            await _unitOfWork.CompleteAsync();
+
+            return ToDTO(staff);
+        }
+
+        // ========== REMOVE QUALIFICATION ==========
+        public async Task<StaffMemberDTO?> RemoveQualificationFromStaffMemberAsync(string number, string qualificationCode)
+        {
+            Identifier numberIdentifier;
+            try { numberIdentifier = new Identifier(number); } catch { return null; }
+
+            var staff = await _staffMemberRepo.GetByNumberAsync(numberIdentifier);
+            if (staff == null) return null;
+
+            var qualificationCodeIdentifier = new Identifier(qualificationCode);
+            var qualification = await _qualificationRepo.GetByCodeAsync(qualificationCodeIdentifier);
+            if (qualification == null)
+                throw new ArgumentException($"Qualification with code {qualificationCode} not found.");
+
+            if (!staff.RemoveQualification(qualification))
+                throw new ArgumentException($"Staff Member {number} does not possess qualification {qualificationCode}.");
+
+            await _staffMemberRepo.Update(staff);
+            await _unitOfWork.CompleteAsync();
+
+            return ToDTO(staff);
+        }
+
+        // ========== DELETE ==========
         public async Task<bool> DeleteStaffMemberAsync(string mecanographicNumber)
         {
-            var staffMember = await _staffRepository.GetByNumberAsync(mecanographicNumber);
+            Identifier id;
+            try { id = new Identifier(mecanographicNumber); } catch { return false; }
 
-            if (staffMember == null)
-            {
-                return false;
-            }
+            var staff = await _staffMemberRepo.GetByNumberAsync(id);
+            if (staff == null) return false;
 
-            _staffRepository.Delete(staffMember);
+            await _staffMemberRepo.Delete(staff);
             await _unitOfWork.CompleteAsync();
+
             return true;
-        }
-
-        // ----------------- RELATIONSHIP ACTIONS -----------------
-        
-        public async Task<StaffMemberDTO> AddQualificationToStaffMemberAsync(string mecanographicNumber, string qualificationCode)
-        {
-            var staffMember = await _staffRepository.GetByNumberAsync(mecanographicNumber);
-            if (staffMember == null) return null;
-
-            var qualification = await _qualificationRepository.GetByCodeAsync(new Identifier(qualificationCode));
-            if (qualification == null) 
-                throw new ArgumentException($"Qualification with code '{qualificationCode}' not found.");
-
-            if (!staffMember.AddQualification(qualification))
-                throw new ArgumentException($"Staff member '{mecanographicNumber}' already has qualification '{qualificationCode}'.");
-
-            _staffRepository.Update(staffMember);
-            await _unitOfWork.CompleteAsync();
-            
-            return StaffMemberDTO.ToDTO(staffMember);
-        }
-        
-        public async Task<StaffMemberDTO> RemoveQualificationFromStaffMemberAsync(string mecanographicNumber, string qualificationCode)
-        {
-            var staffMember = await _staffRepository.GetByNumberAsync(mecanographicNumber);
-            if (staffMember == null) return null;
-
-            var qualification = await _qualificationRepository.GetByCodeAsync(new Identifier(qualificationCode));
-            if (qualification == null) 
-                throw new ArgumentException($"Qualification with code '{qualificationCode}' not found.");
-
-            if (!staffMember.RemoveQualification(qualification))
-                throw new ArgumentException($"Staff member '{mecanographicNumber}' does not have qualification '{qualificationCode}'.");
-
-            _staffRepository.Update(staffMember);
-            await _unitOfWork.CompleteAsync();
-            
-            return StaffMemberDTO.ToDTO(staffMember);
         }
     }
 }

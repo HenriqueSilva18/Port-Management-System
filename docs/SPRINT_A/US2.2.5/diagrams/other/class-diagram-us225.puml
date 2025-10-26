@@ -194,3 +194,4 @@ OrganizationRepository ..> Organization : manages
 OrganizationRepository ..> OrganizationMapper : uses
 
 @enduml
+

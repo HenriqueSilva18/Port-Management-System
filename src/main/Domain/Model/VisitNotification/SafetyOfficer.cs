@@ -9,7 +9,7 @@ namespace Domain.Model.VisitNotification
     public class SafetyOfficer
     {
         // Unique Identifier for the Safety Officer (e.g., SAF0000001)
-        public Identifier Id { get; private set; }
+        public CitizenId Id { get; private set; }
         public string Name { get; private set; }
         public string Nationality { get; private set; }
 
@@ -17,17 +17,11 @@ namespace Domain.Model.VisitNotification
         private SafetyOfficer() { }
 
         // Public constructor for creation.
-        public SafetyOfficer(Identifier id, string name, string nationality)
+        public SafetyOfficer(CitizenId id, string name, string nationality)
         {
             // Validation rules.
             if (id == null) 
                 throw new ArgumentNullException(nameof(id));
-            
-            // Enforce the ID prefix for this specific VO.
-            if (!id.Value.StartsWith("SAF")) // SAF for Safety OFficer
-            {
-                throw new ArgumentException("SafetyOfficer Id must start with 'SAF'.", nameof(id));
-            }
             
             if (string.IsNullOrWhiteSpace(name))
                 throw new ArgumentException("Safety Officer name cannot be empty.", nameof(name));

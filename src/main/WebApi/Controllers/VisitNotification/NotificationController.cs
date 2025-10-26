@@ -189,46 +189,6 @@ namespace WebApi.Controllers.VisitNotification
 
             return BadRequest(_errorMessages);
         }
-
-        // --- PUT Method (Update - Use with caution) ---
-        // Note: Full updates via PUT can be complex with DDD aggregates.
-        // Consider more specific update methods or PATCH if possible.
-        // The service layer should handle validation (e.g., only allow updates in IN_PROGRESS).
-        // This current implementation uses NotificationDTO for updates, which might expose too much.
-        
-        /// <summary>
-        /// PUT: api/Notification/{id}
-        /// Updates notification details (potentially restricted by status).
-        /// </summary>
-        [HttpPut("{id}")]
-        public async Task<ActionResult<NotificationDTO>> PutNotification(string id, [FromBody] NotificationDTO notificationDTO) // Consider a specific UpdateDTO
-        {
-             _errorMessages = new List<string>(); // Reset errors
-            // Basic validation: ID in route must match ID in body
-            if (id != notificationDTO.Id)
-            {
-                _errorMessages.Add("ID mismatch between route parameter and request body.");
-                return BadRequest(_errorMessages);
-            }
-            
-            // Call the service method (assuming it exists and takes NotificationDTO for update)
-            // It's often better to have a specific Update method/DTO in the service
-            // NotificationDTO? resultDTO = await _notificationService.UpdateNotificationDetailsAsync(id, notificationDTO, _errorMessages);
-            
-            // Placeholder if UpdateNotificationDetailsAsync doesn't exist yet
-             await Task.Delay(10); // Simulate async call
-             NotificationDTO? resultDTO = null; 
-             _errorMessages.Add("Update via PUT is not fully implemented yet."); 
-
-
-            if (resultDTO != null)
-            {
-                return Ok(resultDTO); // Return 200 OK with the updated DTO
-            }
-            
-            // Return appropriate error (BadRequest, NotFound, etc.)
-            return BadRequest(_errorMessages); 
-        }
         
         // --- Helper classes for request bodies ---
         public class ApprovalRequest
@@ -241,6 +201,30 @@ namespace WebApi.Controllers.VisitNotification
         {
             public string OfficerId { get; set; }
             public string Reason { get; set; }
+        }
+        
+        [HttpPut("{id}")]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(NotificationDTO))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<NotificationDTO>> UpdateNotification(string id, [FromBody] NotificationUpdateDTO updateDto)
+        {
+            _errorMessages = new List<string>(); // Reset errors for the request
+            var resultDto = await _notificationService.UpdateNotificationAsync(id, updateDto, _errorMessages);
+
+            if (resultDto != null)
+            {
+                return Ok(resultDto);
+            }
+
+            // Determine if the error was NotFound or BadRequest based on messages
+            if (_errorMessages.Any(e => e.Contains("not found", StringComparison.OrdinalIgnoreCase)))
+            {
+                return NotFound(_errorMessages);
+            }
+
+            // Otherwise, assume BadRequest (invalid status, validation error, etc.)
+            return BadRequest(_errorMessages);
         }
     }
 }

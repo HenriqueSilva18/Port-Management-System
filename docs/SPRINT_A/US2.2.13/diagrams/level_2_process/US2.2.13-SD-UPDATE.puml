@@ -1,0 +1,58 @@
+@startuml US2.2.13-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Update Qualification
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMasterData" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to update an existing qualification
+activate UI #BBDEFB
+UI -> MasterData : retrieves list of qualifications
+activate MasterData #BBDEFB
+MasterData --> UI : qualifications list
+deactivate MasterData
+UI --> Operator : asks to select the qualification to update
+deactivate UI
+
+Operator -> UI : selects qualification to update
+activate UI #BBDEFB
+UI -> MasterData : retrieves qualification details
+activate MasterData #BBDEFB
+MasterData --> UI : current qualification data
+deactivate MasterData
+UI --> Operator : asks qualification update data\n(code, name/description)
+deactivate UI
+
+Operator -> UI : types updated qualification data\n(code, name/description)
+activate UI #BBDEFB
+UI --> Operator : shows all data requests confirmation
+deactivate UI
+
+Operator -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : updates qualification information
+activate MasterData #BBDEFB
+MasterData --> UI : qualification updated success/error
+deactivate MasterData
+UI --> Operator : displays success/error message
+deactivate UI
+
+deactivate Operator
+
+@enduml

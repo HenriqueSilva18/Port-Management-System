@@ -1,0 +1,92 @@
+@startuml US2.2.12-SD-DEACTIVATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Deactivate Physical Resource
+
+actor "Logistics Operator" as Operator
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nPhysicalResourceController" as Controller
+participant "<<component>>\nPhysicalResourceService" as Service
+participant "<<component>>\nPhysicalResource" as Domain
+participant "<<component>>\nPhysicalResourceRepository" as Repository
+participant "<<component>>\nResourceStatusHistory" as HistoryDomain
+participant "<<component>>\nResourceStatusHistoryRepository" as HistoryRepo
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Operator #BBDEFB
+Operator -> UI : requests to deactivate a physical resource
+activate UI #BBDEFB
+UI -> Controller : PATCH /api/PhysicalResource/{code}/status\n?newStatus=INACTIVE&reason=Scheduled maintenance
+activate Controller #BBDEFB
+
+Controller -> Service : ChangeStatusAsync(code, newStatus, reason)
+activate Service #BBDEFB
+
+Service -> Repository : GetByCodeAsync(code)
+activate Repository #BBDEFB
+Repository -> Persistence : query database for resource
+activate Persistence #BBDEFB
+Persistence --> Repository : resource data
+deactivate Persistence
+Repository --> Service : physicalResource
+deactivate Repository
+
+Service -> Service : validate reason required for INACTIVE/MAINTENANCE status
+
+Service -> Service : CreateStatusHistoryEntry(...)
+Service -> HistoryDomain : new ResourceStatusHistory(...)
+activate HistoryDomain #BBDEFB
+HistoryDomain -> HistoryDomain : validates history data
+HistoryDomain --> Service : resourceStatusHistory
+deactivate HistoryDomain
+
+Service -> HistoryRepo : AddAsync(history)
+activate HistoryRepo #BBDEFB
+HistoryRepo -> Persistence : adds status history to database
+activate Persistence #BBDEFB
+Persistence --> HistoryRepo : history saved
+deactivate Persistence
+HistoryRepo --> Service : history added
+deactivate HistoryRepo
+
+Service -> Domain : resource.ChangeStatus(newStatus)
+activate Domain #BBDEFB
+Domain -> Domain : validates status
+Domain -> Domain : updates status
+Domain --> Service : status changed
+deactivate Domain
+
+Service -> Repository : Update(resource)
+activate Repository #BBDEFB
+Repository -> Repository : converts domain model to data model
+Repository -> Persistence : updates data model in database (status = INACTIVE)
+activate Persistence #BBDEFB
+Persistence --> Repository : resource updated
+deactivate Persistence
+Repository --> Service : resource updated
+deactivate Repository
+
+Service --> Controller : true (resource deactivated)
+deactivate Service
+
+Controller -> UI : 204 No Content
+deactivate Controller
+UI --> Operator : displays success message\n(resource deactivated, reason logged in history)
+deactivate UI
+
+
+@enduml
+

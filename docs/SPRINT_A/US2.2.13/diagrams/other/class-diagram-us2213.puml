@@ -1,0 +1,190 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    interface IQualification {
+        + GetCode() : Identifier
+        + GetName() : string
+        + UpdateName(name) : bool
+    }
+
+    class Qualification {
+        - Code : Identifier
+        - Name : string
+        
+        + Qualification(code, name)
+        + UpdateName(name) : bool
+        - Validate(code, name) : void
+        - ValidateName(name) : void
+    }
+
+    interface IQualificationRepository {
+        + GetByCodeAsync(code) : Task<Qualification>
+        + GetByCodesAsync(codes) : Task<IEnumerable<Qualification>>
+        + GetAllAsync() : Task<IEnumerable<Qualification>>
+        + GetFilteredAsync(code, name) : Task<IEnumerable<Qualification>>
+        + ExistsByCodeAsync(code) : Task<bool>
+        + ExistsByNameAsync(name) : Task<bool>
+        + AddAsync(qualification) : Task
+        + Update(qualification) : void
+        + Delete(qualification) : void
+        + GetLastQualificationIdAsync() : Task<Identifier>
+    }
+
+    interface IQualificationFactory {
+        + Create(code, name) : Qualification
+    }
+
+    class QualificationFactory {
+        + Create(code, name) : Qualification
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IQualificationService {
+        + CreateQualificationAsync(dto) : Task<QualificationDTO>
+        + UpdateQualificationAsync(code, dto) : Task<QualificationDTO>
+        + GetQualificationsAsync(code, name) : Task<IEnumerable<QualificationDTO>>
+        + GetQualificationByCodeAsync(code) : Task<QualificationDTO>
+        + DeleteQualificationAsync(code) : Task<bool>
+    }
+
+    class QualificationService {
+        - _unitOfWork : IUnitOfWork
+        - _qualificationRepo : IQualificationRepository
+        - _qualificationFactory : IQualificationFactory
+        
+        + QualificationService(unitOfWork, qualificationRepo, qualificationFactory)
+        + CreateQualificationAsync(dto) : Task<QualificationDTO>
+        + UpdateQualificationAsync(code, dto) : Task<QualificationDTO>
+        + GetQualificationsAsync(code, name) : Task<IEnumerable<QualificationDTO>>
+        + GetQualificationByCodeAsync(code) : Task<QualificationDTO>
+        + DeleteQualificationAsync(code) : Task<bool>
+    }
+
+    class QualificationDTO {
+        + Code : string
+        + Name : string
+        
+        + QualificationDTO()
+        + QualificationDTO(code, name)
+        + {static} ToDTO(qualification) : QualificationDTO
+        + {static} ToDTO(qualifications) : IEnumerable<QualificationDTO>
+    }
+
+    class NameQualificationDTO {
+        + Name : string
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class QualificationController {
+        - _qualificationService : IQualificationService
+        
+        + QualificationController(qualificationService)
+        + CreateQualification(dto) : Task<IActionResult>
+        + UpdateQualification(code, dto) : Task<IActionResult>
+        + GetQualifications(code, name) : Task<IActionResult>
+        + GetQualificationByCode(code) : Task<IActionResult>
+        + DeleteQualification(code) : Task<IActionResult>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class QualificationDataModel {
+        + Code : string
+        + Name : string
+        + StaffMembers : ICollection<StaffMemberDataModel>
+        
+        + QualificationDataModel()
+    }
+
+    class QualificationRepository {
+        - _context : PiraeusPortContext
+        
+        + QualificationRepository(context)
+        + GetByCodeAsync(code) : Task<Qualification>
+        + GetByCodesAsync(codes) : Task<IEnumerable<Qualification>>
+        + GetAllAsync() : Task<IEnumerable<Qualification>>
+        + GetFilteredAsync(code, name) : Task<IEnumerable<Qualification>>
+        + ExistsByCodeAsync(code) : Task<bool>
+        + ExistsByNameAsync(name) : Task<bool>
+        + AddAsync(qualification) : Task
+        + Update(qualification) : void
+        + Delete(qualification) : void
+        + GetLastQualificationIdAsync() : Task<Identifier>
+    }
+
+    class QualificationMapper {
+        + {static} ToDomain(dataModel) : Qualification
+        + {static} ToDomainList(dataModels) : IEnumerable<Qualification>
+        + {static} ToDataModel(domain) : QualificationDataModel
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+Qualification ..|> IQualification
+QualificationRepository ..|> IQualificationRepository
+QualificationFactory ..|> IQualificationFactory
+QualificationService ..|> IQualificationService
+
+' Main Flow: Controller -> Service -> Repository
+QualificationController --> IQualificationService : uses
+QualificationService --> IQualificationRepository : uses
+QualificationService --> IQualificationFactory : uses
+
+' Data Layer Flow
+QualificationRepository --> QualificationMapper : uses
+QualificationMapper --> QualificationDataModel : converts
+QualificationMapper --> Qualification : converts
+
+' DTO Usage
+QualificationService --> QualificationDTO : returns
+QualificationService --> NameQualificationDTO : accepts
+QualificationController --> QualificationDTO : uses
+QualificationController --> NameQualificationDTO : uses
+
+' Data Persistence
+QualificationRepository --> QualificationDataModel : persists
+
+' Domain Creation
+QualificationFactory --> Qualification : creates
+
+' Layout improvements for vertical orientation
+Qualification -[hidden]-> QualificationService
+QualificationService -[hidden]-> QualificationController
+QualificationRepository -[hidden]-> QualificationMapper
+QualificationMapper -[hidden]-> QualificationDataModel
+
+' Force vertical stacking
+Qualification -[hidden]-> IQualification
+QualificationService -[hidden]-> IQualificationService
+QualificationRepository -[hidden]-> IQualificationRepository
+QualificationFactory -[hidden]-> IQualificationFactory
+
+@enduml

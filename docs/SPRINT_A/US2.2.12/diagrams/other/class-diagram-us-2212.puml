@@ -1,0 +1,275 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    interface IPhysicalResource {
+        + GetCode() : Identifier
+        + GetDescription() : string
+        + GetType() : ResourceType
+        + GetContainersPerHour() : int?
+        + GetContainersPerTrip() : int?
+        + GetAvgSpeedPerHour() : double?
+        + GetAssignedArea() : string?
+        + GetStatus() : ResourceStatus
+        + GetSetupTimeSeconds() : int
+        + GetRequiredQualifications() : IReadOnlyCollection<string>
+    }
+
+    enum ResourceType {
+        CRANE = 1
+        TRUCK = 2
+    }
+
+    enum ResourceStatus {
+        ACTIVE = 1
+        INACTIVE = 2
+        MAINTENANCE = 3
+    }
+
+    class PhysicalResource {
+        - Code : Identifier
+        - Description : string
+        - Type : ResourceType
+        - ContainersPerHour : int?
+        - ContainersPerTrip : int?
+        - AvgSpeedPerHour : double?
+        - AssignedArea : string?
+        - Status : ResourceStatus
+        - SetupTimeSeconds : int
+        - RequiredQualifications : List<string>
+
+        + PhysicalResource(code, description, type, containersPerHour, containersPerTrip, avgSpeedPerHour, assignedArea, status, setupTimeSeconds, requiredQualifications)
+        + Update(description, status, setupTimeSeconds, assignedArea, containersPerHour, containersPerTrip, avgSpeedPerHour, requiredQualifications) : void
+        + ChangeStatus(newStatus) : void
+        - ValidateCode(code) : void
+        - ValidateDescription(description) : void
+        - ValidateSetupTimeSeconds(seconds) : void
+        - ValidateStatus(status) : void
+        - ValidateCapacityByType(type, containersPerHour, containersPerTrip, avgSpeedPerHour) : void
+        - ValidateAssignedArea(type, area) : void
+    }
+
+    class ResourceStatusHistory {
+        - HistoryId : Identifier
+        - ResourceCode : Identifier
+        - PreviousStatus : ResourceStatus
+        - NewStatus : ResourceStatus
+        - ChangeDateTime : DateTime
+        - Reason : string?
+    }
+
+    interface IPhysicalResourceRepository {
+        + GetByCodeAsync(code) : Task<PhysicalResource?>
+        + ExistsByCodeAsync(code) : Task<bool>
+        + GetLastResourceIdAsync() : Task<Identifier?>
+        + SearchAsync(code, description, type, status) : Task<IEnumerable<PhysicalResource>>
+        + AddAsync(resource) : Task<PhysicalResource>
+        + Update(resource) : Task
+    }
+
+    interface IPhysicalResourceFactory {
+        + Create(code, description, type, containersPerHour, containersPerTrip, avgSpeedPerHour, assignedArea, status, setupTimeSeconds, requiredQualifications) : PhysicalResource
+    }
+
+    class PhysicalResourceFactory {
+        + Create(code, description, type, containersPerHour, containersPerTrip, avgSpeedPerHour, assignedArea, status, setupTimeSeconds, requiredQualifications) : PhysicalResource
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IPhysicalResourceService {
+        + CreateAsync(dto) : Task<PhysicalResourceDTO>
+        + UpdateAsync(code, dto) : Task<PhysicalResourceDTO>
+        + GetByCodeAsync(code) : Task<PhysicalResourceDTO?>
+        + SearchAsync(code, description, type, status) : Task<IReadOnlyCollection<PhysicalResourceDTO>>
+        + ChangeStatusAsync(code, newStatus, reason) : Task<bool>
+        + GetStatusHistoryAsync(code) : Task<IReadOnlyCollection<ResourceStatusHistoryDTO>>
+    }
+
+    class PhysicalResourceService {
+        - _repo : IPhysicalResourceRepository
+        - _factory : IPhysicalResourceFactory
+        - _historyRepo : IResourceStatusHistoryRepository
+        - _qualificationRepo : IQualificationRepository
+        - _unitOfWork : IUnitOfWork
+
+        + PhysicalResourceService(repo, factory, historyRepo, qualificationRepo, unitOfWork)
+        + CreateAsync(dto) : Task<PhysicalResourceDTO>
+        + UpdateAsync(code, dto) : Task<PhysicalResourceDTO>
+        + ChangeStatusAsync(code, newStatus, reason) : Task<bool>
+        + SearchAsync(code, description, type, status) : Task<IReadOnlyCollection<PhysicalResourceDTO>>
+        + GetStatusHistoryAsync(code) : Task<IReadOnlyCollection<ResourceStatusHistoryDTO>>
+        - ValidateQualificationsExist(qualificationCodes) : Task
+        - CreateStatusHistoryEntry(resourceCode, previousStatus, newStatus, reason) : Task
+    }
+
+    class PhysicalResourceDTO {
+        + Code : string
+        + Description : string
+        + Type : string
+        + ContainersPerHour : int?
+        + ContainersPerTrip : int?
+        + AvgSpeedPerHour : double?
+        + AssignedArea : string?
+        + Status : string
+        + SetupTimeMinutes : int
+        + SetupTimeFormatted : string
+        + RequiredQualifications : List<string>
+
+        + FromDomain(domain) : PhysicalResourceDTO
+        - FormatDuration(seconds) : string
+    }
+
+    class NewPhysicalResourceDTO {
+        + Description : string
+        + Type : string
+        + ContainersPerHour : int?
+        + ContainersPerTrip : int?
+        + AvgSpeedPerHour : double?
+        + AssignedArea : string?
+        + Status : string?
+        + SetupTimeMinutes : int
+        + RequiredQualifications : List<string>?
+    }
+
+    class UpdatePhysicalResourceDTO {
+        + Description : string
+        + Status : string
+        + SetupTimeMinutes : int
+        + AssignedArea : string?
+        + ContainersPerHour : int?
+        + ContainersPerTrip : int?
+        + AvgSpeedPerHour : double?
+        + RequiredQualifications : List<string>?
+        + StatusChangeReason : string?
+    }
+
+    class ResourceStatusHistoryDTO {
+        + HistoryId : string
+        + ResourceCode : string
+        + PreviousStatus : string
+        + NewStatus : string
+        + ChangeDateTime : DateTime
+        + Reason : string?
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class PhysicalResourceController {
+        - _service : IPhysicalResourceService
+
+        + PhysicalResourceController(service)
+        + Create(dto) : Task<ActionResult<PhysicalResourceDTO>>
+        + Update(code, dto) : Task<ActionResult<PhysicalResourceDTO>>
+        + Search(code, description, type, status) : Task<ActionResult<IReadOnlyCollection<PhysicalResourceDTO>>>
+        + ChangeStatus(code, newStatus, reason) : Task<IActionResult>
+        + GetStatusHistory(code) : Task<ActionResult<IReadOnlyCollection<ResourceStatusHistoryDTO>>>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class PhysicalResourceDataModel {
+        + Code : string
+        + Description : string
+        + Type : int
+        + ContainersPerHour : int?
+        + ContainersPerTrip : int?
+        + AvgSpeedPerHour : double?
+        + AssignedArea : string?
+        + Status : int
+        + SetupTimeSeconds : int
+        + RequiredQualifications : List<QualificationDataModel>
+    }
+
+    class PhysicalResourceRepository {
+        - _context : PiraeusPortContext
+        - _factory : IPhysicalResourceFactory
+
+        + PhysicalResourceRepository(context, factory)
+        + GetByCodeAsync(code) : Task<PhysicalResource?>
+        + ExistsByCodeAsync(code) : Task<bool>
+        + GetLastResourceIdAsync() : Task<Identifier?>
+        + SearchAsync(code, description, type, status) : Task<IEnumerable<PhysicalResource>>
+        + AddAsync(resource) : Task<PhysicalResource>
+        + Update(resource) : Task
+    }
+
+    class PhysicalResourceMapper {
+        + ToDomain(dataModel) : PhysicalResource
+        + ToDataModel(domain) : PhysicalResourceDataModel
+    }
+
+    class PhysicalResourceEntityTypeConfiguration {
+        + Configure(builder) : void
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+PhysicalResource ..|> IPhysicalResource
+PhysicalResourceRepository ..|> IPhysicalResourceRepository
+PhysicalResourceFactory ..|> IPhysicalResourceFactory
+PhysicalResourceService ..|> IPhysicalResourceService
+
+' Main Flow: Controller -> Service -> Repository
+PhysicalResourceController --> IPhysicalResourceService : uses
+PhysicalResourceService --> IPhysicalResourceRepository : uses
+PhysicalResourceService --> IPhysicalResourceFactory : uses
+PhysicalResourceService --> IQualificationRepository : uses
+PhysicalResourceService --> IResourceStatusHistoryRepository : uses
+
+' ResourceType and ResourceStatus enums
+PhysicalResource --> ResourceType : uses
+PhysicalResource --> ResourceStatus : uses
+ResourceStatusHistory --> ResourceStatus : uses
+
+' Data Layer Flow
+PhysicalResourceRepository --> PhysicalResourceMapper : uses
+PhysicalResourceRepository --> IPhysicalResourceFactory : uses
+PhysicalResourceMapper --> PhysicalResourceDataModel : converts
+PhysicalResourceMapper --> PhysicalResource : converts
+
+' DTO Usage
+PhysicalResourceService --> PhysicalResourceDTO : returns
+PhysicalResourceService --> NewPhysicalResourceDTO : accepts
+PhysicalResourceService --> UpdatePhysicalResourceDTO : accepts
+PhysicalResourceController --> PhysicalResourceDTO : uses
+PhysicalResourceController --> NewPhysicalResourceDTO : uses
+PhysicalResourceController --> UpdatePhysicalResourceDTO : uses
+
+' Data Persistence
+PhysicalResourceRepository --> PhysicalResourceDataModel : persists
+PhysicalResourceEntityTypeConfiguration --> PhysicalResourceDataModel : configures
+
+' Domain Creation
+PhysicalResourceFactory --> PhysicalResource : creates
+
+' History tracking
+PhysicalResourceService --> ResourceStatusHistoryDTO : returns
+
+@enduml
+
