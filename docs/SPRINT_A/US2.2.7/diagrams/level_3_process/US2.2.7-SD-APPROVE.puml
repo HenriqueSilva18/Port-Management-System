@@ -1,0 +1,159 @@
+@startuml US2.2.7-SD-APPROVE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.7 - Approve Notification
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nNotificationController" as Controller
+participant "<<component>>\nNotificationService" as Service
+participant "<<component>>\nNotification" as Domain
+participant "<<component>>\nDecisionLogEntry" as DecisionLog
+participant "<<component>>\nDock" as Dock
+participant "<<component>>\nVesselRecord" as VesselRecord
+participant "<<component>>\nNotificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to approve notification
+activate UI #BBDEFB
+UI -> Controller : PATCH /api/Notification/{id}/approve\n(ApprovalRequest: officerId, assignedDockId)
+activate Controller #BBDEFB
+
+Controller -> Service : ApproveNotificationAsync\n(notificationId, officerId, assignedDockId)
+activate Service #BBDEFB
+
+Service -> Service : validates IDs (notificationId, officerId, dockId)
+Service -> Service : creates Identifier for notificationId
+Service -> Service : creates CitizenId for officerId
+Service -> Service : creates Identifier for dockId
+
+Service -> Repository : GetByIdAsync(notificationId)
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for Notification by ID
+activate Persistence #BBDEFB
+Persistence --> Repository : NotificationDataModel with SafetyOfficers and DecisionLog
+deactivate Persistence
+Repository -> Repository : converts NotificationDataModel to domain model via NotificationMapper
+Repository --> Service : notification
+deactivate Repository
+
+Service -> Service : validates notification.Status == SUBMITTED
+Service -> Service : validates notification not null
+
+Service -> Service : validates dock exists
+Service -> Repository : GetDockByIdAsync(dockId)
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for Dock by ID
+activate Persistence #BBDEFB
+Persistence --> Repository : DockDataModel
+deactivate Persistence
+Repository --> Service : dock
+deactivate Repository
+
+Service -> Service : validates vessel record exists
+Service -> Repository : GetVesselRecordByImoAsync(notification.VesselIMO)
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for VesselRecord by IMO
+activate Persistence #BBDEFB
+Persistence --> Repository : VesselRecordDataModel
+deactivate Persistence
+Repository --> Service : vesselRecord
+deactivate Repository
+
+Service -> Service : validates vessel type compatibility
+Service -> Dock : GetAllowedVesselTypes()
+activate Dock #BBDEFB
+Dock --> Service : allowedVesselTypes
+deactivate Dock
+
+Service -> VesselRecord : GetVesselType()
+activate VesselRecord #BBDEFB
+VesselRecord --> Service : vesselType
+deactivate VesselRecord
+
+Service -> Service : validates vesselType is in allowedVesselTypes
+
+Service -> DecisionLog : creates new DecisionLogEntry
+activate DecisionLog #BBDEFB
+DecisionLog -> DecisionLog : validates parameters
+DecisionLog -> DecisionLog : sets timestamp (DateTime.UtcNow)
+DecisionLog -> DecisionLog : sets officer ID
+DecisionLog -> DecisionLog : sets decision outcome (APPROVED)
+DecisionLog -> DecisionLog : sets reason/dock info
+DecisionLog --> Service : decisionLogEntry
+deactivate DecisionLog
+
+Service -> Domain : adds decision to decision log via reflection
+activate Domain #BBDEFB
+Domain -> Domain : adds DecisionLogEntry to _decisionLog list
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Domain : updates notification status via reflection
+activate Domain #BBDEFB
+Domain -> Domain : sets Status to APPROVED
+Domain -> Domain : sets AssignedDock to dockIdentifier
+Domain -> Domain : sets RejectionReason to null
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Repository : Update(notification, errorMessages)
+activate Repository #BBDEFB
+Repository -> Persistence : finds existing NotificationDataModel
+activate Persistence #BBDEFB
+Persistence --> Repository : existingNotificationDataModel
+deactivate Persistence
+
+Repository -> Repository : updates NotificationDataModel with new values
+Repository -> Repository : updates Status field
+Repository -> Repository : updates AssignedDock field
+Repository -> Repository : clears RejectionReason field
+Repository -> Repository : synchronizes DecisionLog collection
+
+Repository -> Persistence : marks NotificationDataModel as modified
+activate Persistence #BBDEFB
+Persistence --> Repository : stateSet
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : notification
+deactivate Repository
+
+Service -> Service : CompleteAsync()
+activate Service #BBDEFB
+Service -> Persistence : SaveChanges()
+activate Persistence #BBDEFB
+Persistence --> Service : changes saved
+deactivate Persistence
+deactivate Service
+
+Service -> Service : converts domain model to NotificationDTO
+Service --> Controller : NotificationDTO
+deactivate Service
+
+Controller -> UI : 200 OK (NotificationDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+
+
+@enduml

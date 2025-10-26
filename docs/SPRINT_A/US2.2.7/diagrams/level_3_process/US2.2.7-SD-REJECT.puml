@@ -1,0 +1,125 @@
+@startuml US2.2.7-SD-REJECT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.7 - Reject Notification
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nNotificationController" as Controller
+participant "<<component>>\nNotificationService" as Service
+participant "<<component>>\nNotification" as Domain
+participant "<<component>>\nDecisionLogEntry" as DecisionLog
+participant "<<component>>\nNotificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to reject notification
+activate UI #BBDEFB
+UI -> Controller : PATCH /api/Notification/{id}/reject\n(RejectionRequest: officerId, reason)
+activate Controller #BBDEFB
+
+Controller -> Service : RejectNotificationAsync\n(notificationId, officerId, reason)
+activate Service #BBDEFB
+
+Service -> Service : validates IDs (notificationId, officerId)
+Service -> Service : creates Identifier for notificationId
+Service -> Service : creates CitizenId for officerId
+
+Service -> Service : validates reason is not empty
+
+Service -> Repository : GetByIdAsync(notificationId)
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for Notification by ID
+activate Persistence #BBDEFB
+Persistence --> Repository : NotificationDataModel with SafetyOfficers and DecisionLog
+deactivate Persistence
+Repository -> Repository : converts NotificationDataModel to domain model via NotificationMapper
+Repository --> Service : notification
+deactivate Repository
+
+Service -> Service : validates notification.Status == SUBMITTED
+Service -> Service : validates notification not null
+
+Service -> DecisionLog : creates new DecisionLogEntry
+activate DecisionLog #BBDEFB
+DecisionLog -> DecisionLog : validates parameters
+DecisionLog -> DecisionLog : sets timestamp (DateTime.UtcNow)
+DecisionLog -> DecisionLog : sets officer ID
+DecisionLog -> DecisionLog : sets decision outcome (REJECTED)
+DecisionLog -> DecisionLog : sets rejection reason
+DecisionLog --> Service : decisionLogEntry
+deactivate DecisionLog
+
+Service -> Domain : adds decision to decision log via reflection
+activate Domain #BBDEFB
+Domain -> Domain : adds DecisionLogEntry to _decisionLog list
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Domain : updates notification status via reflection
+activate Domain #BBDEFB
+Domain -> Domain : sets Status to REJECTED
+Domain -> Domain : sets RejectionReason to reason
+Domain -> Domain : sets AssignedDock to null
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Repository : Update(notification, errorMessages)
+activate Repository #BBDEFB
+Repository -> Persistence : finds existing NotificationDataModel
+activate Persistence #BBDEFB
+Persistence --> Repository : existingNotificationDataModel
+deactivate Persistence
+
+Repository -> Repository : updates NotificationDataModel with new values
+Repository -> Repository : updates Status field
+Repository -> Repository : updates RejectionReason field
+Repository -> Repository : clears AssignedDock field
+Repository -> Repository : synchronizes DecisionLog collection
+
+Repository -> Persistence : marks NotificationDataModel as modified
+activate Persistence #BBDEFB
+Persistence --> Repository : stateSet
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : notification
+deactivate Repository
+
+Service -> Service : CompleteAsync()
+activate Service #BBDEFB
+Service -> Persistence : SaveChanges()
+activate Persistence #BBDEFB
+Persistence --> Service : changes saved
+deactivate Persistence
+deactivate Service
+
+Service -> Service : converts domain model to NotificationDTO
+Service --> Controller : NotificationDTO
+deactivate Service
+
+Controller -> UI : 200 OK (NotificationDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+
+
+@enduml
