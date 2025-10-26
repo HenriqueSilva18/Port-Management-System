@@ -41,6 +41,7 @@ using Domain.IRepository.Qualification;
 using Domain.Factory.Qualification;
 using DataModel.Repository.Qualification;
 using Application.Services.Qualification;
+using Application.Services.Resource;
 using DataModel.Mapper.Qualification;
 
 using Domain.IRepository;
@@ -53,6 +54,10 @@ using Domain.IRepository.VisitNotification;
 using Domain.IRepository.HumanResource; // <-- NOVO
 
 using Application.Utils;
+using DataModel.Mapper.Resource;
+using DataModel.Repository.Resource;
+using Domain.Factory.Resource;
+using Domain.IRepository.Resource;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -145,6 +150,15 @@ builder.Services.AddScoped<IStaffMemberFactory, StaffMemberFactory>();
 builder.Services.AddTransient<StaffMemberMapper>();
 builder.Services.AddScoped<IStaffMemberService, StaffMemberService>();
 
+// ========== PhysicalResource ==========
+builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
+builder.Services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
+builder.Services.AddTransient<PhysicalResourceMapper>();
+builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
+
+// ========== PhysicalResource History ==========
+builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
+builder.Services.AddTransient<ResourceStatusHistoryMapper>();
 
 // UoW (regista só 1 vez)
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();

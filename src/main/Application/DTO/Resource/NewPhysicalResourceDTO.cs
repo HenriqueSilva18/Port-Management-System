@@ -1,0 +1,19 @@
+﻿using System.Collections.Generic;
+
+namespace Application.DTO.Resource
+{
+    public class NewPhysicalResourceDTO
+    {
+        public string Description { get; set; }
+        public string Type { get; set; }
+
+        public int? ContainersPerHour { get; set; }
+        public int? ContainersPerTrip { get; set; }
+        public double? AvgSpeedPerHour { get; set; }
+
+        public string? AssignedArea { get; set; }
+        public string? Status { get; set; }
+        public int SetupTimeSeconds { get; set; }
+        public List<string>? RequiredQualifications { get; set; }
+    }
+}
