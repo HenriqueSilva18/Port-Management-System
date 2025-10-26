@@ -22,7 +22,7 @@ namespace DataModel.Mapper.HumanResource
         {
             if (dm == null) return null;
 
-            // Converte string para enum com fallback seguro
+           
             if (!Enum.TryParse<CurrentStatus>(dm.CurrentStatus, true, out var status))
                 status = CurrentStatus.Unavailable;
 
@@ -45,7 +45,7 @@ namespace DataModel.Mapper.HumanResource
             => dms?.Select(ToDomain).Where(x => x != null)! ?? Enumerable.Empty<StaffMember>();
 
         // ------------------ DATA <- DOMAIN ------------------
-        // Para 'create': devolve o DM com propriedades escalares; a coleção M-M será tratada no repositório.
+        
         public StaffMemberDataModel ToDataModel(StaffMember domain)
         {
             return new StaffMemberDataModel
@@ -55,12 +55,11 @@ namespace DataModel.Mapper.HumanResource
                 Email = domain.Email,
                 Phone = domain.Phone,
                 CurrentStatus = domain.CurrentStatus.ToString(),
-                // IMPORTANTE: NÃO preencher Qualifications aqui com "new QualificationDataModel"
-                // A ligação M-M é feita no repositório usando entidades já existentes.
+              
             };
         }
 
-        // ------------------ UPDATE (escalares) ------------------
+        // ------------------ UPDATE  ------------------
         public bool UpdateDataModel(StaffMemberDataModel dataModel, StaffMember domain)
         {
             if (dataModel == null) return false;
@@ -70,7 +69,7 @@ namespace DataModel.Mapper.HumanResource
             dataModel.Phone = domain.Phone;
             dataModel.CurrentStatus = domain.CurrentStatus.ToString();
 
-            // NUNCA mexer na coleção M-M aqui. Isso é responsabilidade do repositório.
+            
             return true;
         }
     }

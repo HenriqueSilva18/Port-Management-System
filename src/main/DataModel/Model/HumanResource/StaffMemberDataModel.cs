@@ -5,7 +5,7 @@ namespace DataModel.Model.HumanResource
     using System.ComponentModel.DataAnnotations.Schema;
     using DataModel.Model.Qualification;
 
-    // Entidade persistida de StaffMember
+    
     public class StaffMemberDataModel
     {
         [Key]

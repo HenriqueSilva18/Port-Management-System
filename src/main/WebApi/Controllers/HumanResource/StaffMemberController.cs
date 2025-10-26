@@ -17,7 +17,7 @@ namespace WebApi.Controllers.HumanResource
             _service = service;
         }
 
-        // GET /api/StaffMember/{mecanographicNumber}
+        
         [HttpGet("{mecanographicNumber}", Name = "GetStaffMemberByNumberRoute")]
         public async Task<IActionResult> GetStaffMemberByNumber(string mecanographicNumber)
         {
@@ -28,7 +28,7 @@ namespace WebApi.Controllers.HumanResource
             return Ok(dto);
         }
 
-        // GET /api/StaffMember?number=&name=&status=
+        
         [HttpGet]
         public async Task<IActionResult> GetStaffMembers([FromQuery] string number, [FromQuery] string name, [FromQuery] string status)
         {
@@ -36,7 +36,7 @@ namespace WebApi.Controllers.HumanResource
             return Ok(list);
         }
 
-        // POST /api/StaffMember
+        
         [HttpPost]
         public async Task<IActionResult> CreateStaffMember([FromBody] StaffMemberDTO dto)
         {
@@ -54,12 +54,12 @@ namespace WebApi.Controllers.HumanResource
             }
             catch (ArgumentException ex)
             {
-                // testes esperam a mensagem simples, não ProblemDetails
+               
                 return BadRequest(ex.Message);
             }
         }
 
-        // PUT /api/StaffMember/{mecanographicNumber}
+        
         [HttpPut("{mecanographicNumber}")]
         public async Task<IActionResult> UpdateStaffMember(string mecanographicNumber, [FromBody] StaffMemberDTO update)
         {
@@ -77,7 +77,7 @@ namespace WebApi.Controllers.HumanResource
             }
         }
 
-        // DELETE /api/StaffMember/{mecanographicNumber}
+        
         [HttpDelete("{mecanographicNumber}")]
         public async Task<IActionResult> DeleteStaffMember(string mecanographicNumber)
         {
@@ -88,7 +88,7 @@ namespace WebApi.Controllers.HumanResource
             return NoContent();
         }
 
-        // PUT /api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
+        
         [HttpPut("{mecanographicNumber}/qualification/{qualificationCode}")]
         public async Task<IActionResult> AddQualification(string mecanographicNumber, string qualificationCode)
         {
@@ -105,7 +105,7 @@ namespace WebApi.Controllers.HumanResource
             }
         }
 
-        // DELETE /api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
+  
         [HttpDelete("{mecanographicNumber}/qualification/{qualificationCode}")]
         public async Task<IActionResult> RemoveQualification(string mecanographicNumber, string qualificationCode)
         {

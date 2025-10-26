@@ -58,11 +58,11 @@ namespace Application.Services.HumanResource
 
             if (await _staffMemberRepo.ExistsByNumberAsync(mecanographicNumberIdentifier))
             {
-                // Mensagem EXACTA esperada nos testes
+                
                 throw new ArgumentException($"Staff member with number '{staffDTO.MecanographicNumber}' already exists.");
             }
 
-            // Carrega qualificações existentes (qualquer inexistente é ignorada)
+           
             var qualifications = new List<Domain.Model.Qualification.Qualification>();
             if (staffDTO.Qualifications != null && staffDTO.Qualifications.Any())
             {
@@ -78,7 +78,7 @@ namespace Application.Services.HumanResource
                 staffDTO.MecanographicNumber,
                 staffDTO.Name,
                 staffDTO.Email,
-                staffDTO.Phone,                 // domínio aceita null/empty
+                staffDTO.Phone,                 
                 currentStatus,
                 qualifications
             );
@@ -102,12 +102,12 @@ namespace Application.Services.HumanResource
         // ========== READ: GetAll ==========
         public async Task<List<StaffMemberDTO>> GetAllAsync()
         {
-            // Reutiliza o filtro passando strings vazias
+           
             var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty);
             return ToDTO(staffMembers).ToList();
         }
 
-        // ========== READ: Get com filtros ==========
+        // ========== READ: Get ==========
         public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status)
         {
             var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status);
@@ -124,7 +124,7 @@ namespace Application.Services.HumanResource
             }
             catch
             {
-                // Formato inválido → testes esperam NotFound, não 400
+                
                 return null;
             }
 
@@ -133,7 +133,7 @@ namespace Application.Services.HumanResource
 
             var newStatus = ParseStatus(staffDTO.CurrentStatus ?? existingStaff.CurrentStatus.ToString());
 
-            // Mantém valores existentes quando campos não são fornecidos
+            
             var name = staffDTO.Name ?? existingStaff.Name;
             var email = staffDTO.Email ?? existingStaff.Email;
             var phone = staffDTO.Phone ?? existingStaff.Phone;

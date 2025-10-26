@@ -7,8 +7,8 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Xunit;
-using WebApi.IntegrationTests; // IMPORTANTE: para o factory
-using WebApi;                  // Program
+using WebApi.IntegrationTests; 
+using WebApi;                  
 
 namespace WebApi.IntegrationTests.Tests.HumanResource
 {

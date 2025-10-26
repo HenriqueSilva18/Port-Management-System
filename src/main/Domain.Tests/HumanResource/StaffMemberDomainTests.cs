@@ -1,4 +1,4 @@
-/*using Domain.Model.HumanResource;
+using Domain.Model.HumanResource;
 using Domain.Model.Qualification; 
 using Domain.Model.Shared;
 using Xunit;
@@ -152,4 +152,4 @@ namespace Domain.Tests.HumanResource
             Assert.Empty(staffMember.Qualifications); 
         }
     }
-}*/
+}

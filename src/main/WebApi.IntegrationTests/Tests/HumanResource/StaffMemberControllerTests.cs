@@ -1,4 +1,4 @@
-/*using Application.DTO.HumanResource;
+using Application.DTO.HumanResource;
 using Application.DTO.Qualification;
 using Application.Services.HumanResource;
 using Microsoft.AspNetCore.Mvc;
@@ -130,7 +130,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task GetStaffMemberByNumber_WhenNotFound_ShouldReturnNotFound()
         {
             // Arrange
-            // CORREÇÃO DE NULLABILITY (Se o NRT estiver ativo)
+            
             _mockService.Setup(s => s.GetByNumberAsync(NonExistentNumber))
                 .ReturnsAsync((StaffMemberDTO?)null); 
 
@@ -256,7 +256,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         public async Task AddQualification_WhenStaffMemberNotFound_ShouldReturnNotFound()
         {
             // Arrange
-            // CORREÇÃO DE NULLABILITY (Se o NRT estiver ativo)
+          
             _mockService.Setup(s => s.AddQualificationToStaffMemberAsync(NonExistentNumber, ValidQualCode))
                 .ReturnsAsync((StaffMemberDTO?)null);
 
@@ -305,8 +305,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         [Fact]
         public async Task RemoveQualification_WhenStaffMemberNotFound_ShouldReturnNotFound()
         {
-            // Arrange
-            // CORREÇÃO DE NULLABILITY (Se o NRT estiver ativo)
+            
             _mockService.Setup(s => s.RemoveQualificationFromStaffMemberAsync(NonExistentNumber, ValidQualCode))
                 .ReturnsAsync((StaffMemberDTO?)null);
 
@@ -319,4 +318,4 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
             Assert.Contains($"Staff Member with number '{NonExistentNumber}' not found.", notFoundResult.Value.ToString());
         }
     }
-}*/
+}

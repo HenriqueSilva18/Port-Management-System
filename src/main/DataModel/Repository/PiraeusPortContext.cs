@@ -73,7 +73,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             // PK
             b.HasKey(s => s.MecanographicNumber);
 
-            // Campos escalares
+           
             b.Property(s => s.MecanographicNumber)
                 .HasMaxLength(50)
                 .IsRequired();
@@ -101,10 +101,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
              .UsingEntity(j => j.ToTable("StaffMemberQualifications"));
         });
 
-        // -----------------------------------------------------
-        // Outras entidades
-        // -----------------------------------------------------
-
+        
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>
         {
@@ -167,7 +164,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             entity.HasMany(r => r.RequiredQualifications)
                 .WithMany()
                 .UsingEntity<Dictionary<string, object>>(
-                    "PhysicalResourceQualification", // ✅ Nome da junction table
+                    "PhysicalResourceQualification", 
                     j => j.HasOne<QualificationDataModel>()
                         .WithMany()
                         .HasForeignKey("QualificationCode"),

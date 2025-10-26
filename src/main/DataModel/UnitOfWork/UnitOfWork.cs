@@ -14,16 +14,12 @@ using System.Threading.Tasks;
 
 namespace DataModel.UnitOfWork
 {
-    /// <summary>
-    /// Implementação da Unidade de Trabalho que gerencia as transações de persistência
-    /// e fornece acesso a todos os repositórios.
-    /// Esta versão é robusta, injetando interfaces de repositório diretamente.
-    /// </summary>
+    
     public class UnitOfWork : IUnitOfWork
     {
         private readonly PiraeusPortContext _context;
         
-        // Repositórios injetados diretamente
+        
         public IGenericRepository Generic { get; }
         public IStorageAreaRepository StorageAreaRepository { get; }
         public IManifestRepository ManifestRepository { get; }
@@ -32,7 +28,7 @@ namespace DataModel.UnitOfWork
         public IDockRepository DockRepository { get; }
         public INotificationRepository NotificationRepository { get; }
         public IQualificationRepository QualificationRepository { get; }
-        public IStaffMemberRepository StaffMemberRepository { get; } // Novo Repositório
+        public IStaffMemberRepository StaffMemberRepository { get; } 
         
         public ISafetyOfficerRepository SafetyOfficerRepository  { get; }
 
@@ -46,12 +42,12 @@ namespace DataModel.UnitOfWork
             IDockRepository dockRepository,
             INotificationRepository notificationRepository,
             IQualificationRepository qualificationRepository,
-            IStaffMemberRepository staffMemberRepository, // Injeção do novo Repositório
+            IStaffMemberRepository staffMemberRepository, 
             ISafetyOfficerRepository safetyOfficerRepository)
         {
             _context = context;
             
-            // Atribuições diretas dos repositórios
+            
             Generic = genericRepository;
             StorageAreaRepository = storageAreaRepository;
             ManifestRepository = manifestRepository;

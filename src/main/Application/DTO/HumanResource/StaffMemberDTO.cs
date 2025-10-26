@@ -32,7 +32,6 @@ namespace Application.DTO.HumanResource
                 Name = staff.Name,
                 Email = staff.Email,
                 Phone = staff.Phone,
-                // CORREÇÃO: Converter explicitamente o Enum para string
                 CurrentStatus = staff.CurrentStatus.ToString(), 
                 Qualifications = staff.Qualifications != null
                     ? QualificationDTO.ToDTO(staff.Qualifications).ToList()

@@ -41,10 +41,10 @@ namespace Application.Tests.HumanResource
             _mockQualificationFactory = new Mock<IQualificationFactory>();
             _mockUnitOfWork = new Mock<IUnitOfWork>();
 
-            // UoW: simular persistência bem-sucedida
+       
             _mockUnitOfWork.Setup(u => u.CompleteAsync()).ReturnsAsync(1);
 
-            // Repositório: garantir Tasks concluídas para métodos async void-like
+           
             _mockStaffMemberRepo.Setup(r => r.AddAsync(It.IsAny<StaffMember>()))
                 .Returns(Task.CompletedTask);
             _mockStaffMemberRepo.Setup(r => r.Update(It.IsAny<StaffMember>()))
@@ -52,7 +52,7 @@ namespace Application.Tests.HumanResource
             _mockStaffMemberRepo.Setup(r => r.Delete(It.IsAny<StaffMember>()))
                 .Returns(Task.CompletedTask);
 
-            // Factory.Update: aplicar alterações e devolver a MESMA entidade
+            
             _mockStaffMemberFactory
                 .Setup(f => f.Update(
                     It.IsAny<StaffMember>(),
@@ -66,7 +66,7 @@ namespace Application.Tests.HumanResource
                     return s;
                 });
 
-            // Service sob teste
+            
             _service = new StaffMemberService(
                 _mockStaffMemberRepo.Object,
                 _mockQualificationRepo.Object,
@@ -75,7 +75,7 @@ namespace Application.Tests.HumanResource
                 _mockUnitOfWork.Object
             );
 
-            // Dados comuns
+           
             ValidStaffIdentifier = new Identifier(ValidNumber);
             ValidQualificationIdentifier = new Identifier("OPE1234567");
 
