@@ -1,0 +1,44 @@
+@startuml US2.2.8-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.8 - Create/Submit Vessel Visit Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nVessel Visit Notification Management" as VisitNotification
+
+activate Agent #BBDEFB
+Agent -> UI : requests to create a new vessel visit notification
+activate UI #BBDEFB
+UI --> Agent : asks for notification creation data\n(vessel IMO, estimated arrival/departure, cargo manifest,\ncrew information, representative data)
+deactivate UI
+
+Agent -> UI : types vessel visit notification details\n(vesselId, cargoManifest, crewList, estimatedArrival, estimatedDeparture, etc.)
+activate UI #BBDEFB
+UI --> Agent : shows all data and requests confirmation
+deactivate UI
+
+Agent -> UI : confirms data
+activate UI #BBDEFB
+UI -> VisitNotification : creates and stores vessel visit notification
+activate VisitNotification #BBDEFB
+VisitNotification --> UI : notification created success/error
+deactivate VisitNotification
+
+UI --> Agent : displays success/error message\nand shows status = "IN_PROGRESS"
+deactivate UI
+
+@enduml
