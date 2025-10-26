@@ -19,7 +19,8 @@ public interface IOrganizationRepository : IGenericRepository<Organization>
 
 	
 	Task<Organization> Update(Organization organization, List<string> errorMessages);
-
-
+	
+	Task<Organization> FindByRepresentativeIdAsync(CitizenId citizenId);
+	
 	Task<bool> OrganizationExists(Identifier id);
 }

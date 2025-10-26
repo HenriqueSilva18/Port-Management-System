@@ -10,8 +10,6 @@ namespace DataModel.Model.VisitNotification
     {
         // Primary Key (e.g., "SAF1234567")
         // We use the Identifier's value as the PK.
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.None)] // ID provided by application
         public string Id { get; set; }
 
         public string Name { get; set; }

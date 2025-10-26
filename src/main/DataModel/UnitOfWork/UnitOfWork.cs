@@ -5,11 +5,12 @@ using Domain.IRepository.Vessel;
 using Domain.IRepository.Dock;
 using Domain.IRepository.VisitNotification;
 using Domain.IRepository.Qualification;
-using Domain.IRepository.HumanResource; // Novo Repositório
+using Domain.IRepository.HumanResource;
 using DataModel.Repository;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Threading.Tasks;
+using Domain.IRepository.ShippingAgent;
 
 
 namespace DataModel.UnitOfWork
@@ -29,6 +30,9 @@ namespace DataModel.UnitOfWork
         public INotificationRepository NotificationRepository { get; }
         public IQualificationRepository QualificationRepository { get; }
         public IStaffMemberRepository StaffMemberRepository { get; } 
+        public IOrganizationRepository OrganizationRepository { get; }
+        public IRepresentativeRepository RepresentativeRepository { get; }
+        public IVesselRecordRepository VesselRecordRepository { get; }
         
         public ISafetyOfficerRepository SafetyOfficerRepository  { get; }
 
@@ -43,7 +47,10 @@ namespace DataModel.UnitOfWork
             INotificationRepository notificationRepository,
             IQualificationRepository qualificationRepository,
             IStaffMemberRepository staffMemberRepository, 
-            ISafetyOfficerRepository safetyOfficerRepository)
+            IOrganizationRepository organizationRepository,
+            ISafetyOfficerRepository safetyOfficerRepository,
+            IRepresentativeRepository representativeRepository,
+            IVesselRecordRepository vesselRecordRepository)
         {
             _context = context;
             
@@ -57,7 +64,10 @@ namespace DataModel.UnitOfWork
             NotificationRepository = notificationRepository;
             QualificationRepository = qualificationRepository;
             StaffMemberRepository = staffMemberRepository;
+            OrganizationRepository = organizationRepository;
             SafetyOfficerRepository = safetyOfficerRepository;
+            RepresentativeRepository = representativeRepository;
+            VesselRecordRepository = vesselRecordRepository;
         }
 
         public async Task<int> CompleteAsync()

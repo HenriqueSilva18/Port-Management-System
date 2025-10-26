@@ -5,7 +5,8 @@ using Domain.IRepository.Vessel;
 using Domain.IRepository.Dock;
 using Domain.IRepository.VisitNotification;
 using Domain.IRepository.Qualification;
-using Domain.IRepository.HumanResource; // ADICIONADO
+using Domain.IRepository.HumanResource;
+using Domain.IRepository.ShippingAgent;
 
 namespace DataModel.UnitOfWork;
 
@@ -23,8 +24,10 @@ public interface IUnitOfWork : IDisposable
     
     ISafetyOfficerRepository SafetyOfficerRepository  { get; }
 
-    // PROPRIEDADE NECESSÁRIA PARA O NOVO AGREGADO
+    IOrganizationRepository OrganizationRepository { get; }
+    IRepresentativeRepository RepresentativeRepository { get; }
     IStaffMemberRepository StaffMemberRepository { get; } 
+    IVesselRecordRepository VesselRecordRepository { get; }
     
     Task<int> CompleteAsync();
 }

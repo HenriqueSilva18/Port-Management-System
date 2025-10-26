@@ -58,7 +58,6 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new ManifestEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
-        modelBuilder.ApplyConfiguration(new SafetyOfficerEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
         //modelBuilder.ApplyConfiguration(new PhysicalResourceEntityTypeConfiguration());

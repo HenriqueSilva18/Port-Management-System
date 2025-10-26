@@ -10,8 +10,7 @@ namespace Application.DTO.VisitNotification
     public class NotificationInputDTO
     {
         // --- Required Foreign Keys ---
-        public string RepresentativeId { get; set; }
-        public string OrganizationId { get; set; }
+        public string RepresentativeCitizenId { get; set; }
         public string VesselIMO { get; set; }
 
         // --- Data Fields ---

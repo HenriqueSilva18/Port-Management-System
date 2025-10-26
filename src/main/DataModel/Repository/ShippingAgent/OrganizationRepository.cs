@@ -92,6 +92,16 @@ public class OrganizationRepository : GenericRepository<Organization>, IOrganiza
 
         return organization;
     }
+    
+    public async Task<Organization> FindByRepresentativeIdAsync(CitizenId citizenId)
+    {
+        var orgDM = await _context.Set<OrganizationDataModel>()
+            .Include(o => o.Representatives)
+            .Include(o => o.Address)
+            .FirstOrDefaultAsync(o => o.Representatives.Any(r => r.CitizenId == citizenId.Value)); 
+        
+        return _organizationMapper.ToDomain(orgDM);
+    }
 
     public async Task<bool> OrganizationExists(Identifier id)
         => await _context.Set<OrganizationDataModel>().AnyAsync(o => o.Identifier == id.Value);

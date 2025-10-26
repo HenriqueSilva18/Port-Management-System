@@ -19,7 +19,7 @@ namespace Domain.Factory.VisitNotification
         // Creates a new Notification aggregate instance.
         public Notification NewNotification(
             string idValue,
-            string representativeIdValue,
+            string representativeCitizenIdValue,
             string organizationIdValue,
             string vesselIMOValue,
             int cargoVolume,
@@ -33,7 +33,7 @@ namespace Domain.Factory.VisitNotification
         {
             // 1. Create simple Value Objects and Identifiers
             Identifier id = new Identifier(idValue); // Assumes "VNF..."
-            Identifier representativeId = new Identifier(representativeIdValue);
+            CitizenId representativeId = new CitizenId(representativeCitizenIdValue);
             Identifier organizationId = new Identifier(organizationIdValue);
             IMO vesselIMO = new IMO(vesselIMOValue); // Assumes IMO VO exists
 
@@ -46,7 +46,7 @@ namespace Domain.Factory.VisitNotification
                 foreach (var officerData in safetyOfficersData)
                 {
                     // Construct the Identifier for the officer
-                    Identifier officerId = new Identifier(officerData.Item1); // e.g., "SAF0000001"
+                    CitizenId officerId = new CitizenId(officerData.Item1);
                     
                     // Construct each SafetyOfficer VO
                     safetyOfficers.Add(new SafetyOfficer(
