@@ -121,7 +121,8 @@ builder.Services.AddScoped<IVesselTypeService, VesselTypeService>();
 builder.Services.AddScoped<IVesselRecordRepository, VesselRecordRepository>();
 builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
 builder.Services.AddTransient<VesselRecordMapper>();
-builder.Services.AddScoped<VesselRecordService>();
+builder.Services.AddScoped<IVesselRecordService, VesselRecordService>();
+
 
 // Dock
 builder.Services.AddScoped<IDockRepository, DockRepository>();
