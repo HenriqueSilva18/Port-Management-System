@@ -80,15 +80,25 @@ namespace Application.Services.VisitNotification
             string? representativeId = null, string? organizationId = null, string? vesselIMO = null,
             NotificationStatus? status = null, DateTime? startDate = null, DateTime? endDate = null)
         {
-             try {
-                Identifier? repId = representativeId == null ? null : new Identifier(representativeId);
+            try {
+                // Convert a string? representativeId para CitizenId?
+                CitizenId? repId = representativeId == null ? null : new CitizenId(representativeId);
+        
+                // O resto mantém-se igual
                 Identifier? orgId = organizationId == null ? null : new Identifier(organizationId);
                 IMO? imo = vesselIMO == null ? null : new IMO(vesselIMO);
 
+                // Agora o repositório recebe o tipo correto (CitizenId?)
                 var notifications = await _unitOfWork.NotificationRepository.FindByCriteriaAsync(repId, orgId, imo, status, startDate, endDate);
                 return NotificationDTO.ToDTO(notifications);
-            } catch (Exception) {
-                 // Log error
+            } 
+            catch (ArgumentException ex) // Captura erros de IDs inválidos
+            {
+                // Log ex
+                return new List<NotificationDTO>();
+            }
+            catch (Exception) {
+                // Log error
                 return new List<NotificationDTO>();
             }
         }

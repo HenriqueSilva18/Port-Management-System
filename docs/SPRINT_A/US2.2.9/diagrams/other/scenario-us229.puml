@@ -1,0 +1,28 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US2.2.9
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Shipping Agent Representative" as SAR
+actor "Port Authority Officer" as PAO
+
+rectangle "Port Management System" {
+
+    usecase UC1 as "Create In-Progress Notification"
+    usecase UC2 as "Update In-Progress Notification"
+    usecase UC3 as "Submit Notification"
+    usecase UC4 as "View Notification Details"
+    usecase UC5 as "Withdraw Notification"
+
+}
+
+SAR -- UC1
+SAR -- UC2
+SAR -- UC3
+SAR -- UC4
+SAR -- UC5
+
+@enduml

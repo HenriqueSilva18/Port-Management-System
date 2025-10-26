@@ -1,0 +1,76 @@
+@startuml US2.2.10-SD-SEARCH
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.10 - Search/View Vessel Visit Notifications (Level 3)
+
+actor "Shipping Agent Representative" as Agent
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nNotificationController" as Controller
+participant "<<component>>\nNotificationService" as Service
+participant "<<component>>\nNotificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+' --- SEARCH LIST FLOW ---
+activate Agent #BBDEFB
+Agent -> UI : requests to view/search notifications
+activate UI #BBDEFB
+UI -> Controller : GET /api/Notification/search\n?vesselIMO&status&representativeId&fromDate&toDate
+activate Controller #BBDEFB
+
+Controller -> Service : SearchNotificationsAsync(filters)
+activate Service #BBDEFB
+Service -> Repository : FindByCriteriaAsync(orgScope, vesselIMO, status,\nrepresentativeId, fromDate, toDate)
+activate Repository #BBDEFB
+Repository -> Persistence : query notifications with filters\n(and organization scope)
+activate Persistence #BBDEFB
+Persistence --> Repository : list<NotificationDataModel>
+deactivate Persistence
+Repository --> Service : list<Notification> (mapped)
+deactivate Repository
+
+Service -> Service : map Domain -> list<NotificationDTO>
+Service --> Controller : 200 OK (list<NotificationDTO>)
+deactivate Service
+
+Controller -> UI : 200 OK (list<NotificationDTO>)
+deactivate Controller
+UI --> Agent : displays filtered list (status, dock, reason,\nETA/ETD, last updated)
+deactivate UI
+
+' --- VIEW DETAILS FLOW ---
+Agent -> UI : selects a notification to view details
+activate UI #BBDEFB
+UI -> Controller : GET /api/Notification/{id}
+activate Controller #BBDEFB
+Controller -> Service : GetNotificationByIdAsync(id)
+activate Service #BBDEFB
+Service -> Repository : GetByIdAsync(id)
+activate Repository #BBDEFB
+Repository -> Persistence : find notification by id
+activate Persistence #BBDEFB
+Persistence --> Repository : NotificationDataModel?
+deactivate Persistence
+Repository --> Service : Notification? (mapped)
+deactivate Repository
+Service -> Service : map Domain -> NotificationDTO
+Service --> Controller : 200 OK (NotificationDTO)
+deactivate Service
+Controller -> UI : 200 OK (NotificationDTO)
+deactivate Controller
+UI --> Agent : displays detailed notification information
+deactivate UI
+
+@enduml

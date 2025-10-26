@@ -1,0 +1,350 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+
+    enum NotificationStatus {
+        IN_PROGRESS
+        SUBMITTED
+        APPROVED
+        REJECTED
+        WITHDRAWN
+    }
+
+    class Notification {
+        - _id : Identifier
+        - _representativeId : CitizenId
+        - _organizationId : Identifier
+        - _vesselIMO : IMO
+        - _cargoVolume : int
+        - _specialRequirements : string
+        - _expectedArrival : DateTime
+        - _expectedDeparture : DateTime
+        - _cargoType : CargoType
+        - _crewInfo : CrewInformation
+        - _status : NotificationStatus
+        - _assignedDock : Identifier
+        - _rejectionReason : string
+        - _decisionLog : List<DecisionLogEntry>
+
+        + Notification(idValue, representativeIdValue, organizationIdValue, vesselIMOValue, cargoVolume, specialRequirements, expectedArrival, expectedDeparture, cargoType, crewInfo)
+        + Submit() : bool
+        + Approve(assignedDock: Identifier, officerId: Identifier) : bool
+        + Reject(reason: string, officerId: Identifier) : bool
+        + Withdraw() : bool
+        + AddDecisionLog(entry: DecisionLogEntry) : void
+    }
+
+    class CrewInformation {
+        - _captainName : string
+        - _numCrewMembers : int
+        - _safetyOfficers : List<SafetyOfficer>
+
+        + CrewInformation(captainName, numCrewMembers, safetyOfficers)
+        + IsValidForCargoType(cargoType: CargoType) : bool
+    }
+
+    class SafetyOfficer {
+        - _id : CitizenId
+        - _name : string
+        - _nationality : string
+
+        + SafetyOfficer(id, name, nationality)
+    }
+
+    class DecisionLogEntry {
+        - _timestamp : DateTime
+        - _officerId : Identifier
+        - _decisionOutcome : NotificationStatus
+        - _reasonOrDockInfo : string
+
+        + DecisionLogEntry(timestamp, officerId, decisionOutcome, reasonOrDockInfo)
+    }
+
+    interface INotificationRepository {
+        + GetAllAsync() : Task<IEnumerable<Notification>>
+        + GetByIdAsync(id) : Task<Notification?>
+        + FindByCriteriaAsync(representativeId: string?, organizationId: string?, vesselIMO: string?, status: NotificationStatus?, start: DateTime?, end: DateTime?) : Task<IEnumerable<Notification>>
+        + Add(notification) : Task<Notification>
+        + Update(notification, errorMessages: List<string>) : Task<Notification>
+        + NotificationExistsAsync(id) : Task<bool>
+        + GetLastNotificationIdAsync() : Task<Identifier?>
+    }
+
+    interface ISafetyOfficerRepository {
+        + GetLastSafetyOfficerIdAsync() : Task<Identifier?>
+    }
+
+    interface INotificationFactory {
+        + NewNotification(idValue, representativeIdValue, organizationIdValue, vesselIMOValue, cargoVolume, specialRequirements, expectedArrival, expectedDeparture, cargoType, captainName, numCrewMembers, safetyOfficersData: IEnumerable<Tuple<string,string,string>>) : Notification
+    }
+
+    class NotificationFactory {
+        + NewNotification(idValue, representativeIdValue, organizationIdValue, vesselIMOValue, cargoVolume, specialRequirements, expectedArrival, expectedDeparture, cargoType, captainName, numCrewMembers, safetyOfficersData: IEnumerable<Tuple<string,string,string>>) : Notification
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+
+    interface INotificationService {
+        + CreateNotificationAsync(dto:NotificationInputDTO) : Task<NotificationDTO>
+        + UpdateNotificationAsync(id:string, dto:NotificationUpdateDTO) : Task<NotificationDTO>
+        + GetAllNotificationsAsync() : Task<IEnumerable<NotificationDTO>>
+        + GetNotificationByIdAsync(id:string) : Task<NotificationDTO>
+        + SearchNotificationsAsync(representativeId:string?, organizationId:string?, vesselIMO:string?, status:string?, start:DateTime?, end:DateTime?) : Task<IEnumerable<NotificationDTO>>
+        + SubmitAsync(id:string) : Task<NotificationDTO>
+        + ApproveAsync(id:string, officerId:string, assignedDockId:string) : Task<NotificationDTO>
+        + RejectAsync(id:string, officerId:string, reason:string) : Task<NotificationDTO>
+        + WithdrawAsync(id:string) : Task<NotificationDTO>
+    }
+
+    class NotificationService {
+        - _notificationRepository : INotificationRepository
+        - _safetyOfficerRepository : ISafetyOfficerRepository
+        - _notificationFactory : INotificationFactory
+        - _unitOfWork : IUnitOfWork
+
+        + NotificationService(notificationRepository, safetyOfficerRepository, notificationFactory, unitOfWork)
+        + CreateNotificationAsync(dto:NotificationInputDTO) : Task<NotificationDTO>
+        + UpdateNotificationAsync(id:string, dto:NotificationUpdateDTO) : Task<NotificationDTO?>
+        + GetAllNotificationsAsync() : Task<IEnumerable<NotificationDTO>>
+        + GetNotificationByIdAsync(id:string) : Task<NotificationDTO?>
+        + SearchNotificationsAsync(representativeId:string?, organizationId:string?, vesselIMO:string?, status:string?, start:DateTime?, end:DateTime?) : Task<IEnumerable<NotificationDTO>>
+        + SubmitAsync(id:string) : Task<NotificationDTO?>
+        + ApproveAsync(id:string, officerId:string, assignedDockId:string) : Task<NotificationDTO?>
+        + RejectAsync(id:string, officerId:string, reason:string) : Task<NotificationDTO?>
+        + WithdrawAsync(id:string) : Task<NotificationDTO?>
+    }
+
+    class NotificationInputDTO {
+        + RepresentativeId : string
+        + OrganizationId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : string
+        + CrewInformation : CrewInformationInputDTO
+    }
+
+    class NotificationUpdateDTO {
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : string
+        + CrewInformation : CrewInformationInputDTO
+    }
+
+    class NotificationDTO {
+        + Id : string
+        + RepresentativeId : string
+        + OrganizationId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : string
+        + CrewInformation : CrewInformationDTO
+        + Status : string
+        + AssignedDock : string
+        + RejectionReason : string
+        + DecisionLog : List<DecisionLogEntryDTO>
+
+        + {static} ToDTO(notification:Notification) : NotificationDTO
+        + {static} ToDTO(notifications:IEnumerable<Notification>) : IEnumerable<NotificationDTO>
+    }
+
+    class CrewInformationDTO {
+        + CaptainName : string
+        + NumCrewMembers : int
+        + SafetyOfficers : List<SafetyOfficerDTO>
+    }
+
+    class CrewInformationInputDTO {
+        + CaptainName : string
+        + NumCrewMembers : int
+        + SafetyOfficers : List<SafetyOfficerInputDTO>
+    }
+
+    class SafetyOfficerDTO {
+        + Id : string
+        + Name : string
+        + Nationality : string
+    }
+
+    class SafetyOfficerInputDTO {
+        + Id : string
+        + Name : string
+        + Nationality : string
+    }
+
+    class DecisionLogEntryDTO {
+        + Timestamp : DateTime
+        + OfficerId : string
+        + DecisionOutcome : string
+        + ReasonOrDockInfo : string
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class NotificationController {
+        - _notificationService : INotificationService
+
+        + NotificationController(notificationService)
+        + CreateNotification(dto:NotificationInputDTO) : Task<IActionResult>
+        + UpdateNotification(id:string, dto:NotificationUpdateDTO) : Task<IActionResult>
+        + GetAllNotifications() : Task<IActionResult>
+        + GetNotificationById(id:string) : Task<IActionResult>
+        + SearchNotifications(representativeId:string?, organizationId:string?, vesselIMO:string?, status:string?, start:DateTime?, end:DateTime?) : Task<IActionResult>
+        + SubmitNotification(id:string) : Task<IActionResult>
+        + ApproveNotification(id:string, request) : Task<IActionResult>
+        + RejectNotification(id:string, request) : Task<IActionResult>
+        + WithdrawNotification(id:string) : Task<IActionResult>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+
+    class NotificationDataModel {
+        + Id : string
+        + RepresentativeId : string
+        + OrganizationId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : int
+        + Status : int
+        + AssignedDock : string
+        + RejectionReason : string
+
+        + SafetyOfficers : ICollection<SafetyOfficerDataModel>
+        + DecisionLog : ICollection<DecisionLogEntryDataModel>
+    }
+
+    class SafetyOfficerDataModel {
+        + Id : string
+        + NotificationId : string
+        + Name : string
+        + Nationality : string
+    }
+
+    class DecisionLogEntryDataModel {
+        + Id : string
+        + NotificationId : string
+        + Timestamp : DateTime
+        + OfficerId : string
+        + DecisionOutcome : int
+        + ReasonOrDockInfo : string
+    }
+
+    class NotificationRepository {
+        - _notificationMapper : NotificationMapper
+
+        + NotificationRepository(context, factory)
+        + GetAllAsync() : Task<IEnumerable<Notification>>
+        + GetByIdAsync(id:string) : Task<Notification?>
+        + FindByCriteriaAsync(representativeId:string?, organizationId:string?, vesselIMO:string?, status:NotificationStatus?, start:DateTime?, end:DateTime?) : Task<IEnumerable<Notification>>
+        + Add(notification:Notification) : Task<Notification>
+        + Update(notification:Notification, errorMessages:List<string>) : Task<Notification>
+        + NotificationExistsAsync(id:string) : Task<bool>
+        + GetLastNotificationIdAsync() : Task<Identifier?>
+    }
+
+    class SafetyOfficerRepository {
+        + GetLastSafetyOfficerIdAsync() : Task<Identifier?>
+    }
+
+    class NotificationMapper {
+        + ToDomain(dataModel:NotificationDataModel) : Notification
+        + ToDomain(dataModels:IEnumerable<NotificationDataModel>) : IEnumerable<Notification>
+        + ToDataModel(domain:Notification) : NotificationDataModel
+        + UpdateDataModel(dataModel:NotificationDataModel, domain:Notification) : bool
+    }
+
+    class SafetyOfficerMapper {
+        + ToDomain(dataModel:SafetyOfficerDataModel) : SafetyOfficer
+        + ToDomain(dataModels:IEnumerable<SafetyOfficerDataModel>) : IEnumerable<SafetyOfficer>
+        + ToDataModel(domain:SafetyOfficer) : SafetyOfficerDataModel
+        + UpdateDataModel(dataModel:SafetyOfficerDataModel, domain:SafetyOfficer) : bool
+    }
+
+    class DecisionLogEntryMapper {
+        + ToDomain(dataModel:DecisionLogEntryDataModel) : DecisionLogEntry
+        + ToDomain(dataModels:IEnumerable<DecisionLogEntryDataModel>) : IEnumerable<DecisionLogEntry>
+        + ToDataModel(domain:DecisionLogEntry) : DecisionLogEntryDataModel
+        + UpdateDataModel(dataModel:DecisionLogEntryDataModel, domain:DecisionLogEntry) : bool
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+NotificationRepository ..|> INotificationRepository
+SafetyOfficerRepository ..|> ISafetyOfficerRepository
+NotificationFactory ..|> INotificationFactory
+
+' Main Flow: Controller -> Service -> Repository
+NotificationController --> INotificationService : uses
+NotificationService --> INotificationRepository : uses
+NotificationService --> INotificationFactory : uses
+
+' Domain relationships
+Notification --> CrewInformation : has
+CrewInformation --> SafetyOfficer : includes *
+Notification --> DecisionLogEntry : logs *
+
+' Data Layer Flow
+NotificationRepository --> NotificationMapper : uses
+NotificationRepository --> NotificationDataModel : persists
+SafetyOfficerRepository --> SafetyOfficerDataModel : persists
+NotificationMapper --> NotificationDataModel : converts
+SafetyOfficerMapper --> SafetyOfficerDataModel : converts
+DecisionLogEntryMapper --> DecisionLogEntryDataModel : converts
+
+' DTO Usage
+NotificationService --> NotificationDTO : returns
+NotificationService --> NotificationInputDTO : accepts
+NotificationService --> NotificationUpdateDTO : accepts
+NotificationController --> NotificationDTO : uses
+NotificationController --> NotificationInputDTO : uses
+NotificationController --> NotificationUpdateDTO : uses
+
+' Layout improvements for vertical orientation
+Notification -[hidden]-> NotificationService
+NotificationService -[hidden]-> NotificationController
+NotificationRepository -[hidden]-> NotificationMapper
+NotificationMapper -[hidden]-> NotificationDataModel
+
+' Force vertical stacking
+NotificationRepository -[hidden]-> INotificationRepository
+NotificationFactory -[hidden]-> INotificationFactory
+
+@enduml

@@ -20,7 +20,7 @@ This document presents the analysis and design views for User Story 2.2.4, which
 ### Process Views
 
 #### Create Storage Area
-![US2.2.4 SSD Create](diagrams/level_1_process/US2.2.4-SSD-CREATE.png)
+![US2.2.4 SSD Create](diagrams/level_1_process/US2.2.4-SSD-REGISTER.png)
 
 #### Update Storage Area
 ![US2.2.4 SSD Update](diagrams/level_1_process/US2.2.4-SSD-UPDATE.png)
