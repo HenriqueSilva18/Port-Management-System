@@ -1,4 +1,4 @@
-﻿// src/main/Domain/Model/VisitNotification/NotificationStatus.cs
+﻿
 namespace Domain.Model.VisitNotification
 {
     // Represents the lifecycle status of a Vessel Visit Notification.

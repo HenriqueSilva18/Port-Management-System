@@ -7,7 +7,6 @@ using Domain.Model.VisitNotification;
 using Domain.Model.Shared;
 using Domain.Model.Vessel;
 using Domain.Model.CargoManifest;
-// No longer need any Manifest mappers or factories
 
 namespace DataModel.Mapper.VisitNotification
 {
@@ -18,15 +17,10 @@ namespace DataModel.Mapper.VisitNotification
         private readonly INotificationFactory _notificationFactory;
         private readonly SafetyOfficerMapper _safetyOfficerMapper;
         private readonly DecisionLogEntryMapper _decisionLogMapper;
-        // The ManifestMapper dependency has been REMOVED.
 
-        // CORRIGIDO: Constructor injecting the main factory and creating helper mappers.
-        // Removidas as dependências de ManifestFactory e ManifestEntryFactory
         public NotificationMapper(INotificationFactory notificationFactory)
         {
             _notificationFactory = notificationFactory ?? throw new ArgumentNullException(nameof(notificationFactory));
-
-            // These mappers are simple and can be instantiated here.
             _safetyOfficerMapper = new SafetyOfficerMapper();
             _decisionLogMapper = new DecisionLogEntryMapper();
         }
@@ -41,7 +35,6 @@ namespace DataModel.Mapper.VisitNotification
             IEnumerable<DecisionLogEntry> decisionLog = _decisionLogMapper.ToDomain(dm.DecisionLog);
 
             // 2. Create the data tuples for the factory
-            // Tuple<IdValue, Name, Nationality>
             var safetyOfficersData = safetyOfficers
                 .Select(so => new Tuple<string, string, string>(so.Id.Value, so.Name, so.Nationality))
                 .ToList();
@@ -61,37 +54,24 @@ namespace DataModel.Mapper.VisitNotification
                 dm.CaptainName,
                 dm.NumCrewMembers,
                 safetyOfficersData
-                // No manifests are passed to the constructor
             );
-
-            // --- 4. CORRIGIDO: Manually restore non-creation properties ---
-            // Assumes the domain Notification class has internal setters or methods
-            // to set Status, AssignedDock, RejectionReason, and add DecisionLog entries.
-            // If not, you MUST modify the Notification domain class.
-
-            // Example using hypothetical internal setters/methods:
-            // (Replace with your actual domain class implementation)
-
-             // notification.SetStatusInternal(dm.Status); // Example method
-             typeof(Notification).GetProperty("Status")?.SetValue(notification, dm.Status); // Reflection example if setter is private/internal
+            
+             typeof(Notification).GetProperty("Status")?.SetValue(notification, dm.Status);
 
             if (!string.IsNullOrEmpty(dm.AssignedDock))
             {
-                 // notification.AssignDockInternal(new Identifier(dm.AssignedDock)); // Example method
-                 typeof(Notification).GetProperty("AssignedDock")?.SetValue(notification, new Identifier(dm.AssignedDock)); // Reflection example
+                 typeof(Notification).GetProperty("AssignedDock")?.SetValue(notification, new Identifier(dm.AssignedDock));
             }
              if (!string.IsNullOrEmpty(dm.RejectionReason))
              {
-                 // notification.SetRejectionReasonInternal(dm.RejectionReason); // Example method
-                 typeof(Notification).GetProperty("RejectionReason")?.SetValue(notification, dm.RejectionReason); // Reflection example
+                 typeof(Notification).GetProperty("RejectionReason")?.SetValue(notification, dm.RejectionReason);
              }
-
-            // Restore Decision Log - assumes an internal method AddDecisionLogEntryInternal exists
+             
              var decisionLogList = (List<DecisionLogEntry>)typeof(Notification).GetField("_decisionLog", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(notification);
              if (decisionLogList != null)
              {
-                 decisionLogList.Clear(); // Clear any potential default entries
-                 decisionLogList.AddRange(decisionLog); // Add the loaded entries
+                 decisionLogList.Clear();
+                 decisionLogList.AddRange(decisionLog);
              }
 
 
@@ -101,7 +81,7 @@ namespace DataModel.Mapper.VisitNotification
         // Converts an enumerable of DataModels to a list of Domain aggregates.
         public IEnumerable<Notification> ToDomain(IEnumerable<NotificationDataModel> dms)
         {
-            return dms?.Select(ToDomain).ToList() ?? new List<Notification>(); // Return empty list if null
+            return dms?.Select(ToDomain).ToList() ?? new List<Notification>();
         }
 
         // Converts a Notification (domain aggregate) to a NotificationDataModel (persistence).
@@ -128,13 +108,8 @@ namespace DataModel.Mapper.VisitNotification
             dataModel.Status = domain.Status;
             dataModel.AssignedDock = domain.AssignedDock?.Value;
             dataModel.RejectionReason = domain.RejectionReason;
-
-            // Update flattened Crew Info
             dataModel.CaptainName = domain.CrewInfo.CaptainName;
             dataModel.NumCrewMembers = domain.CrewInfo.NumCrewMembers;
-
-            // NOTE: Updating child collections (SafetyOfficers, DecisionLog)
-            // is handled in the Repository.Update method.
 
             return true;
         }

@@ -1,5 +1,4 @@
 ﻿using DataModel.Model.VisitNotification;
-// No longer need DataModel.Model.CargoManifest
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,7 +15,7 @@ namespace DataModel.Configuration.VisitNotification
             // Set the primary key
             b.HasKey(n => n.Id);
             
-            // Configure the primary key property (Application-Assigned ID: VNFxxxxxx)
+            // Configure the primary key property
             b.Property(n => n.Id)
                 .ValueGeneratedNever()
                 .HasMaxLength(60);
@@ -24,32 +23,23 @@ namespace DataModel.Configuration.VisitNotification
             // Configure Foreign Keys/Identifiers
             b.Property(n => n.RepresentativeId).HasMaxLength(60).IsRequired();
             b.Property(n => n.OrganizationId).HasMaxLength(60).IsRequired();
-            b.Property(n => n.VesselIMO).HasMaxLength(15).IsRequired(); // IMO format
+            b.Property(n => n.VesselIMO).HasMaxLength(15).IsRequired();
 
             // Configure Data Fields
             b.Property(n => n.CargoVolume).IsRequired();
             b.Property(n => n.SpecialRequirements).HasMaxLength(1000);
             b.Property(n => n.ExpectedArrival).IsRequired();
             b.Property(n => n.ExpectedDeparture).IsRequired();
-            b.Property(n => n.CargoType).IsRequired(); // Enum
+            b.Property(n => n.CargoType).IsRequired();
 
             // Configure Status and Decision Fields
             b.Property(n => n.Status).IsRequired();
-            b.Property(n => n.AssignedDock).HasMaxLength(60); // Nullable FK/Identifier
-            b.Property(n => n.RejectionReason).HasMaxLength(500); // Nullable Reason
+            b.Property(n => n.AssignedDock).HasMaxLength(60);
+            b.Property(n => n.RejectionReason).HasMaxLength(500);
 
             // Configure Flattened Crew Information
             b.Property(n => n.CaptainName).HasMaxLength(100).IsRequired();
             b.Property(n => n.NumCrewMembers).IsRequired();
-
-            // --- Relationships (Configured in the child entity configurations) ---
-            
-            // 1. SafetyOfficers (Owned) - Configured in SafetyOfficerEntityTypeConfiguration
-            // 2. DecisionLog (Owned) - Configured in DecisionLogEntryEntityTypeConfiguration
-            
-            // 3. Manifests (Referenced) - This relationship is configured in
-            //    ManifestEntityTypeConfiguration (HasOne Notification)
-            //    We REMOVE the HasMany from here.
         }
     }
 }

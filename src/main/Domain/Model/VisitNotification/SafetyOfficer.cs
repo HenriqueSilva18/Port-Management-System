@@ -1,6 +1,6 @@
-﻿// src/main/Domain/Model/VisitNotification/SafetyOfficer.cs
+﻿
 using System;
-using Domain.Model.Shared; // Required for Identifier
+using Domain.Model.Shared;
 
 namespace Domain.Model.VisitNotification
 {
@@ -8,7 +8,7 @@ namespace Domain.Model.VisitNotification
     // Required if cargo type is HAZMAT.
     public class SafetyOfficer
     {
-        // Unique Identifier for the Safety Officer (e.g., SAF0000001)
+        // Unique Identifier for the Safety Officer
         public CitizenId Id { get; private set; }
         public string Name { get; private set; }
         public string Nationality { get; private set; }
@@ -40,8 +40,6 @@ namespace Domain.Model.VisitNotification
             if (obj == null || GetType() != obj.GetType()) return false;
             SafetyOfficer other = (SafetyOfficer)obj;
             
-            // Two SafetyOfficers are the same if their IDs are the same.
-            // Name and Nationality are attributes of that ID.
             return Id == other.Id;
         }
 

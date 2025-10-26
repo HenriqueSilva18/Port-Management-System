@@ -23,31 +23,27 @@ namespace WebApi.Controllers.VisitNotification
         public NotificationController(INotificationService notificationService)
         {
             _notificationService = notificationService;
-             _errorMessages = new List<string>(); // Initialize error list for each request context
+             _errorMessages = new List<string>();
         }
 
         // --- GET Methods (Retrieval and Search) ---
-
-        /// <summary>
-        /// GET: api/Notification
-        /// Gets all notifications.
-        /// </summary>
+        
+        // GET: api/Notification
+        // Gets all notifications.
         [HttpGet]
         public async Task<ActionResult<IEnumerable<NotificationDTO>>> GetAllNotifications()
         {
-             _errorMessages = new List<string>(); // Reset errors
+             _errorMessages = new List<string>();
             IEnumerable<NotificationDTO> notifications = await _notificationService.GetAllAsync();
             return Ok(notifications);
         }
-
-        /// <summary>
-        /// GET: api/Notification/{id}
-        /// Gets a specific notification by its ID.
-        /// </summary>
+        
+        // GET: api/Notification/{id}
+        // Gets a specific notification by its ID.
         [HttpGet("{id}")]
         public async Task<ActionResult<NotificationDTO>> GetNotificationById(string id)
         {
-             _errorMessages = new List<string>(); // Reset errors
+             _errorMessages = new List<string>();
             NotificationDTO? notificationDTO = await _notificationService.GetByIdAsync(id);
 
             if (notificationDTO == null)
@@ -58,11 +54,8 @@ namespace WebApi.Controllers.VisitNotification
             return Ok(notificationDTO);
         }
         
-        /// <summary>
-        /// GET: api/Notification/search
-        /// Finds notifications based on various criteria.
-        /// Example: /api/Notification/search?representativeId=REP0000001&status=SUBMITTED
-        /// </summary>
+        // GET: api/Notification/search
+        // Finds notifications based on various criteria.
         [HttpGet("search")]
         public async Task<ActionResult<IEnumerable<NotificationDTO>>> FindNotifications(
             [FromQuery] string? representativeId = null,
@@ -72,7 +65,7 @@ namespace WebApi.Controllers.VisitNotification
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null)
         {
-             _errorMessages = new List<string>(); // Reset errors
+             _errorMessages = new List<string>();
             var notifications = await _notificationService.FindNotificationsByCriteriaAsync(
                 representativeId, organizationId, vesselIMO, status, startDate, endDate);
             return Ok(notifications);
@@ -80,18 +73,13 @@ namespace WebApi.Controllers.VisitNotification
 
 
         // --- POST Method (Creation) ---
-
-        /// <summary>
-        /// POST: api/Notification
-        /// Creates a new Vessel Visit Notification.
-        /// Accepts NotificationInputDTO which excludes server-generated fields.
-        /// </summary>
-        // --- MODIFICADO: Usa NotificationInputDTO ---
+        
+        // POST: api/Notification
+        // Creates a new Vessel Visit Notification.
         [HttpPost]
         public async Task<ActionResult<NotificationDTO>> PostNotification([FromBody] NotificationInputDTO notificationInputDTO)
         {
-             _errorMessages = new List<string>(); // Reset errors
-            // Passa o InputDTO para o serviço
+             _errorMessages = new List<string>();
             NotificationDTO? resultDTO = await _notificationService.AddNotificationAsync(notificationInputDTO, _errorMessages);
 
             if (resultDTO != null)
@@ -105,15 +93,13 @@ namespace WebApi.Controllers.VisitNotification
         }
 
         // --- PATCH Methods (State Transitions) ---
-
-        /// <summary>
-        /// PATCH: api/Notification/{id}/submit
-        /// Submits a notification for approval.
-        /// </summary>
+        
+        // PATCH: api/Notification/{id}/submit
+        // Submits a notification for approval.
         [HttpPatch("{id}/submit")]
         public async Task<ActionResult<NotificationDTO>> SubmitNotification(string id)
         {
-             _errorMessages = new List<string>(); // Reset errors
+             _errorMessages = new List<string>();
             NotificationDTO? resultDTO = await _notificationService.SubmitNotificationAsync(id, _errorMessages);
 
             if (resultDTO != null)
@@ -124,62 +110,56 @@ namespace WebApi.Controllers.VisitNotification
             return BadRequest(_errorMessages); // Or NotFound if appropriate
         }
         
-        /// <summary>
-        /// PATCH: api/Notification/{id}/approve
-        /// Approves a notification (Port Authority action).
-        /// Requires officerId and assignedDockId in the request body.
-        /// </summary>
+        // PATCH: api/Notification/{id}/approve
+        // Approves a notification (Port Authority action).
         [HttpPatch("{id}/approve")]
-        public async Task<ActionResult<NotificationDTO>> ApproveNotification(string id, [FromBody] ApprovalRequest approvalRequest)
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(NotificationDTO))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<NotificationDTO>> ApproveNotification(string id, [FromBody] ApprovalRequest request)
         {
-             _errorMessages = new List<string>(); // Reset errors
-             if (approvalRequest == null || string.IsNullOrWhiteSpace(approvalRequest.OfficerId) || string.IsNullOrWhiteSpace(approvalRequest.AssignedDockId))
-             {
-                 return BadRequest("Officer ID and Assigned Dock ID are required for approval.");
-             }
-             
-            NotificationDTO? resultDTO = await _notificationService.ApproveNotificationAsync(id, approvalRequest.OfficerId, approvalRequest.AssignedDockId, _errorMessages);
+            _errorMessages = new List<string>();
+            var resultDto = await _notificationService.ApproveNotificationAsync(id, request.OfficerId, request.AssignedDockId, _errorMessages);
 
-            if (resultDTO != null)
+            if (resultDto != null)
             {
-                return Ok(resultDTO);
+                return Ok(resultDto);
             }
-
+            if (_errorMessages.Contains("Notification not found."))
+            {
+                return NotFound(_errorMessages);
+            }
             return BadRequest(_errorMessages);
         }
-
-        /// <summary>
-        /// PATCH: api/Notification/{id}/reject
-        /// Rejects a notification (Port Authority action).
-        /// Requires officerId and reason in the request body.
-        /// </summary>
+        
+        // PATCH: api/Notification/{id}/reject
+        // Rejects a notification (Port Authority action).
         [HttpPatch("{id}/reject")]
-        public async Task<ActionResult<NotificationDTO>> RejectNotification(string id, [FromBody] RejectionRequest rejectionRequest)
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(NotificationDTO))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<NotificationDTO>> RejectNotification(string id, [FromBody] RejectionRequest request)
         {
-             _errorMessages = new List<string>(); // Reset errors
-             if (rejectionRequest == null || string.IsNullOrWhiteSpace(rejectionRequest.OfficerId) || string.IsNullOrWhiteSpace(rejectionRequest.Reason))
-             {
-                 return BadRequest("Officer ID and Reason are required for rejection.");
-             }
-             
-            NotificationDTO? resultDTO = await _notificationService.RejectNotificationAsync(id, rejectionRequest.OfficerId, rejectionRequest.Reason, _errorMessages);
+            _errorMessages = new List<string>();
+            var resultDto = await _notificationService.RejectNotificationAsync(id, request.OfficerId, request.Reason, _errorMessages);
 
-            if (resultDTO != null)
+            if (resultDto != null)
             {
-                return Ok(resultDTO);
+                return Ok(resultDto);
             }
-
+            if (_errorMessages.Contains("Notification not found."))
+            {
+                return NotFound(_errorMessages);
+            }
             return BadRequest(_errorMessages);
         }
-
-        /// <summary>
-        /// PATCH: api/Notification/{id}/withdraw
-        /// Withdraws a notification (Agent action).
-        /// </summary>
+        
+        // PATCH: api/Notification/{id}/withdraw
+        // Withdraws a notification (Agent action).
         [HttpPatch("{id}/withdraw")]
         public async Task<ActionResult<NotificationDTO>> WithdrawNotification(string id)
         {
-             _errorMessages = new List<string>(); // Reset errors
+             _errorMessages = new List<string>();
             NotificationDTO? resultDTO = await _notificationService.WithdrawNotificationAsync(id, _errorMessages);
 
             if (resultDTO != null)
@@ -209,7 +189,7 @@ namespace WebApi.Controllers.VisitNotification
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<NotificationDTO>> UpdateNotification(string id, [FromBody] NotificationUpdateDTO updateDto)
         {
-            _errorMessages = new List<string>(); // Reset errors for the request
+            _errorMessages = new List<string>();
             var resultDto = await _notificationService.UpdateNotificationAsync(id, updateDto, _errorMessages);
 
             if (resultDto != null)
