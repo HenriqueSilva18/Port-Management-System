@@ -23,5 +23,6 @@ namespace Domain.Model.StorageArea
         bool ServesDock(long dockId);
         int GetAvailableCapacity();
         double GetOccupancyPercentage();
+        double? GetDockDistance(Identifier dockId);
     }
 }
