@@ -1,0 +1,98 @@
+@startuml US2.2.13-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Update Qualification
+
+actor "Logistics Operator" as Operator
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nQualificationController" as Controller
+participant "<<component>>\nQualificationService" as Service
+participant "<<component>>\nQualification" as Domain
+participant "<<component>>\nQualificationRepository" as Repository
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Operator #BBDEFB
+Operator -> UI : requests to update existing qualification
+activate UI #BBDEFB
+UI -> Controller : PUT /api/Qualification/{code}\n(NameQualificationDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to update existing qualification
+activate Service #BBDEFB
+
+Service -> Repository : retrieves qualification by code
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for qualification by code
+activate Persistence #BBDEFB
+Persistence --> Repository : dataModel
+deactivate Persistence
+
+Repository -> Repository : converts data model to domain model
+Repository --> Service : qualification
+
+deactivate Repository
+
+Service -> Repository : checks if new name already exists
+activate Repository #BBDEFB
+Repository -> Persistence : queries database for existing qualification name
+activate Persistence #BBDEFB
+Persistence --> Repository : exists
+deactivate Persistence
+Repository --> Service : exists
+deactivate Repository
+
+Service -> Domain : updates qualification name
+activate Domain #BBDEFB
+Domain -> Domain : validates update parameters
+Domain -> Domain : validates name (2-150 chars, ≥ 2 words)
+Domain -> Domain : updates name field
+Domain --> Service : updated
+deactivate Domain
+
+Service -> Repository : updates qualification in repository
+activate Repository #BBDEFB
+Repository -> Persistence : finds existing data model in database
+activate Persistence #BBDEFB
+Persistence --> Repository : existingDataModel
+deactivate Persistence
+
+Repository -> Repository : updates data model with new values
+Repository -> Repository : updates name field
+
+Repository -> Persistence : marks data model as modified
+activate Persistence #BBDEFB
+Persistence --> Repository : stateSet
+deactivate Persistence
+
+Repository -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> Repository : saved
+deactivate Persistence
+
+Repository --> Service : qualification
+deactivate Repository
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DTO
+Service --> Controller : QualificationDTO
+deactivate Service
+
+Controller -> UI : 200 OK (QualificationDTO)
+deactivate Controller
+UI --> Operator : displays success message
+deactivate UI
+
+@enduml

@@ -1,0 +1,44 @@
+@startuml US2.2.13-SD-REGISTER
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Create Qualification
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMaster Data" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to register a new qualification
+activate UI #BBDEFB
+UI --> Operator : asks qualification creation data\n(code, name/description)
+deactivate UI
+
+Operator -> UI : types qualification details\n(code, name/description)
+activate UI #BBDEFB
+UI --> Operator : shows all data and requests confirmation
+deactivate UI
+
+Operator -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : creates and stores qualification
+activate MasterData #BBDEFB
+MasterData --> UI : qualification created success/error
+deactivate MasterData
+UI --> Operator : displays success/error message
+deactivate UI
+
+
+@enduml

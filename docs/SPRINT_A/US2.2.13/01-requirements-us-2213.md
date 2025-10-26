@@ -1,4 +1,4 @@
-[# US2.2.13 – Register and Manage Qualifications
+# US2.2.13 – Register and Manage Qualifications
 
 ## 1. Requirements Engineering
 
@@ -69,10 +69,3 @@ As a **Logistics Operator**, I want to **register and manage qualifications (cre
 - On queries: list of qualifications (supporting **filter by code or name**).
 
 ---
-
-### 1.6. System Sequence Diagrams (SSD)
-**Create (Register) Qualification**  
-![US2.2.13-Register](svg/US2.2.13-Register.svg)
-
-**Update Qualification**  
-![US2.2.13-Update](svg/US2.2.13-Update.svg)]()

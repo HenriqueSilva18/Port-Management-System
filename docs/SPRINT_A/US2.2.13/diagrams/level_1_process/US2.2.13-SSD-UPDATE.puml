@@ -1,0 +1,43 @@
+﻿@startuml US2.2.13-SSD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.13 - Update Qualification
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Operator #BBDEFB
+Operator -> System : requests to update an existing qualification
+activate System #BBDEFB
+System --> Operator : asks to select the qualification to update
+deactivate System
+
+Operator -> System : selects qualification to update
+activate System #BBDEFB
+System --> Operator : asks qualification update data\n(code, name/description)
+deactivate System
+
+Operator -> System : types updated qualification data\n(code, name/description)
+activate System #BBDEFB
+System --> Operator : shows all data requests confirmation
+deactivate System
+
+Operator -> System : confirms data
+activate System #BBDEFB
+System --> Operator : displays success/error message
+deactivate System
+
+@enduml

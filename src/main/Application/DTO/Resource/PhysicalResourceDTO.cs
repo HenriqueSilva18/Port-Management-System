@@ -18,7 +18,7 @@ namespace Application.DTO.Resource
         public string? AssignedArea { get; set; }
         public string Status { get; set; }
         
-        public int SetupTimeSeconds { get; set; }
+        public int SetupTimeMinutes { get; set; }
         public string SetupTimeFormatted { get; set; }
 
         public List<string> RequiredQualifications { get; set; }
@@ -35,7 +35,7 @@ namespace Application.DTO.Resource
                 AvgSpeedPerHour = domain.AvgSpeedPerHour,
                 AssignedArea = domain.AssignedArea,
                 Status = domain.Status.ToString(),
-                SetupTimeSeconds = domain.SetupTimeSeconds,
+                SetupTimeMinutes  = domain.SetupTimeSeconds / 60,
                 SetupTimeFormatted = FormatDuration(domain.SetupTimeSeconds),
                 RequiredQualifications = domain.RequiredQualifications.ToList()
             };
@@ -47,7 +47,7 @@ namespace Application.DTO.Resource
             if (ts.TotalHours >= 1)
                 return $"{(int)ts.TotalHours}h {ts.Minutes}m";
             if (ts.Minutes >= 1)
-                return $"{ts.Minutes}m {ts.Seconds}s";
+                return $"{ts.Minutes}m";
             return $"{ts.Seconds}s";
         }
     }

@@ -13,7 +13,7 @@ namespace Application.DTO.Resource
 
         public string? AssignedArea { get; set; }
         public string? Status { get; set; }
-        public int SetupTimeSeconds { get; set; }
+        public int SetupTimeMinutes { get; set; }
         public List<string>? RequiredQualifications { get; set; }
     }
 }

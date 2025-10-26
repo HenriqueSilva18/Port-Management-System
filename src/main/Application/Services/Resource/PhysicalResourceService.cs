@@ -68,6 +68,8 @@ namespace Application.Services.Resource
 
             var requiredQualifications = dto.RequiredQualifications?.Distinct().ToList() ?? new List<string>();
 
+            int setupTimeSeconds = dto.SetupTimeMinutes * 60;
+            
             var domain = _factory.Create(
                 code,
                 dto.Description,
@@ -77,7 +79,7 @@ namespace Application.Services.Resource
                 dto.AvgSpeedPerHour,
                 dto.AssignedArea,
                 status,
-                dto.SetupTimeSeconds,
+                setupTimeSeconds,
                 requiredQualifications);
 
             await _repo.AddAsync(domain);
@@ -121,6 +123,9 @@ namespace Application.Services.Resource
 
             var newStatus = Enum.Parse<ResourceStatus>(dto.Status, ignoreCase: true);
 
+            
+            int setupTimeSeconds = dto.SetupTimeMinutes * 60;
+
             if (existing.Status != newStatus)
             {
                 if ((newStatus == ResourceStatus.INACTIVE || newStatus == ResourceStatus.MAINTENANCE)
@@ -140,7 +145,7 @@ namespace Application.Services.Resource
             existing.Update(
                 dto.Description,
                 newStatus,
-                dto.SetupTimeSeconds,
+                setupTimeSeconds,
                 dto.AssignedArea,
                 dto.ContainersPerHour,
                 dto.ContainersPerTrip,
