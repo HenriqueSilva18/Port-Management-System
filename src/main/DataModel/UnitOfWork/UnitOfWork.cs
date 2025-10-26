@@ -1,150 +1,72 @@
 ﻿using Domain.IRepository;
 using Domain.IRepository.StorageArea;
-using DataModel.Repository;
-using DataModel.Repository.StorageArea;
-using DataModel.Mapper;
-using Domain.Factory.StorageArea;
-using Microsoft.EntityFrameworkCore;
 using Domain.IRepository.CargoManifest;
-using Domain.Factory.CargoManifest;
-using DataModel.Repository.CargoManifest;
-using Domain.IRepository.Vessel; 
-using Domain.Factory.Vessel;
-using DataModel.Repository.Vessel;
+using Domain.IRepository.Vessel;
 using Domain.IRepository.Dock;
-using Domain.Factory.Dock;
-using DataModel.Repository.Dock;
 using Domain.IRepository.VisitNotification;
-using Domain.Factory.VisitNotification;
-using DataModel.Repository.VisitNotification;
 using Domain.IRepository.Qualification;
-using Domain.Factory.Qualification;
-using DataModel.Repository.Qualification;
+using Domain.IRepository.HumanResource; // Novo Repositório
+using DataModel.Repository;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Threading.Tasks;
+
 
 namespace DataModel.UnitOfWork
 {
+    /// <summary>
+    /// Implementação da Unidade de Trabalho que gerencia as transações de persistência
+    /// e fornece acesso a todos os repositórios.
+    /// Esta versão é robusta, injetando interfaces de repositório diretamente.
+    /// </summary>
     public class UnitOfWork : IUnitOfWork
     {
         private readonly PiraeusPortContext _context;
-        private IGenericRepository _genericRepository;
-        private IStorageAreaRepository _storageAreaRepository;
-        private readonly IStorageAreaFactory _storageAreaFactory;   
         
-        private IManifestRepository _manifestRepository;
-        private IManifestEntryRepository _manifestEntryRepository;
-        private readonly IManifestFactory _manifestFactory;
-        private readonly IManifestEntryFactory _manifestEntryFactory;
+        // Repositórios injetados diretamente
+        public IGenericRepository Generic { get; }
+        public IStorageAreaRepository StorageAreaRepository { get; }
+        public IManifestRepository ManifestRepository { get; }
+        public IManifestEntryRepository ManifestEntryRepository { get; }
+        public IVesselTypeRepository VesselTypeRepository { get; }
+        public IDockRepository DockRepository { get; }
+        public INotificationRepository NotificationRepository { get; }
+        public IQualificationRepository QualificationRepository { get; }
+        public IStaffMemberRepository StaffMemberRepository { get; } // Novo Repositório
         
-        private IVesselTypeRepository _vesselTypeRepository;
-        private readonly IVesselTypeFactory _vesselTypeFactory;
-        
-        private IDockRepository _dockRepository;
-        private readonly IDockFactory _dockFactory;
-        
-        private INotificationRepository _notificationRepository;
-        private readonly INotificationFactory _notificationFactory;
-        private ISafetyOfficerRepository _safetyOfficerRepository;
-        
-        private IQualificationRepository _qualificationRepository;
-        private readonly IQualificationFactory _qualificationFactory;
+        public ISafetyOfficerRepository SafetyOfficerRepository  { get; }
 
-        public UnitOfWork(PiraeusPortContext context,
-            IStorageAreaFactory storageAreaFactory,
-            IManifestFactory manifestFactory,
-            IManifestEntryFactory manifestEntryFactory,
-            IVesselTypeFactory vesselTypeFactory,
-            IDockFactory dockFactory,
-            INotificationFactory notificationFactory,
-            IQualificationFactory qualificationFactory)
+        public UnitOfWork(
+            PiraeusPortContext context,
+            IGenericRepository genericRepository,
+            IStorageAreaRepository storageAreaRepository,
+            IManifestRepository manifestRepository,
+            IManifestEntryRepository manifestEntryRepository,
+            IVesselTypeRepository vesselTypeRepository,
+            IDockRepository dockRepository,
+            INotificationRepository notificationRepository,
+            IQualificationRepository qualificationRepository,
+            IStaffMemberRepository staffMemberRepository, // Injeção do novo Repositório
+            ISafetyOfficerRepository safetyOfficerRepository)
         {
             _context = context;
-            _storageAreaFactory = storageAreaFactory;
-            _manifestFactory = manifestFactory;
-            _manifestEntryFactory = manifestEntryFactory;
-            _vesselTypeFactory = vesselTypeFactory;
-            _dockFactory = dockFactory;
-            _notificationFactory = notificationFactory;
-            _qualificationFactory = qualificationFactory;
-        }
-
-        public IGenericRepository Generic
-        {
-            get
-            {
-                return _genericRepository ??= new GenericRepository(_context);
-            }
-        }
-
-        public IStorageAreaRepository StorageAreaRepository
-        {
-            get
-            {
-                return _storageAreaRepository ??= new StorageAreaRepository(_context, _storageAreaFactory);
-            }
+            
+            // Atribuições diretas dos repositórios
+            Generic = genericRepository;
+            StorageAreaRepository = storageAreaRepository;
+            ManifestRepository = manifestRepository;
+            ManifestEntryRepository = manifestEntryRepository;
+            VesselTypeRepository = vesselTypeRepository;
+            DockRepository = dockRepository;
+            NotificationRepository = notificationRepository;
+            QualificationRepository = qualificationRepository;
+            StaffMemberRepository = staffMemberRepository;
+            SafetyOfficerRepository = safetyOfficerRepository;
         }
 
         public async Task<int> CompleteAsync()
         {
             return await _context.SaveChangesAsync();
-        }
-        
-        public IManifestRepository ManifestRepository
-        {
-            get
-            {
-                return _manifestRepository ??= new ManifestRepository(_context, _manifestFactory, _manifestEntryFactory);
-            }
-        }
-
-        public IManifestEntryRepository ManifestEntryRepository
-        {
-            get
-            {
-                return _manifestEntryRepository ??= new ManifestEntryRepository(_context, _manifestEntryFactory);
-            }
-        }
-        
-        public IVesselTypeRepository VesselTypeRepository
-        {
-            get
-            {
-                return _vesselTypeRepository ??= new VesselTypeRepository(_context, _vesselTypeFactory);
-            }
-        }
-        
-        public IDockRepository DockRepository
-        {
-            get
-            {
-                return _dockRepository ??= new DockRepository(_context, _dockFactory, _vesselTypeFactory);
-            }
-        }
-        
-        public ISafetyOfficerRepository SafetyOfficerRepository
-        {
-            get
-            {
-                return _safetyOfficerRepository ??= new SafetyOfficerRepository(_context);
-            }
-        }
-        
-        public INotificationRepository NotificationRepository
-        {
-            get
-            {
-                return _notificationRepository ??= new NotificationRepository(
-                    _context, 
-                    _notificationFactory
-                );
-            }
-        }
-        
-        public IQualificationRepository QualificationRepository
-        {
-            get
-            {
-                return _qualificationRepository ??= new QualificationRepository(_context); 
-            }
         }
 
         public void Dispose()

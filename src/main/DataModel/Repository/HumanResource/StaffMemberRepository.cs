@@ -1,15 +1,13 @@
-using DataModel.Model.HumanResource;
-using DataModel.Mapper.HumanResource;
-using DataModel.Mapper.Qualification; // Para o construtor do StaffMemberMapper
-using DataModel.Repository; // Para PiraeusPortContext
-using Domain.IRepository.HumanResource;
-using Domain.Factory.HumanResource;
-using Domain.Factory.Qualification; // Para o construtor do QualificationMapper
-using Domain.Model.HumanResource;
-using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DataModel.Mapper.HumanResource;
+using Domain.IRepository.HumanResource;
+using Domain.Factory.HumanResource;
+using Domain.Factory.Qualification;
+using Domain.Model.HumanResource;
+using Domain.Model.Shared;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataModel.Repository.HumanResource
 {
@@ -21,96 +19,154 @@ namespace DataModel.Repository.HumanResource
         public StaffMemberRepository(
             PiraeusPortContext context,
             IStaffMemberFactory staffMemberFactory,
-            IQualificationFactory qualificationFactory)
+            IQualificationFactory qualificationFactory // mantido se o DI o fornece
+        )
         {
             _context = context;
-            // Criação do mapper (injetado via constructor injection, mas criado aqui se o UoW não o gerencia)
-            // Nota: O ideal é injetar o StaffMemberMapper, mas mantive a lógica de criação.
-            var qMapper = new QualificationMapper(); 
-            _mapper = new StaffMemberMapper(staffMemberFactory, qMapper);
+            _mapper = new StaffMemberMapper(staffMemberFactory);
         }
 
-        // ------------------------ C R U D ------------------------
-
+        // ------------------------ C R E A T E ------------------------
         public async Task AddAsync(StaffMember staff)
         {
+            // Mapear escalares
             var dm = _mapper.ToDataModel(staff);
+
+            // Sincronizar Many-to-Many apenas com qualificações que já existam na BD
+            var domainCodes = (staff.Qualifications ?? new List<Domain.Model.Qualification.Qualification>())
+                              .Select(q => q.Code.Value)
+                              .ToHashSet();
+
+            if (domainCodes.Count > 0)
+            {
+                var existingQs = await _context.Qualifications
+                                               .Where(q => domainCodes.Contains(q.Code))
+                                               .ToListAsync();
+
+                dm.Qualifications = existingQs;
+            }
+
             await _context.StaffMembers.AddAsync(dm);
+            // SaveChanges é responsabilidade do UnitOfWork
         }
 
-        public async Task<StaffMember> GetByNumberAsync(string mecanographicNumber)
+        // ------------------------ R E A D ------------------------
+        public async Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber)
         {
-            if (string.IsNullOrWhiteSpace(mecanographicNumber)) return null;
+            var numberValue = mecanographicNumber.Value;
 
             var dm = await _context.StaffMembers
-                                   .Include(s => s.Qualifications) 
+                                   .Include(s => s.Qualifications)
                                    .AsNoTracking()
-                                   .FirstOrDefaultAsync(s => s.MecanographicNumber == mecanographicNumber.Trim());
+                                   .FirstOrDefaultAsync(s => s.MecanographicNumber == numberValue);
 
             return _mapper.ToDomain(dm);
         }
 
-        public void Update(StaffMember staff)
+        public async Task<IEnumerable<StaffMember>> GetAllAsync()
         {
-            // O EF Core precisa de uma entidade rastreada ou de uma maneira de calcular as diferenças.
+            var dms = await _context.StaffMembers
+                                    .Include(s => s.Qualifications)
+                                    .AsNoTracking()
+                                    .ToListAsync();
 
-            // 1. Tenta obter a DataModel rastreada. Incluir Qualifications é CRUCIAL para rastrear a junção.
-            var existingDm = _context.StaffMembers
-                                     .Include(s => s.Qualifications) 
-                                     .FirstOrDefault(s => s.MecanographicNumber == staff.MecanographicNumber);
-
-            if (existingDm == null)
-            {
-                // Se a entidade não for encontrada, o repositório não pode atualizar.
-                // A camada de Serviço deve garantir que a entidade existe antes de chamar Update.
-                throw new DbUpdateConcurrencyException($"StaffMember with number {staff.MecanographicNumber} not found for update.");
-            }
-
-            // 2. O Mapper atualiza as propriedades simples e a lista de QUALIFICATIONS
-            // na entidade rastreada (existingDm).
-            _mapper.UpdateDataModel(existingDm, staff);
-            
-            // O EF Core (graças à chamada acima e ao rastreamento da coleção)
-            // agora sabe quais qualificações adicionar/remover da tabela de junção
-            // quando o UnitOfWork.CompleteAsync() for chamado.
-        }
-
-        public void Delete(StaffMember staff)
-        {
-            // Converte para DataModel (apenas a chave é usada)
-            var dm = _mapper.ToDataModel(staff);
-            
-            _context.StaffMembers.Remove(dm);
-        }
-
-        // ------------------------ Q U E R Y ------------------------
-
-        public async Task<bool> ExistsByNumberAsync(string mecanographicNumber)
-        {
-            return await _context.StaffMembers.AnyAsync(s => s.MecanographicNumber == mecanographicNumber.Trim());
+            return _mapper.ToDomainList(dms);
         }
 
         public async Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status)
         {
-            var query = _context.StaffMembers.Include(s => s.Qualifications).AsQueryable();
+            var query = _context.StaffMembers
+                                .Include(s => s.Qualifications)
+                                .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(number))
             {
-                query = query.Where(s => s.MecanographicNumber.Contains(number.Trim()));
+                var n = number.Trim();
+                query = query.Where(s => s.MecanographicNumber.Contains(n));
             }
 
             if (!string.IsNullOrWhiteSpace(name))
             {
-                query = query.Where(s => s.Name.Contains(name.Trim()));
+                var nm = name.Trim();
+                // usar Contains (ou EF.Functions.Like para perf caso queiras)
+                query = query.Where(s => s.Name.Contains(nm));
             }
 
             if (!string.IsNullOrWhiteSpace(status))
             {
-                query = query.Where(s => s.CurrentStatus == status.Trim());
+                var st = status.Trim();
+                query = query.Where(s => s.CurrentStatus == st);
             }
 
             var dataModels = await query.AsNoTracking().ToListAsync();
             return _mapper.ToDomainList(dataModels);
+        }
+
+        // ------------------------ U P D A T E ------------------------
+        public async Task Update(StaffMember staff)
+        {
+            // Carregar rastreado com M-M
+            var existingDm = await _context.StaffMembers
+                                           .Include(s => s.Qualifications)
+                                           .FirstOrDefaultAsync(s => s.MecanographicNumber == staff.MecanographicNumber);
+
+            if (existingDm == null)
+                throw new DbUpdateConcurrencyException($"StaffMember with number {staff.MecanographicNumber} not found for update.");
+
+            // 1) Atualizar escalares
+            _mapper.UpdateDataModel(existingDm, staff);
+
+            // 2) Sincronizar Many-to-Many (apenas qualificações existentes na BD)
+            var domainCodes = (staff.Qualifications ?? new List<Domain.Model.Qualification.Qualification>())
+                              .Select(q => q.Code.Value)
+                              .ToHashSet();
+
+            // Remover as que saíram
+            var toRemove = existingDm.Qualifications
+                                     .Where(qdm => !domainCodes.Contains(qdm.Code))
+                                     .ToList();
+
+            foreach (var q in toRemove)
+                existingDm.Qualifications.Remove(q);
+
+            // Adicionar as que faltam
+            if (domainCodes.Count > 0)
+            {
+                var currentCodes = existingDm.Qualifications.Select(q => q.Code).ToHashSet();
+                var missingCodes = domainCodes.Except(currentCodes).ToList();
+
+                if (missingCodes.Count > 0)
+                {
+                    var toAdd = await _context.Qualifications
+                                              .Where(q => missingCodes.Contains(q.Code))
+                                              .ToListAsync();
+
+                    foreach (var q in toAdd)
+                        existingDm.Qualifications.Add(q);
+                }
+            }
+
+            // SaveChanges é responsabilidade do UnitOfWork
+        }
+
+        // ------------------------ D E L E T E ------------------------
+        public async Task Delete(StaffMember staff)
+        {
+            var numberValue = staff.MecanographicNumber;
+
+            var dmToRemove = await _context.StaffMembers
+                                           .FirstOrDefaultAsync(s => s.MecanographicNumber == numberValue);
+
+            if (dmToRemove != null)
+                _context.StaffMembers.Remove(dmToRemove);
+            // SaveChanges é responsabilidade do UnitOfWork
+        }
+
+        // ------------------------ E X I S T S ------------------------
+        public async Task<bool> ExistsByNumberAsync(Identifier mecanographicNumber)
+        {
+            var numberValue = mecanographicNumber.Value;
+            return await _context.StaffMembers.AnyAsync(s => s.MecanographicNumber == numberValue);
         }
     }
 }

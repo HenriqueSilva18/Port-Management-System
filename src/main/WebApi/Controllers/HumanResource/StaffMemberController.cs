@@ -1,172 +1,124 @@
-using Microsoft.AspNetCore.Mvc;
-using Application.Services.HumanResource;
 using Application.DTO.HumanResource;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using Application.Services.HumanResource;
+using Microsoft.AspNetCore.Mvc;
 using System;
-// REMOVIDO: using Domain.Exceptions;
+using System.Threading.Tasks;
 
 namespace WebApi.Controllers.HumanResource
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]
     public class StaffMemberController : ControllerBase
     {
-        private readonly IStaffMemberService _staffService;
+        private readonly IStaffMemberService _service;
 
-        public StaffMemberController(IStaffMemberService staffService)
+        public StaffMemberController(IStaffMemberService service)
         {
-            _staffService = staffService;
+            _service = service;
         }
 
-        // -----------------------------------------------------
-        // C R E A T E
-        // -----------------------------------------------------
-
-        // POST: api/StaffMember
-        [HttpPost]
-        public async Task<IActionResult> CreateStaffMember([FromBody] StaffMemberDTO staffDTO)
-        {
-            if (staffDTO == null) return BadRequest("Staff Member payload is required.");
-
-            try
-            {
-                var result = await _staffService.CreateStaffMemberAsync(staffDTO);
-
-                return CreatedAtAction(
-                    nameof(GetStaffMemberByNumber), 
-                    new { mecanographicNumber = result.MecanographicNumber }, 
-                    result
-                );
-            }
-            catch (ArgumentException ex) // Validação de domínio (ex: dados inválidos ou já existentes)
-            {
-                // Usa BadRequest para ArgumentException (400)
-                return BadRequest(new { Message = ex.Message });
-            }
-        }
-
-        // -----------------------------------------------------
-        // R E A D
-        // -----------------------------------------------------
-
-        // GET: api/StaffMember
-        [HttpGet]
-        public async Task<IActionResult> GetStaffMembers(
-            [FromQuery] string number, 
-            [FromQuery] string name, 
-            [FromQuery] string status)
-        {
-            var staff = await _staffService.GetStaffMembersAsync(number, name, status);
-            return Ok(staff);
-        }
-
-        // GET: api/StaffMember/{mecanographicNumber}
-        [HttpGet("{mecanographicNumber}")]
+        // GET /api/StaffMember/{mecanographicNumber}
+        [HttpGet("{mecanographicNumber}", Name = "GetStaffMemberByNumberRoute")]
         public async Task<IActionResult> GetStaffMemberByNumber(string mecanographicNumber)
         {
-            var staff = await _staffService.GetByNumberAsync(mecanographicNumber);
-            if (staff == null)
+            var dto = await _service.GetByNumberAsync(mecanographicNumber);
+            if (dto == null)
                 return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
 
-            return Ok(staff);
+            return Ok(dto);
         }
 
-        // -----------------------------------------------------
-        // U P D A T E
-        // -----------------------------------------------------
-
-        // PUT: api/StaffMember/{mecanographicNumber}
-        [HttpPut("{mecanographicNumber}")]
-        public async Task<IActionResult> UpdateStaffMember(string mecanographicNumber, [FromBody] StaffMemberDTO staffDTO)
+        // GET /api/StaffMember?number=&name=&status=
+        [HttpGet]
+        public async Task<IActionResult> GetStaffMembers([FromQuery] string number, [FromQuery] string name, [FromQuery] string status)
         {
-            if (staffDTO == null) return BadRequest("Staff Member payload is required.");
+            var list = await _service.GetStaffMembersAsync(number, name, status);
+            return Ok(list);
+        }
+
+        // POST /api/StaffMember
+        [HttpPost]
+        public async Task<IActionResult> CreateStaffMember([FromBody] StaffMemberDTO dto)
+        {
+            if (dto == null)
+                return BadRequest("Staff Member payload is required.");
 
             try
             {
-                var result = await _staffService.UpdateStaffMemberAsync(mecanographicNumber, staffDTO);
-                
-                if (result == null)
-                    return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
-
-                return Ok(result);
+                var created = await _service.CreateStaffMemberAsync(dto);
+                return CreatedAtRoute(
+                    "GetStaffMemberByNumberRoute",
+                    new { mecanographicNumber = created.MecanographicNumber },
+                    created
+                );
             }
-            catch (ArgumentException ex) // Validação de domínio
+            catch (ArgumentException ex)
             {
-                return BadRequest(new { Message = ex.Message });
+                // testes esperam a mensagem simples, não ProblemDetails
+                return BadRequest(ex.Message);
             }
         }
-        
-        // -----------------------------------------------------
-        // D E L E T E
-        // -----------------------------------------------------
 
-        // DELETE: api/StaffMember/{mecanographicNumber}
+        // PUT /api/StaffMember/{mecanographicNumber}
+        [HttpPut("{mecanographicNumber}")]
+        public async Task<IActionResult> UpdateStaffMember(string mecanographicNumber, [FromBody] StaffMemberDTO update)
+        {
+            try
+            {
+                var updated = await _service.UpdateStaffMemberAsync(mecanographicNumber, update);
+                if (updated == null)
+                    return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
+
+                return Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        // DELETE /api/StaffMember/{mecanographicNumber}
         [HttpDelete("{mecanographicNumber}")]
         public async Task<IActionResult> DeleteStaffMember(string mecanographicNumber)
         {
-            try
-            {
-                var result = await _staffService.DeleteStaffMemberAsync(mecanographicNumber);
-                
-                if (!result)
-                {
-                    return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
-                }
-                
-                return NoContent(); 
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Message = "An unexpected error occurred during deletion.", Detail = ex.Message });
-            }
+            var ok = await _service.DeleteStaffMemberAsync(mecanographicNumber);
+            if (!ok)
+                return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
+
+            return NoContent();
         }
 
-        // -----------------------------------------------------
-        // R E L A T I O N S H I P S (Many-to-Many)
-        // -----------------------------------------------------
-        
-        // POST: api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
-        [HttpPost("{mecanographicNumber}/qualification/{qualificationCode}")]
+        // PUT /api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
+        [HttpPut("{mecanographicNumber}/qualification/{qualificationCode}")]
         public async Task<IActionResult> AddQualification(string mecanographicNumber, string qualificationCode)
         {
             try
             {
-                var result = await _staffService.AddQualificationToStaffMemberAsync(mecanographicNumber, qualificationCode);
-
-                if (result == null)
-                {
+                var dto = await _service.AddQualificationToStaffMemberAsync(mecanographicNumber, qualificationCode);
+                if (dto == null)
                     return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
-                }
-                
-                return Ok(result); 
+                return Ok(dto);
             }
             catch (ArgumentException ex)
             {
-                // Captura: Qualificação não encontrada ou já existente
-                return BadRequest(new { Message = ex.Message });
+                return BadRequest(ex.Message);
             }
         }
 
-        // DELETE: api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
+        // DELETE /api/StaffMember/{mecanographicNumber}/qualification/{qualificationCode}
         [HttpDelete("{mecanographicNumber}/qualification/{qualificationCode}")]
         public async Task<IActionResult> RemoveQualification(string mecanographicNumber, string qualificationCode)
         {
             try
             {
-                var result = await _staffService.RemoveQualificationFromStaffMemberAsync(mecanographicNumber, qualificationCode);
-
-                if (result == null)
-                {
+                var dto = await _service.RemoveQualificationFromStaffMemberAsync(mecanographicNumber, qualificationCode);
+                if (dto == null)
                     return NotFound($"Staff Member with number '{mecanographicNumber}' not found.");
-                }
-                
-                return Ok(result); 
+                return Ok(dto);
             }
             catch (ArgumentException ex)
             {
-                // Captura: Qualificação não encontrada ou não possuída
-                return BadRequest(new { Message = ex.Message });
+                return BadRequest(ex.Message);
             }
         }
     }

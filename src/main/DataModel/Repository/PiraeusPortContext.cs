@@ -8,12 +8,12 @@ using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
 using DataModel.Model.ShippingAgent;
 using DataModel.Model.CargoManifest;
-using DataModel.Model.VisitNotification; 
+using DataModel.Model.VisitNotification;
 using DataModel.Configuration.CargoManifest;
 using DataModel.Configuration.VisitNotification;
 using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
-using DataModel.Model.HumanResource; // <--- CORREÇÃO: Importar o namespace da StaffMemberDataModel
+using DataModel.Model.HumanResource;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,9 +29,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         // Database.EnsureCreated();
     }
 
-    // CORREÇÃO: Adicionar o DbSet para a entidade StaffMember
-    public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; } 
-    
+    public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; }
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
     public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
@@ -53,13 +51,10 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        
-        // Aplicação de configurações (como StaffMemberEntityTypeConfiguration)
-        // Se a configuração do StaffMember não estiver em um Assembly separado,
-        // pode precisar ser adicionada explicitamente aqui, mas a chamada
-        // ApplyConfigurationsFromAssembly geralmente é suficiente.
+
+        // Aplicação de configurações
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
-        
+
         modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new ManifestEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
@@ -67,6 +62,48 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
         //modelBuilder.ApplyConfiguration(new PhysicalResourceEntityTypeConfiguration());
+
+        // =========================================================================
+        // STAFFMEMBERDATAMODEL
+        // =========================================================================
+        modelBuilder.Entity<StaffMemberDataModel>(b =>
+        {
+            b.ToTable("StaffMembers");
+
+            // PK
+            b.HasKey(s => s.MecanographicNumber);
+
+            // Campos escalares
+            b.Property(s => s.MecanographicNumber)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            b.Property(s => s.Name)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            b.Property(s => s.Email)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            b.Property(s => s.Phone)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            // CurrentStatus é string no DataModel → não precisa de HasConversion
+            b.Property(s => s.CurrentStatus)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            // Many-to-Many com join table
+            b.HasMany(s => s.Qualifications)
+             .WithMany(q => q.StaffMembers)
+             .UsingEntity(j => j.ToTable("StaffMemberQualifications"));
+        });
+
+        // -----------------------------------------------------
+        // Outras entidades
+        // -----------------------------------------------------
 
         // Address
         modelBuilder.Entity<AddressDataModel>(b =>
@@ -103,10 +140,10 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.Entity<OrganizationDataModel>()
             .HasMany(o => o.Representatives)
             .WithOne(r => r.Organization)
-            .HasForeignKey(r => r.OrganizationId) 
+            .HasForeignKey(r => r.OrganizationId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Representative — usa CitizenId como PK (não assumimos propriedade Id)
+        // Representative — usa CitizenId como PK
         modelBuilder.Entity<RepresentativeDataModel>(b =>
         {
             b.ToTable("Representatives");
@@ -117,7 +154,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             b.Property(r => r.Nationality).HasMaxLength(80).IsRequired();
             b.Property(r => r.Email).HasMaxLength(150).IsRequired();
             b.Property(r => r.Phone).HasMaxLength(50).IsRequired();
-            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired(); 
+            b.Property(r => r.OrganizationId).HasMaxLength(100).IsRequired();
         });
         
         // PhysicalResource

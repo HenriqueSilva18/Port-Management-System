@@ -5,6 +5,7 @@ using Domain.IRepository.Vessel;
 using Domain.IRepository.Dock;
 using Domain.IRepository.VisitNotification;
 using Domain.IRepository.Qualification;
+using Domain.IRepository.HumanResource; // ADICIONADO
 
 namespace DataModel.UnitOfWork;
 
@@ -19,6 +20,11 @@ public interface IUnitOfWork : IDisposable
     IDockRepository DockRepository { get; }
     INotificationRepository NotificationRepository { get; }
     IQualificationRepository QualificationRepository { get; }
-    ISafetyOfficerRepository SafetyOfficerRepository { get; }
+    
+    ISafetyOfficerRepository SafetyOfficerRepository  { get; }
+
+    // PROPRIEDADE NECESSÁRIA PARA O NOVO AGREGADO
+    IStaffMemberRepository StaffMemberRepository { get; } 
+    
     Task<int> CompleteAsync();
 }

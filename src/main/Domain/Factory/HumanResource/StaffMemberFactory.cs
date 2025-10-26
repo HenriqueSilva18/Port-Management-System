@@ -3,8 +3,7 @@ namespace Domain.Factory.HumanResource
     using Domain.Model.HumanResource;
     using System;
     using System.Collections.Generic;
-    using System.Linq;
-    using Domain.Model.Qualification; // <--- CORREÇÃO: Adicionado o using para Qualification
+    using Domain.Model.Qualification; 
 
     public class StaffMemberFactory : IStaffMemberFactory
     {
@@ -14,32 +13,19 @@ namespace Domain.Factory.HumanResource
             string email, 
             string phone, 
             CurrentStatus currentStatus, 
-            // O compilador agora resolve Qualification corretamente
             IEnumerable<Qualification> qualifications)
         {
             return new StaffMember(mecanographicNumber, name, email, phone, currentStatus, qualifications);
         }
 
-        public StaffMember Update(
-            StaffMember existingStaff,
-            string name,
-            string email,
-            string phone,
-            CurrentStatus currentStatus)
+        // Exemplo: O que a sua IStaffMemberFactory.Update DEVE fazer:
+        public StaffMember Update(StaffMember staff, string name, string email, string phone, CurrentStatus status)
         {
-            if (existingStaff == null)
-            {
-                throw new ArgumentNullException(nameof(existingStaff), "The staff member entity to update cannot be null.");
-            }
-            
-            return new StaffMember(
-                existingStaff.MecanographicNumber,
-                name,
-                email,
-                phone,
-                currentStatus,
-                existingStaff.Qualifications
-            );
+            // A Factory chama o método da Entidade de Domínio
+            staff.UpdateDetails(name, email, phone, status);
+    
+            // E DEVOLVE A MESMA ENTIDADE (que agora está modificada)
+            return staff; 
         }
     }
 }

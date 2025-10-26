@@ -1,5 +1,4 @@
 ﻿using DataModel.Mapper.Qualification;
-using DataModel.Repository;
 using Domain.IRepository.Qualification;
 using Domain.Model.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-// Alias
 using DomainQualification = Domain.Model.Qualification.Qualification;
 
 namespace DataModel.Repository.Qualification
@@ -37,13 +35,13 @@ namespace DataModel.Repository.Qualification
             return await _context.Qualifications.AnyAsync(q => q.Name == name);
         }
 
-        public async Task<DomainQualification> GetByCodeAsync(Identifier code)
+        public async Task<DomainQualification?> GetByCodeAsync(Identifier code)
         {
             var dataModel = await _context.Qualifications.FindAsync(code.Value);
+            if (dataModel == null) return null;
             return QualificationMapper.ToDomain(dataModel);
         }
 
-        // IMPLEMENTAÇÃO NECESSÁRIA PARA RESOLVER O ERRO
         public async Task<IEnumerable<DomainQualification>> GetByCodesAsync(IEnumerable<Identifier> codes)
         {
             if (codes == null || !codes.Any())
@@ -51,15 +49,12 @@ namespace DataModel.Repository.Qualification
                 return Enumerable.Empty<DomainQualification>();
             }
 
-            // 1. Converte a lista de Identifier em uma lista de strings de código
             var codeValues = codes.Select(id => id.Value).ToList();
 
-            // 2. Consulta o banco de dados usando o operador 'Contains' (SQL IN)
             var dataModels = await _context.Qualifications
                 .Where(q => codeValues.Contains(q.Code))
                 .ToListAsync();
 
-            // 3. Mapeia os DataModels para entidades de Domínio
             return QualificationMapper.ToDomainList(dataModels);
         }
 
@@ -97,7 +92,6 @@ namespace DataModel.Repository.Qualification
             }
         }
 
-        
         public void Delete(DomainQualification qualification)
         {
             var tracked = _context.Qualifications
@@ -117,27 +111,24 @@ namespace DataModel.Repository.Qualification
             }
         }
 
-
-            
         public async Task<IEnumerable<DomainQualification>> GetAllAsync()
         {
             var dataModels = await _context.Qualifications.ToListAsync();
             return QualificationMapper.ToDomainList(dataModels);
         }
 
-        
-        public async Task<Identifier> GetLastQualificationIdAsync()
+        public async Task<Identifier?> GetLastQualificationIdAsync()
         {
             var lastIdString = await _context.Qualifications
-                .OrderByDescending(q => q.Code) // Ordena pelo Code
+                .OrderByDescending(q => q.Code)
                 .Select(q => q.Code)
                 .FirstOrDefaultAsync();
-            
+
             if (lastIdString == null)
             {
-                return null; // Tabela está vazia
+                return null;
             }
-            
+
             return new Identifier(lastIdString);
         }
     }
