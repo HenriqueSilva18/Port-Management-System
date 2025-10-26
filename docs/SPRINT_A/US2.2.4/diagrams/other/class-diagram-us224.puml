@@ -1,0 +1,262 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    interface IStorageArea {
+        + Id : Identifier
+        + Name : string
+        + Location : Location
+        + Type : StorageAreaType
+        + MaximumCapacityTEUs : int
+        + CurrentOccupancyTEUs : int
+        + ServedDockIds : IEnumerable<Identifier>
+        + DockDistances : IDictionary<Identifier,double>
+        + GetAvailableCapacity() : int
+        + GetOccupancyPercentage() : double
+        + UpdateLocation(locationValue) : void
+        + UpdateType(type) : void
+        + UpdateCapacity(maxTEUs) : bool
+        + UpdateOccupancy(newOccupancy) : bool
+        + AddServedDock(dockId) : bool
+        + RemoveServedDock(dockId) : bool
+        + SetDockDistance(dockId, distance) : bool
+        + ServesAllDocks() : bool
+        + ServesDock(dockId) : bool
+    }
+
+    enum StorageAreaType {
+        Yard
+        Reefer
+        DangerousGoods
+        Bulk
+        Other
+    }
+
+    class StorageArea {
+        - _id : Identifier
+        - _name : string
+        - _location : Location
+        - _type : StorageAreaType
+        - _maxTEUs : int
+        - _currentTEUs : int
+        - _servedDockIds : List<Identifier>
+        - _dockDistances : Dictionary<Identifier,double>
+
+        + StorageArea(idValue, locationValue, name, type, maximumCapacityTEUs)
+        + UpdateLocation(locationValue) : void
+        + UpdateType(type) : void
+        + UpdateCapacity(maxTEUs) : bool
+        + UpdateOccupancy(newOccupancy) : bool
+        + AddServedDock(dockId) : bool
+        + RemoveServedDock(dockId) : bool
+        + SetDockDistance(dockId, distance) : bool
+        + GetAvailableCapacity() : int
+        + GetOccupancyPercentage() : double
+        + ServesAllDocks() : bool
+        + ServesDock(dockId) : bool
+    }
+
+    interface IStorageAreaRepository {
+        + GetAll() : IEnumerable<StorageArea>
+        + GetById(id) : StorageArea?
+        + Add(entity) : void
+        + AddRange(entities) : void
+        + Update(entity) : void
+        + Remove(entity) : void
+        + RemoveRange(entities) : void
+        + Find(expression) : IEnumerable<StorageArea>
+        + GetLastStorageAreaIdAsync() : Task<Identifier?>
+    }
+
+    interface IStorageAreaFactory {
+        + NewStorageArea(id, name, locationValue, type:string, maximumCapacityTEUs) : StorageArea
+        + RehydrateStorageArea(idValue, locationValue, name, type:StorageAreaType, maxTEUs, currentTEUs) : StorageArea
+    }
+
+    class StorageAreaFactory {
+        + NewStorageArea(id, name, locationValue, arg_type, maximumCapacityTEUs) : StorageArea
+        + RehydrateStorageArea(idValue, locationValue, name, type, maxTEUs, currentTEUs) : StorageArea
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IStorageAreaService {
+        + CreateStorageAreaAsync(dto:NoIdStorageAreaDTO) : Task<StorageAreaDTO>
+        + GetAllStorageAreasAsync() : Task<IEnumerable<StorageAreaDTO>>
+        + GetStorageAreaByIdAsync(id) : Task<StorageAreaDTO>
+        + UpdateStorageAreaAsync(id, dto:NoIdStorageAreaDTO) : Task<StorageAreaDTO>
+        + DeleteStorageAreaAsync(id) : Task<bool>
+        + UpdateOccupancyAsync(id, newOccupancy:int) : Task<StorageAreaDTO>
+        + AddServedDockAsync(storageAreaId, dockId) : Task<StorageAreaDTO>
+        + RemoveServedDockAsync(storageAreaId, dockId) : Task<StorageAreaDTO>
+        + SetDockDistanceAsync(storageAreaId, dockId, distance:double) : Task<StorageAreaDTO>
+    }
+
+    class StorageAreaService {
+        - _storageAreaRepository : IStorageAreaRepository
+        - _storageAreaFactory : IStorageAreaFactory
+        - _unitOfWork : IUnitOfWork
+
+        + StorageAreaService(repository, factory, unitOfWork)
+        + CreateStorageAreaAsync(dto) : Task<StorageAreaDTO>
+        + GetAllStorageAreasAsync() : Task<IEnumerable<StorageAreaDTO>>
+        + GetStorageAreaByIdAsync(id) : Task<StorageAreaDTO?>
+        + UpdateStorageAreaAsync(id, dto) : Task<StorageAreaDTO?>
+        + DeleteStorageAreaAsync(id) : Task<bool>
+        + UpdateOccupancyAsync(id, newOccupancy) : Task<StorageAreaDTO?>
+        + AddServedDockAsync(storageAreaId, dockId) : Task<StorageAreaDTO?>
+        + RemoveServedDockAsync(storageAreaId, dockId) : Task<StorageAreaDTO?>
+        + SetDockDistanceAsync(storageAreaId, dockId, distance) : Task<StorageAreaDTO?>
+    }
+
+    class NoIdStorageAreaDTO {
+        + Name : string
+        + Location : string
+        + Type : string
+        + MaximumCapacityTEUs : int
+        + CurrentOccupancyTEUs : int
+        + ServedDockIds : List<string>?
+        + DockDistances : Dictionary<string,double>?
+    }
+
+    class StorageAreaDTO {
+        + Id : string
+        + Name : string
+        + Location : string
+        + Type : string
+        + MaximumCapacityTEUs : int
+        + CurrentOccupancyTEUs : int
+        + AvailableCapacityTEUs : int
+        + OccupancyPercentage : double
+        + ServedDockIds : List<string>
+        + DockDistances : Dictionary<string,double>
+
+        + {static} ToDTO(storageArea:IStorageArea) : StorageAreaDTO
+        + {static} ToDTO(storageAreas:IEnumerable<IStorageArea>) : IEnumerable<StorageAreaDTO>
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class StorageAreaController {
+        - _storageAreaService : IStorageAreaService
+
+        + StorageAreaController(storageAreaService)
+        + CreateStorageArea(dto:NoIdStorageAreaDTO) : Task<IActionResult>
+        + UpdateStorageArea(id, dto:NoIdStorageAreaDTO) : Task<IActionResult>
+        + GetAllStorageAreas() : Task<IActionResult>
+        + GetStorageAreaById(id) : Task<IActionResult>
+        + DeleteStorageArea(id) : Task<IActionResult>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class StorageAreaDataModel {
+        + Id : string
+        + Name : string
+        + Location : string
+        + Type : int
+        + MaximumCapacityTEUs : int
+        + CurrentOccupancyTEUs : int
+        + ServedDockIds : string   ' JSON: ["DCK0001",...]
+        + DockDistances : string   ' JSON: {"DCK0001": 120.5,...}
+    }
+
+    class StorageAreaRepository {
+        - _storageAreaMapper : StorageAreaMapper
+
+        + StorageAreaRepository(context, factory)
+        + GetLastStorageAreaIdAsync() : Task<Identifier?>
+        + Add(entity:StorageArea) : void
+        + AddRange(entities) : void
+        + GetById(id) : StorageArea?
+        + GetAll() : IEnumerable<StorageArea>
+        + Find(expression) : IEnumerable<StorageArea>
+        + Remove(entity) : void
+        + RemoveRange(entities) : void
+        + Update(entity) : void
+    }
+
+    class StorageAreaMapper {
+        - _storageAreaFactory : IStorageAreaFactory
+
+        + StorageAreaMapper(storageAreaFactory)
+        + ToDomain(dataModel:StorageAreaDataModel) : StorageArea
+        + ToDomain(dataModels:IEnumerable<StorageAreaDataModel>) : IEnumerable<StorageArea>
+        + ToDataModel(domain:StorageArea) : StorageAreaDataModel
+        + UpdateDataModel(dataModel:StorageAreaDataModel, domain:StorageArea) : bool
+    }
+
+    class StorageAreaEntityTypeConfiguration {
+        + Configure(builder) : void
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+StorageArea ..|> IStorageArea
+StorageAreaRepository ..|> IStorageAreaRepository
+StorageAreaFactory ..|> IStorageAreaFactory
+StorageAreaService ..|> IStorageAreaService
+
+' Main Flow: Controller -> Service -> Repository
+StorageAreaController --> IStorageAreaService : uses
+StorageAreaService --> IStorageAreaRepository : uses
+StorageAreaService --> IStorageAreaFactory : uses
+
+' Data Layer Flow
+StorageAreaRepository --> StorageAreaMapper : uses
+StorageAreaRepository --> StorageAreaDataModel : persists
+StorageAreaRepository --> IStorageAreaFactory : uses
+StorageAreaMapper --> IStorageAreaFactory : uses
+StorageAreaMapper --> StorageAreaDataModel : converts
+StorageAreaMapper --> StorageArea : converts
+
+' DTO Usage
+StorageAreaService --> StorageAreaDTO : returns
+StorageAreaService --> NoIdStorageAreaDTO : accepts
+StorageAreaController --> StorageAreaDTO : uses
+StorageAreaController --> NoIdStorageAreaDTO : uses
+
+' Domain Creation
+StorageAreaFactory --> StorageArea : creates
+
+' Optional EF configuration
+StorageAreaEntityTypeConfiguration --> StorageAreaDataModel : configures
+
+' Layout improvements for vertical orientation
+StorageArea -[hidden]-> StorageAreaService
+StorageAreaService -[hidden]-> StorageAreaController
+StorageAreaRepository -[hidden]-> StorageAreaMapper
+StorageAreaMapper -[hidden]-> StorageAreaDataModel
+
+' Force vertical stacking
+StorageArea -[hidden]-> IStorageArea
+StorageAreaService -[hidden]-> IStorageAreaService
+StorageAreaRepository -[hidden]-> IStorageAreaRepository
+StorageAreaFactory -[hidden]-> IStorageAreaFactory
+
+@enduml
