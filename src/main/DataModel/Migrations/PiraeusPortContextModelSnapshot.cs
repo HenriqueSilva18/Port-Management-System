@@ -43,8 +43,6 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NotificationId");
-
                     b.ToTable("Manifests", (string)null);
                 });
 
@@ -462,18 +460,16 @@ namespace DataModel.Migrations
 
             modelBuilder.Entity("DataModel.Model.VisitNotification.SafetyOfficerDataModel", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("CertificationNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("varchar(50)");
+                    b.Property<string>("Id")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Nationality")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
@@ -520,15 +516,6 @@ namespace DataModel.Migrations
                     b.HasIndex("QualificationCode");
 
                     b.ToTable("StaffMemberQualifications", (string)null);
-                });
-
-            modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestDataModel", b =>
-                {
-                    b.HasOne("DataModel.Model.VisitNotification.NotificationDataModel", null)
-                        .WithMany("Manifests")
-                        .HasForeignKey("NotificationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestEntryDataModel", b =>
@@ -639,8 +626,6 @@ namespace DataModel.Migrations
             modelBuilder.Entity("DataModel.Model.VisitNotification.NotificationDataModel", b =>
                 {
                     b.Navigation("DecisionLog");
-
-                    b.Navigation("Manifests");
 
                     b.Navigation("SafetyOfficers");
                 });

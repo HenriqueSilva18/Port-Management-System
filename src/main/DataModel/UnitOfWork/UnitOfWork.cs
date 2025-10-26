@@ -43,6 +43,7 @@ namespace DataModel.UnitOfWork
         
         private INotificationRepository _notificationRepository;
         private readonly INotificationFactory _notificationFactory;
+        private ISafetyOfficerRepository _safetyOfficerRepository;
         
         private IQualificationRepository _qualificationRepository;
         private readonly IQualificationFactory _qualificationFactory;
@@ -119,15 +120,21 @@ namespace DataModel.UnitOfWork
             }
         }
         
+        public ISafetyOfficerRepository SafetyOfficerRepository
+        {
+            get
+            {
+                return _safetyOfficerRepository ??= new SafetyOfficerRepository(_context);
+            }
+        }
+        
         public INotificationRepository NotificationRepository
         {
             get
             {
                 return _notificationRepository ??= new NotificationRepository(
                     _context, 
-                    _notificationFactory, 
-                    _manifestFactory, 
-                    _manifestEntryFactory
+                    _notificationFactory
                 );
             }
         }

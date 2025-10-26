@@ -5,60 +5,57 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using DataModel.Mapper.VisitNotification;
 using DataModel.Model.VisitNotification;
-using DataModel.Model.CargoManifest; // // For ManifestDataModel
 using Domain.Factory.VisitNotification;
-using Domain.Factory.CargoManifest; // // Needed for NotificationMapper
+// No longer need Manifest factories
 using Domain.IRepository.VisitNotification;
 using Domain.Model.Shared;
 using Domain.Model.VisitNotification;
 using Domain.Model.Vessel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Domain.Model.CargoManifest;
+// No longer need Manifest domain models
 
 namespace DataModel.Repository.VisitNotification
 {
-    // // Repository for the Notification Aggregate.
-    // // Follows the pattern of ColaboratorRepository.cs
+    // Repository for the Notification Aggregate.
     public class NotificationRepository : GenericRepository<Notification>, INotificationRepository
     {
         private readonly NotificationMapper _mapper;
-        // // Keep context for complex queries/updates
+        // Keep context for complex queries/updates
         private readonly PiraeusPortContext _context;
+        private readonly SafetyOfficerMapper _soMapper; // Helper mapper
+        private readonly DecisionLogEntryMapper _dlMapper; // CORRIGIDO: Added DecisionLogMapper
 
-        // // Constructor receives Factories (via UoW) and creates the Mappers
+        // CORRIGIDO: Constructor receives Factories (via UoW) and creates the Mappers
+        // Removed ManifestFactory dependencies
         public NotificationRepository(
             PiraeusPortContext context,
-            INotificationFactory notificationFactory,
-            IManifestFactory manifestFactory,
-            IManifestEntryFactory manifestEntryFactory)
+            INotificationFactory notificationFactory)
             : base(context!)
         {
-            _context = context; // // Store context locally
-            _mapper = new NotificationMapper(notificationFactory, manifestFactory, manifestEntryFactory);
-        }
-
-        // // Helper to include all necessary related data for a full Notification aggregate
-        private IQueryable<NotificationDataModel> IncludeRelatedData(IQueryable<NotificationDataModel> query)
-        {
-            return query
-                .Include(n => n.SafetyOfficers)
-                .Include(n => n.DecisionLog)
-                .Include(n => n.Manifests)
-                    .ThenInclude(m => m.ManifestEntries); // // Include children of children if needed
+            _context = context;
+            // Create the necessary mapper
+            _mapper = new NotificationMapper(notificationFactory);
+            _soMapper = new SafetyOfficerMapper();
+            _dlMapper = new DecisionLogEntryMapper(); // CORRIGIDO: Initialize DecisionLogMapper
         }
 
         public async Task<IEnumerable<Notification>> GetAllAsync()
         {
             try
             {
-                var query = _context.Set<NotificationDataModel>().AsQueryable();
-                var dataModels = await IncludeRelatedData(query).ToListAsync();
+                var dataModels = await _context.Set<NotificationDataModel>()
+                    .Include(n => n.SafetyOfficers) // Load child VOs
+                    .Include(n => n.DecisionLog)  // Load child VOs
+                    .AsNoTracking() // Use AsNoTracking for read-only queries
+                    .ToListAsync();
+
                 return _mapper.ToDomain(dataModels);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                 // TODO: Log exception
+                throw; // Re-throw for higher layers to handle
             }
         }
 
@@ -66,275 +63,252 @@ namespace DataModel.Repository.VisitNotification
         {
             try
             {
-                var query = _context.Set<NotificationDataModel>().AsQueryable();
-                var dataModel = await IncludeRelatedData(query)
+                var dataModel = await _context.Set<NotificationDataModel>()
+                    .Include(n => n.SafetyOfficers) // Load child VOs
+                    .Include(n => n.DecisionLog)  // Load child VOs
+                    // No AsNoTracking here if we might update later in the same context
                     .FirstOrDefaultAsync(n => n.Id == id.Value);
+
                 return _mapper.ToDomain(dataModel);
             }
-            catch (Exception)
+             catch (Exception ex)
             {
+                 // TODO: Log exception
                 throw;
             }
         }
 
+        // (Implement other 'GetBy' methods similarly, with Includes and AsNoTracking)
+
         public async Task<IEnumerable<Notification>> GetByRepresentativeIdAsync(Identifier representativeId)
         {
-            try
-            {
-                var query = _context.Set<NotificationDataModel>()
-                    .Where(n => n.RepresentativeId == representativeId.Value);
-                var dataModels = await IncludeRelatedData(query).ToListAsync();
-                return _mapper.ToDomain(dataModels);
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+             var dataModels = await _context.Set<NotificationDataModel>()
+                .Include(n => n.SafetyOfficers)
+                .Include(n => n.DecisionLog)
+                .Where(n => n.RepresentativeId == representativeId.Value)
+                 .AsNoTracking()
+                .ToListAsync();
+            return _mapper.ToDomain(dataModels);
         }
 
         public async Task<IEnumerable<Notification>> GetByOrganizationIdAsync(Identifier organizationId)
         {
-            try
-            {
-                 var query = _context.Set<NotificationDataModel>()
-                    .Where(n => n.OrganizationId == organizationId.Value);
-                var dataModels = await IncludeRelatedData(query).ToListAsync();
-                return _mapper.ToDomain(dataModels);
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            var dataModels = await _context.Set<NotificationDataModel>()
+                .Include(n => n.SafetyOfficers)
+                .Include(n => n.DecisionLog)
+                .Where(n => n.OrganizationId == organizationId.Value)
+                 .AsNoTracking()
+                .ToListAsync();
+            return _mapper.ToDomain(dataModels);
         }
 
         public async Task<IEnumerable<Notification>> GetByVesselIMOAsync(IMO vesselIMO)
         {
-             try
-            {
-                 var query = _context.Set<NotificationDataModel>()
-                    .Where(n => n.VesselIMO == vesselIMO.Value);
-                var dataModels = await IncludeRelatedData(query).ToListAsync();
-                return _mapper.ToDomain(dataModels);
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            var dataModels = await _context.Set<NotificationDataModel>()
+                .Include(n => n.SafetyOfficers)
+                .Include(n => n.DecisionLog)
+                .Where(n => n.VesselIMO == vesselIMO.Value)
+                 .AsNoTracking()
+                .ToListAsync();
+            return _mapper.ToDomain(dataModels);
         }
 
-        // // Implementation for criteria-based search
         public async Task<IEnumerable<Notification>> FindByCriteriaAsync(
-            Identifier? representativeId = null,
-            Identifier? organizationId = null,
-            IMO? vesselIMO = null,
-            NotificationStatus? status = null,
-            DateTime? startDate = null,
-            DateTime? endDate = null)
+            Identifier? representativeId = null, Identifier? organizationId = null, IMO? vesselIMO = null,
+            NotificationStatus? status = null, DateTime? startDate = null, DateTime? endDate = null)
         {
-            try
-            {
-                var query = _context.Set<NotificationDataModel>().AsQueryable();
+            var query = _context.Set<NotificationDataModel>()
+                .Include(n => n.SafetyOfficers)
+                .Include(n => n.DecisionLog)
+                .AsQueryable();
 
-                if (representativeId != null)
-                    query = query.Where(n => n.RepresentativeId == representativeId.Value);
-                if (organizationId != null)
-                    query = query.Where(n => n.OrganizationId == organizationId.Value);
-                if (vesselIMO != null)
-                    query = query.Where(n => n.VesselIMO == vesselIMO.Value);
-                if (status != null)
-                    query = query.Where(n => n.Status == status);
-                if (startDate != null)
-                    query = query.Where(n => n.ExpectedArrival >= startDate); // // Or another relevant date field
-                if (endDate != null)
-                    query = query.Where(n => n.ExpectedArrival <= endDate); // // Or another relevant date field
+            if (representativeId != null)
+                query = query.Where(n => n.RepresentativeId == representativeId.Value);
+            if (organizationId != null)
+                query = query.Where(n => n.OrganizationId == organizationId.Value);
+            if (vesselIMO != null)
+                query = query.Where(n => n.VesselIMO == vesselIMO.Value);
+            if (status != null)
+                query = query.Where(n => n.Status == status);
+            if (startDate != null)
+                // Ensure date comparison logic is correct based on requirements
+                query = query.Where(n => n.ExpectedArrival >= startDate.Value.Date);
+            if (endDate != null)
+                query = query.Where(n => n.ExpectedDeparture <= endDate.Value.Date.AddDays(1).AddTicks(-1)); // Inclusive end date
 
-                var dataModels = await IncludeRelatedData(query).ToListAsync();
-                return _mapper.ToDomain(dataModels);
-            }
-            catch (Exception)
-            {
-                throw;
-            }
+            var dataModels = await query.AsNoTracking().ToListAsync();
+            return _mapper.ToDomain(dataModels);
         }
 
-        // // Adds a new Notification Aggregate.
-        // // Does not call SaveChangesAsync, follows the UoW pattern.
+        // Adds a new Notification aggregate to the repository.
         public async Task<Notification> Add(Notification notification)
         {
-            try
+             try
             {
-                // // The Mapper converts the aggregate and its children/VOs
-                NotificationDataModel dataModel = _mapper.ToDataModel(notification);
+                var existing = await _context.Set<NotificationDataModel>()
+                                     .AnyAsync(n => n.Id == notification.Id.Value);
+                if (existing)
+                {
+                    // Or handle as an update? Depends on requirements.
+                    throw new InvalidOperationException($"Notification with ID {notification.Id.Value} already exists.");
+                }
 
-                EntityEntry<NotificationDataModel> entityEntry = await _context.Set<NotificationDataModel>().AddAsync(dataModel);
+                // Map to DataModel (this will also map child collections via constructor)
+                var dataModel = _mapper.ToDataModel(notification);
 
-                // // Note: SaveChanges is not called here. UnitOfWork handles it.
-                 // // *** CORRECTION based on previous discussion: Call SaveChanges like ColaboratorRepository ***
-                 await _context.SaveChangesAsync();
-                 // // *** END CORRECTION ***
+                // Add the aggregate root
+                _context.Set<NotificationDataModel>().Add(dataModel);
 
+                // EF Core Change Tracking handles owned entities (SafetyOfficers, DecisionLog) added via constructor.
 
-                // // Reload the entity to ensure related data FKs are set if needed, though ToDomain might handle it
-                // // await entityEntry.ReloadAsync(); // // May not be necessary if ToDomain reconstructs fully
+                await _context.SaveChangesAsync();
 
-                return _mapper.ToDomain(entityEntry.Entity);
+                return notification; // Return the original domain object
             }
-            catch (Exception)
+             catch (Exception ex)
             {
+                 // TODO: Log exception
                 throw;
             }
         }
 
-        // // Updates a Notification Aggregate.
-        // // Calls SaveChangesAsync, following the ColaboratorRepository pattern
+        // Updates an existing Notification aggregate.
         public async Task<Notification> Update(Notification notification, List<string> errorMessages)
         {
-             try
+            try
             {
-                // // Load the existing aggregate with all related data tracked by the context
-                var dataModel = await IncludeRelatedData(_context.Set<NotificationDataModel>())
+                // 1. Load the existing data from DB, including all owned children
+                var dataModel = await _context.Set<NotificationDataModel>()
+                    .Include(n => n.SafetyOfficers)
+                    .Include(n => n.DecisionLog)
                     .FirstOrDefaultAsync(n => n.Id == notification.Id.Value);
 
                 if (dataModel == null)
                 {
-                    errorMessages.Add("Notification not found.");
+                    errorMessages.Add($"Notification with ID {notification.Id.Value} not found for update.");
                     return null;
                 }
 
-                // // Use the Mapper's helper to update simple properties on the loaded DataModel
+                // 2. Update the root properties using the mapper
                 _mapper.UpdateDataModel(dataModel, notification);
 
-                // // --- Handle Collection Updates (EF Core Change Tracker helps here) ---
+                // --- 3. CORRIGIDO: Update SafetyOfficers collection ---
+                UpdateSafetyOfficers(dataModel, notification);
 
-                // // 1. Safety Officers: Compare domain list with datamodel list
-                UpdateRelatedCollection(dataModel.SafetyOfficers, notification.CrewInfo.SafetyOfficers,
-                                        dm => dm.Id, // // Assuming Id is PK for DataModel
-                                        d => d.GetHashCode(), // // Use VO hashcode for comparison
-                                        (d, nId) => new SafetyOfficerDataModel(d, nId), // // Create new DM
-                                        (dm, d) => { dm.Name = d.Name; dm.CertificationNumber = d.CertificationNumber; }); // // Update existing DM
+                // --- 4. CORRIGIDO: Update DecisionLog collection (Append-Only) ---
+                UpdateDecisionLog(dataModel, notification);
 
-                // // 2. Decision Log: Compare domain list with datamodel list
-                 UpdateRelatedCollection(dataModel.DecisionLog, notification.DecisionLog,
-                                        dm => dm.Id,
-                                        d => d.GetHashCode(),
-                                        (d, nId) => new DecisionLogEntryDataModel(d, nId),
-                                        (dm, d) => { /* VOs are immutable, usually only Add/Remove */ });
+                // 5. Mark the root as modified (EF Core might do this automatically, but explicit is safer)
+                 _context.Entry(dataModel).State = EntityState.Modified;
 
-                // // 3. Manifests: Compare domain list with datamodel list
-                // // This assumes ManifestDataModel has a simple PK (Id) and ManifestMapper exists.
-                 UpdateRelatedCollection<ManifestDataModel, Manifest, string>(
-                    dataModel.Manifests,
-                    notification.Manifests,
-                    dm => dm.Id, // // ManifestDataModel PK
-                    d => d.Id.Value, // // Manifest Domain ID
-                    (d, nId) => new ManifestDataModel(d), // // Create DM (assumes constructor sets NotificationId correctly)
-                    (dm, d) => { // // Update existing Manifest DM
-                        dm.Description = d.Description;
-                        dm.OperationType = d.OperationType;
-                        // // Potentially update ManifestEntries here too, though EF might track nested changes
-                    });
+                await _context.SaveChangesAsync();
 
-
-                // // Mark the root as modified (collections are handled by tracker)
-                _context.Entry(dataModel).State = EntityState.Modified;
-
-                await _context.SaveChangesAsync(); // // Follows the ColaboratorRepository pattern
-
-                // // Return the original domain object passed in
-                return notification;
+                return notification; // Return the updated domain object
             }
-            catch (DbUpdateConcurrencyException)
+            catch (DbUpdateConcurrencyException ex)
             {
-                if (!await NotificationExistsAsync(notification.Id)) { errorMessages.Add("Not found"); return null; }
-                else { throw; }
+                 // TODO: Log concurrency exception ex
+                 errorMessages.Add("The notification was modified by another user. Please reload and try again.");
+                // Optionally reload the entity to show current values
+                var entry = ex.Entries.Single();
+                await entry.ReloadAsync();
+                return null; // Indicate failure due to concurrency
             }
-            catch (Exception)
+             catch (Exception ex)
             {
-                throw;
+                 // TODO: Log general exception ex
+                 errorMessages.Add($"An error occurred while updating the notification: {ex.Message}");
+                throw; // Re-throw for global error handling
             }
         }
+
+        // --- Helper method to update Safety Officers ---
+        private void UpdateSafetyOfficers(NotificationDataModel dataModel, Notification domain)
+        {
+            var existingOfficers = dataModel.SafetyOfficers.ToDictionary(so => so.Id);
+            var currentOfficers = domain.CrewInfo.SafetyOfficers.ToDictionary(so => so.Id.Value);
+
+            // Remove officers not present in the domain model anymore
+            foreach (var existingId in existingOfficers.Keys)
+            {
+                if (!currentOfficers.ContainsKey(existingId))
+                {
+                    _context.Remove(existingOfficers[existingId]);
+                }
+            }
+
+            // Add new officers or update existing ones
+            foreach (var domainOfficer in domain.CrewInfo.SafetyOfficers)
+            {
+                if (existingOfficers.TryGetValue(domainOfficer.Id.Value, out var existingOfficerDM))
+                {
+                    // Update existing DataModel from Domain VO properties
+                    existingOfficerDM.Name = domainOfficer.Name;
+                    existingOfficerDM.Nationality = domainOfficer.Nationality;
+                     _context.Entry(existingOfficerDM).State = EntityState.Modified;
+                }
+                else
+                {
+                    // Add new DataModel
+                    dataModel.SafetyOfficers.Add(_soMapper.ToDataModel(domainOfficer, dataModel.Id));
+                     // EF Core will mark the new one as Added automatically when attached to the collection
+                }
+            }
+        }
+
+         // --- Helper method to update Decision Log (Append-Only) ---
+         private void UpdateDecisionLog(NotificationDataModel dataModel, Notification domain)
+         {
+             // Get the log entries already persisted
+             // Using HashSet for efficient lookups based on Value Object equality
+             var existingLogEntries = dataModel.DecisionLog
+                 .Select(dm => _dlMapper.ToDomain(dm)) // Convert DM to Domain VO for comparison
+                 .ToHashSet();
+
+             // Add only the domain log entries that don't exist in the persisted logs
+             foreach (var domainEntry in domain.DecisionLog)
+             {
+                 if (!existingLogEntries.Contains(domainEntry))
+                 {
+                     // Add the new log entry DataModel
+                     dataModel.DecisionLog.Add(_dlMapper.ToDataModel(domainEntry, dataModel.Id));
+                      // EF Core marks as Added
+                 }
+             }
+             // We never remove log entries in this approach
+         }
+
 
         public async Task<bool> NotificationExistsAsync(Identifier id)
         {
-            return await _context.Set<NotificationDataModel>().AnyAsync(n => n.Id == id.Value);
+            return await _context.Set<NotificationDataModel>().AnyAsync(e => e.Id == id.Value);
         }
 
-        // // Finds the last (highest) Notification ID.
-         public async Task<Identifier> GetLastNotificationIdAsync()
+        // Finds the last (highest) Notification ID for incremental generation.
+        public async Task<Identifier?> GetLastNotificationIdAsync() // Return nullable Identifier
         {
             var lastIdString = await _context.Set<NotificationDataModel>()
-                .OrderByDescending(m => m.Id)
-                .Select(m => m.Id)
+                .OrderByDescending(n => n.Id) // Assumes string sorting works (e.g., "VNF0000002" > "VNF0000001")
+                .Select(n => n.Id)
                 .FirstOrDefaultAsync();
 
-            if (lastIdString == null) return null;
-            return new Identifier(lastIdString);
-        }
-
-        // // --- Helper for Updating Collections ---
-        // // This generic helper simplifies adding/removing items in related collections.
-        private void UpdateRelatedCollection<TDataModel, TDomain, TKey>(
-            ICollection<TDataModel> dataModelCollection,
-            IEnumerable<TDomain> domainCollection,
-            Func<TDataModel, TKey> dataModelKeySelector,
-            Func<TDomain, TKey> domainKeySelector,
-            Func<TDomain, string, TDataModel> createDataModel, // // Needs parent ID
-            Action<TDataModel, TDomain> updateDataModel)
-            where TDataModel : class
-            where TKey : IEquatable<TKey>
-        {
-            var dataModelItems = dataModelCollection.ToDictionary(dataModelKeySelector);
-            var domainItems = domainCollection.ToDictionary(domainKeySelector);
-            var parentId = dataModelCollection.OfType<dynamic>().Select(dm => dm.NotificationId).FirstOrDefault(); // // Hacky way to get parent Id
-
-
-            // // Remove items not in domain list
-            var itemsToRemove = dataModelItems.Where(kvp => !domainItems.ContainsKey(kvp.Key)).Select(kvp => kvp.Value).ToList();
-            foreach (var item in itemsToRemove)
+            if (string.IsNullOrEmpty(lastIdString))
             {
-                 _context.Remove(item); // // Use context to remove
-                 // dataModelCollection.Remove(item); // // Don't modify collection directly while iterating keys
+                return null; // Table is empty
             }
 
-             // // Add items not in data model list
-            var itemsToAdd = domainItems.Where(kvp => !dataModelItems.ContainsKey(kvp.Key)).Select(kvp => kvp.Value).ToList();
-            foreach (var item in itemsToAdd)
-            {
-                dataModelCollection.Add(createDataModel(item, parentId));
+            // Basic check if the format seems valid before creating Identifier
+            if (lastIdString.Length == 10 && lastIdString.StartsWith("VNF")) {
+                 try {
+                      return new Identifier(lastIdString);
+                 } catch (ArgumentException) {
+                      // Log invalid format found in DB
+                      return null;
+                 }
+            } else {
+                 // Log invalid format found in DB
+                 return null;
             }
-
-            // // Update items present in both (optional, if entities can change)
-             var itemsToUpdate = dataModelItems.Where(kvp => domainItems.ContainsKey(kvp.Key)).ToList();
-             foreach (var kvp in itemsToUpdate)
-             {
-                 updateDataModel(kvp.Value, domainItems[kvp.Key]);
-                 _context.Entry(kvp.Value).State = EntityState.Modified; // // Ensure tracker knows
-             }
         }
-         // // Non-generic overload for simpler VOs like SafetyOfficer, DecisionLogEntry
-          private void UpdateRelatedCollection<TDataModel, TDomain>(
-            ICollection<TDataModel> dataModelCollection,
-            IEnumerable<TDomain> domainCollection,
-            Func<TDataModel, long> dataModelKeySelector, // // Assume long PK for simple VOs
-            Func<TDomain, int> domainKeySelector,        // // Use HashCode for VO comparison
-            Func<TDomain, string, TDataModel> createDataModel,
-            Action<TDataModel, TDomain> updateDataModel)
-            where TDataModel : class
-        {
-             // // Simplified: For VOs, often just easier to remove all and add current
-             var parentId = dataModelCollection.OfType<dynamic>().Select(dm => dm.NotificationId).FirstOrDefault();
-             var itemsToRemove = dataModelCollection.ToList(); // // Get a copy
-             foreach(var item in itemsToRemove)
-             {
-                 _context.Remove(item);
-             }
-             // dataModelCollection.Clear(); // // Let EF handle removal tracking
-
-             foreach(var item in domainCollection)
-             {
-                 dataModelCollection.Add(createDataModel(item, parentId));
-             }
-        }
-
     }
 }

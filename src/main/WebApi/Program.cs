@@ -131,6 +131,7 @@ builder.Services.AddTransient<NotificationMapper>();
 builder.Services.AddTransient<SafetyOfficerMapper>();
 builder.Services.AddTransient<DecisionLogEntryMapper>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ISafetyOfficerRepository, SafetyOfficerRepository>();
 
 // ========== Qualification Aggregate ==========
 builder.Services.AddScoped<IQualificationFactory, Domain.Factory.Qualification.QualificationFactory>();

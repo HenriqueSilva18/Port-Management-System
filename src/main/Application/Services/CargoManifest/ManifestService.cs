@@ -72,7 +72,8 @@
         }
         
         // Adds a new Manifest aggregate root, including its child entries.
-        public async Task<ManifestDTO> AddManifestAsync(ManifestDTO manifestDTO, List<string> errorMessages)
+        // (Este método já estava correto e não foi alterado)
+        public async Task<ManifestDTO> AddManifestAsync(ManifestInputDTO manifestDTO, List<string> errorMessages)
         {
             try
             {
@@ -92,6 +93,7 @@
                 var lastEntryId = await _manifestEntryRepository.GetLastManifestEntryIdAsync();
                 int entryCounter = 0;
                 
+                // (Note: iterando sobre manifestDTO.ManifestEntries, que agora é do tipo ManifestEntryInputDTO)
                 foreach (var entryDTO in manifestDTO.ManifestEntries)
                 {
                     // 3a. Generate Child Id
@@ -100,7 +102,7 @@
                     // 3b. Use the Entry Factory to create the child domain object
                     ManifestEntry newEntry = _manifestEntryFactory.NewManifestEntry(
                         newEntryIdValue,
-                        manifest.Id.Value,
+                        manifest.Id.Value, // <-- Atribui o ID do pai automaticamente
                         entryDTO.Description,
                         entryDTO.ContainerISO,
                         entryDTO.CargoType,
@@ -130,8 +132,9 @@
             }
         }
         
+        // --- MÉTODO ATUALIZADO ---
         // Adds a new ManifestEntry to an existing Manifest aggregate.
-        public async Task<ManifestDTO> AddEntryToManifestAsync(string manifestId, ManifestEntryDTO entryDTO, List<string> errorMessages)
+        public async Task<ManifestDTO> AddEntryToManifestAsync(string manifestId, ManifestEntryInputDTO entryDTO, List<string> errorMessages)
         {
             try
             {
@@ -145,16 +148,15 @@
                     return null;
                 }
                 
-                // 2. Use the Entry Factory to create the child domain object
-                if (entryDTO.ManifestId != manifestId)
-                {
-                    errorMessages.Add("Manifest ID mismatch. The entry's ManifestId does not match the parent manifest.");
-                    return null;
-                }
+                // 2. Gerar o ID da nova ManifestEntry
+                var lastEntryId = await _manifestEntryRepository.GetLastManifestEntryIdAsync();
+                string newEntryIdValue = IdentifierUtils.GenerateNextId("MFE", lastEntryId?.Value, "MFE0000001");
                 
+                // 3. Use the Entry Factory para criar o objeto de domínio filho
+                //    (Usando entryDTO do tipo ManifestEntryInputDTO)
                 ManifestEntry newEntry = _manifestEntryFactory.NewManifestEntry(
-                    entryDTO.Id,
-                    entryDTO.ManifestId,
+                    newEntryIdValue,
+                    parentId.Value, // <-- Atribui o ID do pai automaticamente
                     entryDTO.Description,
                     entryDTO.ContainerISO,
                     entryDTO.CargoType,
@@ -163,24 +165,24 @@
                     entryDTO.Tier
                 );
                 
-                // 3. Add child to aggregate root (enforces domain rules)
+                // 4. Adicionar o filho ao agregado (impõe regras de domínio)
                 manifest.AddManifestEntry(newEntry);
                 
-                // 4. Update the aggregate in the repository
+                // 5. Atualizar o agregado no repositório
                 Manifest updatedManifest = await _manifestRepository.Update(manifest, errorMessages);
                 
                 if (updatedManifest == null)
                 {
-                    // Update method failed, errorMessages should be populated
+                    // O método Update falhou, errorMessages deve estar populado
                     return null;
                 }
                 
-                // 5. Return the updated aggregate DTO
+                // 6. Retornar o DTO do agregado atualizado
                 return ManifestDTO.ToDTO(updatedManifest);
             }
             catch (Exception ex)
             {
-                // Catches validation errors or domain rule violations (e.g., duplicate position)
+                // Captura erros de validação ou regras de domínio (ex: posição duplicada)
                 errorMessages.Add(ex.Message);
                 return null;
             }
