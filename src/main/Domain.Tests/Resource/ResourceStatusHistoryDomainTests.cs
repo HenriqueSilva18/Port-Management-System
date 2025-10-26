@@ -79,5 +79,21 @@ namespace Domain.Tests.Resource
 
             Assert.Equal(id, result);
         }
+
+        // === New Tests ===
+
+        [Fact]
+        public void Constructor_WithSameStatusAndNoReason_ShouldThrowArgumentException()
+        {
+            var id = new Identifier("HIS0000001");
+            var resourceCode = new Identifier("RES0000001");
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                new ResourceStatusHistory(id, resourceCode, ResourceStatus.ACTIVE, ResourceStatus.INACTIVE, null)
+            );
+
+            Assert.Contains("Reason is required when status does not change", ex.Message);
+        }
+        
     }
 }

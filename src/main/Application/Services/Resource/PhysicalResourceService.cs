@@ -85,7 +85,10 @@ namespace Application.Services.Resource
             await _repo.AddAsync(domain);
             await _unitOfWork.CompleteAsync();
 
-            return PhysicalResourceDTO.FromDomain(domain);
+            var result = PhysicalResourceDTO.FromDomain(domain);
+            result.SetupTimeMinutes = setupTimeSeconds / 60;
+            
+            return result;
         }
 
         public async Task<PhysicalResourceDTO?> GetByCodeAsync(string code)
