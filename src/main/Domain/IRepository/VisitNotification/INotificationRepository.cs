@@ -28,7 +28,7 @@ namespace Domain.IRepository.VisitNotification
 
         // Finds Notifications based on multiple criteria (status, representative, vessel, time range).
         Task<IEnumerable<Notification>> FindByCriteriaAsync(
-            Identifier? representativeId = null,
+            CitizenId? representativeId = null,
             Identifier? organizationId = null,
             IMO? vesselIMO = null,
             NotificationStatus? status = null,

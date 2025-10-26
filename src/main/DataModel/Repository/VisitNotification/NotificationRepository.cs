@@ -109,7 +109,7 @@ namespace DataModel.Repository.VisitNotification
          }
          
         public async Task<IEnumerable<Notification>> FindByCriteriaAsync(
-            Identifier? representativeId = null,
+            CitizenId? representativeId = null,
             Identifier? organizationId = null,
             IMO? vesselIMO = null,
             NotificationStatus? status = null,
@@ -127,9 +127,17 @@ namespace DataModel.Repository.VisitNotification
             if (status != null)
                 query = query.Where(n => n.Status == status);
             if (startDate != null)
-                query = query.Where(n => n.ExpectedArrival >= startDate);
+                query = query.Where(n => n.ExpectedArrival >= startDate.Value);
             if (endDate != null)
-                query = query.Where(n => n.ExpectedDeparture <= endDate);
+            {
+                var inclusiveEndDate = endDate.Value;
+                if (inclusiveEndDate.TimeOfDay == TimeSpan.Zero)
+                {
+                    inclusiveEndDate = inclusiveEndDate.AddDays(1);
+                }
+                
+                query = query.Where(n => n.ExpectedArrival < inclusiveEndDate);
+            }
 
             var dataModels = await query
                 .Include(n => n.SafetyOfficers)
