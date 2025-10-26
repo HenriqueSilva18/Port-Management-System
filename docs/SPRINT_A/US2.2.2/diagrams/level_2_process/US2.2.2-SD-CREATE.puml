@@ -1,0 +1,43 @@
+﻿@startuml US2.2.2-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Register Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMaster Data" as MasterData
+
+activate Officer #BBDEFB
+Officer -> UI : requests to register a new vessel record
+activate UI #BBDEFB
+UI --> Officer : asks vessel record data\n(IMO, vessel name, vessel type, operator)
+deactivate UI
+
+Officer -> UI : types vessel record details\n(IMO, vesselName, vesselType, operator)
+activate UI #BBDEFB
+UI --> Officer : shows all data and requests confirmation
+deactivate UI
+
+Officer -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : creates and stores vessel record
+activate MasterData #BBDEFB
+MasterData --> UI : vessel record created success/error
+deactivate MasterData
+UI --> Officer : displays success/error message
+deactivate UI
+
+@enduml

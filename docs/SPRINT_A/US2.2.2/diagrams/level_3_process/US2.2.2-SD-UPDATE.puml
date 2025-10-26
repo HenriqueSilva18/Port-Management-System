@@ -1,0 +1,101 @@
+﻿@startuml US2.2.2-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Update Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nVesselRecordController" as Controller
+participant "<<component>>\nVesselRecordService" as Service
+participant "<<component>>\nVesselRecord" as Domain
+participant "<<component>>\nVesselRecordRepository" as VesselRecordRepo
+participant "<<component>>\nVesselTypeRepository" as VesselTypeRepo
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to update existing vessel record
+activate UI #BBDEFB
+UI -> Controller : PUT /api/VesselRecord/{id}\n(UpdateVesselRecordDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to update existing vessel record
+activate Service #BBDEFB
+
+Service -> VesselRecordRepo : retrieves vessel record by id
+activate VesselRecordRepo #BBDEFB
+VesselRecordRepo -> Persistence : queries database for vessel record by id
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : dataModel
+deactivate Persistence
+
+VesselRecordRepo -> VesselRecordRepo : converts data model to domain model
+VesselRecordRepo --> Service : vesselRecord
+deactivate VesselRecordRepo
+
+Service -> VesselTypeRepo : validates vessel type exists (if vessel type is being updated)
+activate VesselTypeRepo #BBDEFB
+VesselTypeRepo -> Persistence : queries database for vessel type by id
+activate Persistence #BBDEFB
+Persistence --> VesselTypeRepo : vesselTypeDataModel
+deactivate Persistence
+VesselTypeRepo --> Service : vesselTypeExists
+deactivate VesselTypeRepo
+
+Service -> Domain : updates vessel record details
+activate Domain #BBDEFB
+Domain -> Domain : validates update parameters
+Domain -> Domain : updates vessel name
+Domain -> Domain : updates vessel type
+Domain -> Domain : updates operator
+Domain --> Service : updated
+deactivate Domain
+
+Service -> VesselRecordRepo : updates vessel record in repository
+activate VesselRecordRepo #BBDEFB
+VesselRecordRepo -> Persistence : finds existing data model in database
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : existingDataModel
+deactivate Persistence
+
+VesselRecordRepo -> VesselRecordRepo : updates data model with new values
+VesselRecordRepo -> VesselRecordRepo : updates vessel name field
+VesselRecordRepo -> VesselRecordRepo : updates vessel type field
+VesselRecordRepo -> VesselRecordRepo : updates operator field
+
+VesselRecordRepo -> Persistence : marks data model as modified
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : stateSet
+deactivate Persistence
+
+VesselRecordRepo -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : saved
+deactivate Persistence
+
+VesselRecordRepo --> Service : vesselRecord
+deactivate VesselRecordRepo
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DTO
+Service --> Controller : VesselRecordDTO
+deactivate Service
+
+Controller -> UI : 200 OK (VesselRecordDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+@enduml

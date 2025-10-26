@@ -41,7 +41,7 @@ As a **Port Authority Officer**, I want to **register and update vessel records*
 **Input Data:**
 
 - Typed data:
-    - IMO number (7 digits + check digit)
+    - IMO number (IMO + 7 digits + check digit)
     - Vessel name
     - Vessel type (must exist in system)
     - Operator/Owner
@@ -49,7 +49,3 @@ As a **Port Authority Officer**, I want to **register and update vessel records*
 **Output Data:**
 
 - (In)Success of the operation (confirmation or error message).
-
-### 1.6. System Sequence Diagram (SSD)
-
-![US2.2.2-SSD](svg/US2.2.2-SSD.svg)

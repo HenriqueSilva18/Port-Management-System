@@ -1,0 +1,90 @@
+﻿@startuml US2.2.2-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Register Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nVisualization (UI)" as UI
+participant "<<component>>\nVesselRecordController" as Controller
+participant "<<component>>\nVesselRecordService" as Service
+participant "<<component>>\nVesselRecord" as Domain
+participant "<<component>>\nVesselRecordRepository" as VesselRecordRepo
+participant "<<component>>\nVesselTypeRepository" as VesselTypeRepo
+participant "<<component>>\nPiraeusPortContext\n(Persistence)" as Persistence
+
+activate Officer #BBDEFB
+Officer -> UI : requests to register a new vessel record
+activate UI #BBDEFB
+UI -> Controller : POST /api/VesselRecord\n(VesselRecordDTO)
+activate Controller #BBDEFB
+
+Controller -> Service : requests to register a new vessel record
+activate Service #BBDEFB
+
+Service -> VesselRecordRepo : checks if vessel record already exists (by IMO)
+activate VesselRecordRepo #BBDEFB
+VesselRecordRepo -> Persistence : queries database for existing vessel record by IMO
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : exists
+deactivate Persistence
+VesselRecordRepo --> Service : exists
+deactivate VesselRecordRepo
+
+Service -> VesselTypeRepo : validates vessel type exists
+activate VesselTypeRepo #BBDEFB
+VesselTypeRepo -> Persistence : queries database for vessel type by id
+activate Persistence #BBDEFB
+Persistence --> VesselTypeRepo : vesselTypeDataModel
+deactivate Persistence
+VesselTypeRepo --> Service : vesselTypeExists
+deactivate VesselTypeRepo
+
+Service -> Domain : creates new vessel record instance
+activate Domain #BBDEFB
+Domain -> Domain : validates IMO format (7 digits with check digit)
+Domain -> Domain : validates vessel name
+Domain -> Domain : instantiates vessel record with provided parameters
+Domain --> Service : vesselRecord
+deactivate Domain
+
+Service -> VesselRecordRepo : adds vessel record to repository
+activate VesselRecordRepo #BBDEFB
+VesselRecordRepo -> VesselRecordRepo : converts domain model to data model
+VesselRecordRepo -> Persistence : adds data model to database context
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : entityEntry
+deactivate Persistence
+
+VesselRecordRepo -> Persistence : saves changes to database
+activate Persistence #BBDEFB
+Persistence --> VesselRecordRepo : saved
+deactivate Persistence
+
+VesselRecordRepo -> VesselRecordRepo : converts saved data model back to domain model
+VesselRecordRepo --> Service : vesselRecord
+deactivate VesselRecordRepo
+
+Service -> Service : completes the operation
+Service -> Service : converts domain model to DTO
+Service --> Controller : VesselRecordDTO
+deactivate Service
+
+Controller -> UI : 201 Created (VesselRecordDTO)
+deactivate Controller
+UI --> Officer : displays success message
+deactivate UI
+
+@enduml

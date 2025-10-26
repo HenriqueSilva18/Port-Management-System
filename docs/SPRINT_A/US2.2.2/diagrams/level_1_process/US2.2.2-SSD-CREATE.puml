@@ -1,0 +1,38 @@
+﻿@startuml US2.2.2-SSD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Register Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to register a new vessel record
+activate System #BBDEFB
+System --> Officer : asks vessel record data\n(IMO, vessel name, vessel type, operator)
+deactivate System
+
+Officer -> System : types vessel record details\n(IMO, vesselName, vesselType, operator)
+activate System #BBDEFB
+System --> Officer : shows all data and requests confirmation
+deactivate System
+
+Officer -> System : confirms data
+activate System #BBDEFB
+System --> Officer : displays success/error message\n(IMO validation result)
+deactivate System
+
+@enduml

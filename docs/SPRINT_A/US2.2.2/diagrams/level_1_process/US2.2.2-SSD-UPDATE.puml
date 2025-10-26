@@ -1,0 +1,43 @@
+﻿@startuml US2.2.2-SSD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Update Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to update an existing vessel record
+activate System #BBDEFB
+System --> Officer : asks to select the vessel record to update
+deactivate System
+
+Officer -> System : selects vessel record to update
+activate System #BBDEFB
+System --> Officer : asks vessel record update data\n(vessel name, vessel type, operator)
+deactivate System
+
+Officer -> System : types updated vessel record data\n(vesselName, vesselType, operator)
+activate System #BBDEFB
+System --> Officer : shows all data and requests confirmation
+deactivate System
+
+Officer -> System : confirms data
+activate System #BBDEFB
+System --> Officer : displays success/error message
+deactivate System
+
+@enduml

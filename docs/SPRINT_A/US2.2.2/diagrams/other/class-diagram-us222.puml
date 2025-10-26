@@ -1,0 +1,206 @@
+﻿@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+skinparam arrow {
+Color #1A1A1A
+Thickness 3
+FontSize 8
+FontStyle bold
+}
+
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer" #FFDAB9 {
+    interface IVesselRecord {
+        + GetIMO() : string
+        + GetVesselName() : string
+        + GetVesselType() : VesselType
+        + GetOperator() : string
+    }
+
+    class VesselRecord {
+        - IMO : string
+        - VesselName : string
+        - VesselType : VesselType
+        - Operator : string
+        
+        + VesselRecord(imo, vesselName, vesselType, operator)
+        + UpdateDetails(vesselName, vesselType, operator) : bool
+        - IsValidIMO(imo) : bool
+        - IsValidUpdateParameters(vesselName, vesselType, operator) : bool
+    }
+
+    interface IVesselRecordRepository {
+        + GetAllAsync() : Task<IEnumerable<VesselRecord>>
+        + GetByIMOAsync(imo) : Task<VesselRecord?>
+        + VesselRecordExistsAsync(imo) : Task<bool>
+        + SearchVesselRecordByIMO(imoFilter) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByName(name) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByOperator(operator) : Task<IEnumerable<VesselRecord>>
+        + Add(vesselRecord) : Task<VesselRecord>
+        + Update(vesselRecord, errorMessages) : Task<VesselRecord>
+    }
+    
+    interface IVesselRecordFactory {
+        + NewVesselRecord(imo, vesselName, vesselType, operator) : VesselRecord
+    }
+    
+    class VesselRecordFactory {
+        + NewVesselRecord(imo, vesselName, vesselType, operator) : VesselRecord
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface IVesselRecordService {
+        + GetAllAsync() : Task<IEnumerable<VesselRecordDTO>>
+        + GetByIMOAsync(imo) : Task<VesselRecordDTO?>
+        + GetByIdAsync(id) : Task<VesselRecordDTO?>
+        + CreateVesselRecordAsync(vesselRecordDTO, errorMessages) : Task<VesselRecordDTO>
+        + UpdateVesselRecordAsync(id, updateVesselRecordDTO, errorMessages) : Task<VesselRecordDTO>
+        + SearchVesselRecordByIMO(imoFilter) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByName(name) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByOperator(operator) : Task<IEnumerable<VesselRecord>>
+    }   
+
+    class VesselRecordService {
+        - _unitOfWork : IUnitOfWork
+        - _vesselRecordFactory : IVesselRecordFactory
+        - _vesselTypeRepository : IVesselTypeRepository
+        
+        + VesselRecordService(unitOfWork, vesselRecordFactory, vesselTypeRepository)
+        + CreateVesselRecordAsync(dto, errorMessages) : Task<VesselRecordDTO>
+        + UpdateVesselRecordAsync(id, dto, errorMessages) : Task<VesselRecordDTO>
+        + GetAllAsync() : Task<IEnumerable<VesselRecordDTO>>
+        + GetByIMOAsync(imo) : Task<VesselRecordDTO?>
+        + SearchVesselRecordByIMO(imoFilter) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByName(name) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByOperator(operator) : Task<IEnumerable<VesselRecord>>
+    }
+
+    class VesselRecordDTO {
+        + IMO : string
+        + Name : string
+        + VesselType : VesselTypeDTO
+        + Operator : string
+        
+        + VesselRecordDTO()
+        + VesselRecordDTO(imo, vesselName, vesselType, operator)
+        + {static} ToDTO(vesselRecord) : VesselRecordDTO
+        + {static} ToDTO(vesselRecords) : IEnumerable<VesselRecordDTO>
+    }
+
+    class UpdateVesselRecordDTO {
+        + Name : string
+        + VesselType : string
+        + Operator : string
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class VesselRecordController {
+    - _vesselRecordService : IVesselRecordService
+    - _errorMessages : List<string>
+    
+    
+        + VesselRecordController(vesselRecordService)
+        + CreateVesselRecord(vesselRecordDTO) : Task<ActionResult<VesselRecordDTO>>
+        + UpdateVesselRecord(id, updateDTO) : Task<ActionResult<VesselRecordDTO>>
+        + GetAllVesselRecords() : Task<ActionResult<IEnumerable<VesselRecordDTO>>>
+        + GetVesselRecordByIMO(imo) : Task<ActionResult<VesselRecordDTO>>
+        + SearchVesselRecordByIMO(imoFilter) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByName(name) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByOperator(operator) : Task<IEnumerable<VesselRecord>>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer" #B3E5FC {
+    class VesselRecordDataModel {
+        + IMO : string
+        + Name : string
+        + Operator : string
+        + VesselRecordDataModel()
+        + VesselRecordDataModel(vesselRecord)
+    }
+
+    class VesselRecordRepository {
+        - _vesselRecordMapper : VesselRecordMapper
+        - _vesselRecordFactory : IVesselRecordFactory
+        
+        + VesselRecordRepository(context, factory)
+        + GetAllAsync() : Task<IEnumerable<VesselRecord>>
+        + GetByIMOAsync(imo) : Task<VesselRecord?>
+        + VesselRecordExistsAsync(imo) : Task<bool>
+        + SearchVesselRecordByIMO(imoFilter) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByName(name) : Task<IEnumerable<VesselRecord>>
+        + SearchVesselRecordByOperator(operator) : Task<IEnumerable<VesselRecord>>
+        + Add(vesselRecord) : Task<VesselRecord>
+        + Update(vesselRecord, errorMessages) : Task<VesselRecord>
+    }
+
+    class VesselRecordMapper {
+        - _vesselRecordFactory : IVesselRecordFactory
+        
+        + VesselRecordMapper(vesselRecordFactory)
+        + ToDomain(dataModel) : VesselRecord
+        + ToDomain(dataModels) : IEnumerable<VesselRecord>
+        + ToDataModel(domain) : VesselRecordDataModel
+        + UpdateDataModel(dataModel, domain) : void
+    }
+    
+    class VesselRecordEntityTypeConfiguration {
+        + Configure(builder) : void
+    }
+}
+
+' === RELATIONSHIPS ===
+
+' Interface Implementations
+VesselRecord ..|> IVesselRecord
+VesselRecordRepository ..|> IVesselRecordRepository
+VesselRecordFactory ..|> IVesselRecordFactory
+VesselRecordService ..|> IVesselRecordService
+
+' Main Flow: Controller -> Service -> Repository
+VesselRecordController --> IVesselRecordService : uses
+VesselRecordService --> IVesselRecordRepository : uses
+VesselRecordService --> IVesselRecordFactory : uses
+VesselRecordService --> IVesselTypeRepository : uses
+
+' Data Layer Flow
+VesselRecordRepository --> VesselRecordMapper : uses
+VesselRecordRepository --> IVesselRecordFactory : uses
+VesselRecordMapper --> IVesselRecordFactory : uses
+VesselRecordMapper --> VesselRecordDataModel : converts
+VesselRecordMapper --> VesselRecord : converts
+
+' DTO Usage
+VesselRecordService --> VesselRecordDTO : returns
+VesselRecordService --> UpdateVesselRecordDTO : accepts
+VesselRecordController --> VesselRecordDTO : uses
+VesselRecordController --> UpdateVesselRecordDTO : uses
+
+' Data Persistence
+VesselRecordRepository --> VesselRecordDataModel : persists
+VesselRecordEntityTypeConfiguration --> VesselRecordDataModel : configures
+
+' Domain Creation
+VesselRecordFactory --> VesselRecord : creates
+
+VesselRecord -[hidden]-> VesselRecordService
+VesselRecordService -[hidden]-> VesselRecordController
+VesselRecordRepository -[hidden]-> VesselRecordMapper
+VesselRecordMapper -[hidden]-> VesselRecordDataModel
+
+@enduml

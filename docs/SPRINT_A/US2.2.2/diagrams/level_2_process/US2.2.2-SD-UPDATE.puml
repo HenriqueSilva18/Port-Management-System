@@ -1,0 +1,58 @@
+﻿@startuml US2.2.2-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+BackgroundColor #BBDEFB
+}
+skinparam participant {
+BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Update Vessel Record
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMasterData" as MasterData
+
+activate Officer #BBDEFB
+Officer -> UI : requests to update an existing vessel record
+activate UI #BBDEFB
+UI -> MasterData : retrieves list of vessel records
+activate MasterData #BBDEFB
+MasterData --> UI : vessel records list
+deactivate MasterData
+UI --> Officer : asks to select the vessel record to update
+deactivate UI
+
+Officer -> UI : selects vessel record to update
+activate UI #BBDEFB
+UI -> MasterData : retrieves vessel record details
+activate MasterData #BBDEFB
+MasterData --> UI : current vessel record data
+deactivate MasterData
+UI --> Officer : asks vessel record update data\n(vessel name, vessel type, operator)
+deactivate UI
+
+Officer -> UI : types updated vessel record data\n(vesselName, vesselType, operator)
+activate UI #BBDEFB
+UI --> Officer : shows all data and requests confirmation
+deactivate UI
+
+Officer -> UI : confirms data
+activate UI #BBDEFB
+UI -> MasterData : updates vessel record information
+activate MasterData #BBDEFB
+MasterData --> UI : vessel record updated success/error
+deactivate MasterData
+UI --> Officer : displays success/error message
+deactivate UI
+
+deactivate Officer
+
+@enduml
