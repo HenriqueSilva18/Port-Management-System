@@ -1,0 +1,53 @@
+@startuml US2.2.7-SD-REJECT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.7 - Reject Notification
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMasterData" as MasterData
+
+activate Officer #BBDEFB
+Officer -> UI : requests to reject a notification
+activate UI #BBDEFB
+UI -> MasterData : retrieves notification by ID
+activate MasterData #BBDEFB
+MasterData --> UI : notification details
+deactivate MasterData
+UI --> Officer : asks for officer ID and rejection reason
+deactivate UI
+
+Officer -> UI : provides rejection data\n(officer ID, rejection reason)
+activate UI #BBDEFB
+UI -> MasterData : validates notification status
+activate MasterData #BBDEFB
+MasterData --> UI : validation result
+deactivate MasterData
+UI --> Officer : shows notification details and confirms rejection reason
+deactivate UI
+
+Officer -> UI : confirms rejection
+activate UI #BBDEFB
+UI -> MasterData : updates notification status\n(adds decision log, sets rejection reason)
+activate MasterData #BBDEFB
+MasterData --> UI : notification rejected success/error
+deactivate MasterData
+UI --> Officer : displays success/error message
+deactivate UI
+
+
+
+@enduml

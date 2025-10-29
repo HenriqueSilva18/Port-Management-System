@@ -1,6 +1,7 @@
 @startuml US2.2.7-SSD-APPROVE
 skinparam packageStyle rectangle
 skinparam shadowing false
+
 skinparam defaultFontColor #000000
 skinparam actor {
     BackgroundColor #BBDEFB
@@ -13,23 +14,23 @@ skinparam sequence {
 
 autonumber
 
-title Diagrama de Sequência do Sistema: US2.2.7 - Aprovar Notificação
+title System Sequence Diagram: US2.2.7 - Approve Notification
 
 actor "Port Authority Officer" as Officer
 participant "<<system (C4)>>\nPort Management System" as System
 
 activate Officer #BBDEFB
-Officer -> System : requests list of pending Notifications (Status=Submitted)
+Officer -> System : requests to approve a notification
 activate System #BBDEFB
-System --> Officer : displays pending Notifications
+System --> Officer : asks for notification ID, officer ID, and assigned dock ID
 deactivate System
 
-Officer -> System : selects Notification and requests Approval
+Officer -> System : provides approval data\n(notification ID, officer ID, assigned dock ID)
 activate System #BBDEFB
-System --> Officer : asks for Dock ID assignment
+System --> Officer : shows notification details and confirms dock assignment
 deactivate System
 
-Officer -> System : provides Dock ID and confirms approval
+Officer -> System : confirms approval
 activate System #BBDEFB
 System --> Officer : displays success/error message
 deactivate System

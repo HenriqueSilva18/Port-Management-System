@@ -1,0 +1,603 @@
+@startuml
+!theme plain
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam classFontSize 8
+skinparam packageFontSize 10
+skinparam packageFontStyle bold
+skinparam backgroundColor #FFFFFF
+
+' Arrow styling
+skinparam arrow {
+    Color #1A1A1A
+    Thickness 3
+    FontSize 8
+    FontStyle bold
+}
+
+' Layout direction - more vertical
+left to right direction
+
+' === DOMAIN LAYER ===
+package "Domain Layer - Visit Notification" #FFDAB9 {
+    class Notification {
+        - Id : Identifier
+        - RepresentativeId : CitizenId
+        - OrganizationId : Identifier
+        - VesselIMO : IMO
+        - CargoVolume : int
+        - SpecialRequirements : string
+        - ExpectedArrival : DateTime
+        - ExpectedDeparture : DateTime
+        - CargoType : CargoType
+        - CrewInfo : CrewInformation
+        - Status : NotificationStatus
+        - AssignedDock : Identifier?
+        - RejectionReason : string?
+        - _decisionLog : List<DecisionLogEntry>
+        -- 
+        + Notification(id, representativeId, organizationId, vesselIMO, cargoVolume, ...)
+        + DecisionLog : IEnumerable<DecisionLogEntry>
+    }
+    
+    enum NotificationStatus {
+        IN_PROGRESS
+        SUBMITTED
+        APPROVED
+        REJECTED
+        WITHDRAWN
+    }
+    
+    class DecisionLogEntry {
+        - Timestamp : DateTime
+        - OfficerId : CitizenId
+        - DecisionOutcome : NotificationStatus
+        - ReasonOrDockInfo : string
+        --
+        + DecisionLogEntry(timestamp, officerId, outcome, reason)
+    }
+    
+    class SafetyOfficer {
+        - Id : CitizenId
+        - Name : string
+        - Nationality : string
+        --
+        + SafetyOfficer(id, name, nationality)
+    }
+    
+    class CrewInformation {
+        - CaptainName : string
+        - NumCrewMembers : int
+        - _safetyOfficers : List<SafetyOfficer>
+        --
+        + CrewInformation(captainName, numCrewMembers, safetyOfficers)
+        + SafetyOfficers : IEnumerable<SafetyOfficer>
+        + IsValidForCargoType(cargoType) : bool
+    }
+    
+    interface INotificationRepository {
+        + GetAllAsync() : Task<IEnumerable<Notification>>
+        + GetByIdAsync(id) : Task<Notification>
+        + GetByRepresentativeIdAsync(id) : Task<IEnumerable<Notification>>
+        + GetByOrganizationIdAsync(id) : Task<IEnumerable<Notification>>
+        + GetByVesselIMOAsync(imo) : Task<IEnumerable<Notification>>
+        + FindByCriteriaAsync(...) : Task<IEnumerable<Notification>>
+        + Add(notification) : Task<Notification>
+        + Update(notification, errors) : Task<Notification>
+        + NotificationExistsAsync(id) : Task<bool>
+        + GetLastNotificationIdAsync() : Task<Identifier>
+    }
+    
+    interface ISafetyOfficerRepository {
+        + GetLastSafetyOfficerIdAsync() : Task<Identifier>
+    }
+    
+    interface INotificationFactory {
+        + NewNotification(...) : Notification
+    }
+    
+    class NotificationFactory {
+        + NewNotification(id, representativeId, organizationId, vesselIMO, ...) : Notification
+    }
+}
+
+' === DOMAIN LAYER - CARGO MANIFEST ===
+package "Domain Layer - Cargo Manifest" #FFDAB9 {
+    class Manifest {
+        - Id : Identifier
+        - NotificationId : Identifier
+        - Description : string
+        - OperationType : OperationType
+        - _manifestEntries : List<ManifestEntry>
+        --
+        + Manifest(id, notificationId, description, operationType)
+        + ManifestEntries : IEnumerable<ManifestEntry>
+        + AddManifestEntry(entry) : void
+        + RemoveManifestEntry(entryId) : bool
+        + UpdateDescription(description) : void
+        + ChangeOperationType(type) : void
+    }
+    
+    class ManifestEntry {
+        - Id : Identifier
+        - ManifestId : Identifier
+        - Description : string
+        - ContainerISO : ContainerISO
+        - CargoType : CargoType
+        - Position : Position
+        --
+        + ManifestEntry(id, manifestId, description, containerISO, cargoType, position)
+    }
+    
+    class ContainerISO {
+        - Value : string
+        + ContainerISO(value) : void
+    }
+    
+    class Position {
+        - Bay : int
+        - Row : int
+        - Tier : int
+        + Position(bay, row, tier) : void
+    }
+    
+    enum CargoType {
+        REFFER
+        CONSUMER_GOODS
+        ELECTRONICS
+        HAZMAT
+        OVERSIZED
+    }
+    
+    enum OperationType {
+        UNLOADING
+        LOADING
+    }
+    
+    interface IManifestRepository {
+        + GetAllAsync() : Task<IEnumerable<Manifest>>
+        + GetByIdAsync(id) : Task<Manifest>
+        + GetByNotificationIdAsync(id) : Task<IEnumerable<Manifest>>
+        + Add(manifest) : Task<Manifest>
+        + Update(manifest, errors) : Task<Manifest>
+        + ManifestExistsAsync(id) : Task<bool>
+        + GetLastManifestIdAsync() : Task<Identifier>
+    }
+    
+    interface IManifestEntryRepository {
+        + GetByIdAsync(id) : Task<ManifestEntry>
+        + GetByManifestIdAsync(id) : Task<IEnumerable<ManifestEntry>>
+        + Add(entry) : Task<ManifestEntry>
+        + Update(entry, errors) : Task<ManifestEntry>
+        + ManifestEntryExistsAsync(id) : Task<bool>
+        + GetLastManifestEntryIdAsync() : Task<Identifier>
+    }
+    
+    interface IManifestFactory {
+        + NewManifest(...) : Manifest
+    }
+    
+    interface IManifestEntryFactory {
+        + NewManifestEntry(...) : ManifestEntry
+    }
+    
+    class ManifestFactory {
+        + NewManifest(id, notificationId, description, operationType) : Manifest
+    }
+    
+    class ManifestEntryFactory {
+        + NewManifestEntry(...) : ManifestEntry
+    }
+}
+
+' === APPLICATION LAYER ===
+package "Application Layer" #FFCDD2 {
+    interface INotificationService {
+        + GetAllAsync() : Task<IEnumerable<NotificationDTO>>
+        + GetByIdAsync(id) : Task<NotificationDTO>
+        + GetNotificationsByAgentAsync(id) : Task<IEnumerable<NotificationDTO>>
+        + FindNotificationsByCriteriaAsync(...) : Task<IEnumerable<NotificationDTO>>
+        + AddNotificationAsync(input, errors) : Task<NotificationDTO>
+        + SubmitNotificationAsync(id, errors) : Task<NotificationDTO>
+        + WithdrawNotificationAsync(id, errors) : Task<NotificationDTO>
+        + ApproveNotificationAsync(id, officerId, dockId, errors) : Task<NotificationDTO>
+        + RejectNotificationAsync(id, officerId, reason, errors) : Task<NotificationDTO>
+        + UpdateNotificationAsync(id, input, errors) : Task<NotificationDTO>
+    }
+    
+    class NotificationService {
+        - _unitOfWork : IUnitOfWork
+        - _notificationFactory : INotificationFactory
+        - _manifestFactory : IManifestFactory
+        - _manifestEntryFactory : IManifestEntryFactory
+        --
+        + NotificationService(...)
+        + GetAllAsync() : Task<IEnumerable<NotificationDTO>>
+        + GetByIdAsync(id) : Task<NotificationDTO>
+        + AddNotificationAsync(input, errors) : Task<NotificationDTO>
+        + SubmitNotificationAsync(id, errors) : Task<NotificationDTO>
+        + WithdrawNotificationAsync(id, errors) : Task<NotificationDTO>
+        + ApproveNotificationAsync(id, officerId, dockId, errors) : Task<NotificationDTO>
+        + RejectNotificationAsync(id, officerId, reason, errors) : Task<NotificationDTO>
+    }
+    
+    class NotificationDTO {
+        + Id : string
+        + RepresentativeId : string
+        + OrganizationId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : CargoType
+        + Status : NotificationStatus
+        + AssignedDock : string
+        + RejectionReason : string
+        + CrewInfo : CrewInformationDTO
+        + DecisionLog : List<DecisionLogEntryDTO>
+        --
+        + ToDTO(notification) : NotificationDTO
+        + ToDTO(notifications) : IEnumerable<NotificationDTO>
+    }
+    
+    class NotificationInputDTO {
+        + RepresentativeCitizenId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : CargoType
+        + CrewInfo : CrewInformationInputDTO
+        + Manifests : List<ManifestWithEntriesInputDTO>
+    }
+    
+    class NotificationUpdateDTO {
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : CargoType
+        + CrewInfo : CrewInformationInputDTO
+    }
+    
+    class CrewInformationDTO {
+        + CaptainName : string
+        + NumCrewMembers : int
+        + SafetyOfficers : List<SafetyOfficerDTO>
+    }
+    
+    class CrewInformationInputDTO {
+        + CaptainName : string
+        + NumCrewMembers : int
+        + SafetyOfficers : List<SafetyOfficerInputDTO>
+    }
+    
+    class DecisionLogEntryDTO {
+        + Timestamp : DateTime
+        + OfficerId : string
+        + DecisionOutcome : NotificationStatus
+        + ReasonOrDockInfo : string
+    }
+    
+    class SafetyOfficerDTO {
+        + Id : string
+        + Name : string
+        + Nationality : string
+    }
+    
+    class SafetyOfficerInputDTO {
+        + CitizenId : string
+        + Name : string
+        + Nationality : string
+    }
+    
+    interface IManifestService {
+        + GetAllAsync() : Task<IEnumerable<ManifestDTO>>
+        + GetByIdAsync(id) : Task<ManifestDTO>
+        + GetByNotificationIdAsync(id) : Task<IEnumerable<ManifestDTO>>
+        + AddManifestAsync(input, errors) : Task<ManifestDTO>
+        + AddEntryToManifestAsync(manifestId, input, errors) : Task<ManifestDTO>
+    }
+    
+    class ManifestService {
+        - _manifestRepository : IManifestRepository
+        - _manifestEntryRepository : IManifestEntryRepository
+        - _manifestFactory : IManifestFactory
+        - _manifestEntryFactory : IManifestEntryFactory
+        --
+        + GetAllAsync() : Task<IEnumerable<ManifestDTO>>
+        + GetByIdAsync(id) : Task<ManifestDTO>
+        + AddManifestAsync(input, errors) : Task<ManifestDTO>
+        + AddEntryToManifestAsync(manifestId, input, errors) : Task<ManifestDTO>
+    }
+    
+    class ManifestDTO {
+        + Id : string
+        + NotificationId : string
+        + Description : string
+        + OperationType : OperationType
+        + ManifestEntries : List<ManifestEntryDTO>
+        --
+        + ToDTO(manifest) : ManifestDTO
+        + ToDTO(manifests) : IEnumerable<ManifestDTO>
+    }
+    
+    class ManifestInputDTO {
+        + NotificationId : string
+        + Description : string
+        + OperationType : OperationType
+        + ManifestEntries : List<ManifestEntryInputDTO>
+    }
+    
+    class ManifestEntryDTO {
+        + Id : string
+        + ManifestId : string
+        + Description : string
+        + ContainerISO : string
+        + CargoType : CargoType
+        + Bay : int
+        + Row : int
+        + Tier : int
+    }
+    
+    class ManifestEntryInputDTO {
+        + Description : string
+        + ContainerISO : string
+        + CargoType : CargoType
+        + Bay : int
+        + Row : int
+        + Tier : int
+    }
+}
+
+' === WEB API LAYER ===
+package "Web API Layer" #C8E6C9 {
+    class NotificationController {
+        - _notificationService : INotificationService
+        - _errorMessages : List<string>
+        --
+        + NotificationController(service)
+        + GetAllNotifications() : Task<ActionResult<IEnumerable<NotificationDTO>>>
+        + GetNotificationById(id) : Task<ActionResult<NotificationDTO>>
+        + FindNotifications(...) : Task<ActionResult<IEnumerable<NotificationDTO>>>
+        + PostNotification(input) : Task<ActionResult<NotificationDTO>>
+        + SubmitNotification(id) : Task<ActionResult<NotificationDTO>>
+        + ApproveNotification(id, request) : Task<ActionResult<NotificationDTO>>
+        + RejectNotification(id, request) : Task<ActionResult<NotificationDTO>>
+        + WithdrawNotification(id) : Task<ActionResult<NotificationDTO>>
+        + UpdateNotification(id, input) : Task<ActionResult<NotificationDTO>>
+    }
+    
+    class ManifestController {
+        - _manifestService : IManifestService
+        - _errorMessages : List<string>
+        --
+        + ManifestController(service)
+        + GetManifests() : Task<ActionResult<IEnumerable<ManifestDTO>>>
+        + GetManifestById(id) : Task<ActionResult<ManifestDTO>>
+        + PostManifest(input) : Task<ActionResult<ManifestDTO>>
+        + PostManifestEntry(manifestId, input) : Task<ActionResult<ManifestDTO>>
+    }
+}
+
+' === DATA MODEL LAYER ===
+package "Data Model Layer - Visit Notification" #B3E5FC {
+    class NotificationDataModel {
+        + Id : string
+        + RepresentativeId : string
+        + OrganizationId : string
+        + VesselIMO : string
+        + CargoVolume : int
+        + SpecialRequirements : string
+        + ExpectedArrival : DateTime
+        + ExpectedDeparture : DateTime
+        + CargoType : CargoType
+        + Status : NotificationStatus
+        + AssignedDock : string
+        + RejectionReason : string
+        + CaptainName : string
+        + NumCrewMembers : int
+        + SafetyOfficers : ICollection<SafetyOfficerDataModel>
+        + DecisionLog : ICollection<DecisionLogEntryDataModel>
+        --
+        + NotificationDataModel()
+        + NotificationDataModel(notification)
+    }
+    
+    class DecisionLogEntryDataModel {
+        + Id : long
+        + Timestamp : DateTime
+        + OfficerId : string
+        + DecisionOutcome : NotificationStatus
+        + ReasonOrDockInfo : string
+        + NotificationId : string
+        + Notification : NotificationDataModel
+        --
+        + DecisionLogEntryDataModel()
+        + DecisionLogEntryDataModel(logEntry, notificationId)
+    }
+    
+    class SafetyOfficerDataModel {
+        + Id : string
+        + Name : string
+        + Nationality : string
+        + NotificationId : string
+        + Notification : NotificationDataModel
+        --
+        + SafetyOfficerDataModel()
+        + SafetyOfficerDataModel(officer, notificationId)
+    }
+    
+    class NotificationRepository {
+        - _mapper : NotificationMapper
+        - _soMapper : SafetyOfficerMapper
+        - _dlMapper : DecisionLogEntryMapper
+        --
+        + GetByIdAsync(id) : Task<Notification>
+        + GetAllAsync() : Task<IEnumerable<Notification>>
+        + Add(notification) : Task<Notification>
+        + Update(notification, errors) : Task<Notification>
+        + GetLastNotificationIdAsync() : Task<Identifier>
+    }
+    
+    class SafetyOfficerRepository {
+        + GetLastSafetyOfficerIdAsync() : Task<Identifier>
+    }
+    
+    class NotificationMapper {
+        - _notificationFactory : INotificationFactory
+        - _safetyOfficerMapper : SafetyOfficerMapper
+        - _decisionLogMapper : DecisionLogEntryMapper
+        --
+        + ToDomain(dataModel) : Notification
+        + ToDomain(dataModels) : IEnumerable<Notification>
+        + ToDataModel(domain) : NotificationDataModel
+        + UpdateDataModel(dataModel, domain) : bool
+    }
+    
+    class SafetyOfficerMapper {
+        + ToDomain(dataModel) : SafetyOfficer
+        + ToDomain(dataModels) : IEnumerable<SafetyOfficer>
+        + ToDataModel(domain, notificationId) : SafetyOfficerDataModel
+    }
+    
+    class DecisionLogEntryMapper {
+        + ToDomain(dataModel) : DecisionLogEntry
+        + ToDomain(dataModels) : IEnumerable<DecisionLogEntry>
+        + ToDataModel(domain, notificationId) : DecisionLogEntryDataModel
+    }
+}
+
+' === DATA MODEL LAYER - CARGO MANIFEST ===
+package "Data Model Layer - Cargo Manifest" #B3E5FC {
+    class ManifestDataModel {
+        + Id : string
+        + NotificationId : string
+        + Description : string
+        + OperationType : OperationType
+        + ManifestEntries : ICollection<ManifestEntryDataModel>
+        --
+        + ManifestDataModel()
+        + ManifestDataModel(manifest)
+    }
+    
+    class ManifestEntryDataModel {
+        + Id : string
+        + Description : string
+        + ContainerISO : string
+        + CargoType : CargoType
+        + Bay : int
+        + Row : int
+        + Tier : int
+        + ManifestId : string
+        + Manifest : ManifestDataModel
+        --
+        + ManifestEntryDataModel()
+        + ManifestEntryDataModel(entry)
+    }
+    
+    class ManifestRepository {
+        - _mapper : ManifestMapper
+        - _entryMapper : ManifestEntryMapper
+        --
+        + GetAllAsync() : Task<IEnumerable<Manifest>>
+        + GetByIdAsync(id) : Task<Manifest>
+        + GetByNotificationIdAsync(id) : Task<IEnumerable<Manifest>>
+        + Add(manifest) : Task<Manifest>
+        + Update(manifest, errors) : Task<Manifest>
+        + GetLastManifestIdAsync() : Task<Identifier>
+    }
+    
+    class ManifestEntryRepository {
+        - _mapper : ManifestEntryMapper
+        --
+        + GetByIdAsync(id) : Task<ManifestEntry>
+        + GetByManifestIdAsync(id) : Task<IEnumerable<ManifestEntry>>
+        + Add(entry) : Task<ManifestEntry>
+        + Update(entry, errors) : Task<ManifestEntry>
+        + GetLastManifestEntryIdAsync() : Task<Identifier>
+    }
+    
+    class ManifestMapper {
+        - _manifestFactory : IManifestFactory
+        - _entryMapper : ManifestEntryMapper
+        --
+        + ToDomain(dataModel) : Manifest
+        + ToDataModel(domain) : ManifestDataModel
+        + UpdateDataModel(dataModel, domain) : bool
+    }
+    
+    class ManifestEntryMapper {
+        - _factory : IManifestEntryFactory
+        --
+        + ToDomain(dataModel) : ManifestEntry
+        + ToDataModel(domain) : ManifestEntryDataModel
+    }
+}
+
+' === RELATIONSHIPS ===
+' Interface Implementations
+Notification ..|> INotification
+NotificationRepository ..|> INotificationRepository
+SafetyOfficerRepository ..|> ISafetyOfficerRepository
+NotificationFactory ..|> INotificationFactory
+NotificationService ..|> INotificationService
+
+Manifest ..|> IManifest
+ManifestRepository ..|> IManifestRepository
+ManifestEntryRepository ..|> IManifestEntryRepository
+ManifestFactory ..|> IManifestFactory
+ManifestEntryFactory ..|> IManifestEntryFactory
+ManifestService ..|> IManifestService
+
+' Main Flow: Controller -> Service -> Repository
+NotificationController --> INotificationService : uses
+NotificationService --> INotificationRepository : uses
+NotificationService --> INotificationFactory : uses
+NotificationService --> ISafetyOfficerRepository : uses
+
+ManifestController --> IManifestService : uses
+ManifestService --> IManifestRepository : uses
+ManifestService --> IManifestEntryRepository : uses
+
+' Data Layer Flow
+NotificationRepository --> NotificationMapper : uses
+NotificationMapper --> INotificationFactory : uses
+NotificationMapper --> SafetyOfficerMapper : uses
+NotificationMapper --> DecisionLogEntryMapper : uses
+
+ManifestRepository --> ManifestMapper : uses
+ManifestMapper --> IManifestFactory : uses
+ManifestMapper --> ManifestEntryMapper : uses
+
+' Domain Connections
+Notification --> CrewInformation : contains
+CrewInformation --> SafetyOfficer : contains
+Notification --> DecisionLogEntry : contains
+Manifest --> ManifestEntry : contains
+
+' DTO Usage
+NotificationService --> NotificationDTO : returns
+NotificationService --> NotificationInputDTO : accepts
+NotificationController --> NotificationDTO : uses
+
+ManifestService --> ManifestDTO : returns
+ManifestService --> ManifestInputDTO : accepts
+ManifestController --> ManifestDTO : uses
+
+' Data Persistence
+NotificationRepository --> NotificationDataModel : persists
+DecisionLogEntryDataModel --> NotificationDataModel
+SafetyOfficerDataModel --> NotificationDataModel
+
+ManifestRepository --> ManifestDataModel : persists
+ManifestEntryDataModel --> ManifestDataModel
+
+' Domain Creation
+NotificationFactory --> Notification : creates
+ManifestFactory --> Manifest : creates
+ManifestEntryFactory --> ManifestEntry : creates
+
+@enduml

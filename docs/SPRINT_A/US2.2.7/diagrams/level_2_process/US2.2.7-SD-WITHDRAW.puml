@@ -1,0 +1,49 @@
+@startuml US2.2.7-SD-WITHDRAW
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.7 - Withdraw Notification
+
+actor "Shipping Agent Representative" as Agent
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMasterData" as MasterData
+
+activate Agent #BBDEFB
+Agent -> UI : requests to withdraw a notification
+activate UI #BBDEFB
+UI --> Agent : asks for notification ID
+deactivate UI
+
+Agent -> UI : provides notification ID
+activate UI #BBDEFB
+UI -> MasterData : retrieves notification by ID
+activate MasterData #BBDEFB
+MasterData --> UI : notification details
+deactivate MasterData
+UI --> Agent : shows notification details and requests confirmation
+deactivate UI
+
+Agent -> UI : confirms withdrawal
+activate UI #BBDEFB
+UI -> MasterData : updates notification status to WITHDRAWN
+activate MasterData #BBDEFB
+MasterData --> UI : notification withdrawn success/error
+deactivate MasterData
+UI --> Agent : displays success/error message
+deactivate UI
+
+
+
+@enduml

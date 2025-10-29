@@ -1,6 +1,7 @@
 @startuml US2.2.7-SSD-REJECT
 skinparam packageStyle rectangle
 skinparam shadowing false
+
 skinparam defaultFontColor #000000
 skinparam actor {
     BackgroundColor #BBDEFB
@@ -13,23 +14,23 @@ skinparam sequence {
 
 autonumber
 
-title Diagrama de Sequência do Sistema: US2.2.7 - Rejeitar Notificação
+title System Sequence Diagram: US2.2.7 - Reject Notification
 
 actor "Port Authority Officer" as Officer
 participant "<<system (C4)>>\nPort Management System" as System
 
 activate Officer #BBDEFB
-Officer -> System : requests list of pending Notifications (Status=Submitted)
+Officer -> System : requests to reject a notification
 activate System #BBDEFB
-System --> Officer : displays pending Notifications
+System --> Officer : asks for notification ID, officer ID, and rejection reason
 deactivate System
 
-Officer -> System : selects Notification and requests Rejection
+Officer -> System : provides rejection data\n(notification ID, officer ID, rejection reason)
 activate System #BBDEFB
-System --> Officer : asks for Rejection Reason
+System --> Officer : shows notification details and confirms rejection reason
 deactivate System
 
-Officer -> System : provides Rejection Reason and confirms rejection
+Officer -> System : confirms rejection
 activate System #BBDEFB
 System --> Officer : displays success/error message
 deactivate System

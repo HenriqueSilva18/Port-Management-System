@@ -1,0 +1,52 @@
+@startuml US2.2.7-SD-APPROVE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.7 - Approve Notification
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nMasterData" as MasterData
+
+activate Officer #BBDEFB
+Officer -> UI : requests to approve a notification
+activate UI #BBDEFB
+UI -> MasterData : retrieves notification by ID
+activate MasterData #BBDEFB
+MasterData --> UI : notification details
+deactivate MasterData
+UI --> Officer : asks for officer ID and dock ID
+deactivate UI
+
+Officer -> UI : provides approval data\n(officer ID, assigned dock ID)
+activate UI #BBDEFB
+UI -> MasterData : validates dock and vessel compatibility
+activate MasterData #BBDEFB
+MasterData --> UI : validation result
+deactivate MasterData
+UI --> Officer : shows notification details and confirms dock assignment
+deactivate UI
+
+Officer -> UI : confirms approval
+activate UI #BBDEFB
+UI -> MasterData : updates notification status\n(adds decision log, assigns dock)
+activate MasterData #BBDEFB
+MasterData --> UI : notification approved success/error
+deactivate MasterData
+UI --> Officer : displays success/error message
+deactivate UI
+
+
+@enduml
