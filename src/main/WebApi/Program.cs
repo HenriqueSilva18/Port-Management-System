@@ -10,7 +10,7 @@ using Application.Services.CargoManifest;
 using Application.Services.VisitNotification;
 using Application.Services.HumanResource;
 using Application.Services.Qualification;
-
+using Application.Services.Resource;
 using DataModel.Repository;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
@@ -29,10 +29,10 @@ using DataModel.Mapper.CargoManifest;
 using DataModel.Mapper.VisitNotification;
 using DataModel.Mapper.HumanResource;
 using DataModel.Mapper.Qualification;
-
+using DataModel.Mapper.Resource;
 using DataModel.UnitOfWork;
 using DataModel.Model.Qualification;
-
+using DataModel.Repository.Resource;
 using Domain.Factory;
 using Domain.Factory.Dock;
 using Domain.Factory.Vessel;
@@ -42,7 +42,7 @@ using Domain.Factory.CargoManifest;
 using Domain.Factory.VisitNotification;
 using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
-
+using Domain.Factory.Resource;
 using Domain.IRepository;
 using Domain.IRepository.Dock;
 using Domain.IRepository.StorageArea;
@@ -52,6 +52,7 @@ using Domain.IRepository.CargoManifest;
 using Domain.IRepository.VisitNotification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
+using Domain.IRepository.Resource;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -173,6 +174,12 @@ builder.Services.AddScoped<IStaffMemberService, StaffMemberService>();
 
 builder.Services.AddScoped<ISafetyOfficerRepository, SafetyOfficerRepository>();
 builder.Services.AddTransient<SafetyOfficerMapper>();
+
+// Physical Resource
+builder.Services.AddScoped<IPhysicalResourceRepository, PhysicalResourceRepository>();
+builder.Services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
+builder.Services.AddTransient<PhysicalResourceMapper>();
+builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
 var app = builder.Build();
 

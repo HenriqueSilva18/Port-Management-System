@@ -104,9 +104,11 @@ namespace Application.Services.StorageArea
                 existingStorageArea.UpdateType(type);
             }
 
-            if (dto.MaximumCapacityTEUs > 0)
+            if (dto.MaximumCapacityTEUs > 0) {
                 existingStorageArea.UpdateCapacity(dto.MaximumCapacityTEUs);
-
+                if (!existingStorageArea.UpdateOccupancy(dto.CurrentOccupancyTEUs))
+                    throw new ArgumentException("Occupancy cannot exceed maximum capacity.");
+            }
             if (dto.ServedDockIds != null)
             {
                 foreach (var dockId in existingStorageArea.ServedDockIds.ToList())
@@ -150,19 +152,6 @@ namespace Application.Services.StorageArea
             _storageAreaRepository.Remove(storageArea);
             await _unitOfWork.CompleteAsync();
             return true;
-        }
-
-        public async Task<StorageAreaDTO?> UpdateOccupancyAsync(string id, int newOccupancy)
-        {
-            var storageArea = _storageAreaRepository.GetById(id);
-            if (storageArea == null)
-                return null;
-
-            storageArea.UpdateOccupancy(newOccupancy);
-            _storageAreaRepository.Update(storageArea);
-            await _unitOfWork.CompleteAsync();
-
-            return StorageAreaDTO.ToDTO(storageArea);
         }
         
 
