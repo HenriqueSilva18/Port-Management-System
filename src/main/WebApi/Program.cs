@@ -181,6 +181,8 @@ builder.Services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
 builder.Services.AddTransient<PhysicalResourceMapper>();
 builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
+builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
+
 var app = builder.Build();
 
 if (/* app.Environment.IsDevelopment() */ true)
