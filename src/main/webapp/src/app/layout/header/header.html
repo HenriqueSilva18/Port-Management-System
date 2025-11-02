@@ -1,1 +1,20 @@
-<p>header works!</p>
+<mat-toolbar class="header">
+  <div class="left">
+    <img src="assets/logo.svg" alt="Logo" class="logo" />
+    <span class="title">Piraeus Port Authority</span>
+  </div>
+
+  <span class="spacer"></span>
+
+  <div class="right">
+    <span class="lang-label" [class.active]="!isEnglish">PT</span>
+    <mat-slide-toggle
+      class="lang-toggle"
+      [checked]="isEnglish"
+      (change)="toggleLanguage($event)"
+      color=""
+      disableRipple
+    ></mat-slide-toggle>
+    <span class="lang-label" [class.active]="isEnglish">EN</span>
+  </div>
+</mat-toolbar>

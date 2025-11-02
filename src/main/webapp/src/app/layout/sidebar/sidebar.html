@@ -1,1 +1,18 @@
-<p>sidebar works!</p>
+<mat-sidenav-container class="sidenav-container">
+  <mat-sidenav mode="side" opened class="sidenav" color="primary">
+    <mat-nav-list>
+      <a mat-list-item routerLink="/" routerLinkActive="active">
+        {{ t.t('home') }}
+      </a>
+      <a mat-list-item routerLink="/organizations" routerLinkActive="active">
+        {{ t.t('organizations') }}
+      </a>
+      <a mat-list-item routerLink="/resources" routerLinkActive="active">
+        {{ t.t('resources') }}
+      </a>
+      <a mat-list-item routerLink="/scheduling" routerLinkActive="active">
+        {{ t.t('scheduling') }}
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+</mat-sidenav-container>

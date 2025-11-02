@@ -1,0 +1,132 @@
+mat-toolbar {
+  background-color: #004f4f;
+  color: white;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  gap: 20px;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  height: 72px;
+  width: auto;
+  object-fit: contain;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-label {
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+  font-size: 16px;
+  transition: color 0.2s ease;
+
+  &.active {
+    color: #ffffff;
+    font-weight: 600;
+  }
+}
+
+// Slide toggle de idioma
+.lang-toggle {
+  ::ng-deep {
+    // Remove ripple, focus e outlines
+    .mat-mdc-slide-toggle-ripple,
+    .mdc-switch__ripple {
+      display: none !important;
+    }
+
+    .mdc-switch {
+      // Remove outline cinzento
+      &::before,
+      &::after {
+        display: none !important;
+      }
+    }
+
+    // Remove ícones (visto e traço)
+    .mdc-switch__icons {
+      display: none !important;
+    }
+
+    // Track (fundo) - sempre cyan vibrante, maior
+    .mdc-switch__track {
+      background-color: #00bebe !important; // cyan-70 - vibrante
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      opacity: 1 !important;
+      height: 28px !important; // aumentado
+      width: 56px !important; // proporcionalmente maior
+
+      &::before,
+      &::after {
+        background-color: #00bebe !important;
+        opacity: 1 !important;
+        border: none !important;
+        outline: none !important;
+      }
+    }
+
+    // Thumb (bolinha) - cyan mais claro, maior
+    .mdc-switch__handle-track {
+      .mdc-switch__handle {
+        width: 24px !important; // maior
+        height: 24px !important;
+
+        &::before,
+        &::after {
+          background-color: #00fbfb !important; // cyan-90 - bem claro
+          width: 24px !important;
+          height: 24px !important;
+          border: none !important;
+          outline: none !important;
+        }
+      }
+    }
+
+    .mdc-switch__shadow {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    // Garante mesma cor em ambos estados, sem outline
+    &.mdc-switch--selected,
+    &.mdc-switch--unselected {
+      .mdc-switch__track {
+        background-color: #00bebe !important;
+        opacity: 1 !important;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      .mdc-switch__handle::after {
+        background-color: #00fbfb !important;
+      }
+    }
+  }
+}

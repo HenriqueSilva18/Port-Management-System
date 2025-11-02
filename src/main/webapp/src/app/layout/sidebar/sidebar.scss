@@ -1,0 +1,60 @@
+/* Sidebar principal */
+::ng-deep .sidenav-container {
+  width: 244px; /* um pouco mais larga */
+  height: calc(100vh - 72px);
+  overflow-x: hidden; /* reforço extra */
+}
+
+::ng-deep .sidenav {
+  width: 244px !important; /* igual para alinhar */
+  overflow-x: hidden !important;
+}
+
+
+::ng-deep mat-sidenav {
+  background-color: #002f2f !important;
+}
+
+::ng-deep mat-sidenav-container {
+  background-color: transparent !important;
+}
+
+::ng-deep mat-nav-list {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+
+::ng-deep a[mat-list-item] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px !important;
+  margin: 4px 8px;
+  border-radius: 8px;
+  color: #ffffff !important; // ✅ BRANCO PURO
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 15px;
+  transition: all 0.2s ease;
+  height: auto !important;
+  min-height: 48px;
+}
+
+::ng-deep a[mat-list-item]:hover {
+  background-color: #004f4f !important;
+  color: #ffffff !important;
+}
+
+::ng-deep a[mat-list-item].active {
+  background-color: #00695c !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+::ng-deep .mat-mdc-list-item-interactive::before {
+  background-color: transparent !important;
+}
+
+

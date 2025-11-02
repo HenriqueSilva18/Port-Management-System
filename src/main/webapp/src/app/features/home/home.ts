@@ -2,15 +2,18 @@
 import { CommonModule } from '@angular/common';
 import { OrganizationService } from '../../core/organization.service';
 import { OrganizationDto } from '../../api/models/organization-dto';
+import { TranslationService } from '../../core/translation.service';
 
 @Component({
   selector: 'app-home',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <h1>Home</h1>
-    <p *ngIf="loading()">A carregar…</p>
-    <p *ngIf="error()" style="color:crimson">{{ error() }}</p>
+    <h1>{{ t.t('home') }}</h1>
+
+    <p *ngIf="loading()">{{ t.t('loading') }}</p>
+    <p *ngIf="error()" style="color:crimson">{{ t.t('error') }}</p>
+
     <ul>
       <li *ngFor="let o of data()">
         <b>{{ o?.legalName }}</b> — {{ o?.taxNumber }}
@@ -20,6 +23,8 @@ import { OrganizationDto } from '../../api/models/organization-dto';
 })
 export class Home implements OnInit {
   private svc = inject(OrganizationService);
+  t = inject(TranslationService); // ✅ injeta o tradutor
+
   data = signal<OrganizationDto[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -32,7 +37,7 @@ export class Home implements OnInit {
         this.loading.set(false);
       },
       error: (e: any) => {
-        this.error.set(e?.message ?? 'Erro a obter dados');
+        this.error.set(e?.message ?? this.t.t('error'));
         this.loading.set(false);
       }
     });
