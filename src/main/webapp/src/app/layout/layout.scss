@@ -1,0 +1,18 @@
+.main-layout {
+  display: flex;
+  height: calc(100vh - 60px); // espaço restante depois do header
+}
+
+app-sidebar {
+  width: 220px;
+  background-color: #0c2744;
+  color: white;
+  padding: 15px;
+}
+
+.content {
+  flex-grow: 1;
+  padding: 20px;
+  background-color: #f5f6f7;
+  overflow-y: auto;
+}

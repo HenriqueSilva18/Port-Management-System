@@ -18,7 +18,7 @@ import { OrganizationDto } from '../../api/models/organization-dto';
     </ul>
   `
 })
-export class HomeComponent implements OnInit {
+export class Home implements OnInit {
   private svc = inject(OrganizationService);
   data = signal<OrganizationDto[]>([]);
   loading = signal(false);
@@ -27,9 +27,14 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
     this.loading.set(true);
     this.svc.getAll().subscribe({
-      next: (d: any) => this.data.set(d ?? []),
-      error: (e: any) => this.error.set(e?.message ?? 'Erro a obter dados')
+      next: (d: any) => {
+        this.data.set(d ?? []);
+        this.loading.set(false);
+      },
+      error: (e: any) => {
+        this.error.set(e?.message ?? 'Erro a obter dados');
+        this.loading.set(false);
+      }
     });
-
   }
 }
