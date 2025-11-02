@@ -1,14 +1,16 @@
-﻿import { Injectable, inject } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { Observable } from "rxjs";
-import { OrganizationDto } from "../api/models/organization-dto";
+﻿import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../environments/environment';
 
-@Injectable({ providedIn: "root" })
+@Injectable({
+  providedIn: 'root'
+})
 export class OrganizationService {
-  private http = inject(HttpClient);
-  private readonly base = "/api/Organization"; // ajusta se o endpoint for diferente no teu Swagger
+  private baseUrl = `${environment.apiBaseUrl}/Organization`;
 
-  getAll$(): Observable<OrganizationDto[]> {
-    return this.http.get<OrganizationDto[]>(this.base);
+  constructor(private http: HttpClient) {}
+
+  getAll() {
+    return this.http.get(this.baseUrl);
   }
 }

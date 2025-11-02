@@ -26,10 +26,10 @@ export class HomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.loading.set(true);
-    this.svc.getAll$().subscribe({
-      next: (d) => this.data.set(d ?? []),
-      error: (e) => this.error.set(e?.message ?? 'Erro a obter dados'),
-      complete: () => this.loading.set(false)
+    this.svc.getAll().subscribe({
+      next: (d: any) => this.data.set(d ?? []),
+      error: (e: any) => this.error.set(e?.message ?? 'Erro a obter dados')
     });
+
   }
 }
