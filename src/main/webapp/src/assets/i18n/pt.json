@@ -4,5 +4,8 @@
   "error": "Erro a obter dados",
   "organizations": "Organizações",
   "resources": "Recursos",
-  "scheduling": "Agendamento"
+  "scheduling": "Agendamento",
+  "greeting": "Olá",
+  "logout": "Sair",
+  "login": "Entrar"
 }
