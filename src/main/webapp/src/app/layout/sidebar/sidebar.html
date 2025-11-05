@@ -1,27 +1,39 @@
-<mat-sidenav-container class="sidenav-container">
-  <mat-sidenav mode="side" opened class="sidenav" color="primary">
-    <mat-nav-list>
-      <a mat-list-item routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
-        {{ t.t('home') }}
+<nav class="sidebar">
+  <mat-nav-list>
+    <!-- Loop principal -->
+    <ng-container *ngFor="let item of menuItems">
+
+      <!-- === Caso 1: Item com submenus (dropdown) === -->
+      <mat-expansion-panel *ngIf="item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)"
+                           class="submenu">
+        <mat-expansion-panel-header>
+          <span class="submenu-title">{{ t.t(item.label) }}</span>
+        </mat-expansion-panel-header>
+
+        <!-- Itens filhos -->
+        <mat-nav-list>
+          <ng-container *ngFor="let child of item.children">
+            <a *ngIf="auth.internalRole() && child.roles.includes(auth.internalRole()!)"
+               mat-list-item
+               [routerLink]="child.route"
+               routerLinkActive="active"
+               [routerLinkActiveOptions]="{ exact: true }">
+              {{ t.t(child.label) }}
+            </a>
+          </ng-container>
+        </mat-nav-list>
+      </mat-expansion-panel>
+
+      <!-- === Caso 2: Item simples (sem submenu) === -->
+      <a *ngIf="!item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)"
+         mat-list-item
+         [routerLink]="item.route"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: true }">
+        {{ t.t(item.label) }}
       </a>
 
-      @if (auth.internalRole() === 'ADMIN' || auth.internalRole() === 'PORT_AUTHORITY_OFFICER') {
-        <a mat-list-item routerLink="/organizations" routerLinkActive="active">
-          {{ t.t('organizations') }}
-        </a>
-      }
+    </ng-container>
+  </mat-nav-list>
+</nav>
 
-      @if (auth.internalRole() === 'ADMIN' || auth.internalRole() === 'LOGISTICS_OPERATOR') {
-        <a mat-list-item routerLink="/resources" routerLinkActive="active">
-          {{ t.t('resources') }}
-        </a>
-      }
-
-      @if (auth.internalRole() === 'LOGISTICS_OPERATOR') {
-        <a mat-list-item routerLink="/scheduling" routerLinkActive="active">
-          {{ t.t('scheduling') }}
-        </a>
-      }
-    </mat-nav-list>
-  </mat-sidenav>
-</mat-sidenav-container>

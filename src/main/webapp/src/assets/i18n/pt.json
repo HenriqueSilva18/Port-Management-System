@@ -1,11 +1,23 @@
 ﻿{
-  "home": "Início",
   "loading": "A carregar…",
   "error": "Erro a obter dados",
-  "organizations": "Organizações",
-  "resources": "Recursos",
-  "scheduling": "Agendamento",
   "greeting": "Olá",
   "logout": "Sair",
-  "login": "Entrar"
+  "login": "Entrar",
+  "home": "Início",
+  "port_management": "Gestão Portuária",
+  "docks": "Docas",
+  "storage_areas": "Áreas de Armazenamento",
+  "organizations": "Organizações",
+  "operations": "Operações",
+  "resources": "Recursos",
+  "qualifications": "Qualificações",
+  "staff": "Pessoal",
+  "scheduling": "Agendamento",
+  "vessel_operations": "Operações de Navios",
+  "vessel_records": "Registos de Navios",
+  "vessel_types": "Tipos de Navios",
+  "notifications": "Notificações",
+  "manifests": "Manifestos",
+  "administration": "Administração"
 }
