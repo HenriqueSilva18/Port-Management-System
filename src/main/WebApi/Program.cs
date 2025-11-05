@@ -54,6 +54,9 @@ using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================
@@ -183,6 +186,56 @@ builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
 builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
 
+builder.Services.AddAuthentication(options =>
+    {
+        // Define o esquema padrão
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        // Usamos 'builder.Configuration' em vez de 'Configuration'
+        var keycloakConfig = builder.Configuration.GetSection("Keycloak"); 
+        var authority = keycloakConfig["Authority"];
+        var audience = keycloakConfig["Audience"];
+
+        Console.WriteLine($"Keycloak Authority: {authority}");
+        Console.WriteLine($"Keycloak Audience: {audience}");
+
+        options.Authority = authority;
+        options.Audience = audience;
+        options.RequireHttpsMetadata = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidIssuer = authority,
+            ValidAudiences = new[] { audience, "account" } 
+        };
+
+        // Eventos de log
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                Console.WriteLine($"Auth failed: {context.Exception.Message}");
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                Console.WriteLine("Token validated successfully");
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+// Adicionar serviços de Autorização
+builder.Services.AddAuthorization();
+
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -196,18 +249,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-app.UseCors("AllowAll");
-
-
-if (/* app.Environment.IsDevelopment() */ true)
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
 // ============================================
-// Exception Handler Global
+// PIPELINE DE MIDDLEWARE (ORDEM CORRIGIDA)
 // ============================================
+
+// 1. Exception Handler Global
 app.UseExceptionHandler(appErr =>
 {
     appErr.Run(async ctx =>
@@ -233,6 +279,26 @@ app.UseExceptionHandler(appErr =>
     });
 });
 
+// 2. Swagger (Apenas em desenvolvimento)
+if (/* app.Environment.IsDevelopment() */ true)
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+// 3. Redirecionamento HTTPS
+app.UseHttpsRedirection();
+
+// 4. CORS (Tem de vir antes de Authentication/Authorization)
+app.UseCors("AllowAll");
+
+// 5. Autenticação (Tenta validar o token e preencher o User.ClaimsPrincipal)
+app.UseAuthentication();
+
+// 6. Autorização (Verifica se o utilizador tem acesso)
+app.UseAuthorization();
+
+
 // ============================================
 // Seed mínimo para testes (apenas quando InMemory)
 // ============================================
@@ -255,9 +321,10 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-app.UseHttpsRedirection();
-app.UseAuthorization();
+// 7. Mapeia os controladores
 app.MapControllers();
+
+// 8. Inicia a aplicação
 app.Run();
 
 public partial class Program { }

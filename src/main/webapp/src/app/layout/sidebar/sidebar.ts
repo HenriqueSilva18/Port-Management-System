@@ -4,7 +4,8 @@
   import { MatIconModule } from '@angular/material/icon';
   import { RouterLink, RouterLinkActive } from '@angular/router';
   import { CommonModule } from '@angular/common';
-  import { TranslationService } from '../../core/translation.service'
+  import { TranslationService } from '../../core/translation.service';
+  import { AuthService } from '../../core/auth.service';
 
   @Component({
     selector: 'app-sidebar',
@@ -15,4 +16,5 @@
   })
   export class Sidebar {
     t = inject(TranslationService);
+    auth = inject(AuthService);
   }

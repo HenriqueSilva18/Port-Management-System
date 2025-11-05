@@ -382,6 +382,36 @@ namespace DataModel.Migrations
                     b.ToTable("StorageAreas");
                 });
 
+            modelBuilder.Entity("DataModel.Model.User.ApplicationUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("KeycloakSubjectId")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ApplicationUsers");
+                });
+
             modelBuilder.Entity("DataModel.Model.Vessel.VesselRecordDataModel", b =>
                 {
                     b.Property<string>("IMO")
@@ -397,11 +427,9 @@ namespace DataModel.Migrations
 
                     b.Property<string>("VesselTypeName")
                         .IsRequired()
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("IMO");
-
-                    b.HasIndex("VesselTypeName");
 
                     b.ToTable("VesselRecords");
                 });
@@ -632,17 +660,6 @@ namespace DataModel.Migrations
                         .IsRequired();
 
                     b.Navigation("Organization");
-                });
-
-            modelBuilder.Entity("DataModel.Model.Vessel.VesselRecordDataModel", b =>
-                {
-                    b.HasOne("DataModel.Model.Vessel.VesselTypeDataModel", "VesselType")
-                        .WithMany()
-                        .HasForeignKey("VesselTypeName")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("VesselType");
                 });
 
             modelBuilder.Entity("DataModel.Model.VisitNotification.DecisionLogEntryDataModel", b =>

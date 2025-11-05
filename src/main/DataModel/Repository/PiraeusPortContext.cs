@@ -6,6 +6,7 @@ namespace DataModel.Repository;
 using DataModel.Model;
 using DataModel.Model.Vessel;
 using DataModel.Model.Dock;
+using DataModel.Model.User;
 using DataModel.Model.ShippingAgent;
 using DataModel.Model.CargoManifest;
 using DataModel.Model.VisitNotification;
@@ -31,6 +32,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
 
     public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; }
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
+    public DbSet<ApplicationUser> ApplicationUsers { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
     public virtual DbSet<VesselRecordDataModel> VesselRecords { get; set; }
     public virtual DbSet<DockDataModel> Docks { get; set; }
@@ -180,6 +182,15 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.ResourceCode);
             entity.HasIndex(e => e.ChangedAt);
+        });
+        
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(e => e.Role)
+                .HasConversion<string>(); 
+
+            entity.Property(e => e.Status)
+                .HasConversion<string>();
         });
         
     }

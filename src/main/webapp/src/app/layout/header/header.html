@@ -24,6 +24,7 @@
       <div class="user-info">
         <span class="greeting">
           {{ t.t('greeting') }}, {{ auth.userName() }}!
+          <span class="role"> ({{ auth.internalRole() ?? 'A carregar...' }})</span>
         </span>
         <button mat-stroked-button color="warn" (click)="auth.logout()">
           {{ t.t('logout') }}
