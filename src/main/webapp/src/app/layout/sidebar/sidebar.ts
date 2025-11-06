@@ -63,8 +63,8 @@ export class Sidebar {
       label: 'vessel_operations',
       roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER'],
       children: [
-        { label: 'vessel_records', route: '/vessels', roles: ['PORT_AUTHORITY_OFFICER'] },
         { label: 'vessel_types', route: '/vessel-types', roles: ['PORT_AUTHORITY_OFFICER'] },
+        { label: 'vessel_records', route: '/vessels', roles: ['PORT_AUTHORITY_OFFICER'] },
         { label: 'notifications', route: '/notifications', roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER'] },
         { label: 'manifests', route: '/manifests', roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER'] }
       ]

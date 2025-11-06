@@ -17,6 +17,6 @@ export const appConfig: ApplicationConfig = {
 
     provideAuth({ config: authConfig }),
 
-    { provide: ApiConfiguration, useValue: { rootUrl: '/api' } },
+    { provide: ApiConfiguration, useValue: { rootUrl: '' } },
   ]
 };
