@@ -18,17 +18,22 @@
       <span class="lang-label" [class.active]="isEnglish">EN</span>
     </div>
 
-    <ng-container *ngIf="auth.isAuthenticated(); else loggedOut">
+    <ng-container *ngIf="isLoggedIn; else loggedOut">
       <div class="user-info">
 
         <div class="user-details">
-          <span class="user-name">
-            {{ t.t('greeting') }}, {{ auth.userName() }}!
-          </span>
+
+          @if (showGreeting) {
+            <span class="user-name">
+              {{ t.t('greeting') }}, {{ userName }}!
+            </span>
+          }
+
           <span class="user-role">
             {{ formattedRole }}
           </span>
         </div>
+
         <button mat-stroked-button color="warn" (click)="auth.logout()">
           {{ t.t('logout') }}
         </button>

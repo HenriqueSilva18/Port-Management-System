@@ -98,8 +98,9 @@
                 [disabled]="loadingFetch() || updateForm.get('id')?.invalid">
 
           @if (!loadingFetch()) {
-            <mat-icon>search</mat-icon>
-            <span>{{ t.t('fetch_data') }}</span> } @else {
+            <ng-container> <mat-icon>search</mat-icon>
+              <span>{{ t.t('fetch_data') }}</span>
+            </ng-container> } @else {
             <mat-spinner diameter="20"></mat-spinner>
           }
         </button>
@@ -108,9 +109,9 @@
                 [disabled]="loadingUpdate() || updateForm.invalid">
 
           @if (!loadingUpdate()) {
-            <mat-icon>update</mat-icon>
-            <span>{{ t.t('update') }}</span>
-          } @else {
+            <ng-container> <mat-icon>update</mat-icon>
+              <span>{{ t.t('update') }}</span>
+            </ng-container> } @else {
             <mat-spinner diameter="20"></mat-spinner>
           }
         </button>

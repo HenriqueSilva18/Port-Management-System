@@ -1,19 +1,44 @@
 ﻿import { Routes } from '@angular/router';
 import { Layout } from './layout/layout';
 import { Home } from './features/home/home';
+import { canActivateRole } from './core/auth.guard';
+import { AutoLoginAllRoutesGuard } from 'angular-auth-oidc-client';
+import { AccessDeniedComponent } from './features/access-denied/access-denied.component';
 
 export const routes: Routes = [
   {
     path: '',
     component: Layout,
+    canActivate: [AutoLoginAllRoutesGuard],
     children: [
-      { path: '', pathMatch: 'full', component: Home },
+      {
+        path: '',
+        pathMatch: 'full',
+        component: Home,
+        canActivate: [canActivateRole],
+        data: {
+          roles: [
+            'ADMIN',
+            'PORT_AUTHORITY_OFFICER',
+            'LOGISTICS_OPERATOR',
+            'SHIPPING_AGENT_REPRESENTATIVE'
+          ]
+        }
+      },
 
+      {
+        path: 'access-denied',
+        component: AccessDeniedComponent
+      },
+
+      // --- VESSEL TYPES ---
       {
         path: 'vessel-types',
         loadComponent: () =>
           import('./features/vessel-types/vessel-types-menu')
             .then(m => m.VesselTypesMenu),
+        canActivate: [canActivateRole],
+        data: { roles: ['PORT_AUTHORITY_OFFICER'] },
         children: [
           {
             path: 'search',
@@ -35,11 +60,15 @@ export const routes: Routes = [
           }
         ]
       },
+
+      // --- DOCKS ---
       {
         path: 'docks',
         loadComponent: () =>
-          import('./features/docks/docks-menu') // Assumindo que este é o caminho
+          import('./features/docks/docks-menu')
             .then(m => m.DocksMenu),
+        canActivate: [canActivateRole],
+        data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER'] },
         children: [
           {
             path: 'search',
@@ -60,7 +89,28 @@ export const routes: Routes = [
                 .then(m => m.DocksUpdate)
           }
         ]
-      }
+      },
+
+      // --- NOTIFICATIONS ---
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications-menu')
+            .then(m => m.NotificationsMenu),
+        canActivate: [canActivateRole],
+        data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER'] },
+        children: [
+          {
+            path: 'create',
+            loadComponent: () =>
+              import('./features/notifications/create/notification-create')
+                .then(m => m.NotificationCreate),
+            canActivate: [canActivateRole],
+            data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE'] }
+          },
+        ]
+      },
+
     ]
   },
 
