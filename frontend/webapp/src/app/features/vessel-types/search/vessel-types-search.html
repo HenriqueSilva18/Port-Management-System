@@ -12,12 +12,12 @@
   </mat-card-header>
 
   <mat-card-content [formGroup]="searchForm">
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" floatLabel="always">
       <mat-label>{{ t.t('name') }}</mat-label>
       <input matInput [placeholder]="t.t('search_by_name')" formControlName="nameFilter">
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" floatLabel="always">
       <mat-label>{{ t.t('description') }}</mat-label>
       <input matInput [placeholder]="t.t('search_by_description')" formControlName="descriptionFilter">
     </mat-form-field>
