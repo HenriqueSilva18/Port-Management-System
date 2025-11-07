@@ -17,7 +17,10 @@
         <mat-label>{{ t.t('vessel_type_name_to_update') }}</mat-label>
         <input matInput formControlName="name" required>
         <mat-hint>{{ t.t('vessel_type_name_hint') }}</mat-hint>
-        <mat-error *ngIf="updateForm.get('name')?.hasError('required')">{{ t.t('field_required') }}</mat-error>
+
+        <mat-error *ngIf="updateForm.get('name')?.hasError('required') && updateForm.get('name')?.touched">
+          {{ t.t('field_required') }}
+        </mat-error>
       </mat-form-field>
 
       @if (vesselLoaded()) {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,6 +35,11 @@ export class Header {
   get isLoggedIn() {
     return this.auth.isAuthenticated();
   }
-
-
+  get formattedRole(): string {
+    const role = this.auth.internalRole();
+    if (role) {
+      return this.t.t(role).toUpperCase();
+    }
+    return this.t.t('loading').toUpperCase() + '...';
+  }
 }

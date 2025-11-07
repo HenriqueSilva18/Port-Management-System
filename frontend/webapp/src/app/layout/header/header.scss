@@ -143,7 +143,7 @@ mat-toolbar {
 /* ---- LANGUAGE LABELS ---- */
 .lang-label {
   position: relative;
-  top: 1.1px; /* sobe ligeiramente o texto */
+  top: 1.1px;
   color: rgba(255, 255, 255, 0.6);
   font-weight: 500;
   font-size: 13px;
@@ -161,22 +161,40 @@ mat-toolbar {
 
 .lang-label:last-of-type {
   margin-left: 0;
-  margin-right: 26px; // espaço até ao botão Login / saudação
+  margin-right: 26px;
 }
 
 /* ====== USER INFO ====== */
 .user-info {
   display: flex;
   align-items: center;
-  gap: 12px; // espaçamento entre saudação e botão
+  gap: 12px;
 }
 
-.greeting {
+.user-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.3;
+}
+
+.user-name {
   font-size: 16px;
   font-weight: 500;
   color: #ffffff;
   letter-spacing: 0.3px;
+  white-space: nowrap;
 }
+
+.user-role {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  margin-top: -2px;
+}
+
 
 /* ====== LOGIN / LOGOUT BUTTON ====== */
 button[mat-stroked-button] {

@@ -1,4 +1,4 @@
-﻿import { Component, inject, signal, ViewChild } from '@angular/core'; // 1. IMPORTAR ViewChild
+﻿import { Component, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ApiService } from '../../../core/api.service';
+import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 
@@ -33,7 +33,7 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 export class VesselTypesCreate {
   // Injeção de dependências
   private fb = inject(FormBuilder);
-  private api = inject(ApiService);
+  private api = inject(VesselTypesService);
   t = inject(TranslationService);
   private router = inject(Router);
 

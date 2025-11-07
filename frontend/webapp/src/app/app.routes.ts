@@ -34,8 +34,33 @@ export const routes: Routes = [
                 .then(m => m.VesselTypesUpdate)
           }
         ]
+      },
+      {
+        path: 'docks',
+        loadComponent: () =>
+          import('./features/docks/docks-menu') // Assumindo que este é o caminho
+            .then(m => m.DocksMenu),
+        children: [
+          {
+            path: 'search',
+            loadComponent: () =>
+              import('./features/docks/search/docks-search')
+                .then(m => m.DocksSearch)
+          },
+          {
+            path: 'create',
+            loadComponent: () =>
+              import('./features/docks/create/docks-create')
+                .then(m => m.DocksCreate)
+          },
+          {
+            path: 'update',
+            loadComponent: () =>
+              import('./features/docks/update/docks-update')
+                .then(m => m.DocksUpdate)
+          }
+        ]
       }
-
     ]
   },
 

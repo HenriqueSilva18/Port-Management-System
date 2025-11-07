@@ -1,0 +1,35 @@
+﻿/* This file can be identical to vessel-types-menu.scss */
+.card-menu-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.menu-card {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+
+  .mat-card-header {
+    padding-top: 24px;
+  }
+
+  .mat-icon[mat-card-avatar] {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+    color: #00695c; /* Or your primary theme color */
+  }
+
+  mat-card-content {
+    flex-grow: 1;
+    color: #333;
+  }
+
+  mat-card-actions {
+    padding: 16px 24px !important;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
