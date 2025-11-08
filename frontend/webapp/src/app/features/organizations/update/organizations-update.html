@@ -1,0 +1,126 @@
+<div class="header-action-bar">
+	<a mat-flat-button color="primary" [routerLink]="['../']">
+		<mat-icon>arrow_back</mat-icon>
+		<span>{{ t.t('back_to_menu') }}</span>
+	</a>
+</div>
+
+<mat-card class="form-card mat-elevation-z4">
+	<form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
+		<mat-card-header>
+			<mat-card-title>{{ t.t('organizations_update') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.t('organizations_update_desc') }}</mat-card-subtitle>
+		</mat-card-header>
+
+		<mat-card-content>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.t('organization_id_to_update') }}</mat-label>
+				<input matInput formControlName="id" required>
+				<mat-hint>{{ t.t('organization_id_hint') }}</mat-hint>
+				<mat-error *ngIf="updateForm.get('id')?.hasError('required')">{{ t.t('field_required') }}</mat-error>
+				<mat-error *ngIf="updateForm.get('id')?.hasError('pattern')">{{ t.t('organization_id_pattern_error')
+					}}</mat-error>
+			</mat-form-field>
+
+			@if (organizationLoaded()) {
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('legal_name') }}</mat-label>
+					<input matInput formControlName="legalName" required>
+					<mat-error *ngIf="updateForm.get('legalName')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('alternative_name') }}</mat-label>
+					<input matInput formControlName="alternativeName" required>
+					<mat-error *ngIf="updateForm.get('alternativeName')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
+
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('tax_number') }}</mat-label>
+					<input matInput formControlName="taxNumber" required>
+					<mat-error *ngIf="updateForm.get('taxNumber')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
+
+			<h3 class="section-title">{{ t.t('address') }}</h3>
+			<div class="form-grid">
+				<mat-form-field appearance="outline" class="full-width">
+					<mat-label>{{ t.t('street') }}</mat-label>
+					<input matInput formControlName="street" required>
+					<mat-error *ngIf="updateForm.get('street')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
+
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('city') }}</mat-label>
+					<input matInput formControlName="city" required>
+					<mat-error *ngIf="updateForm.get('city')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('postal_code') }}</mat-label>
+					<input matInput formControlName="postalCode" required>
+					<mat-error *ngIf="updateForm.get('postalCode')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('country') }}</mat-label>
+					<input matInput formControlName="country" required>
+					<mat-error *ngIf="updateForm.get('country')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
+			}
+		</mat-card-content>
+
+		<mat-card-actions class="card-actions">
+			@if (successMessage()) {
+			<span class="success-message">{{ successMessage() }}</span>
+			}
+			@if (errorMessage()) {
+			<span class="error-message">{{ errorMessage() }}</span>
+			}
+			<span class="spacer"></span>
+
+			<button mat-stroked-button type="button" (click)="onClear()">
+				<mat-icon>clear</mat-icon>
+				{{ t.t('clear') }}
+			</button>
+
+			@if (!organizationLoaded()) {
+			<button mat-flat-button color="primary" type="button" (click)="onFetchData()"
+				[disabled]="loadingFetch() || updateForm.get('id')?.invalid">
+				@if (!loadingFetch()) {
+				<ng-container>
+					<mat-icon>search</mat-icon>
+					<span>{{ t.t('fetch_data') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			} @else {
+			<button mat-flat-button color="primary" type="submit" [disabled]="loadingUpdate() || updateForm.invalid">
+				@if (!loadingUpdate()) {
+				<ng-container>
+					<mat-icon>update</mat-icon>
+					<span>{{ t.t('update') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			}
+		</mat-card-actions>
+	</form>
+</mat-card>

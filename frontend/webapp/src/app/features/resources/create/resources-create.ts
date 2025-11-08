@@ -1,0 +1,145 @@
+import { Component, inject, signal, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormArray, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs/operators';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatChipsModule } from '@angular/material/chips';
+import { ApiService } from '../../../core/api.service';
+import { TranslationService } from '../../../core/translation.service';
+
+@Component({
+	selector: 'app-resources-create',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		RouterLink,
+		MatCardModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatButtonModule,
+		MatIconModule,
+		MatProgressSpinnerModule,
+		MatChipsModule
+	],
+	templateUrl: './resources-create.html',
+	styleUrls: ['./resources-create.scss']
+})
+export class ResourcesCreate {
+	private fb = inject(FormBuilder);
+	private api = inject(ApiService);
+	t = inject(TranslationService);
+	private router = inject(Router);
+	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
+
+	loading = signal(false);
+	errorMessage = signal<string | null>(null);
+	successMessage = signal<string | null>(null);
+	qualificationInput = signal('');
+
+	createForm = this.fb.group({
+		description: ['', [Validators.required, Validators.maxLength(250)]],
+		type: ['', [Validators.required]],
+		containersPerHour: [null as number | null],
+		containersPerTrip: [null as number | null],
+		avgSpeedPerHour: [null as number | null],
+		assignedArea: [''],
+		status: [''],
+		setupTimeMinutes: [0, [Validators.required, Validators.min(0)]],
+		requiredQualifications: this.fb.array<string>([])
+	});
+
+	get qualifications(): FormArray {
+		return this.createForm.get('requiredQualifications') as FormArray;
+	}
+
+	addQualification(): void {
+		const value = this.qualificationInput().trim();
+		if (value && !this.qualifications.value.includes(value)) {
+			this.qualifications.push(this.fb.control(value));
+			this.qualificationInput.set('');
+		}
+	}
+
+	removeQualification(index: number): void {
+		this.qualifications.removeAt(index);
+	}
+
+	onSubmit(): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		if (this.createForm.invalid) {
+			this.errorMessage.set(this.t.t('form_invalid'));
+			return;
+		}
+		this.loading.set(true);
+		const formValue = this.createForm.value;
+		const body: any = {
+			description: formValue.description!,
+			type: formValue.type!,
+			setupTimeMinutes: formValue.setupTimeMinutes!,
+			requiredQualifications: this.qualifications.value.length > 0 ? this.qualifications.value : null
+		};
+		if (formValue.containersPerHour) body.containersPerHour = formValue.containersPerHour;
+		if (formValue.containersPerTrip) body.containersPerTrip = formValue.containersPerTrip;
+		if (formValue.avgSpeedPerHour) body.avgSpeedPerHour = formValue.avgSpeedPerHour;
+		if (formValue.assignedArea) body.assignedArea = formValue.assignedArea;
+		if (formValue.status) body.status = formValue.status;
+
+		this.api.createPhysicalResource(body).pipe(
+			finalize(() => this.loading.set(false))
+		).subscribe({
+			next: () => {
+				this.successMessage.set(this.t.t('success_creating_resource'));
+				if (this.formDirective) {
+					this.formDirective.resetForm();
+				}
+				this.resetForm();
+			},
+			error: (err: any) => {
+				console.error('Erro ao criar recurso físico:', err);
+				let processedMessage = this.t.t('error_creating');
+				if (err.error?.error) {
+					processedMessage = err.error.error;
+				} else if (err.error && typeof err.error === 'string') {
+					processedMessage = err.error;
+				}
+				this.errorMessage.set(processedMessage);
+				this.successMessage.set(null);
+			}
+		});
+	}
+
+	onClear(): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		if (this.formDirective) {
+			this.formDirective.resetForm();
+		}
+		this.resetForm();
+	}
+
+	private resetForm(): void {
+		this.createForm.reset({
+			description: '',
+			type: '',
+			containersPerHour: null,
+			containersPerTrip: null,
+			avgSpeedPerHour: null,
+			assignedArea: '',
+			status: '',
+			setupTimeMinutes: 0
+		});
+		this.qualifications.clear();
+		this.qualificationInput.set('');
+	}
+}
+
+
+
