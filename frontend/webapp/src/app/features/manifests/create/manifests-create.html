@@ -1,0 +1,121 @@
+<div class="header-action-bar">
+	<a mat-flat-button color="primary" [routerLink]="['../']">
+		<mat-icon>arrow_back</mat-icon>
+		<span>{{ t.t('back_to_menu') }}</span>
+	</a>
+</div>
+<mat-card class="form-card mat-elevation-z4">
+	<form [formGroup]="createForm" (ngSubmit)="onSubmit()">
+		<mat-card-header>
+			<mat-card-title>{{ t.t('manifests_create') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.t('manifests_create_desc') }}</mat-card-subtitle>
+		</mat-card-header>
+		<mat-card-content>
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('notification_id') }}</mat-label>
+					<input matInput formControlName="notificationId" required>
+					<mat-error *ngIf="createForm.get('notificationId')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('operation_type') }}</mat-label>
+					<mat-select formControlName="operationType" required>
+						<mat-option value="LOADING">{{ t.t('operation_loading') }}</mat-option>
+						<mat-option value="UNLOADING">{{ t.t('unloading') }}</mat-option>
+					</mat-select>
+					<mat-error *ngIf="createForm.get('operationType')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline" class="full-width">
+					<mat-label>{{ t.t('description') }}</mat-label>
+					<textarea matInput formControlName="description" rows="3"></textarea>
+				</mat-form-field>
+			</div>
+
+			<h3 class="section-title">
+				{{ t.t('manifest_entries') }}
+				<button type="button" mat-icon-button color="primary" (click)="addEntry()"
+					[attr.aria-label]="t.t('add_entry')">
+					<mat-icon>add_circle</mat-icon>
+				</button>
+			</h3>
+
+			<div formArrayName="manifestEntries">
+				@for (entry of manifestEntries.controls; track $index) {
+				<div [formGroupName]="$index" class="entry-group">
+					<div class="entry-header">
+						<h4>{{ t.t('entry') }} {{ $index + 1 }}</h4>
+						@if (manifestEntries.length > 1) {
+						<button type="button" mat-icon-button color="warn" (click)="removeEntry($index)"
+							[attr.aria-label]="t.t('remove_entry')">
+							<mat-icon>delete</mat-icon>
+						</button>
+						}
+					</div>
+
+					<div class="form-grid">
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.t('bay') }}</mat-label>
+							<input matInput type="number" formControlName="bay" required>
+							<mat-error *ngIf="entry.get('bay')?.hasError('required')">{{ t.t('field_required')
+								}}</mat-error>
+							<mat-error *ngIf="entry.get('bay')?.hasError('min')">{{ t.t('field_positive') }}</mat-error>
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.t('row') }}</mat-label>
+							<input matInput type="number" formControlName="row" required>
+							<mat-error *ngIf="entry.get('row')?.hasError('required')">{{ t.t('field_required')
+								}}</mat-error>
+							<mat-error *ngIf="entry.get('row')?.hasError('min')">{{ t.t('field_positive') }}</mat-error>
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.t('tier') }}</mat-label>
+							<input matInput type="number" formControlName="tier" required>
+							<mat-error *ngIf="entry.get('tier')?.hasError('required')">{{ t.t('field_required')
+								}}</mat-error>
+							<mat-error *ngIf="entry.get('tier')?.hasError('min')">{{ t.t('field_positive')
+								}}</mat-error>
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.t('cargo_type') }}</mat-label>
+							<mat-select formControlName="cargoType" required>
+								<mat-option value="CONTAINER">{{ t.t('container') }}</mat-option>
+								<mat-option value="BULK">{{ t.t('bulk') }}</mat-option>
+								<mat-option value="GENERAL">{{ t.t('general') }}</mat-option>
+							</mat-select>
+							<mat-error *ngIf="entry.get('cargoType')?.hasError('required')">{{ t.t('field_required')
+								}}</mat-error>
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.t('container_iso') }}</mat-label>
+							<input matInput formControlName="containerISO">
+						</mat-form-field>
+						<mat-form-field appearance="outline" class="full-width">
+							<mat-label>{{ t.t('description') }}</mat-label>
+							<input matInput formControlName="description">
+						</mat-form-field>
+					</div>
+				</div>
+				}
+			</div>
+		</mat-card-content>
+		<mat-card-actions class="card-actions">
+			@if (successMessage()) {
+			<span class="success-message">{{ successMessage() }}</span>
+			}
+			@if (errorMessage()) {
+			<span class="error-message">{{ errorMessage() }}</span>
+			}
+			<span class="spacer"></span>
+			<button mat-stroked-button type="button" (click)="onClear()">
+				<mat-icon>clear</mat-icon>
+				{{ t.t('clear') }}
+			</button>
+			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
+				<mat-icon>save</mat-icon>
+				{{ t.t('save') }}
+			</button>
+		</mat-card-actions>
+	</form>
+</mat-card>

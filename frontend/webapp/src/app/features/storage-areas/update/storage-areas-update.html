@@ -1,0 +1,97 @@
+<div class="header-action-bar">
+	<a mat-flat-button color="primary" [routerLink]="['../']">
+		<mat-icon>arrow_back</mat-icon>
+		<span>{{ t.t('back_to_menu') }}</span>
+	</a>
+</div>
+<mat-card class="form-card mat-elevation-z4">
+	<form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
+		<mat-card-header>
+			<mat-card-title>{{ t.t('storage_areas_update') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.t('storage_areas_update_desc') }}</mat-card-subtitle>
+		</mat-card-header>
+		<mat-card-content>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.t('storage_area_id_to_update') }}</mat-label>
+				<input matInput formControlName="id" required>
+				<mat-hint>{{ t.t('storage_area_id_hint') }}</mat-hint>
+				<mat-error *ngIf="updateForm.get('id')?.hasError('required')">{{ t.t('field_required') }}</mat-error>
+			</mat-form-field>
+			@if (storageAreaLoaded()) {
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('name') }}</mat-label>
+					<input matInput formControlName="name" required>
+					<mat-error *ngIf="updateForm.get('name')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('location') }}</mat-label>
+					<input matInput formControlName="location" required>
+					<mat-error *ngIf="updateForm.get('location')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('type') }}</mat-label>
+					<input matInput formControlName="type" required>
+					<mat-error *ngIf="updateForm.get('type')?.hasError('required')">{{ t.t('field_required')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('max_capacity_teus') }}</mat-label>
+					<input matInput type="number" formControlName="maximumCapacityTEUs" required>
+					<mat-error *ngIf="updateForm.get('maximumCapacityTEUs')?.hasError('required')">{{
+						t.t('field_required') }}</mat-error>
+					<mat-error *ngIf="updateForm.get('maximumCapacityTEUs')?.hasError('min')">{{ t.t('field_positive')
+						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('current_occupancy_teus') }}</mat-label>
+					<input matInput type="number" formControlName="currentOccupancyTEUs" required>
+					<mat-error *ngIf="updateForm.get('currentOccupancyTEUs')?.hasError('required')">{{
+						t.t('field_required') }}</mat-error>
+					<mat-error *ngIf="updateForm.get('currentOccupancyTEUs')?.hasError('min')">{{
+						t.t('field_non_negative') }}</mat-error>
+				</mat-form-field>
+			</div>
+			}
+		</mat-card-content>
+		<mat-card-actions class="card-actions">
+			@if (successMessage()) {
+			<span class="success-message">{{ successMessage() }}</span>
+			}
+			@if (errorMessage()) {
+			<span class="error-message">{{ errorMessage() }}</span>
+			}
+			<span class="spacer"></span>
+			<button mat-stroked-button type="button" (click)="onClear()">
+				<mat-icon>clear</mat-icon>
+				{{ t.t('clear') }}
+			</button>
+			@if (!storageAreaLoaded()) {
+			<button mat-flat-button color="primary" type="button" (click)="onFetchData()"
+				[disabled]="loadingFetch() || updateForm.get('id')?.invalid">
+				@if (!loadingFetch()) {
+				<ng-container>
+					<mat-icon>search</mat-icon>
+					<span>{{ t.t('fetch_data') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			} @else {
+			<button mat-flat-button color="primary" type="submit" [disabled]="loadingUpdate() || updateForm.invalid">
+				@if (!loadingUpdate()) {
+				<ng-container>
+					<mat-icon>update</mat-icon>
+					<span>{{ t.t('update') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			}
+		</mat-card-actions>
+	</form>
+</mat-card>

@@ -1,0 +1,16 @@
+{
+	"name": "piraeus-port-backend",
+	"version": "1.0.0",
+	"description": "Piraeus Port Backend API",
+	"private": true,
+	"scripts": {
+		"start": "dotnet run --project WebApi/WebApi.csproj /p:WarningLevel=0",
+		"build": "dotnet build",
+		"test": "dotnet test",
+		"watch": "dotnet watch run --project WebApi/WebApi.csproj",
+		"clean": "dotnet clean"
+	},
+	"engines": {
+		"node": ">=14.0.0"
+	}
+}
