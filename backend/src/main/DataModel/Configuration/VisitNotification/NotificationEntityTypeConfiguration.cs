@@ -40,6 +40,12 @@ namespace DataModel.Configuration.VisitNotification
             // Configure Flattened Crew Information
             b.Property(n => n.CaptainName).HasMaxLength(100).IsRequired();
             b.Property(n => n.NumCrewMembers).IsRequired();
+            
+            // Define the other side of the one-to-many relationship
+            b.HasMany(n => n.DecisionLog)
+                .WithOne(dl => dl.Notification)
+                .HasForeignKey(dl => dl.NotificationId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }
