@@ -17,13 +17,17 @@
         <mat-label>{{ t.t('vessel_type_name_to_update') }}</mat-label>
         <input matInput formControlName="name" required>
         <mat-hint>{{ t.t('vessel_type_name_hint') }}</mat-hint>
-        <mat-error *ngIf="updateForm.get('name')?.hasError('required')">{{ t.t('field_required') }}</mat-error>
+
+        <mat-error *ngIf="updateForm.get('name')?.hasError('required') && updateForm.get('name')?.touched">
+          {{ t.t('field_required') }}
+        </mat-error>
       </mat-form-field>
 
       @if (vesselLoaded()) {
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>{{ t.t('description') }}</mat-label>
-          <textarea matInput formControlName="description" rows="3"></textarea>
+          <textarea matInput formControlName="description" rows="3" required></textarea>
+          <mat-error *ngIf="updateForm.get('description')?.hasError('required')">{{ t.t('field_required') }}</mat-error>
         </mat-form-field>
 
         <div class="form-grid">
@@ -77,8 +81,11 @@
                 [disabled]="loadingFetch() || updateForm.get('name')?.invalid">
 
           @if (!loadingFetch()) {
-            <mat-icon>search</mat-icon>
-            <span>{{ t.t('fetch_data') }}</span> } @else {
+            <ng-container>
+              <mat-icon>search</mat-icon>
+              <span>{{ t.t('fetch_data') }}</span>
+            </ng-container>
+          } @else {
             <mat-spinner diameter="20"></mat-spinner>
           }
         </button>
@@ -87,8 +94,10 @@
                 [disabled]="loadingUpdate() || updateForm.invalid">
 
           @if (!loadingUpdate()) {
-            <mat-icon>update</mat-icon>
-            <span>{{ t.t('update') }}</span>
+            <ng-container>
+              <mat-icon>update</mat-icon>
+              <span>{{ t.t('update') }}</span>
+            </ng-container>
           } @else {
             <mat-spinner diameter="20"></mat-spinner>
           }

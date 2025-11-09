@@ -110,6 +110,44 @@ namespace DataModel.Mapper.VisitNotification
             dataModel.RejectionReason = domain.RejectionReason;
             dataModel.CaptainName = domain.CrewInfo.CaptainName;
             dataModel.NumCrewMembers = domain.CrewInfo.NumCrewMembers;
+            
+            // --- 2. ADD THIS: Manually synchronize the SafetyOfficers collection ---
+
+            // Get IDs of officers already in the database for this notification
+            var existingOfficerIds = dataModel.SafetyOfficers
+                .Select(so => so.Id)
+                .ToHashSet();
+
+            // Get IDs of officers from the updated domain model
+            var domainOfficerIds = domain.CrewInfo.SafetyOfficers
+                .Select(so => so.Id.Value)
+                .ToHashSet();
+
+            // Find officers to REMOVE from the database
+            // (They exist in the DB but not in the new domain model)
+            var officersToRemove = dataModel.SafetyOfficers
+                .Where(so_dm => !domainOfficerIds.Contains(so_dm.Id))
+                .ToList();
+    
+            foreach (var officerDM in officersToRemove)
+            {
+                dataModel.SafetyOfficers.Remove(officerDM);
+                // When SaveChanges is called, EF Core will see this removal and delete the record.
+            }
+
+            // Find officers to ADD to the database
+            // (They exist in the domain model but not in the database yet)
+            var officersToAdd = domain.CrewInfo.SafetyOfficers
+                .Where(so_domain => !existingOfficerIds.Contains(so_domain.Id.Value));
+    
+            foreach (var officerDomain in officersToAdd)
+            {
+                // Use the mapper, passing the required notificationId (dataModel.Id)
+                // This mapper also requires 2 arguments!
+                var officerDM = _safetyOfficerMapper.ToDataModel(officerDomain, dataModel.Id);
+                dataModel.SafetyOfficers.Add(officerDM);
+                // EF Core will see this addition and insert the record.
+            }
 
             return true;
         }

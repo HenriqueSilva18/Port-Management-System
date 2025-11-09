@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ApiService } from '../../../core/api.service';
+import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
 import { UpdateVesselTypeDto } from '../../../api/models/update-vessel-type-dto';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
@@ -33,7 +33,7 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 })
 export class VesselTypesUpdate {
   private fb = inject(FormBuilder);
-  private api = inject(ApiService);
+  private api = inject(VesselTypesService);
   t = inject(TranslationService);
   private router = inject(Router);
 
@@ -73,7 +73,11 @@ export class VesselTypesUpdate {
         this.vesselLoaded.set(true);
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching'));
+        if (err.status === 404) {
+          this.errorMessage.set(this.t.t('error_vessel_type_not_found'));
+        } else {
+          this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching'));
+        }
         this.vesselLoaded.set(false);
       }
     });

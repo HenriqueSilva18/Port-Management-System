@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ApiService } from '../../../core/api.service';
+import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 
@@ -34,7 +34,7 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 })
 export class VesselTypesSearch {
   private fb = inject(FormBuilder);
-  private api = inject(ApiService);
+  private api = inject(VesselTypesService);
   t = inject(TranslationService);
 
   searchForm = this.fb.group({

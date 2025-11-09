@@ -73,8 +73,35 @@ namespace DataModel.Repository.VisitNotification
                 return null;
             }
 
+            // 1. This method updates the parent properties (Status, AssignedDock, etc.)
+            //    We will fix a bug in this method in Step 2.
             _mapper.UpdateDataModel(notifDM, notification);
             _context.Entry(notifDM).State = EntityState.Modified;
+
+            // --- 2. THIS IS THE FIX ---
+            // Manually synchronize the child DecisionLog collection
+
+            // Get the Timestamps of the log entries we ALREADY have in the database
+            // Using Timestamp as the unique key
+            var existingLogTimestamps = notifDM.DecisionLog
+                .Select(dl => dl.Timestamp)
+                .ToHashSet();
+
+            // Find any new log entries from the domain model
+            var newLogEntries = notification.DecisionLog
+                .Where(domainLog => !existingLogTimestamps.Contains(domainLog.Timestamp));
+
+            // Map and add the new entries to the DataModel's collection
+            foreach (var newDomainLog in newLogEntries)
+            {
+                // CORRECTED LINE: Pass the notifDM.Id as the second argument
+                var newLogDataModel = _dlMapper.ToDataModel(newDomainLog, notifDM.Id);
+
+                // Now we can just add it to the collection.
+                // EF Core's change tracker will see this as a new entity to be inserted.
+                notifDM.DecisionLog.Add(newLogDataModel);
+            }
+            // --- END OF FIX ---
 
             return notification;
         }
