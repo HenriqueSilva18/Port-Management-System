@@ -16,4 +16,5 @@ COPY server.pl .
 EXPOSE 5050
 
 # Manter o servidor ativo (sem sair)
-CMD ["swipl", "-s", "server.pl", "-g", "server(5000),thread_get_message(quit)"]
+# Note: The server is initialized with port 5050 in server.pl
+CMD ["swipl", "-s", "server.pl", "-g", "server(5050),thread_get_message(quit)"]
