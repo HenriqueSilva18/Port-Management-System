@@ -1,5 +1,6 @@
 namespace WebApi.Controllers.ShippingAgent
 {
+    using Microsoft.AspNetCore.Authorization;
     using Microsoft.AspNetCore.Mvc;
     using System;
     using System.Collections.Generic;
@@ -8,6 +9,7 @@ namespace WebApi.Controllers.ShippingAgent
     using Application.Services.ShippingAgent;
     using Application.DTO.ShippingAgent;
 
+    [Authorize] // Requires authentication for all endpoints
     [ApiController]
     public class RepresentativeController : ControllerBase
     {

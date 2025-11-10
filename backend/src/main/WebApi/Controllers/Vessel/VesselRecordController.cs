@@ -1,11 +1,13 @@
 ﻿namespace WebApi.Controllers.Vessel;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Application.Services.Vessel;
 using Application.DTO.Vessel;
 
+[Authorize] // Requires authentication for all endpoints
 [Route("api/[controller]")]
 [ApiController]
 public class VesselRecordController : ControllerBase

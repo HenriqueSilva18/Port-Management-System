@@ -10,6 +10,17 @@ export const authConfig /* : OpenIdConfiguration */ = {
   silentRenew: true,
   useRefreshToken: true,
   renewTimeBeforeTokenExpiresInSeconds: 60,
-
+  
+  // Secure token storage configuration
+  storage: typeof Storage !== 'undefined' ? sessionStorage : null, // Use sessionStorage for better security (cleared on tab close)
+  
   secureRoutes: ['/api'],
+  
+  // Handle token refresh errors
+  ignoreNonceAfterRefresh: true,
+  autoUserInfo: false,
+  
+  // Security settings
+  historyCleanupOff: false,
+  maxIdTokenIatOffsetAllowedInSeconds: 600,
 };

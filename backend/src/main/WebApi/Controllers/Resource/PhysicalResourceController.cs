@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers.Resource
 {
+    using Microsoft.AspNetCore.Authorization;
+    
+    [Authorize] // Requires authentication for all endpoints
     [ApiController]
     [Route("api/[controller]")]
     public class PhysicalResourceController : ControllerBase

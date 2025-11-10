@@ -7,7 +7,7 @@ using DataModel.Model.User;
 
 namespace WebApi.Controllers.User
 {
-    [Authorize] // Só para utilizadores logados no Keycloak
+    [Authorize] // Only for users logged in to Keycloak
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
@@ -28,7 +28,7 @@ namespace WebApi.Controllers.User
             }
             Console.WriteLine("=====================================");
 
-            // Log de TODAS as claims
+            // Log ALL claims
             Console.WriteLine("========== USER CLAIMS ==========");
             var claimsList = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
             foreach (var claim in claimsList)
@@ -53,7 +53,7 @@ namespace WebApi.Controllers.User
                 });
             }
 
-            // O código normal (se as claims existirem)
+            // Normal code (if claims exist)
             var appUser = await _context.ApplicationUsers
                 .FirstOrDefaultAsync(u => u.KeycloakSubjectId == keycloakSubjectId);
 

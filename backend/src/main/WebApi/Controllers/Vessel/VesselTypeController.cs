@@ -1,5 +1,6 @@
 ﻿namespace WebApi.Controllers.Vessel;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Application.Services.Vessel;
 using Application.DTO.Vessel;
@@ -7,6 +8,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 // Defines the API controller for managing VesselTypes.
+[Authorize] // Requires authentication for all endpoints
 [Route("api/[controller]")]
 [ApiController]
 public class VesselTypeController : ControllerBase

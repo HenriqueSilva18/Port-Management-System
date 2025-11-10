@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace WebApi.Controllers.HumanResource
 {
+    using Microsoft.AspNetCore.Authorization;
+    
+    [Authorize] // Requires authentication for all endpoints
     [ApiController]
     [Route("api/[controller]")]
     public class StaffMemberController : ControllerBase
