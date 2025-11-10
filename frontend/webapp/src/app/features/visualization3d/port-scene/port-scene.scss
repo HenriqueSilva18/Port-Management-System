@@ -1,0 +1,14 @@
+.scene-container {
+  width: 100%;
+  height: calc(100vh - 64px); // ajusta à tua toolbar
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, #002f2f 0%, #001f1f 100%);
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

@@ -66,6 +66,11 @@ export class Sidebar {
 				{ label: 'notifications', route: '/notifications', roles: ['ADMIN', 'SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			]
 		},
+    {
+      label: 'visualization3d',
+      route: '/visualization',
+      roles: ['ADMIN', 'TESTER']
+    },
 		{
 			label: 'administration',
 			roles: ['ADMIN', 'TESTER'],

@@ -4,6 +4,8 @@ import { Home } from './features/home/home';
 import { canActivateRole } from './core/auth.guard';
 import { AutoLoginAllRoutesGuard } from 'angular-auth-oidc-client';
 import { AccessDeniedComponent } from './features/access-denied/access-denied.component';
+import { PortSceneComponent } from './features/visualization3d/port-scene/port-scene';
+
 
 // Application routes configuration
 export const routes: Routes = [
@@ -347,7 +349,11 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/resend-activation/resend-activation')
 								.then(m => m.ResendActivation)
-					}
+					},
+          {
+            path: 'visualization3d',
+            component: PortSceneComponent
+          }
 				]
 			},
 
@@ -370,5 +376,5 @@ export const routes: Routes = [
 				.then(m => m.ActivateComponent)
 	},
 
-	{ path: '**', redirectTo: '' }
+  { path: '**', redirectTo: '' }
 ];
