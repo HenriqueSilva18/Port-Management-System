@@ -70,8 +70,8 @@ export class Sidebar {
       ]
     },
     {
-      label: 'visualization',
-      route: '/admin',
+      label: 'visualization3d',
+      route: '/visualization',
       roles: ['ADMIN', 'TESTER']
     },
     {

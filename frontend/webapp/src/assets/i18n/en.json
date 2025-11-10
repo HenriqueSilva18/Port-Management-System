@@ -152,5 +152,6 @@
   "access_denied_redirecting": "You will be redirected to the login page in",
   "login_now": "Login Now",
   "back_to_home": "Back to Home Page",
-  "no_role_assigned": "No Role Assigned"
+  "no_role_assigned": "No Role Assigned",
+  "visualization3d": "Visualization 3D"
 }

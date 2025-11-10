@@ -114,7 +114,7 @@ export const routes: Routes = [
         ]
       },
       {
-        path: 'visualization3d',
+        path: 'visualization',
         component: PortSceneComponent
       }
     ]

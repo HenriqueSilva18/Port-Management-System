@@ -152,5 +152,6 @@
   "access_denied_redirecting": "Será redirecionado para a página de login em",
   "login_now": "Fazer Login Agora",
   "back_to_home": "Voltar à Página Inicial",
-  "no_role_assigned": "Sem Papel Atribuído"
+  "no_role_assigned": "Sem Papel Atribuído",
+  "visualization3d": "Visualização 3D"
 }
