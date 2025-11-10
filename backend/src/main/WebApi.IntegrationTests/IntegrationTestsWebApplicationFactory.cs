@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using DataModel.Repository;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -82,6 +83,29 @@ namespace WebApi.IntegrationTests
                     var conn = sp.GetRequiredService<DbConnection>();
                     opt.UseSqlite(conn);
                 });
+
+                // Replace authentication with a test scheme that always succeeds
+                // Remove JWT Bearer authentication services
+                var jwtBearerDescriptors = services.Where(d => 
+                    d.ServiceType == typeof(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler) ||
+                    (d.ImplementationType != null && d.ImplementationType.Name.Contains("JwtBearer"))).ToList();
+                foreach (var descriptor in jwtBearerDescriptors)
+                {
+                    services.Remove(descriptor);
+                }
+
+                // Post-configure authentication to use test scheme
+                services.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+                {
+                    options.DefaultAuthenticateScheme = "Test";
+                    options.DefaultChallengeScheme = "Test";
+                    options.DefaultScheme = "Test";
+                });
+
+                // Add test authentication scheme
+                services.AddAuthentication("Test")
+                    .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                        "Test", options => { });
 
                 // DI necessário para StaffMember feature
                 services.AddScoped<IStaffMemberRepository, StaffMemberRepository>();
