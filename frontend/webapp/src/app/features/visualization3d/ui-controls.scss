@@ -1,0 +1,130 @@
+/**
+ * UI Controls Styles
+ * Square panel in bottom-left corner (Basic_Thumb_Raiser style)
+ */
+
+// Variables
+$panel-bg: rgba(0, 0, 0, 0.7);
+$panel-border: rgba(255, 255, 255, 0.2);
+$text-primary: #FFFFFF;
+$text-secondary: #CCCCCC;
+$accent-color: #4A9EFF;
+$hover-bg: rgba(74, 158, 255, 0.2);
+$button-bg: rgba(255, 255, 255, 0.1);
+$button-hover: rgba(255, 255, 255, 0.2);
+
+// Square control panel in bottom-left corner
+.viz-control-panel {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  width: 220px;
+  background: $panel-bg;
+  border: 1px solid $panel-border;
+  border-radius: 8px;
+  padding: 16px;
+  z-index: 999;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+// Panel title
+.viz-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-secondary;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid $panel-border;
+}
+
+// Control item
+.viz-control-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  color: $text-primary;
+  font-size: 13px;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.viz-control-label {
+  font-size: 13px;
+  color: $text-primary;
+}
+
+// Toggle button
+.viz-toggle-btn {
+  width: 50px;
+  height: 24px;
+  background: $button-bg;
+  border: 1px solid $panel-border;
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+  }
+
+  &.active {
+    background: $accent-color;
+    border-color: $accent-color;
+
+    &::after {
+      left: 28px;
+    }
+  }
+
+  &:hover {
+    border-color: $accent-color;
+  }
+}
+
+// Action button
+.viz-action-btn {
+  width: 100%;
+  padding: 8px;
+  background: $button-bg;
+  border: 1px solid $panel-border;
+  border-radius: 6px;
+  color: $text-primary;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-top: 8px;
+
+  &:hover {
+    background: $button-hover;
+    border-color: $accent-color;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+// Hidden - no other panels
+.viz-controls-panel,
+.viz-info-panel,
+.viz-top-menu,
+.viz-menu-bar {
+  display: none;
+}

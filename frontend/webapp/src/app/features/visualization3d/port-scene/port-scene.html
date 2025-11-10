@@ -1,3 +1,10 @@
 <div class="scene-container">
-  <canvas #canvasRef></canvas>
+  <canvas #canvasRef 
+    (mousedown)="onMouseDown($event)" 
+    (mouseup)="onMouseUp($event)">
+  </canvas>
+  <app-info-panel 
+    [data]="selectedObjectInfo" 
+    (close)="closeInfoPanel()">
+  </app-info-panel>
 </div>
