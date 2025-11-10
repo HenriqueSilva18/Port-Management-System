@@ -4,6 +4,8 @@ import { Home } from './features/home/home';
 import { canActivateRole } from './core/auth.guard';
 import { AutoLoginAllRoutesGuard } from 'angular-auth-oidc-client';
 import { AccessDeniedComponent } from './features/access-denied/access-denied.component';
+import { PortSceneComponent } from './features/visualization3d/port-scene/port-scene';
+
 
 export const routes: Routes = [
   {
@@ -111,7 +113,10 @@ export const routes: Routes = [
           },
         ]
       },
-
+      {
+        path: 'visualization3d',
+        component: PortSceneComponent
+      }
     ]
   },
 

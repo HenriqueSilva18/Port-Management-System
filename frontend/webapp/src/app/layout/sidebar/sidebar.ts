@@ -70,6 +70,11 @@ export class Sidebar {
       ]
     },
     {
+      label: 'visualization',
+      route: '/admin',
+      roles: ['ADMIN', 'TESTER']
+    },
+    {
       label: 'administration',
       route: '/admin',
       roles: ['ADMIN', 'TESTER']
