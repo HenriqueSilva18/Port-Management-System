@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
+import { UserFeedbackService } from '../../../core/services/user-feedback.service';
 import { UpdateVesselTypeDto } from '../../../api/models/update-vessel-type-dto';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 
@@ -36,12 +37,11 @@ export class VesselTypesUpdate {
   private api = inject(VesselTypesService);
   t = inject(TranslationService);
   private router = inject(Router);
+  private feedback = inject(UserFeedbackService);
 
   vesselLoaded = signal(false);
   loadingFetch = signal(false);
   loadingUpdate = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
 
   updateForm = this.fb.group({
     name: ['', [Validators.required]],
@@ -54,12 +54,12 @@ export class VesselTypesUpdate {
 
   onFetchData(): void {
     if (this.updateForm.get('name')?.invalid) {
+      this.updateForm.get('name')?.markAsTouched();
+      this.feedback.showError('field_required');
       return;
     }
 
     this.loadingFetch.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
     this.vesselLoaded.set(false);
 
     const name = this.updateForm.value.name!;
@@ -74,9 +74,9 @@ export class VesselTypesUpdate {
       },
       error: (err: any) => {
         if (err.status === 404) {
-          this.errorMessage.set(this.t.t('error_vessel_type_not_found'));
+          this.feedback.showError('error_vessel_type_not_found');
         } else {
-          this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching'));
+          this.feedback.handleApiError(err, 'error_fetching');
         }
         this.vesselLoaded.set(false);
       }
@@ -85,13 +85,12 @@ export class VesselTypesUpdate {
 
   onSubmit(): void {
     if (this.updateForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.updateForm.markAllAsTouched();
+      this.feedback.showError('form_invalid');
       return;
     }
 
     this.loadingUpdate.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
 
     const formValue = this.updateForm.getRawValue();
     const name = formValue.name!;
@@ -108,18 +107,15 @@ export class VesselTypesUpdate {
       finalize(() => this.loadingUpdate.set(false))
     ).subscribe({
       next: () => {
-        this.successMessage.set(this.t.t('success_updating'));
+        this.feedback.showSuccess('success_updating');
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
-        this.successMessage.set(null);
+        this.feedback.handleApiError(err, 'error_updating');
       }
     });
   }
 
   onClear(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
     this.vesselLoaded.set(false);
 
     this.updateForm.reset({
@@ -132,18 +128,5 @@ export class VesselTypesUpdate {
     });
 
     this.updateForm.get('name')?.enable();
-  }
-
-  private getApiErrorMessage(err: any, defaultKey: string): string {
-    if (err.error && Array.isArray(err.error) && err.error.length > 0) {
-      return err.error[0];
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    if (err.statusText) {
-      return `${err.status} ${err.statusText}`;
-    }
-    return this.t.t(defaultKey);
   }
 }

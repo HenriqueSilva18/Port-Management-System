@@ -21,6 +21,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 // Core Services
 import { TranslationService } from '../../../core/translation.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { UserFeedbackService } from '../../../core/services/user-feedback.service';
 import { AuthService } from '../../../core/auth.service';
 
 // API Models & Enums
@@ -56,6 +57,7 @@ export class NotificationCreate implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   t = inject(TranslationService);
   private api = inject(NotificationService);
+  private feedback = inject(UserFeedbackService);
   private auth = inject(AuthService);
 
   @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
@@ -65,8 +67,6 @@ export class NotificationCreate implements OnInit, OnDestroy {
 
   // --- State Signals ---
   loading = signal(false);
-  successMessage = signal<string | null>(null);
-  errorMessage = signal<string | null>(null);
 
   // --- Enums for Template ---
   cargoTypes = CARGO_TYPE;
@@ -191,8 +191,6 @@ export class NotificationCreate implements OnInit, OnDestroy {
   }
 
   onClear(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
     if (this.formDirective) {
       this.formDirective.resetForm();
     }
@@ -205,12 +203,9 @@ export class NotificationCreate implements OnInit, OnDestroy {
   }
 
   onSubmit(): void {
-    this.successMessage.set(null);
-    this.errorMessage.set(null);
-
     if (this.createForm.invalid) {
       this.createForm.markAllAsTouched();
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.feedback.showError('form_invalid');
       return;
     }
 
@@ -239,11 +234,11 @@ export class NotificationCreate implements OnInit, OnDestroy {
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (newNotification) => {
-        this.successMessage.set(this.t.t('notification_create_success') + newNotification.id);
+        this.feedback.showSuccess('notification_create_success');
         this.onClear();
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'notification_create_error'));
+        this.feedback.handleApiError(err, 'notification_create_error');
       }
     });
   }
@@ -258,19 +253,4 @@ export class NotificationCreate implements OnInit, OnDestroy {
     return newDate.toISOString();
   }
 
-  private getApiErrorMessage(err: any, defaultKey: string): string {
-    if (err.error && Array.isArray(err.error) && err.error.length > 0) {
-      return err.error.join(', ');
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    if (err.error?.errors) {
-      try {
-        const validationErrors = Object.values(err.error.errors).flat();
-        return (validationErrors as string[]).join('; ');
-      } catch (e) { /* fallback */ }
-    }
-    return this.t.t(defaultKey);
-  }
 }

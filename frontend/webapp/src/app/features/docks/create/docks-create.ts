@@ -1,6 +1,6 @@
 ﻿import { Component, inject, signal, ViewChild, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators, FormGroupDirective, FormControl } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { MatCardModule } from '@angular/material/card';
@@ -13,6 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { DocksService } from '../../../core/services/docks.service';
 import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
+import { UserFeedbackService } from '../../../core/services/user-feedback.service';
 import { DockInputDto } from '../../../api/models/dock-input-dto';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 
@@ -39,12 +40,11 @@ export class DocksCreate implements OnInit {
   private api = inject(DocksService);
   private vesselTypesApi = inject(VesselTypesService);
   t = inject(TranslationService);
+  private feedback = inject(UserFeedbackService);
 
   @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
   loading = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
 
   vesselTypesList = signal<VesselTypeDto[]>([]);
   loadingVesselTypes = signal(false);
@@ -68,17 +68,15 @@ export class DocksCreate implements OnInit {
       },
       error: (err) => {
         console.error('Erro a carregar tipos de navio:', err);
-        this.errorMessage.set(this.t.t('error_fetching'));
+        this.feedback.handleApiError(err, 'error_fetching');
       }
     });
   }
 
   onSubmit(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-
     if (this.createForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.createForm.markAllAsTouched();
+      this.feedback.showError('form_invalid');
       return;
     }
 
@@ -98,15 +96,14 @@ export class DocksCreate implements OnInit {
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: () => {
-        this.successMessage.set(this.t.t('success_creating_dock'));
+        this.feedback.showSuccess('success_creating_dock');
         if (this.formDirective) {
           this.formDirective.resetForm();
         }
         this.resetForm();
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_creating_dock'));
-        this.successMessage.set(null);
+        this.feedback.handleApiError(err, 'error_creating_dock');
       }
     });
   }
@@ -123,9 +120,6 @@ export class DocksCreate implements OnInit {
   }
 
   onFieldFocus(controlName: string): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-
     const numericFields = ['length', 'depth', 'maxDraft'];
     if (numericFields.includes(controlName)) {
       const control = this.createForm.get(controlName);
@@ -143,21 +137,9 @@ export class DocksCreate implements OnInit {
   }
 
   onClear(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
     if (this.formDirective) {
       this.formDirective.resetForm();
     }
     this.resetForm();
-  }
-
-  private getApiErrorMessage(err: any, defaultKey: string): string {
-    if (err.error && Array.isArray(err.error) && err.error.length > 0) {
-      return err.error.join(', ');
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    return this.t.t(defaultKey);
   }
 }
