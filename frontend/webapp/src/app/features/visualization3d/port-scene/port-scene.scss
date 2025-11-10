@@ -1,10 +1,31 @@
+@use '../ui-controls.scss';
+
+:host {
+  display: block;
+  position: fixed;
+  top: 72px; // Header height
+  left: 250px; // Sidebar width
+  right: 0;
+  bottom: 0;
+  width: calc(100vw - 250px); // Full width minus sidebar
+  height: calc(100vh - 72px); // Full height minus header
+  overflow: hidden;
+}
+
 .scene-container {
   width: 100%;
-  height: calc(100vh - 64px); // ajusta à tua toolbar
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   background: radial-gradient(circle at center, #002f2f 0%, #001f1f 100%);
+  overflow: hidden;
+  position: relative; // For absolute positioned UI elements
+  pointer-events: none; // Allow clicks to pass through to canvas
+  
+  canvas {
+    pointer-events: auto; // Re-enable pointer events on canvas
+  }
 }
 
 canvas {
