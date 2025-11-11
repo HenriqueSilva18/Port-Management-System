@@ -2,7 +2,7 @@
 
 on:
   push:
-    branches: [ main ]
+    branches: [ iarti ]
     paths:
       - 'iarti/**'
       - '.github/workflows/iarti-deploy.yml'
@@ -51,5 +51,5 @@ jobs:
 
             echo "Validating deployment..."
             sleep 5
-            curl -s -X GET http://localhost:2229/api/iarti/schedule | grep -q "IARTI server" && echo "✅ IARTI server running successfully!" || (echo "❌ Deployment validation failed." && exit 1)
+            curl -s -X GET http://localhost:2229/api/iarti/schedule | grep -q "IARTI server" && echo "IARTI server running successfully!" || (echo "Deployment validation failed." && exit 1)
           EOF
