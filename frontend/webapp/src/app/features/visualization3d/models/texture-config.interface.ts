@@ -7,6 +7,7 @@ import * as THREE from 'three';
 
 export interface TextureConfigDto {
   objectType: 'dock' | 'vessel' | 'crane' | 'container_yard' | 'warehouse';
+  objectId?: string;       // Optional: specific object ID
   colorMap: string;        // URL or base64
   roughnessMap?: string;
   bumpMap?: string;

@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface InfoPanelData {
-  type: 'dock' | 'yard' | 'warehouse' | 'vessel';
+  type: 'dock' | 'yard' | 'warehouse' | 'vessel' | 'crane';
   id: string;
   name: string;
   position: { x: number; y: number; z: number };
@@ -30,6 +30,7 @@ export class InfoPanelComponent {
       case 'yard': return 'Container Yard';
       case 'warehouse': return 'Warehouse';
       case 'vessel': return 'Vessel';
+      case 'crane': return 'Crane';
       default: return 'Unknown';
     }
   }

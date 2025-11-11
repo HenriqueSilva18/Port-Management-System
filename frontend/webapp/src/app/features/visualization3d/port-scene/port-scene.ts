@@ -11,6 +11,8 @@ import { InfoPanelComponent, InfoPanelData } from '../info-panel/info-panel.comp
 import { ObjectPickerService } from '../services/object-picker.service';
 import { VisualizationApiService } from '../services/visualization-api.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { PhysicalResourcesService } from '../services/physical-resources.service';
+import { PhysicalResourceDto } from '../../../api/models';
 
 @Component({
   selector: 'app-port-scene',
@@ -30,9 +32,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private uiControls!: UIControls;
   private portInfrastructure!: PortInfrastructure;
   private vessels!: Vessels;
+  private cranesGroup!: THREE.Group;
+  private cranes: Map<string, THREE.Group> = new Map();
+  private craneResources: PhysicalResourceDto[] = [];
   private objectPicker = inject(ObjectPickerService);
   private visualizationApi = inject(VisualizationApiService);
   private notificationService = inject(NotificationService);
+  private physicalResourcesService = inject(PhysicalResourcesService);
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
@@ -282,6 +288,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log('\n=== Loading Vessels from API ===');
         console.log(`Received ${notifications.length} approved notifications`);
         
+        // Debug: Log all notifications
+        notifications.forEach((n, i) => {
+          console.log(`[DEBUG] Notification ${i + 1}: ID=${n.id}, IMO=${n.vesselIMO}, Dock=${n.assignedDock}, Status=${n.status}`);
+        });
+        
         // Create Vessels instance with dock layouts for positioning
         const dockLayouts = new Map();
         this.portInfrastructure.docks.forEach((dockMesh, dockId) => {
@@ -290,6 +301,8 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             dockLayouts.set(dockId, layout);
           }
         });
+        
+        console.log(`[DEBUG] Available docks in visualization: ${Array.from(dockLayouts.keys()).join(', ')}`);
         
         // Set default anchorage position (away from port area, visible from default camera)
         const defaultAnchorage = new THREE.Vector3(-150, 0, -150);
@@ -309,6 +322,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         
         // Update dock labels to show which docks are occupied
         this.updateDockLabelsForOccupancy();
+
+        // Load cranes after vessels
+        this.loadCranesFromAPI();
       },
       error: (error) => {
         console.error('Failed to load vessels from API:', error);
@@ -319,8 +335,325 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         this.sceneManager.addObject(this.vessels.object);
         
         console.log('Created empty vessels instance due to API error');
+
+        // Still try to load cranes
+        this.loadCranesFromAPI();
       }
     });
+  }
+
+  /**
+   * Load cranes from backend API
+   */
+  private loadCranesFromAPI(): void {
+    // Create cranes group
+    this.cranesGroup = new THREE.Group();
+    this.cranesGroup.name = 'Cranes';
+
+    // Load crane resources
+    this.physicalResourcesService.getCranesWithAssignedAreas().subscribe({
+      next: (cranes) => {
+        console.log('\n=== Loading Cranes from API ===');
+        console.log(`Received ${cranes.length} cranes with assigned areas`);
+
+        this.craneResources = cranes;
+
+        // Get dock layouts from infrastructure
+        const dockLayouts = new Map();
+        this.portInfrastructure.docks.forEach((dockMesh, dockId) => {
+          const layout = this.portInfrastructure.getDockLayout(dockId);
+          if (layout) {
+            dockLayouts.set(dockId, layout);
+          }
+        });
+
+        // Get storage area layouts from infrastructure
+        const storageAreaLayouts = new Map();
+        this.portInfrastructure.containerYards.forEach((yardMesh, yardId) => {
+          const layout = this.portInfrastructure.getStorageAreaLayout(yardId);
+          if (layout) {
+            storageAreaLayouts.set(yardId, layout);
+          }
+        });
+
+        // Count cranes per dock for distribution
+        const cranesPerDock = new Map<string, number>();
+        cranes.forEach((resource) => {
+          if (resource.assignedArea) {
+            cranesPerDock.set(resource.assignedArea, (cranesPerDock.get(resource.assignedArea) || 0) + 1);
+          }
+        });
+
+        console.log('[CRANE] Cranes per dock/area:', Array.from(cranesPerDock.entries()));
+
+        // Track crane index per dock for positioning
+        const craneIndexPerDock = new Map<string, number>();
+
+        // Create cranes
+        let cranesCreated = 0;
+        let cranesSkipped = 0;
+
+        cranes.forEach((resource) => {
+          if (!resource.code || !resource.assignedArea) {
+            console.warn('[CRANE] Skipping resource without code or assigned area:', resource);
+            cranesSkipped++;
+            return;
+          }
+
+          try {
+            const dockId = resource.assignedArea;
+            const craneIndex = craneIndexPerDock.get(dockId) || 0;
+            const totalCranes = cranesPerDock.get(dockId) || 1;
+
+            console.log(`[CRANE] Creating crane: ${resource.code} at ${resource.assignedArea} (crane ${craneIndex + 1}/${totalCranes})`);
+
+            craneIndexPerDock.set(dockId, craneIndex + 1);
+
+            const crane = this.createCrane(resource, dockLayouts, storageAreaLayouts, craneIndex, totalCranes);
+            if (crane) {
+              this.cranes.set(resource.code, crane);
+              this.cranesGroup.add(crane);
+              cranesCreated++;
+              console.log(`[CRANE] ✓ Successfully added crane ${resource.code} to scene`);
+            } else {
+              console.warn(`[CRANE] ✗ createCrane returned null for ${resource.code}`);
+              cranesSkipped++;
+            }
+          } catch (error) {
+            console.error(`[CRANE] Failed to create crane ${resource.code}:`, error);
+            cranesSkipped++;
+          }
+        });
+
+        console.log(`[CRANE] Summary: ${cranesCreated} created, ${cranesSkipped} skipped`);
+
+        // Add cranes group to scene
+        this.sceneManager.addObject(this.cranesGroup);
+        console.log('✓ Cranes added to scene');
+
+        // Register cranes as clickable objects
+        this.registerCraneObjects();
+      },
+      error: (error) => {
+        console.error('Failed to load cranes from API:', error);
+        console.error('Error details:', error.message || error);
+      }
+    });
+  }
+
+  /**
+   * Create a crane 3D model
+   */
+  private createCrane(
+    resource: PhysicalResourceDto,
+    dockLayouts: Map<string, any>,
+    storageAreaLayouts: Map<string, any>,
+    craneIndex: number = 0,
+    totalCranes: number = 1
+  ): THREE.Group | null {
+    const craneGroup = new THREE.Group();
+    craneGroup.name = resource.code || 'Unknown Crane';
+
+    // Determine crane type and dimensions
+    const craneType = resource.type?.toLowerCase() || '';
+    let towerHeight = 20;
+    let boomLength = 30;
+    let craneColor = 0xffaa00;
+
+    if (craneType.includes('ship-to-shore') || craneType.includes('sts')) {
+      towerHeight = 40;
+      boomLength = 60;
+      craneColor = 0xff6600;
+    } else if (craneType.includes('yard') || craneType.includes('gantry') || craneType.includes('rtg')) {
+      towerHeight = 20;
+      boomLength = 30;
+      craneColor = 0xffcc00;
+    }
+
+    // Create crane components
+    const baseSize = 8;
+    const towerRadius = 1.5;
+    const boomHeight = 2;
+    const boomWidth = 1.5;
+    const trolleySize = 2;
+
+    // 1. Base
+    const baseGeometry = new THREE.BoxGeometry(baseSize, 2, baseSize);
+    const baseMaterial = new THREE.MeshStandardMaterial({
+      color: 0x555555,
+      roughness: 0.7,
+      metalness: 0.3
+    });
+    const base = new THREE.Mesh(baseGeometry, baseMaterial);
+    base.position.y = 1;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    craneGroup.add(base);
+
+    // 2. Tower
+    const towerGeometry = new THREE.CylinderGeometry(towerRadius, towerRadius, towerHeight, 8);
+    const towerMaterial = new THREE.MeshStandardMaterial({
+      color: craneColor,
+      roughness: 0.6,
+      metalness: 0.4
+    });
+    const tower = new THREE.Mesh(towerGeometry, towerMaterial);
+    tower.position.y = 2 + towerHeight / 2;
+    tower.castShadow = true;
+    tower.receiveShadow = true;
+    craneGroup.add(tower);
+
+    // 3. Boom
+    const boomGeometry = new THREE.BoxGeometry(boomLength, boomHeight, boomWidth);
+    const boomMaterial = new THREE.MeshStandardMaterial({
+      color: craneColor,
+      roughness: 0.6,
+      metalness: 0.4
+    });
+    const boom = new THREE.Mesh(boomGeometry, boomMaterial);
+    boom.position.y = 2 + towerHeight;
+    boom.position.x = boomLength / 2 - towerRadius;
+    boom.castShadow = true;
+    boom.receiveShadow = true;
+    craneGroup.add(boom);
+
+    // 4. Trolley
+    const trolleyGeometry = new THREE.BoxGeometry(trolleySize, trolleySize * 1.5, trolleySize);
+    const trolleyMaterial = new THREE.MeshStandardMaterial({
+      color: 0x333333,
+      roughness: 0.5,
+      metalness: 0.6
+    });
+    const trolley = new THREE.Mesh(trolleyGeometry, trolleyMaterial);
+    trolley.position.y = 2 + towerHeight - boomHeight / 2 - trolleySize * 0.75;
+    trolley.position.x = boomLength / 4;
+    trolley.castShadow = true;
+    trolley.receiveShadow = true;
+    craneGroup.add(trolley);
+
+    // 5. Add label
+    const label = this.createCraneLabel(resource.code || 'CRANE', craneColor);
+    label.position.y = 2 + towerHeight + 3;
+    craneGroup.add(label);
+
+    // Position crane
+    const assignedArea = resource.assignedArea || '';
+    let positioned = false;
+
+    // Try to match with dock
+    const dockLayout = dockLayouts.get(assignedArea);
+    if (dockLayout) {
+      try {
+        const dockLength = dockLayout.length || (dockLayout.scale.x * 100) || 100;
+        const spacing = dockLength / (totalCranes + 1);
+        const offset = spacing * (craneIndex + 1) - dockLength / 2;
+
+        const rotationY = dockLayout.rotation.y;
+        const offsetX = Math.cos(rotationY) * offset;
+        const offsetZ = -Math.sin(rotationY) * offset;
+
+        craneGroup.position.set(
+          dockLayout.berthPosition.x + offsetX,
+          dockLayout.berthPosition.y,
+          dockLayout.berthPosition.z + offsetZ
+        );
+
+        craneGroup.rotation.set(
+          dockLayout.rotation.x,
+          dockLayout.rotation.y,
+          dockLayout.rotation.z
+        );
+
+        positioned = true;
+        console.log(`[CRANE] Positioned crane ${resource.code} (${craneIndex + 1}/${totalCranes}) at dock ${assignedArea}`);
+      } catch (error) {
+        console.error(`[CRANE] Failed to position crane ${resource.code} at dock ${assignedArea}:`, error);
+        return null;
+      }
+    }
+
+    // Try to match with storage area
+    if (!positioned) {
+      const storageLayout = storageAreaLayouts.get(assignedArea);
+      if (storageLayout) {
+        try {
+          craneGroup.position.set(
+            storageLayout.position.x,
+            storageLayout.position.y,
+            storageLayout.position.z
+          );
+          positioned = true;
+          console.log(`[CRANE] Positioned crane ${resource.code} at yard ${assignedArea}`);
+        } catch (error) {
+          console.error(`[CRANE] Failed to position crane ${resource.code} at yard ${assignedArea}:`, error);
+          return null;
+        }
+      }
+    }
+
+    if (!positioned) {
+      console.error(`[CRANE] Invalid area reference for crane ${resource.code}: ${assignedArea}`);
+      return null;
+    }
+
+    return craneGroup;
+  }
+
+  /**
+   * Create a text label for crane
+   */
+  private createCraneLabel(text: string, backgroundColor: number): THREE.Sprite {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d')!;
+    canvas.width = 512;
+    canvas.height = 128;
+
+    context.fillStyle = `#${backgroundColor.toString(16).padStart(6, '0')}`;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    context.font = `bold 64px Arial`;
+    context.fillStyle = 'white';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+
+    const spriteMaterial = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: false
+    });
+
+    const sprite = new THREE.Sprite(spriteMaterial);
+    sprite.scale.set(20, 5, 1);
+
+    return sprite;
+  }
+
+  /**
+   * Register crane objects as clickable
+   */
+  private registerCraneObjects(): void {
+    if (!this.cranes) {
+      return;
+    }
+
+    let totalRegistered = 0;
+
+    this.cranes.forEach((craneMesh: THREE.Group, craneCode: string) => {
+      const craneData = this.craneResources.find(c => c.code === craneCode);
+      this.objectPicker.registerObject({
+        type: 'crane',
+        id: craneCode,
+        name: craneMesh.name,
+        mesh: craneMesh,
+        data: craneData
+      });
+      totalRegistered++;
+    });
+
+    console.log(`✓ Registered ${totalRegistered} crane objects`);
   }
 
   /**
@@ -339,6 +672,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (this.vessels) {
       this.sceneManager.scene.remove(this.vessels.object);
       this.vessels.dispose();
+    }
+
+    // Clear existing cranes
+    if (this.cranesGroup) {
+      this.sceneManager.scene.remove(this.cranesGroup);
+      this.cranes.clear();
     }
 
     // Clear registered clickable objects
