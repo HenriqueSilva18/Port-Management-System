@@ -16,7 +16,7 @@ export interface VesselData {
  * Vessels class manages 3D representations of vessels (ships) in the port.
  * Based on Basic_Thumb_Raiser pattern where each major 3D element is a separate class
  * that encapsulates its own Three.js objects and logic.
- * 
+ *
  * Requirements:
  * - 3.1: Fetch vessel data from existing REST APIs
  * - 3.2: Fetch major resource data from existing REST APIs
@@ -73,7 +73,7 @@ export class Vessels {
   /**
    * Creates vessels from approved notifications
    * Requirements: 3.3 - Render vessels only from approved vessel visit notifications
-   * 
+   *
    * @param notifications - Array of vessel visit notifications
    * @returns Number of vessels created
    */
@@ -109,7 +109,7 @@ export class Vessels {
    * - 3.3: Render vessels only from approved vessel visit notifications
    * - 3.4: Position vessel at assigned dock location when berth is assigned
    * - 3.5: Position vessel at default location when no berth is assigned
-   * 
+   *
    * @param notification - Vessel visit notification data
    * @returns A Three.js Group containing the vessel geometry, or null if vessel should not be created
    */
@@ -122,7 +122,7 @@ export class Vessels {
         return null;
       }
     }
-    
+
     const vesselGroup = new THREE.Group();
     vesselGroup.name = `Vessel_${notification.id}`;
 
@@ -151,15 +151,15 @@ export class Vessels {
           (gltf) => {
             const originalModel = gltf.scene;
             console.log(`✓ Vessel model loaded and cached`);
-            
+
             // Cache the original model
             Vessels.vesselModelCache = originalModel;
             Vessels.vesselModelLoading = null;
-            
+
             // Use a clone for this instance
             const model = originalModel.clone();
             this.setupVesselModel(model, vesselGroup, notification, scale);
-            
+
             resolve(originalModel);
           },
           (progress) => {
@@ -217,7 +217,7 @@ export class Vessels {
     const targetLength = 220; // Target length in scene units
     const currentLength = Math.max(modelSize.x, modelSize.y, modelSize.z);
     const baseScale = targetLength / currentLength;
-    
+
     // Apply base scale multiplied by cargo volume scale
     const finalScale = baseScale * scale;
     model.scale.set(finalScale, finalScale, finalScale);
@@ -232,16 +232,16 @@ export class Vessels {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
-        
+
         // Optimize materials
         if (child.material) {
           const materials = Array.isArray(child.material) ? child.material : [child.material];
-          
+
           materials.forEach((mat) => {
             if (mat instanceof THREE.MeshStandardMaterial) {
               mat.metalness = mat.metalness ?? 0.3;
               mat.roughness = mat.roughness ?? 0.7;
-              
+
               // Optimize texture settings
               if (mat.map) {
                 mat.map.generateMipmaps = true;
@@ -310,7 +310,7 @@ export class Vessels {
    * Requirements:
    * - 3.4: Position vessel at assigned dock location when berth is assigned
    * - 3.5: Position vessel at default location when no berth is assigned
-   * 
+   *
    * @param vesselGroup - The vessel group to position
    * @param notification - Vessel notification data containing dock assignment
    */
@@ -318,24 +318,24 @@ export class Vessels {
     if (notification.assignedDock) {
       // Vessel has an assigned dock - position at the dock
       const dockLayout = this.dockLayouts.get(notification.assignedDock);
-      
+
       if (dockLayout) {
         // Check if berth position is explicitly set and different from dock position
-        const hasBerthPosition = dockLayout.berthPosition && 
+        const hasBerthPosition = dockLayout.berthPosition &&
           (dockLayout.berthPosition.x !== dockLayout.position.x ||
            dockLayout.berthPosition.y !== dockLayout.position.y ||
            dockLayout.berthPosition.z !== dockLayout.position.z);
-        
+
         if (hasBerthPosition) {
           // DOCK-SPECIFIC ADJUSTMENTS: Different offsets for different docks
           let adjustX = 0;
           let adjustY = 7;  // Keep vessels at water level
           let adjustZ = 0;
-          
+
           // Get dock name/ID to determine which adjustment to use
           const dockId = notification.assignedDock || '';
           const dockName = dockLayout.name || '';
-          
+
           // Check if this is a West dock (adjust based on your dock naming)
           if (dockName.toLowerCase().includes('west') || dockId.toLowerCase().includes('west')) {
             // West docks adjustment
@@ -343,27 +343,27 @@ export class Vessels {
             adjustY = 7;
             adjustZ = 0;
           } else if (dockName.toLowerCase().includes('east') || dockId.toLowerCase().includes('east')) {
-            // East docks adjustment (change these values)
+            // East docks adjustment
             adjustX = 30;
             adjustY = 7;
             adjustZ = 0;
           } else if (dockName.toLowerCase().includes('north') || dockId.toLowerCase().includes('north')) {
-            // North docks adjustment (change these values)
+            // North docks adjustment
             adjustX = 0;
             adjustY = 7;
             adjustZ = -30;
           } else if (dockName.toLowerCase().includes('south') || dockId.toLowerCase().includes('south')) {
-            // South docks adjustment (change these values)
+            // South docks adjustment - move vessel away from dock
             adjustX = 0;
             adjustY = 7;
-            adjustZ = 20;
+            adjustZ = 35;  // Increased from 20 to move vessel further from dock
           } else {
             // Default adjustment for other docks
             adjustX = 0;
             adjustY = 7;
             adjustZ = 0;
           }
-          
+
           vesselGroup.position.set(
             dockLayout.berthPosition.x + adjustX,
             dockLayout.berthPosition.y + adjustY,
@@ -374,14 +374,14 @@ export class Vessels {
           // Calculate berth position based on dock rotation
           // Vessels should be positioned alongside the dock (perpendicular to dock length)
           const offsetDistance = 30; // Distance from dock center to berth (adjust as needed)
-          
+
           // Calculate offset based on dock's Y rotation (heading)
           const yRotation = dockLayout.rotation.y;
-          
+
           // Perpendicular offset (90 degrees to the dock's orientation)
           const offsetX = Math.cos(yRotation + Math.PI / 2) * offsetDistance;
           const offsetZ = Math.sin(yRotation + Math.PI / 2) * offsetDistance;
-          
+
           vesselGroup.position.set(
             dockLayout.position.x + offsetX,
             dockLayout.position.y,
@@ -389,7 +389,7 @@ export class Vessels {
           );
           console.log(`Positioned vessel ${notification.vesselIMO} at dock ${notification.assignedDock} (calculated berth): (${vesselGroup.position.x.toFixed(1)}, ${vesselGroup.position.y.toFixed(1)}, ${vesselGroup.position.z.toFixed(1)})`);
         }
-        
+
         // Rotate vessel to align with dock orientation
         vesselGroup.rotation.set(
           dockLayout.rotation.x,
@@ -410,7 +410,7 @@ export class Vessels {
 
   /**
    * Updates the position of a vessel (e.g., when dock assignment changes)
-   * 
+   *
    * @param notificationId - The notification ID of the vessel to update
    * @param notification - Updated notification data
    */
@@ -423,7 +423,7 @@ export class Vessels {
 
   /**
    * Gets a vessel 3D object by notification ID
-   * 
+   *
    * @param notificationId - The notification ID
    * @returns The vessel 3D group or undefined if not found
    */
@@ -433,7 +433,7 @@ export class Vessels {
 
   /**
    * Gets notification data for a vessel by notification ID
-   * 
+   *
    * @param notificationId - The notification ID
    * @returns The notification data or undefined if not found
    */
@@ -443,7 +443,7 @@ export class Vessels {
 
   /**
    * Removes a vessel from the scene
-   * 
+   *
    * @param notificationId - The notification ID of the vessel to remove
    */
   removeVessel(notificationId: string): void {
@@ -457,7 +457,7 @@ export class Vessels {
 
   /**
    * Creates a 3D text label using a canvas texture
-   * 
+   *
    * @param text - The text to display
    * @param parent - The parent group to add the label to
    * @param height - Height above the parent to position the label
@@ -475,7 +475,7 @@ export class Vessels {
     // Configure text style with better visibility
     context.fillStyle = 'rgba(0, 0, 0, 0.7)'; // Semi-transparent black background
     context.fillRect(0, 0, canvas.width, canvas.height);
-    
+
     // Add white text
     context.font = 'bold 56px Arial';
     context.fillStyle = '#FFFFFF';
@@ -483,7 +483,7 @@ export class Vessels {
     context.lineWidth = 4;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    
+
     // Draw text with outline for better visibility
     context.strokeText(text, canvas.width / 2, canvas.height / 2);
     context.fillText(text, canvas.width / 2, canvas.height / 2);
@@ -528,7 +528,7 @@ export class Vessels {
 
   /**
    * Helper method to dispose of a Three.js group and its children
-   * 
+   *
    * @param group - The group to dispose
    */
   private disposeGroup(group: THREE.Group): void {
