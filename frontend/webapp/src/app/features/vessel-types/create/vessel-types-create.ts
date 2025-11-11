@@ -1,6 +1,6 @@
 ﻿import { Component, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { MatCardModule } from '@angular/material/card';
@@ -11,7 +11,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
-import { UserFeedbackService } from '../../../core/services/user-feedback.service';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 
 @Component({
@@ -32,16 +31,17 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
   styleUrls: ['./vessel-types-create.scss']
 })
 export class VesselTypesCreate {
-  // Dependency injection
+  // Injeção de dependências
   private fb = inject(FormBuilder);
   private api = inject(VesselTypesService);
   t = inject(TranslationService);
   private router = inject(Router);
-  private feedback = inject(UserFeedbackService);
 
   @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
   loading = signal(false);
+  errorMessage = signal<string | null>(null);
+  successMessage = signal<string | null>(null);
 
   createForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(50)]],
@@ -53,9 +53,11 @@ export class VesselTypesCreate {
   });
 
   onSubmit(): void {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
     if (this.createForm.invalid) {
-      this.createForm.markAllAsTouched();
-      this.feedback.showError('form_invalid');
+      this.errorMessage.set(this.t.t('form_invalid'));
       return;
     }
 
@@ -74,7 +76,7 @@ export class VesselTypesCreate {
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: () => {
-        this.feedback.showSuccess('success_creating');
+        this.successMessage.set(this.t.t('success_creating'));
 
         if (this.formDirective) {
           this.formDirective.resetForm();
@@ -90,27 +92,25 @@ export class VesselTypesCreate {
         });
       },
       error: (err: any) => {
-        console.error('Error creating vessel type:', err);
+        console.error('Erro ao criar vessel type:', err);
 
-        // Check if error is related to the name field
+        let processedMessage = this.t.t('error_creating');
         let isNameError = false;
-        if (err.error) {
-          let errorMessage = '';
-          if (Array.isArray(err.error) && err.error.length > 0) {
-            errorMessage = err.error[0];
-          } else if (typeof err.error === 'string') {
-            errorMessage = err.error;
-          }
-          
-          if (errorMessage.toLowerCase().includes('name')) {
+
+        if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+          processedMessage = err.error[0];
+
+          if (processedMessage.toLowerCase().includes('name')) {
             isNameError = true;
           }
+
+        } else if (err.error && typeof err.error === 'string') {
+          processedMessage = err.error;
         }
 
-        // Use handleApiError to properly handle both translation keys and raw API messages
-        this.feedback.handleApiError(err, 'error_creating');
+        this.errorMessage.set(processedMessage);
+        this.successMessage.set(null);
 
-        // Mark error on specific field if it's a name error
         if (isNameError) {
           this.createForm.get('name')?.setErrors({ 'apiError': true });
         }
@@ -119,6 +119,9 @@ export class VesselTypesCreate {
   }
 
   onFieldFocus(controlName: string): void {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
     const control = this.createForm.get(controlName);
     if (control && control.hasError('apiError')) {
       control.setErrors(null);
@@ -139,6 +142,9 @@ export class VesselTypesCreate {
   }
 
   onClear(): void {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
     if (this.formDirective) {
       this.formDirective.resetForm();
     }

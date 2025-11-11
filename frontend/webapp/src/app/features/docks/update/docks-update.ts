@@ -1,6 +1,6 @@
 ﻿import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +13,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { DocksService } from '../../../core/services/docks.service';
 import { VesselTypesService } from '../../../core/services/vessel-types.service';
 import { TranslationService } from '../../../core/translation.service';
-import { UserFeedbackService } from '../../../core/services/user-feedback.service';
 import { DockInputDto } from '../../../api/models/dock-input-dto';
 import { DockDto } from '../../../api/models/dock-dto';
 import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
@@ -41,11 +40,12 @@ export class DocksUpdate implements OnInit {
   private api = inject(DocksService);
   private vesselTypesApi = inject(VesselTypesService);
   t = inject(TranslationService);
-  private feedback = inject(UserFeedbackService);
 
   dockLoaded = signal(false);
   loadingFetch = signal(false);
   loadingUpdate = signal(false);
+  errorMessage = signal<string | null>(null);
+  successMessage = signal<string | null>(null);
 
   vesselTypesList = signal<VesselTypeDto[]>([]);
   loadingVesselTypes = signal(false);
@@ -70,18 +70,18 @@ export class DocksUpdate implements OnInit {
       },
       error: (err) => {
         console.error('Erro a carregar tipos de navio:', err);
-        this.feedback.handleApiError(err, 'error_fetching');
+        this.errorMessage.set(this.t.t('error_fetching'));
       }
     });
   }
 
   onFetchData(): void {
     if (this.updateForm.get('id')?.invalid) {
-      this.updateForm.get('id')?.markAsTouched();
-      this.feedback.showError('field_required');
       return;
     }
     this.loadingFetch.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
     this.dockLoaded.set(false);
 
     const id = this.updateForm.value.id!;
@@ -98,7 +98,7 @@ export class DocksUpdate implements OnInit {
         this.dockLoaded.set(true);
       },
       error: (err: any) => {
-        this.feedback.handleApiError(err, 'error_fetching_dock');
+        this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching_dock'));
         this.dockLoaded.set(false);
       }
     });
@@ -106,11 +106,12 @@ export class DocksUpdate implements OnInit {
 
   onSubmit(): void {
     if (this.updateForm.invalid) {
-      this.updateForm.markAllAsTouched();
-      this.feedback.showError('form_invalid');
+      this.errorMessage.set(this.t.t('form_invalid'));
       return;
     }
     this.loadingUpdate.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
 
     const formValue = this.updateForm.getRawValue();
     const id = formValue.id!;
@@ -128,15 +129,18 @@ export class DocksUpdate implements OnInit {
       finalize(() => this.loadingUpdate.set(false))
     ).subscribe({
       next: () => {
-        this.feedback.showSuccess('success_updating_dock');
+        this.successMessage.set(this.t.t('success_updating_dock'));
       },
       error: (err: any) => {
-        this.feedback.handleApiError(err, 'error_updating_dock');
+        this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating_dock'));
+        this.successMessage.set(null);
       }
     });
   }
 
   onClear(): void {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
     this.dockLoaded.set(false);
 
     this.updateForm.reset({
@@ -149,5 +153,18 @@ export class DocksUpdate implements OnInit {
       allowedVesselTypeNames: []
     });
     this.updateForm.get('id')?.enable();
+  }
+
+  private getApiErrorMessage(err: any, defaultKey: string): string {
+    if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+      return err.error.join(', ');
+    }
+    if (err.error && typeof err.error === 'string') {
+      return err.error;
+    }
+    if (err.statusText) {
+      return `${err.status} ${err.statusText}`;
+    }
+    return this.t.t(defaultKey);
   }
 }

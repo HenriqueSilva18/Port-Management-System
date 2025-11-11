@@ -75,6 +75,12 @@
     </mat-card-content>
 
     <mat-card-actions class="card-actions">
+      @if (successMessage()) {
+        <span class="success-message">{{ successMessage() }}</span>
+      }
+      @if (errorMessage()) {
+        <span class="error-message">{{ errorMessage() }}</span>
+      }
       <span class="spacer"></span>
       <button mat-stroked-button type="button" (click)="onClear()">
         <mat-icon>clear</mat-icon>
@@ -82,12 +88,8 @@
       </button>
 
       <button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
-        @if (!loading()) {
-          <mat-icon>save</mat-icon>
-          <span>{{ t.t('save') }}</span>
-        } @else {
-          <mat-spinner diameter="20"></mat-spinner>
-        }
+        <mat-icon>save</mat-icon>
+        {{ t.t('save') }}
       </button>
     </mat-card-actions>
   </form>
