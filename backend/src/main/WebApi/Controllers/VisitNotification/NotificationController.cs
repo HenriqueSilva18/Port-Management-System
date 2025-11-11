@@ -12,9 +12,6 @@ using Domain.Model.VisitNotification;        // For NotificationStatus
 namespace WebApi.Controllers.VisitNotification
 {
     // Controller for managing the Vessel Visit Notification aggregate.
-    using Microsoft.AspNetCore.Authorization;
-    
-    [Authorize] // Requires authentication for all endpoints
     [Route("api/[controller]")]
     [ApiController]
     public class NotificationController : ControllerBase
@@ -87,11 +84,11 @@ namespace WebApi.Controllers.VisitNotification
 
             if (resultDTO != null)
             {
-                // Returns 201 Created with location and complete output DTO
+                // Retorna 201 Created com a localização e o DTO de saída completo
                 return CreatedAtAction(nameof(GetNotificationById), new { id = resultDTO.Id }, resultDTO);
             }
             
-            // Returns 400 Bad Request with error messages
+            // Retorna 400 Bad Request com as mensagens de erro
             return BadRequest(_errorMessages);
         }
 

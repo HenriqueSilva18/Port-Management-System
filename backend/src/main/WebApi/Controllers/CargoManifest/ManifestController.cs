@@ -6,10 +6,7 @@ using System.Threading.Tasks;
 
 namespace WebApi.Controllers.CargoManifest
 {
-    using Microsoft.AspNetCore.Authorization;
-    
     // Controller for managing Manifest aggregates.
-    [Authorize] // Requires authentication for all endpoints
     [Route("api/[controller]")]
     [ApiController]
     public class ManifestController : ControllerBase

@@ -6,9 +6,6 @@ using System.Threading.Tasks;
 
 namespace WebApi.Controllers.Qualification
 {
-    using Microsoft.AspNetCore.Authorization;
-    
-    [Authorize] // Requires authentication for all endpoints
     [ApiController]
     [Route("api/[controller]")]
     public class QualificationController : ControllerBase

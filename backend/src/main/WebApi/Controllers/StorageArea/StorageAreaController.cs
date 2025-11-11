@@ -6,9 +6,6 @@ using Application.DTO.StorageArea;
 
 namespace WebApi.Controllers.StorageArea
 {
-    using Microsoft.AspNetCore.Authorization;
-    
-    [Authorize] // Requires authentication for all endpoints
     [ApiController]
     [Route("api/[controller]")]
     public class StorageAreaController : ControllerBase
@@ -88,7 +85,7 @@ namespace WebApi.Controllers.StorageArea
                 if (!result)
                     return NotFound($"StorageArea with id '{id}' not found.");
 
-                return NoContent(); // 204 - success with no content
+                return NoContent(); // 204 – sucesso sem conteúdo
             }
             catch (InvalidOperationException ex)
             {

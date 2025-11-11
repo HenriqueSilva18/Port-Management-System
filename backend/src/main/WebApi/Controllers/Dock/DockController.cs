@@ -1,6 +1,5 @@
 ﻿namespace WebApi.Controllers.Dock;
 
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -8,7 +7,6 @@ using Application.Services.Dock;
 using Application.DTO.Dock;
 
 // Defines the API controller for managing Docks.
-[Authorize] // Requires authentication for all endpoints
 [Route("api/[controller]")]
 [ApiController]
 public class DockController : ControllerBase

@@ -1,6 +1,5 @@
 namespace WebApi.Controllers.ShippingAgent;
 
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -9,7 +8,7 @@ using Application.DTO.ShippingAgent;      // Para OrganizationDTO
 using System; // Para StringComparison
 using System.Linq; 
 
-[Authorize] // Requires authentication for all endpoints
+
 [Route("api/[controller]")]
 [ApiController]
 public class OrganizationController : ControllerBase
