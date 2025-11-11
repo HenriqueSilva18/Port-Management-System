@@ -1,0 +1,69 @@
+<div class="dashboard">
+  <h1 class="dashboard-title">Port of Athens Dashboard</h1>
+
+  <!-- Weather Widget -->
+  <div class="weather-card">
+    <div class="weather-header">
+      <h2>🌤️ Current Weather - Athens, Greece</h2>
+      <p class="weather-date" *ngIf="weather()">{{ weather()?.date }}</p>
+    </div>
+
+    <div class="weather-content" *ngIf="!weatherLoading() && weather()">
+      <!-- Main Temperature Display -->
+      <div class="weather-main">
+        <div class="weather-temp">
+          <span class="temp-value">{{ weather()?.temperatureC }}°C</span>
+          <span class="temp-fahrenheit">({{ weather()?.temperatureF }}°F)</span>
+        </div>
+        <div class="weather-summary">{{ weather()?.summary }}</div>
+      </div>
+
+      <!-- Weather Details Grid -->
+      <div class="weather-details">
+        <div class="detail-item">
+          <div class="detail-icon">💧</div>
+          <div class="detail-content">
+            <div class="detail-label">Humidity</div>
+            <div class="detail-value">{{ weather()?.humidity }}%</div>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon">💨</div>
+          <div class="detail-content">
+            <div class="detail-label">Wind</div>
+            <div class="detail-value">
+              {{ weather()?.windSpeed }} km/h {{ weather()?.windDirection }}
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon">🌡️</div>
+          <div class="detail-content">
+            <div class="detail-label">Pressure</div>
+            <div class="detail-value">{{ weather()?.pressure }} hPa</div>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon">👁️</div>
+          <div class="detail-content">
+            <div class="detail-label">Visibility</div>
+            <div class="detail-value">{{ weather()?.visibility }} km</div>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <div class="detail-icon">☀️</div>
+          <div class="detail-content">
+            <div class="detail-label">UV Index</div>
+            <div class="detail-value">{{ weather()?.uvIndex }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="weather-loading" *ngIf="weatherLoading()">Loading weather data...</div>
+  </div>
+</div>

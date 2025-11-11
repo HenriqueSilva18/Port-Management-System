@@ -42,21 +42,25 @@ export function testWarehouseRendering(): PortInfrastructure {
   const sampleWarehouseLayouts: WarehouseLayoutDto[] = [
     {
       id: 'WH001',
+      name: 'Warehouse A',
       position: { x: -200, y: 0, z: 0 },
       dimensions: { width: 200, height: 100, depth: 240 }
     },
     {
       id: 'WH002',
+      name: 'Warehouse B',
       position: { x: -90, y: 0, z: 0 },
       dimensions: { width: 200, height: 100, depth: 240 }
     },
     {
       id: 'WH003',
+      name: 'Warehouse C',
       position: { x: 10, y: 0, z: 0 },
       dimensions: { width: 200, height: 100, depth: 240 }
     },
     {
       id: 'WH004',
+      name: 'Warehouse D',
       position: { x: 120, y: 0, z: 0 },
       dimensions: { width: 200, height: 100, depth: 240 }
     }

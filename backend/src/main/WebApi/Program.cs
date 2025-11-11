@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
 
-using Application.Services;
 using Application.Services.Dock;
 using Application.Services.StorageArea;
 using Application.Services.Vessel;
@@ -13,11 +12,11 @@ using Application.Services.Qualification;
 using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
+using Application.Services.Visualization;
 
 using WebApi.Authorization;
 
 using DataModel.Repository;
-using DataModel.Model.User;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
 using DataModel.Repository.Vessel;
@@ -191,6 +190,9 @@ builder.Services.AddScoped<IUserService, UserService>();
 
 // Email Service
 builder.Services.AddScoped<IEmailService, EmailService>();
+
+// Visualization (3D Layout)
+builder.Services.AddScoped<IVisualizationService, VisualizationService>();
 
 // Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();

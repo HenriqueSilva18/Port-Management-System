@@ -50,10 +50,16 @@ export function testDockRendering(): PortInfrastructure {
 
     const dockLayout: DockLayoutDto = {
       id: `test-dock-${config.id}`,
+      name: `Dock ${config.id} - ${config.name}`,
       position: { x: config.x, y: dockHeight, z: config.z },
       rotation: { x: 0, y: config.rotation, z: 0 },
       scale: { x: config.scale, y: 1, z: 1 },
-      berthPosition: { x: config.x, y: dockHeight, z: config.z + dockBaseWidth }
+      berthPosition: { x: config.x, y: dockHeight, z: config.z + dockBaseWidth },
+      location: config.name,
+      length: 100,
+      depth: 20,
+      maxDraft: 15,
+      allowedVesselTypeNames: ['Container Ship', 'Bulk Carrier']
     };
 
     console.log(`\nCreating Dock ${config.id} (${config.name})...`);

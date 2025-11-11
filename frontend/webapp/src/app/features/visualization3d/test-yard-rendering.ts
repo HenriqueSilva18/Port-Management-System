@@ -29,6 +29,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard1Layout: StorageAreaLayoutDto = {
     id: 'yard-test-1',
+    name: 'Yard A',
     position: { x: -165, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -46,6 +47,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard2Layout: StorageAreaLayoutDto = {
     id: 'yard-test-2',
+    name: 'Yard B',
     position: { x: -110, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -63,6 +65,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard3Layout: StorageAreaLayoutDto = {
     id: 'yard-test-3',
+    name: 'Yard C',
     position: { x: -55, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -80,6 +83,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard4Layout: StorageAreaLayoutDto = {
     id: 'yard-test-4',
+    name: 'Yard D',
     position: { x: 0, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -97,6 +101,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard5Layout: StorageAreaLayoutDto = {
     id: 'yard-test-5',
+    name: 'Yard E',
     position: { x: 55, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -114,6 +119,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard6Layout: StorageAreaLayoutDto = {
     id: 'yard-test-6',
+    name: 'Yard F',
     position: { x: 110, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'
@@ -131,6 +137,7 @@ export function testContainerYardRendering(): PortInfrastructure {
 
   const yard7Layout: StorageAreaLayoutDto = {
     id: 'yard-test-7',
+    name: 'Yard G',
     position: { x: 165, y: 1, z: 80 },
     dimensions: { width: yardWidth, height: 0.2, depth: yardDepth },
     type: 'container_yard'

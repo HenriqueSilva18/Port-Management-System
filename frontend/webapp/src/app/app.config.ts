@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { ApiConfiguration } from './api/api-configuration';
 import { authConfig } from './auth.config';
 import { REPOSITORY_PROVIDERS, SERVICE_PROVIDERS } from './infrastructure/config/dependency-injection.config';
+import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
 
     provideAuth({ config: authConfig }),
 
-    { provide: ApiConfiguration, useValue: { rootUrl: '' } },
+    { provide: ApiConfiguration, useValue: { rootUrl: environment.apiBaseUrl } },
 
     // Repository providers for onion architecture
     ...REPOSITORY_PROVIDERS,
