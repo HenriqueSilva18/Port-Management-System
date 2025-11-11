@@ -159,18 +159,19 @@ export class PortInfrastructure {
     const dockGroup = new THREE.Group();
     dockGroup.name = `Dock_${dockData.id}`;
 
-    // Calculate dock dimensions from scale
-    // Default base dimensions that will be scaled
-    const baseLength = 100;  // Length along the dock
-    const baseWidth = 20;    // Width of the dock
-    const baseHeight = 1;    // Height/thickness of the platform (half the original size)
-
-    const length = baseLength * layoutData.scale.x;
-    const width = baseWidth * layoutData.scale.z;
-    const height = baseHeight * layoutData.scale.y;
+    // Use dock dimensions from API (Length and Depth)
+    // Length from API is the dock's length, Depth is the width
+    const length = layoutData.length || 100;  // Use API length or default to 100
+    const width = layoutData.depth || 20;     // Use API depth as width or default to 20
+    const height = 1;  // Height/thickness of the platform
+    
+    // Apply scale from layout (for fine-tuning if needed)
+    const scaledLength = length * layoutData.scale.x;
+    const scaledWidth = width * layoutData.scale.z;
+    const scaledHeight = height * layoutData.scale.y;
 
     // Create the main dock platform (rectangular surface)
-    const platformGeometry = new THREE.BoxGeometry(length, height, width);
+    const platformGeometry = new THREE.BoxGeometry(scaledLength, scaledHeight, scaledWidth);
     const platformMaterial = new THREE.MeshStandardMaterial({
       color: 0x8B7355,  // Brown/concrete color
       roughness: 0.8,
@@ -178,14 +179,16 @@ export class PortInfrastructure {
     });
     const platform = new THREE.Mesh(platformGeometry, platformMaterial);
     platform.name = 'DockPlatform';
-    platform.position.y = height / 2; // Position platform so its top is at y=0 (ground level)
+    platform.position.y = scaledHeight / 2; // Position platform so its top is at y=0 (ground level)
+    // Platform is centered at origin - backend handles the offset to position it correctly
+    
     platform.castShadow = true;
     platform.receiveShadow = true;
     dockGroup.add(platform);
 
     // Add pier support pillars beneath the platform
     const pillarRadius = 0.8;
-    const pillarHeight = height * 3;  // Pillars extend below the platform
+    const pillarHeight = scaledHeight * 3;  // Pillars extend below the platform
     const pillarSegments = 8;
     const pillarGeometry = new THREE.CylinderGeometry(
       pillarRadius,
@@ -201,7 +204,7 @@ export class PortInfrastructure {
 
     // Calculate number of pillars based on dock length
     const pillarSpacing = 10;  // Space between pillars
-    const pillarCountLength = Math.max(2, Math.floor(length / pillarSpacing));
+    const pillarCountLength = Math.max(2, Math.floor(scaledLength / pillarSpacing));
     const pillarCountWidth = 2;  // Two rows of pillars
 
     for (let i = 0; i < pillarCountLength; i++) {
@@ -210,9 +213,9 @@ export class PortInfrastructure {
         pillar.name = `Pillar_${i}_${j}`;
         
         // Position pillars along the length and width of the dock
-        const xPos = (i / (pillarCountLength - 1) - 0.5) * (length - pillarRadius * 2);
+        const xPos = (i / (pillarCountLength - 1) - 0.5) * (scaledLength - pillarRadius * 2);
         const yPos = -pillarHeight / 2;  // Below the platform, centered at pillar midpoint
-        const zPos = (j / (pillarCountWidth - 1) - 0.5) * (width - pillarRadius * 4);
+        const zPos = (j / (pillarCountWidth - 1) - 0.5) * (scaledWidth - pillarRadius * 4);
         
         pillar.position.set(xPos, yPos, zPos);
         pillar.castShadow = true;
@@ -235,8 +238,8 @@ export class PortInfrastructure {
       layoutData.rotation.z
     );
 
-    // Add text label for the dock
-    this.createTextLabel(dockData.name, dockGroup, height + 5);
+    // Add text label for the dock (using ID)
+    this.createTextLabel(dockData.id, dockGroup, scaledHeight + 5);
 
     // Store the dock in the map
     this.docks.set(dockData.id, dockGroup);
@@ -343,8 +346,8 @@ export class PortInfrastructure {
       layoutData.position.z
     );
 
-    // Add text label for the yard
-    this.createTextLabel(yardData.name, yardGroup, 5);
+    // Add text label for the yard (using ID)
+    this.createTextLabel(yardData.id, yardGroup, 5);
 
     // Store the yard in the map
     this.containerYards.set(yardData.id, yardGroup);
@@ -354,6 +357,10 @@ export class PortInfrastructure {
 
     return yardGroup;
   }
+
+  // Static cache for loaded warehouse model to avoid reloading
+  private static warehouseModelCache: THREE.Group | null = null;
+  private static warehouseModelLoading: Promise<THREE.Group> | null = null;
 
   /**
    * Creates a warehouse 3D model by loading a GLB file
@@ -367,110 +374,47 @@ export class PortInfrastructure {
     const warehouseGroup = new THREE.Group();
     warehouseGroup.name = `Warehouse_${warehouseData.id}`;
 
-    // Load the warehouse GLB model
-    const loader = new GLTFLoader();
-    loader.load(
-      'assets/models/warehouse.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        model.name = 'WarehouseModel';
-        
-        console.log(`✓ Warehouse ${warehouseData.id} model loaded successfully`);
-
-        // Calculate scale based on layout dimensions
-        // Get the bounding box of the loaded model
-        const box = new THREE.Box3().setFromObject(model);
-        const modelSize = new THREE.Vector3();
-        box.getSize(modelSize);
-
-        // Calculate scale factors to match desired dimensions
-        const scaleX = layoutData.dimensions.width / modelSize.x;
-        const scaleY = layoutData.dimensions.height / modelSize.y;
-        const scaleZ = layoutData.dimensions.depth / modelSize.z;
-
-        // Apply uniform scale (use the smallest to maintain proportions)
-        const uniformScale = Math.min(scaleX, scaleY, scaleZ);
-        model.scale.set(uniformScale, uniformScale, uniformScale);
-        
-        console.log(`  Model size: ${modelSize.x.toFixed(1)}×${modelSize.y.toFixed(1)}×${modelSize.z.toFixed(1)}`);
-        console.log(`  Scale factor: ${uniformScale.toFixed(2)}`);
-
-        // Enable shadows and ensure materials/textures are properly set for all meshes
-        let meshCount = 0;
-        let textureCount = 0;
-        
-        model.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            meshCount++;
-            child.castShadow = true;
-            child.receiveShadow = true;
+    // Use cached model if available, otherwise load it
+    if (PortInfrastructure.warehouseModelCache) {
+      // Clone the cached model for this instance
+      const model = PortInfrastructure.warehouseModelCache.clone();
+      this.setupWarehouseModel(model, warehouseGroup, layoutData, warehouseData);
+    } else if (PortInfrastructure.warehouseModelLoading) {
+      // Model is currently loading, wait for it
+      PortInfrastructure.warehouseModelLoading.then((cachedModel) => {
+        const model = cachedModel.clone();
+        this.setupWarehouseModel(model, warehouseGroup, layoutData, warehouseData);
+      });
+    } else {
+      // Load the model for the first time
+      PortInfrastructure.warehouseModelLoading = new Promise((resolve, reject) => {
+        const loader = new GLTFLoader();
+        loader.load(
+          'assets/models/warehouse.glb',
+          (gltf) => {
+            const originalModel = gltf.scene;
+            console.log(`✓ Warehouse model loaded and cached`);
             
-            // Ensure materials render properly with textures
-            if (child.material) {
-              const materials = Array.isArray(child.material) ? child.material : [child.material];
-              
-              materials.forEach((mat, idx) => {
-                mat.needsUpdate = true;
-                
-                console.log(`  Material ${idx}: ${mat.type}`);
-                
-                // Log if material has textures
-                if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.MeshPhongMaterial) {
-                  if ((mat as any).map) {
-                    textureCount++;
-                    console.log(`    ✓ Has base color texture`);
-                    (mat as any).map.needsUpdate = true;
-                    (mat as any).map.colorSpace = 'srgb';
-                  } else {
-                    console.log(`    ✗ No base color texture, using color: #${mat.color.getHexString()}`);
-                  }
-                }
-                
-                // Ensure proper lighting and texture response
-                if (mat instanceof THREE.MeshStandardMaterial) {
-                  // Set PBR properties for realistic rendering
-                  mat.metalness = mat.metalness ?? 0.1;
-                  mat.roughness = mat.roughness ?? 0.8;
-                  
-                  // Ensure textures are enabled if they exist
-                  if (mat.map) {
-                    mat.map.needsUpdate = true;
-                    mat.map.colorSpace = 'srgb';
-                  }
-                  if (mat.normalMap) mat.normalMap.needsUpdate = true;
-                  if (mat.roughnessMap) mat.roughnessMap.needsUpdate = true;
-                  if (mat.metalnessMap) mat.metalnessMap.needsUpdate = true;
-                  if (mat.aoMap) mat.aoMap.needsUpdate = true;
-                  
-                  // Enable proper rendering
-                  mat.side = THREE.FrontSide;
-                  mat.transparent = mat.transparent ?? false;
-                }
-              });
-            }
+            // Cache the original model
+            PortInfrastructure.warehouseModelCache = originalModel;
+            PortInfrastructure.warehouseModelLoading = null;
+            
+            // Use a clone for this instance
+            const model = originalModel.clone();
+            this.setupWarehouseModel(model, warehouseGroup, layoutData, warehouseData);
+            
+            resolve(originalModel);
+          },
+          undefined,
+          (error) => {
+            console.error(`Error loading warehouse model:`, error);
+            PortInfrastructure.warehouseModelLoading = null;
+            this.createFallbackWarehouse(warehouseGroup, layoutData, warehouseData);
+            reject(error);
           }
-        });
-        
-        console.log(`  Total meshes: ${meshCount}, Textures found: ${textureCount}`);
-
-        // Add the model to the warehouse group
-        warehouseGroup.add(model);
-
-        // Add text label for the warehouse (after model is loaded)
-        // Position lower and to the right
-        this.createTextLabel(warehouseData.name, warehouseGroup, layoutData.dimensions.height * 0.3, layoutData.dimensions.width * 0.21);
-      },
-      (progress) => {
-        // Optional: Log loading progress
-        const percentComplete = (progress.loaded / progress.total) * 100;
-        console.log(`Loading warehouse ${warehouseData.id}: ${percentComplete.toFixed(2)}%`);
-      },
-      (error) => {
-        console.error(`Error loading warehouse model for ${warehouseData.id}:`, error);
-        // Fallback: Create a simple box if model fails to load
-        this.createFallbackWarehouse(warehouseGroup, layoutData, warehouseData.name);
-      }
-    );
+        );
+      });
+    }
 
     // Apply position from layout data
     warehouseGroup.position.set(
@@ -489,12 +433,85 @@ export class PortInfrastructure {
   }
 
   /**
+   * Sets up a warehouse model with proper scaling, materials, and labels
+   * @param model - The loaded 3D model
+   * @param warehouseGroup - The group to add the model to
+   * @param layoutData - Layout configuration
+   * @param warehouseData - Warehouse data
+   */
+  private setupWarehouseModel(model: THREE.Group, warehouseGroup: THREE.Group, layoutData: WarehouseLayoutDto, warehouseData: WarehouseData): void {
+    model.name = 'WarehouseModel';
+
+    // Calculate scale based on layout dimensions
+    const box = new THREE.Box3().setFromObject(model);
+    const modelSize = new THREE.Vector3();
+    box.getSize(modelSize);
+
+    // Calculate scale factors to match desired dimensions
+    const scaleX = layoutData.dimensions.width / modelSize.x;
+    const scaleY = layoutData.dimensions.height / modelSize.y;
+    const scaleZ = layoutData.dimensions.depth / modelSize.z;
+
+    // Apply uniform scale (use the smallest to maintain proportions)
+    const uniformScale = Math.min(scaleX, scaleY, scaleZ);
+    model.scale.set(uniformScale, uniformScale, uniformScale);
+
+    // Enable shadows and optimize materials for faster rendering
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        
+        // Optimize materials
+        if (child.material) {
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          
+          materials.forEach((mat) => {
+            // Set basic PBR properties for realistic rendering
+            if (mat instanceof THREE.MeshStandardMaterial) {
+              mat.metalness = mat.metalness ?? 0.1;
+              mat.roughness = mat.roughness ?? 0.8;
+              
+              // Optimize texture settings
+              if (mat.map) {
+                mat.map.colorSpace = 'srgb';
+                mat.map.generateMipmaps = true; // Enable mipmaps for better performance
+              }
+            }
+          });
+        }
+      }
+    });
+
+    // Add the model to the warehouse group
+    warehouseGroup.add(model);
+
+    // Add text label for the warehouse
+    this.createTextLabel(warehouseData.id, warehouseGroup, layoutData.dimensions.height * 0.3, layoutData.dimensions.width * 0.21);
+  }
+
+  /**
+   * Legacy method kept for backward compatibility - now uses caching
+   * @deprecated Use the new caching implementation instead
+   */
+  private loadWarehouseModelLegacy(warehouseData: WarehouseData, layoutData: WarehouseLayoutDto, warehouseGroup: THREE.Group): void {
+    // Load the warehouse GLB model
+    const loader = new GLTFLoader();
+    loader.load(
+      'assets/models/warehouse.glb',
+      (gltf) => {
+        // This legacy method is no longer used
+      }
+    );
+  }
+
+  /**
    * Creates a simple fallback warehouse if the GLB model fails to load
    * @param warehouseGroup - The group to add the fallback geometry to
    * @param layoutData - Layout configuration for dimensions
-   * @param warehouseName - Name for the label
+   * @param warehouseData - Warehouse data including ID
    */
-  private createFallbackWarehouse(warehouseGroup: THREE.Group, layoutData: WarehouseLayoutDto, warehouseName: string): void {
+  private createFallbackWarehouse(warehouseGroup: THREE.Group, layoutData: WarehouseLayoutDto, warehouseData: WarehouseData): void {
     const width = layoutData.dimensions.width;
     const height = layoutData.dimensions.height;
     const depth = layoutData.dimensions.depth;
@@ -513,8 +530,8 @@ export class PortInfrastructure {
     mesh.receiveShadow = true;
     warehouseGroup.add(mesh);
 
-    // Add text label for fallback warehouse
-    this.createTextLabel(warehouseName, warehouseGroup, height * 0.3, width * 0.15);
+    // Add text label for fallback warehouse (using ID)
+    this.createTextLabel(warehouseData.id, warehouseGroup, height * 0.3, width * 0.15);
   }
 
   /**

@@ -29,32 +29,58 @@ export class PortLayoutService {
       docks: [
         {
           id: 'dock-1',
+          name: 'Dock 1',
           position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0 },
           scale: { x: 50, y: 2, z: 20 },
-          berthPosition: { x: 0, y: 1, z: 15 }
+          berthPosition: { x: 0, y: 1, z: 15 },
+          location: 'South Berth 1',
+          length: 100,
+          depth: 20,
+          maxDraft: 15,
+          allowedVesselTypeNames: ['Container Ship', 'Bulk Carrier']
         },
         {
           id: 'dock-2',
+          name: 'Dock 2',
           position: { x: 60, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0 },
           scale: { x: 50, y: 2, z: 20 },
-          berthPosition: { x: 60, y: 1, z: 15 }
+          berthPosition: { x: 60, y: 1, z: 15 },
+          location: 'South Berth 2',
+          length: 100,
+          depth: 20,
+          maxDraft: 15,
+          allowedVesselTypeNames: ['Container Ship']
         }
       ],
       storageAreas: [
         {
           id: 'yard-1',
+          name: 'Yard A',
           position: { x: 0, y: 0, z: -40 },
           dimensions: { width: 40, height: 0.5, depth: 30 },
-          type: 'container_yard'
+          type: 'container_yard',
+          location: 'North Section',
+          maximumCapacityTEUs: 500,
+          currentOccupancyTEUs: 320,
+          availableCapacityTEUs: 180,
+          occupancyPercentage: 64.0,
+          servedDockIds: ['dock-1', 'dock-2']
         }
       ],
       warehouses: [
         {
           id: 'warehouse-1',
+          name: 'Warehouse A',
           position: { x: 60, y: 0, z: -40 },
-          dimensions: { width: 30, height: 10, depth: 20 }
+          dimensions: { width: 30, height: 10, depth: 20 },
+          location: 'East Section',
+          maximumCapacityTEUs: 1000,
+          currentOccupancyTEUs: 650,
+          availableCapacityTEUs: 350,
+          occupancyPercentage: 65.0,
+          servedDockIds: ['dock-2']
         }
       ],
       defaultVesselPosition: { x: 100, y: 0, z: 100 }

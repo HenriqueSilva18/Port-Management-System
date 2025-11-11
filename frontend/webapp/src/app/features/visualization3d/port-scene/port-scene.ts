@@ -1,20 +1,14 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, ViewChild, inject } from '@angular/core';
 import * as THREE from 'three';
-import { forkJoin } from 'rxjs';
 import { SceneManager } from '../scene-manager';
 import { Camera } from '../camera';
 import Lights from '../lights';
 import Ocean from '../ocean';
-import { testDockRendering, verifyDockGeometry } from '../test-dock-rendering';
-import { testContainerYardRendering, verifyContainerYardGeometry } from '../test-yard-rendering';
-import { testWarehouseRendering, verifyWarehouseGeometry } from '../test-warehouse-rendering';
 import { UIControls } from '../ui-controls';
-import { PortLayoutService } from '../services/port-layout.service';
-import { DocksService } from '../../../core/services/docks.service';
-import { PortInfrastructure, DockData, ContainerYardData, WarehouseData } from '../port-infrastructure';
-import { PortLayoutDto } from '../models/port-layout.interface';
+import { PortInfrastructure } from '../port-infrastructure';
 import { InfoPanelComponent, InfoPanelData } from '../info-panel/info-panel.component';
 import { ObjectPickerService } from '../services/object-picker.service';
+import { VisualizationApiService } from '../services/visualization-api.service';
 
 @Component({
   selector: 'app-port-scene',
@@ -32,10 +26,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private ocean!: Ocean;
   private clock: THREE.Clock = new THREE.Clock();
   private uiControls!: UIControls;
-  private portInfrastructure: any;
-  private yardInfrastructure: any;
-  private warehouseInfrastructure: any;
+  private portInfrastructure!: PortInfrastructure;
   private objectPicker = inject(ObjectPickerService);
+  private visualizationApi = inject(VisualizationApiService);
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
@@ -167,23 +160,130 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     ground.receiveShadow = false; // Disable receiving shadows to prevent shadow artifacts
     this.sceneManager.addObject(ground);
 
-    // TEST: Dock rendering with sample data
-    this.portInfrastructure = testDockRendering();
-    this.sceneManager.addObject(this.portInfrastructure.object);
-    verifyDockGeometry(this.portInfrastructure);
-
-    // TEST: Container yard rendering with sample data
-    this.yardInfrastructure = testContainerYardRendering();
-    this.sceneManager.addObject(this.yardInfrastructure.object);
-    verifyContainerYardGeometry(this.yardInfrastructure);
-
-    // TEST: Warehouse rendering with sample data
-    this.warehouseInfrastructure = testWarehouseRendering();
-    this.sceneManager.addObject(this.warehouseInfrastructure.object);
-    verifyWarehouseGeometry(this.warehouseInfrastructure);
+    // Load port layout from API
+    this.loadPortLayoutFromAPI();
 
     // Initialize UI Controls
     this.initializeUIControls();
+  }
+
+  /**
+   * Load port layout data from backend API
+   */
+  private loadPortLayoutFromAPI(): void {
+    this.visualizationApi.getPortLayout3D().subscribe({
+      next: (layout) => {
+        console.log('Port layout loaded from API:', layout);
+        console.log(`  - Docks: ${layout.docks?.length || 0}`);
+        console.log(`  - Storage Areas: ${layout.storageAreas?.length || 0}`);
+        console.log(`  - Warehouses: ${layout.warehouses?.length || 0}`);
+        
+        // Create PortInfrastructure instance with API data
+        // Note: The API DTOs already include the 'name' field, so we can use them directly
+        // Type assertion needed until API models are regenerated with new properties
+        this.portInfrastructure = new PortInfrastructure(
+          layout.docks as any || [],
+          layout.storageAreas || [],
+          layout.warehouses || []
+        );
+
+        // Create docks from API data
+        if (layout.docks && layout.docks.length > 0) {
+          console.log('\n=== Creating Docks from API Data ===');
+          layout.docks.forEach(dockLayout => {
+            console.log(`Creating dock: ${dockLayout.name} (${dockLayout.id})`);
+            console.log(`  Position: (${dockLayout.position.x}, ${dockLayout.position.y}, ${dockLayout.position.z})`);
+            console.log(`  Rotation: (${dockLayout.rotation.x}, ${dockLayout.rotation.y}, ${dockLayout.rotation.z})`);
+            console.log(`  Scale: (${dockLayout.scale.x}, ${dockLayout.scale.y}, ${dockLayout.scale.z})`);
+            
+            // The API DTO already contains both data and layout info
+            // Type assertion needed until API models are regenerated
+            this.portInfrastructure.createDock(
+              { id: dockLayout.id, name: dockLayout.name },
+              dockLayout as any
+            );
+          });
+          console.log(`✓ Created ${this.portInfrastructure.docks.size} docks`);
+        } else {
+          console.warn('No docks found in API response');
+        }
+
+        // Create container yards from API data
+        if (layout.storageAreas && layout.storageAreas.length > 0) {
+          console.log('\n=== Creating Container Yards from API Data ===');
+          layout.storageAreas.forEach(yardLayout => {
+            console.log(`Creating yard: ${yardLayout.name} (${yardLayout.id})`);
+            console.log(`  Position: (${yardLayout.position.x}, ${yardLayout.position.y}, ${yardLayout.position.z})`);
+            console.log(`  Dimensions: ${yardLayout.dimensions.width}x${yardLayout.dimensions.height}x${yardLayout.dimensions.depth}`);
+            
+            this.portInfrastructure.createContainerYard(
+              { id: yardLayout.id, name: yardLayout.name },
+              yardLayout
+            );
+          });
+          console.log(`✓ Created ${this.portInfrastructure.containerYards.size} container yards`);
+        } else {
+          console.warn('No storage areas found in API response');
+        }
+
+        // Create warehouses from API data
+        if (layout.warehouses && layout.warehouses.length > 0) {
+          console.log('\n=== Creating Warehouses from API Data ===');
+          layout.warehouses.forEach(warehouseLayout => {
+            console.log(`Creating warehouse: ${warehouseLayout.name} (${warehouseLayout.id})`);
+            console.log(`  Position: (${warehouseLayout.position.x}, ${warehouseLayout.position.y}, ${warehouseLayout.position.z})`);
+            console.log(`  Dimensions: ${warehouseLayout.dimensions.width}x${warehouseLayout.dimensions.height}x${warehouseLayout.dimensions.depth}`);
+            
+            this.portInfrastructure.createWarehouse(
+              { id: warehouseLayout.id, name: warehouseLayout.name },
+              warehouseLayout
+            );
+          });
+          console.log(`✓ Created ${this.portInfrastructure.warehouses.size} warehouses`);
+        } else {
+          console.warn('No warehouses found in API response');
+        }
+
+        // Add the infrastructure to the scene
+        this.sceneManager.addObject(this.portInfrastructure.object);
+        console.log('\n✓ Port infrastructure added to scene');
+
+        // Register clickable objects after infrastructure is loaded
+        this.registerClickableObjects();
+      },
+      error: (error) => {
+        console.error('Failed to load port layout from API:', error);
+        console.error('Error details:', error.message || error);
+        
+        // Create empty infrastructure to prevent errors
+        this.portInfrastructure = new PortInfrastructure([], [], []);
+        this.sceneManager.addObject(this.portInfrastructure.object);
+        
+        console.log('Created empty port infrastructure due to API error');
+      }
+    });
+  }
+
+  /**
+   * Refresh the port layout by reloading data from the API
+   */
+  refreshLayout(): void {
+    console.log('Refreshing port layout...');
+    
+    // Clear existing infrastructure
+    if (this.portInfrastructure) {
+      this.sceneManager.scene.remove(this.portInfrastructure.object);
+      this.portInfrastructure.dispose();
+    }
+
+    // Clear registered clickable objects
+    this.objectPicker.clearObjects();
+
+    // Close info panel if open
+    this.closeInfoPanel();
+
+    // Reload layout from API
+    this.loadPortLayoutFromAPI();
   }
 
   private initializeUIControls(): void {
@@ -220,14 +320,15 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       }
     });
     
-    // Register clickable objects after scene is set up
-    this.registerClickableObjects();
+    // Note: registerClickableObjects() is now called after API data loads in loadPortLayoutFromAPI()
   }
 
   /**
    * Register all infrastructure objects as clickable
    */
   private registerClickableObjects(): void {
+    let totalRegistered = 0;
+
     // Register docks
     this.portInfrastructure.docks.forEach((dockMesh: THREE.Group, dockId: string) => {
       const dockData = this.portInfrastructure.getDockLayout(dockId);
@@ -238,11 +339,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         mesh: dockMesh,
         data: dockData
       });
+      totalRegistered++;
     });
 
     // Register container yards
-    this.yardInfrastructure.containerYards.forEach((yardMesh: THREE.Group, yardId: string) => {
-      const yardData = this.yardInfrastructure.getStorageAreaLayout(yardId);
+    this.portInfrastructure.containerYards.forEach((yardMesh: THREE.Group, yardId: string) => {
+      const yardData = this.portInfrastructure.getStorageAreaLayout(yardId);
       this.objectPicker.registerObject({
         type: 'yard',
         id: yardId,
@@ -250,11 +352,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         mesh: yardMesh,
         data: yardData
       });
+      totalRegistered++;
     });
 
     // Register warehouses
-    this.warehouseInfrastructure.warehouses.forEach((warehouseMesh: THREE.Group, warehouseId: string) => {
-      const warehouseData = this.warehouseInfrastructure.getWarehouseLayout(warehouseId);
+    this.portInfrastructure.warehouses.forEach((warehouseMesh: THREE.Group, warehouseId: string) => {
+      const warehouseData = this.portInfrastructure.getWarehouseLayout(warehouseId);
       this.objectPicker.registerObject({
         type: 'warehouse',
         id: warehouseId,
@@ -262,9 +365,10 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         mesh: warehouseMesh,
         data: warehouseData
       });
+      totalRegistered++;
     });
 
-    console.log(`✓ Registered ${this.portInfrastructure.docks.size + this.yardInfrastructure.containerYards.size + this.warehouseInfrastructure.warehouses.size} clickable objects`);
+    console.log(`✓ Registered ${totalRegistered} clickable objects (${this.portInfrastructure.docks.size} docks, ${this.portInfrastructure.containerYards.size} yards, ${this.portInfrastructure.warehouses.size} warehouses)`);
   }
 
   /**
@@ -313,16 +417,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       // Highlight the selected object
       this.highlightObject(pickedObject.mesh);
       
-      // Show info panel
+      // Show info panel (without name and position - those are in details)
       this.selectedObjectInfo = {
         type: pickedObject.type,
         id: pickedObject.id,
-        name: pickedObject.name,
-        position: {
-          x: pickedObject.mesh.position.x,
-          y: pickedObject.mesh.position.y,
-          z: pickedObject.mesh.position.z
-        },
+        name: '', // Don't show name in header
+        position: { x: 0, y: 0, z: 0 }, // Don't show position
         details: this.getObjectDetails(pickedObject)
       };
 
@@ -342,22 +442,72 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (obj.type === 'dock') {
       details['Type'] = 'Dock';
       if (obj.data) {
-        details['Scale'] = `${obj.data.scale?.x || 1}x`;
-        details['Rotation'] = `${((obj.data.rotation?.y || 0) * 180 / Math.PI).toFixed(0)}°`;
+        // Dock properties from database
+        details['Name'] = obj.data.name || 'N/A';
+        details['Location'] = obj.data.location || 'N/A';
+        details['Length'] = `${obj.data.length || 0}m`;
+        details['Depth'] = `${obj.data.depth || 0}m`;
+        details['Max Draft'] = `${obj.data.maxDraft || 0}m`;
+        
+        // Allowed vessel types
+        if (obj.data.allowedVesselTypeNames && obj.data.allowedVesselTypeNames.length > 0) {
+          details['Allowed Vessels'] = obj.data.allowedVesselTypeNames.join(', ');
+        } else {
+          details['Allowed Vessels'] = 'None specified';
+        }
       }
     } else if (obj.type === 'yard') {
       details['Type'] = 'Container Yard';
       if (obj.data) {
-        details['Width'] = `${obj.data.dimensions?.width || 0}m`;
-        details['Depth'] = `${obj.data.dimensions?.depth || 0}m`;
-        details['Capacity'] = obj.data.capacity || 'N/A';
+        // Storage area properties from database
+        details['Name'] = obj.data.name || 'N/A';
+        details['Location'] = obj.data.location || 'N/A';
+        details['Storage Type'] = obj.data.type || 'N/A';
+        
+        // Capacity information
+        details['Max Capacity'] = `${obj.data.maximumCapacityTEUs || 0} TEUs`;
+        details['Current Occupancy'] = `${obj.data.currentOccupancyTEUs || 0} TEUs`;
+        details['Available Capacity'] = `${obj.data.availableCapacityTEUs || 0} TEUs`;
+        details['Occupancy'] = `${(obj.data.occupancyPercentage || 0).toFixed(1)}%`;
+        
+        // Dock distances - show each dock with its distance
+        if (obj.data.dockDistances && Object.keys(obj.data.dockDistances).length > 0) {
+          const dockEntries = Object.entries(obj.data.dockDistances)
+            .map(([dockId, distance]: [string, any]) => `${dockId}: ${distance}m`)
+            .join(', ');
+          details['Served Docks & Distances'] = dockEntries;
+        } else if (obj.data.servedDockIds && obj.data.servedDockIds.length > 0) {
+          // Fallback to just showing served dock IDs if distances not available
+          details['Served Docks'] = obj.data.servedDockIds.join(', ');
+        } else {
+          details['Served Docks & Distances'] = 'No docks configured';
+        }
       }
     } else if (obj.type === 'warehouse') {
       details['Type'] = 'Warehouse';
       if (obj.data) {
-        details['Width'] = `${obj.data.dimensions?.width || 0}m`;
-        details['Height'] = `${obj.data.dimensions?.height || 0}m`;
-        details['Depth'] = `${obj.data.dimensions?.depth || 0}m`;
+        // Warehouse properties from database (same as storage area)
+        details['Name'] = obj.data.name || 'N/A';
+        details['Location'] = obj.data.location || 'N/A';
+        
+        // Capacity information
+        details['Max Capacity'] = `${obj.data.maximumCapacityTEUs || 0} TEUs`;
+        details['Current Occupancy'] = `${obj.data.currentOccupancyTEUs || 0} TEUs`;
+        details['Available Capacity'] = `${obj.data.availableCapacityTEUs || 0} TEUs`;
+        details['Occupancy'] = `${(obj.data.occupancyPercentage || 0).toFixed(1)}%`;
+        
+        // Dock distances - show each dock with its distance
+        if (obj.data.dockDistances && Object.keys(obj.data.dockDistances).length > 0) {
+          const dockEntries = Object.entries(obj.data.dockDistances)
+            .map(([dockName, distance]: [string, any]) => `${dockName}: ${distance}m`)
+            .join(', ');
+          details['Served Docks & Distances'] = dockEntries;
+        } else if (obj.data.servedDockIds && obj.data.servedDockIds.length > 0) {
+          // Fallback to just showing served dock IDs if distances not available
+          details['Served Docks'] = obj.data.servedDockIds.join(', ');
+        } else {
+          details['Served Docks & Distances'] = 'No docks configured';
+        }
       }
     }
 

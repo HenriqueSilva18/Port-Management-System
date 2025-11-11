@@ -205,3 +205,5 @@ export type { GetWeatherForecast$Plain$Params } from './fn/weather-forecast/get-
 export { getWeatherForecast$Plain } from './fn/weather-forecast/get-weather-forecast-plain';
 export type { GetWeatherForecast$Json$Params } from './fn/weather-forecast/get-weather-forecast-json';
 export { getWeatherForecast$Json } from './fn/weather-forecast/get-weather-forecast-json';
+export type { ApiVisualizationPortLayout3DGet$Json$Params } from './fn/visualization/api-visualization-port-layout-3-d-get-json';
+export { apiVisualizationPortLayout3DGet$Json } from './fn/visualization/api-visualization-port-layout-3-d-get-json';

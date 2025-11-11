@@ -41,6 +41,11 @@ export class Sidebar {
   // Menu centralizado
   menuItems: MenuItem[] = [
     {
+      label: 'home',
+      route: '/',
+      roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'TESTER']
+    },
+    {
       label: 'port_management',
       roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'],
       children: [

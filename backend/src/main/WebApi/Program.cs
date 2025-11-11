@@ -11,6 +11,7 @@ using Application.Services.VisitNotification;
 using Application.Services.HumanResource;
 using Application.Services.Qualification;
 using Application.Services.Resource;
+using Application.Services.Visualization;
 using DataModel.Repository;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
@@ -185,6 +186,9 @@ builder.Services.AddTransient<PhysicalResourceMapper>();
 builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
 builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
+
+// Visualization (3D Layout)
+builder.Services.AddScoped<IVisualizationService, VisualizationService>();
 
 builder.Services.AddAuthentication(options =>
     {

@@ -41,7 +41,7 @@ export const routes: Routes = [
           import('./features/vessel-types/vessel-types-menu')
             .then(m => m.VesselTypesMenu),
         canActivate: [canActivateRole],
-        data: { roles: ['PORT_AUTHORITY_OFFICER'] },
+        data: { roles: ['PORT_AUTHORITY_OFFICER', 'TESTER'] },
         children: [
           {
             path: 'search',
@@ -71,7 +71,7 @@ export const routes: Routes = [
           import('./features/docks/docks-menu')
             .then(m => m.DocksMenu),
         canActivate: [canActivateRole],
-        data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER'] },
+        data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
         children: [
           {
             path: 'search',
@@ -101,7 +101,7 @@ export const routes: Routes = [
           import('./features/notifications/notifications-menu')
             .then(m => m.NotificationsMenu),
         canActivate: [canActivateRole],
-        data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER'] },
+        data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
         children: [
           {
             path: 'create',
