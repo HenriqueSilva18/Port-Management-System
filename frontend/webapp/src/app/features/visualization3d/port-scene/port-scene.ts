@@ -6,9 +6,11 @@ import Lights from '../lights';
 import Ocean from '../ocean';
 import { UIControls } from '../ui-controls';
 import { PortInfrastructure } from '../port-infrastructure';
+import { Vessels } from '../vessels';
 import { InfoPanelComponent, InfoPanelData } from '../info-panel/info-panel.component';
 import { ObjectPickerService } from '../services/object-picker.service';
 import { VisualizationApiService } from '../services/visualization-api.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
   selector: 'app-port-scene',
@@ -27,8 +29,10 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private clock: THREE.Clock = new THREE.Clock();
   private uiControls!: UIControls;
   private portInfrastructure!: PortInfrastructure;
+  private vessels!: Vessels;
   private objectPicker = inject(ObjectPickerService);
   private visualizationApi = inject(VisualizationApiService);
+  private notificationService = inject(NotificationService);
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
@@ -248,6 +252,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         this.sceneManager.addObject(this.portInfrastructure.object);
         console.log('\n✓ Port infrastructure added to scene');
 
+        // Load vessels after infrastructure is loaded
+        this.loadVesselsFromAPI();
+
         // Register clickable objects after infrastructure is loaded
         this.registerClickableObjects();
       },
@@ -265,6 +272,58 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
+   * Load vessels from backend API
+   * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5
+   */
+  private loadVesselsFromAPI(): void {
+    // Fetch approved vessel visit notifications
+    this.notificationService.searchNotifications({ status: 1 }).subscribe({
+      next: (notifications) => {
+        console.log('\n=== Loading Vessels from API ===');
+        console.log(`Received ${notifications.length} approved notifications`);
+        
+        // Create Vessels instance with dock layouts for positioning
+        const dockLayouts = new Map();
+        this.portInfrastructure.docks.forEach((dockMesh, dockId) => {
+          const layout = this.portInfrastructure.getDockLayout(dockId);
+          if (layout) {
+            dockLayouts.set(dockId, layout);
+          }
+        });
+        
+        // Set default anchorage position (away from port area, visible from default camera)
+        const defaultAnchorage = new THREE.Vector3(-150, 0, -150);
+        
+        this.vessels = new Vessels(dockLayouts, defaultAnchorage);
+        
+        // Create vessels from approved notifications
+        const vesselCount = this.vessels.createVesselsFromNotifications(notifications);
+        console.log(`✓ Created ${vesselCount} vessels`);
+        
+        // Add vessels to the scene
+        this.sceneManager.addObject(this.vessels.object);
+        console.log('✓ Vessels added to scene');
+        
+        // Register vessels as clickable objects
+        this.registerVesselObjects();
+        
+        // Update dock labels to show which docks are occupied
+        this.updateDockLabelsForOccupancy();
+      },
+      error: (error) => {
+        console.error('Failed to load vessels from API:', error);
+        console.error('Error details:', error.message || error);
+        
+        // Create empty vessels instance to prevent errors
+        this.vessels = new Vessels();
+        this.sceneManager.addObject(this.vessels.object);
+        
+        console.log('Created empty vessels instance due to API error');
+      }
+    });
+  }
+
+  /**
    * Refresh the port layout by reloading data from the API
    */
   refreshLayout(): void {
@@ -274,6 +333,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (this.portInfrastructure) {
       this.sceneManager.scene.remove(this.portInfrastructure.object);
       this.portInfrastructure.dispose();
+    }
+
+    // Clear existing vessels
+    if (this.vessels) {
+      this.sceneManager.scene.remove(this.vessels.object);
+      this.vessels.dispose();
     }
 
     // Clear registered clickable objects
@@ -372,6 +437,32 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
+   * Register all vessel objects as clickable
+   */
+  private registerVesselObjects(): void {
+    if (!this.vessels) {
+      return;
+    }
+
+    let totalRegistered = 0;
+
+    // Register vessels with their notification data
+    this.vessels.vessels.forEach((vesselMesh: THREE.Group, notificationId: string) => {
+      const notificationData = this.vessels.getVesselNotification(notificationId);
+      this.objectPicker.registerObject({
+        type: 'vessel',
+        id: notificationId,
+        name: vesselMesh.name,
+        mesh: vesselMesh,
+        data: notificationData
+      });
+      totalRegistered++;
+    });
+
+    console.log(`✓ Registered ${totalRegistered} vessel objects`);
+  }
+
+  /**
    * Handle mouse down event
    */
   onMouseDown(event: MouseEvent): void {
@@ -439,7 +530,51 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private getObjectDetails(obj: any): { [key: string]: any } {
     const details: { [key: string]: any } = {};
 
-    if (obj.type === 'dock') {
+    if (obj.type === 'vessel') {
+      details['Type'] = 'Vessel';
+      
+      // Get notification data if available
+      if (obj.data) {
+        const notification = obj.data;
+        
+        // Vessel identification
+        details['IMO Number'] = notification.vesselIMO || 'N/A';
+        details['Notification ID'] = notification.id || 'N/A';
+        
+        // Dock assignment
+        details['Assigned Dock'] = notification.assignedDock || 'Anchorage (No dock assigned)';
+        
+        // Cargo information
+        details['Cargo Type'] = this.getCargoTypeName(notification.cargoType);
+        details['Cargo Volume'] = notification.cargoVolume ? `${notification.cargoVolume} TEU` : 'N/A';
+        
+        // Schedule
+        if (notification.expectedArrival) {
+          details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
+        }
+        if (notification.expectedDeparture) {
+          details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
+        }
+        
+        // Status
+        details['Status'] = this.getNotificationStatusName(notification.status);
+        
+        // Special requirements
+        if (notification.specialRequirements) {
+          details['Special Requirements'] = notification.specialRequirements;
+        }
+        
+        // Organization
+        if (notification.organizationId) {
+          details['Organization ID'] = notification.organizationId;
+        }
+      }
+      
+      // Get position
+      if (obj.mesh && obj.mesh.position) {
+        details['Position'] = `(${obj.mesh.position.x.toFixed(1)}, ${obj.mesh.position.y.toFixed(1)}, ${obj.mesh.position.z.toFixed(1)})`;
+      }
+    } else if (obj.type === 'dock') {
       details['Type'] = 'Dock';
       if (obj.data) {
         // Dock properties from database
@@ -572,5 +707,122 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   closeInfoPanel(): void {
     this.clearSelection();
     this.selectedObjectInfo = null;
+  }
+
+  /**
+   * Update dock labels to show occupancy status
+   */
+  private updateDockLabelsForOccupancy(): void {
+    if (!this.vessels || !this.portInfrastructure) {
+      return;
+    }
+
+    // Get list of occupied docks
+    const occupiedDocks = new Set<string>();
+    this.vessels.vesselNotifications.forEach((notification) => {
+      if (notification.assignedDock) {
+        occupiedDocks.add(notification.assignedDock);
+      }
+    });
+
+    console.log(`Occupied docks: ${Array.from(occupiedDocks).join(', ')}`);
+
+    // Update each dock's label
+    this.portInfrastructure.docks.forEach((dockGroup, dockId) => {
+      const isOccupied = occupiedDocks.has(dockId);
+      
+      // Find the label sprite in the dock group
+      const label = dockGroup.getObjectByName('Label') as THREE.Sprite;
+      if (label && label.material) {
+        // Update the label with warning if occupied (use ID, not name)
+        this.updateDockLabel(label, dockId, isOccupied);
+      }
+    });
+  }
+
+  /**
+   * Update a dock label sprite with occupancy status
+   */
+  private updateDockLabel(sprite: THREE.Sprite, dockName: string, isOccupied: boolean): void {
+    // Create canvas for text texture
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+
+    // Set canvas size
+    canvas.width = 512;
+    canvas.height = 128;
+
+    // Configure background
+    if (isOccupied) {
+      // Red/warning background for occupied docks
+      context.fillStyle = 'rgba(220, 53, 69, 0.9)'; // Bootstrap danger red
+    } else {
+      // Normal dark background
+      context.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    }
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Add warning symbol if occupied
+    let displayText = dockName;
+    if (isOccupied) {
+      displayText = '⚠ ' + dockName + ' ⚠';
+    }
+    
+    // Add text
+    context.font = 'bold 56px Arial';
+    context.fillStyle = '#FFFFFF';
+    context.strokeStyle = '#000000';
+    context.lineWidth = 4;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    
+    // Draw text with outline for better visibility
+    context.strokeText(displayText, canvas.width / 2, canvas.height / 2);
+    context.fillText(displayText, canvas.width / 2, canvas.height / 2);
+
+    // Update the sprite's texture
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    
+    if (sprite.material instanceof THREE.SpriteMaterial) {
+      sprite.material.map = texture;
+      sprite.material.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Get human-readable cargo type name
+   */
+  private getCargoTypeName(cargoType: number | undefined): string {
+    if (cargoType === undefined || cargoType === null) return 'N/A';
+    
+    const cargoTypes: { [key: number]: string } = {
+      0: 'Containers',
+      1: 'Bulk',
+      2: 'Liquid',
+      3: 'General Cargo',
+      4: 'Vehicles',
+      5: 'Passengers'
+    };
+    
+    return cargoTypes[cargoType] || `Unknown (${cargoType})`;
+  }
+
+  /**
+   * Get human-readable notification status name
+   */
+  private getNotificationStatusName(status: number | undefined): string {
+    if (status === undefined || status === null) return 'N/A';
+    
+    const statuses: { [key: number]: string } = {
+      0: 'Pending',
+      1: 'Approved',
+      2: 'Rejected',
+      3: 'Cancelled',
+      4: 'Completed'
+    };
+    
+    return statuses[status] || `Unknown (${status})`;
   }
 }

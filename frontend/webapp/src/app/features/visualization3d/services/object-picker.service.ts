@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import * as THREE from 'three';
 
 export interface PickableObject {
-  type: 'dock' | 'yard' | 'warehouse';
+  type: 'dock' | 'yard' | 'warehouse' | 'vessel';
   id: string;
   name: string;
   mesh: THREE.Group;
