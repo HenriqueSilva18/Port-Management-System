@@ -4,7 +4,6 @@ namespace Application.DTO.ShippingAgent
 	public class OrganizationRegistrationDTO
 	{
 		// Organization
-		public string Identifier { get; set; }
 		public string TaxNumber { get; set; }
 		public string LegalName { get; set; }
 		public string AlternativeName { get; set; }

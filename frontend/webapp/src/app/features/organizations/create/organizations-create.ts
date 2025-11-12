@@ -13,6 +13,7 @@ import { OrganizationsService } from '../../../core/services/organizations.servi
 import { TranslationService } from '../../../core/translation.service';
 import { OrganizationDto } from '../../../api/models/organization-dto';
 import { RepresentativeDto } from '../../../api/models/representative-dto';
+import { OrganizationInputDTO } from '../../../api/models/organization-input-dto';
 
 @Component({
 	selector: 'app-organizations-create',
@@ -44,7 +45,6 @@ export class OrganizationsCreate {
 	successMessage = signal<string | null>(null);
 
 	createForm = this.fb.group({
-		id: ['', [Validators.required, Validators.pattern(/^ORG.*/)]],
 		legalName: ['', [Validators.required, Validators.maxLength(100)]],
 		alternativeName: ['', [Validators.required, Validators.maxLength(100)]],
 		taxNumber: ['', [Validators.required]],
@@ -102,7 +102,6 @@ export class OrganizationsCreate {
 		}));
 
 		const body: OrganizationDto = {
-			id: formValue.id!,
 			legalName: formValue.legalName!,
 			alternativeName: formValue.alternativeName!,
 			taxNumber: formValue.taxNumber!,
@@ -153,7 +152,6 @@ export class OrganizationsCreate {
 
 	private resetForm(): void {
 		this.createForm.reset({
-			id: '',
 			legalName: '',
 			alternativeName: '',
 			taxNumber: '',

@@ -1,3 +1,5 @@
+using Application.Utils;
+
 namespace Application.Services.ShippingAgent;
 
 using Application.DTO.ShippingAgent;
@@ -8,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+
 
 
 public class OrganizationService
@@ -49,26 +52,11 @@ public class OrganizationService
    
     public virtual async Task<OrganizationDTO> Add(OrganizationDTO dto, List<string> errorMessages)
     {
-        Identifier id;
-        try
-        {
-           
-            id = new Identifier(dto.Id);
-        }
-        catch (ArgumentException ex)
-        {
-            errorMessages.Add("Formato de ID da Organização inválido: " + ex.Message);
-            return null;
-        }
-
+        const string prefix = "ORG";
+        const string defaultId = "ORG0000001";
         
-        bool orgExists = await _organizationRepository.OrganizationExists(id);
-        if (orgExists)
-        {
-            errorMessages.Add($"Organização com ID '{dto.Id}' já existe.");
-            return null;
-        }
-
+        string lastIdValue = await _organizationRepository.GetLastOrganizationIdAsync();
+        string newIdValue = IdentifierUtils.GenerateNextId(prefix, lastIdValue, defaultId);
        
         if (dto.Representatives == null || !dto.Representatives.Any())
         {
@@ -125,7 +113,7 @@ public class OrganizationService
         try
         {
            
-            organization = OrganizationDTO.ToDomain(dto, representativeEntities);
+            organization = OrganizationDTO.ToDomain(dto, representativeEntities, newIdValue);
         }
         catch (ArgumentException ex) 
         {

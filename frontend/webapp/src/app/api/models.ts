@@ -24,6 +24,7 @@ export type { NotificationStatus } from './models/notification-status';
 export type { NotificationUpdateDto } from './models/notification-update-dto';
 export type { OperationType } from './models/operation-type';
 export type { OrganizationDto } from './models/organization-dto';
+export type { OrganizationInputDTO } from './models/organization-input-dto';
 export type { PhysicalResourceDto } from './models/physical-resource-dto';
 export type { QualificationDto } from './models/qualification-dto';
 export type { RejectionRequest } from './models/rejection-request';

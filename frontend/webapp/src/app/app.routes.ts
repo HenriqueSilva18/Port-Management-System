@@ -70,7 +70,7 @@ export const routes: Routes = [
 					import('./features/docks/docks-menu')
 						.then(m => m.DocksMenu),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER'] },
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
 				children: [
 					{
 						path: 'search',

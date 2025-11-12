@@ -14,18 +14,6 @@
 			<!-- Organization Basic Info -->
 			<h3 class="section-title">{{ t.t('organization_info') }}</h3>
 			<div class="form-grid">
-				<mat-form-field appearance="outline" class="full-width">
-					<mat-label>{{ t.t('organization_id') }}</mat-label>
-					<input matInput formControlName="id" required placeholder="ORG001" (focus)="onFieldFocus('id')">
-					<mat-hint>{{ t.t('organization_id_hint') }}</mat-hint>
-					<mat-error *ngIf="createForm.get('id')?.hasError('required')">{{ t.t('field_required')
-						}}</mat-error>
-					<mat-error *ngIf="createForm.get('id')?.hasError('pattern')">{{ t.t('organization_id_pattern_error')
-						}}</mat-error>
-				</mat-form-field>
-			</div>
-
-			<div class="form-grid">
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('legal_name') }}</mat-label>
 					<input matInput formControlName="legalName" required (focus)="onFieldFocus('legalName')">
@@ -99,7 +87,7 @@
 				<div [formGroupName]="$index" class="representative-group">
 					<div class="representative-header">
 						<h4>{{ t.t('representative') }} {{ $index + 1 }}</h4>
-						@if (representatives.length > 1) {
+						@if ($index > 0) {
 						<button type="button" mat-icon-button color="warn" (click)="removeRepresentative($index)"
 							[attr.aria-label]="t.t('remove_representative')">
 							<mat-icon>delete</mat-icon>
@@ -168,4 +156,3 @@
 		</mat-card-actions>
 	</form>
 </mat-card>
-
