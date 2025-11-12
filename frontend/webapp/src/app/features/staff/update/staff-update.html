@@ -1,0 +1,81 @@
+<div class="header-action-bar">
+	<a mat-flat-button color="primary" [routerLink]="['../']">
+		<mat-icon>arrow_back</mat-icon>
+		<span>{{ t.t('back_to_menu') }}</span>
+	</a>
+</div>
+<mat-card class="form-card mat-elevation-z4">
+	<form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
+		<mat-card-header>
+			<mat-card-title>{{ t.t('staff_update') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.t('staff_update_desc') }}</mat-card-subtitle>
+		</mat-card-header>
+		<mat-card-content>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.t('mecanographic_number_to_update') }}</mat-label>
+				<input matInput formControlName="mecanographicNumber" required>
+				<mat-hint>{{ t.t('mecanographic_number_hint') }}</mat-hint>
+				<mat-error *ngIf="updateForm.get('mecanographicNumber')?.hasError('required')">{{ t.t('field_required')
+					}}</mat-error>
+			</mat-form-field>
+			@if (staffLoaded()) {
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('name') }}</mat-label>
+					<input matInput formControlName="name">
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('email') }}</mat-label>
+					<input matInput type="email" formControlName="email">
+					<mat-error *ngIf="updateForm.get('email')?.hasError('email')">{{ t.t('invalid_email') }}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('phone') }}</mat-label>
+					<input matInput formControlName="phone">
+				</mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.t('status') }}</mat-label>
+					<input matInput formControlName="currentStatus">
+				</mat-form-field>
+			</div>
+			}
+		</mat-card-content>
+		<mat-card-actions class="card-actions">
+			@if (successMessage()) {
+			<span class="success-message">{{ successMessage() }}</span>
+			}
+			@if (errorMessage()) {
+			<span class="error-message">{{ errorMessage() }}</span>
+			}
+			<span class="spacer"></span>
+			<button mat-stroked-button type="button" (click)="onClear()">
+				<mat-icon>clear</mat-icon>
+				{{ t.t('clear') }}
+			</button>
+			@if (!staffLoaded()) {
+			<button mat-flat-button color="primary" type="button" (click)="onFetchData()"
+				[disabled]="loadingFetch() || updateForm.get('mecanographicNumber')?.invalid">
+				@if (!loadingFetch()) {
+				<ng-container>
+					<mat-icon>search</mat-icon>
+					<span>{{ t.t('fetch_data') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			} @else {
+			<button mat-flat-button color="primary" type="submit" [disabled]="loadingUpdate() || updateForm.invalid">
+				@if (!loadingUpdate()) {
+				<ng-container>
+					<mat-icon>update</mat-icon>
+					<span>{{ t.t('update') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
+			</button>
+			}
+		</mat-card-actions>
+	</form>
+</mat-card>
