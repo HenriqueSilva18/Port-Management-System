@@ -42,11 +42,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
-  
+
   // Click detection (to distinguish from drag)
   private mouseDownPos = { x: 0, y: 0 };
   private mouseDownTime = 0;
-  
+
   // Selection highlight
   private selectedObject: THREE.Group | null = null;
   private outlinePass: any = null;
@@ -113,7 +113,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Setup OrbitControls for mouse interaction
     this.camera.setupControls(canvas);
-    
+
     // Prevent camera from going below water level
     // maxPolarAngle controls vertical rotation (0 = top, PI = bottom)
     // Setting to ~80 degrees (1.4 radians) keeps camera above water
@@ -155,11 +155,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const dockPlatformHeight = 1; // Dock platform thickness
     const dockPlatformLocalY = dockPlatformHeight / 2; // Platform position within dock group (0.5)
     const dockTopWorldY = dockHeight + dockPlatformLocalY; // Dock top in world space = 0.5
-    
+
     // Ground box: we want bottom at oceanLevel and top at dockTopWorldY
     const portGroundHeight = dockTopWorldY + 0.5 - oceanLevel;
     const groundGeometry = new THREE.BoxGeometry(portGroundSize, portGroundHeight, portGroundSize);
-    const groundMaterial = new THREE.MeshStandardMaterial({ 
+    const groundMaterial = new THREE.MeshStandardMaterial({
       color: 0x808080,
       roughness: 0.8
     });
@@ -187,7 +187,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log(`  - Docks: ${layout.docks?.length || 0}`);
         console.log(`  - Storage Areas: ${layout.storageAreas?.length || 0}`);
         console.log(`  - Warehouses: ${layout.warehouses?.length || 0}`);
-        
+
         // Create PortInfrastructure instance with API data
         // Note: The API DTOs already include the 'name' field, so we can use them directly
         // Type assertion needed until API models are regenerated with new properties
@@ -205,7 +205,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             console.log(`  Position: (${dockLayout.position.x}, ${dockLayout.position.y}, ${dockLayout.position.z})`);
             console.log(`  Rotation: (${dockLayout.rotation.x}, ${dockLayout.rotation.y}, ${dockLayout.rotation.z})`);
             console.log(`  Scale: (${dockLayout.scale.x}, ${dockLayout.scale.y}, ${dockLayout.scale.z})`);
-            
+
             // The API DTO already contains both data and layout info
             // Type assertion needed until API models are regenerated
             this.portInfrastructure.createDock(
@@ -225,7 +225,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             console.log(`Creating yard: ${yardLayout.name} (${yardLayout.id})`);
             console.log(`  Position: (${yardLayout.position.x}, ${yardLayout.position.y}, ${yardLayout.position.z})`);
             console.log(`  Dimensions: ${yardLayout.dimensions.width}x${yardLayout.dimensions.height}x${yardLayout.dimensions.depth}`);
-            
+
             this.portInfrastructure.createContainerYard(
               { id: yardLayout.id, name: yardLayout.name },
               yardLayout
@@ -243,7 +243,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             console.log(`Creating warehouse: ${warehouseLayout.name} (${warehouseLayout.id})`);
             console.log(`  Position: (${warehouseLayout.position.x}, ${warehouseLayout.position.y}, ${warehouseLayout.position.z})`);
             console.log(`  Dimensions: ${warehouseLayout.dimensions.width}x${warehouseLayout.dimensions.height}x${warehouseLayout.dimensions.depth}`);
-            
+
             this.portInfrastructure.createWarehouse(
               { id: warehouseLayout.id, name: warehouseLayout.name },
               warehouseLayout
@@ -267,11 +267,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       error: (error) => {
         console.error('Failed to load port layout from API:', error);
         console.error('Error details:', error.message || error);
-        
+
         // Create empty infrastructure to prevent errors
         this.portInfrastructure = new PortInfrastructure([], [], []);
         this.sceneManager.addObject(this.portInfrastructure.object);
-        
+
         console.log('Created empty port infrastructure due to API error');
       }
     });
@@ -287,12 +287,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       next: (notifications) => {
         console.log('\n=== Loading Vessels from API ===');
         console.log(`Received ${notifications.length} approved notifications`);
-        
+
         // Debug: Log all notifications
         notifications.forEach((n, i) => {
           console.log(`[DEBUG] Notification ${i + 1}: ID=${n.id}, IMO=${n.vesselIMO}, Dock=${n.assignedDock}, Status=${n.status}`);
         });
-        
+
         // Create Vessels instance with dock layouts for positioning
         const dockLayouts = new Map();
         this.portInfrastructure.docks.forEach((dockMesh, dockId) => {
@@ -301,25 +301,25 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             dockLayouts.set(dockId, layout);
           }
         });
-        
+
         console.log(`[DEBUG] Available docks in visualization: ${Array.from(dockLayouts.keys()).join(', ')}`);
-        
+
         // Set default anchorage position (away from port area, visible from default camera)
-        const defaultAnchorage = new THREE.Vector3(-150, 0, -150);
-        
+        const defaultAnchorage = new THREE.Vector3(-150, 7, -150);
+
         this.vessels = new Vessels(dockLayouts, defaultAnchorage);
-        
+
         // Create vessels from approved notifications
         const vesselCount = this.vessels.createVesselsFromNotifications(notifications);
         console.log(`✓ Created ${vesselCount} vessels`);
-        
+
         // Add vessels to the scene
         this.sceneManager.addObject(this.vessels.object);
         console.log('✓ Vessels added to scene');
-        
+
         // Register vessels as clickable objects
         this.registerVesselObjects();
-        
+
         // Update dock labels to show which docks are occupied
         this.updateDockLabelsForOccupancy();
 
@@ -329,11 +329,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       error: (error) => {
         console.error('Failed to load vessels from API:', error);
         console.error('Error details:', error.message || error);
-        
+
         // Create empty vessels instance to prevent errors
         this.vessels = new Vessels();
         this.sceneManager.addObject(this.vessels.object);
-        
+
         console.log('Created empty vessels instance due to API error');
 
         // Still try to load cranes
@@ -661,7 +661,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   refreshLayout(): void {
     console.log('Refreshing port layout...');
-    
+
     // Clear existing infrastructure
     if (this.portInfrastructure) {
       this.sceneManager.scene.remove(this.portInfrastructure.object);
@@ -713,17 +713,27 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         this.ocean.update(delta);
       }
 
+      // Update vessel animations
+      if (this.vessels) {
+        this.vessels.update(delta);
+      }
+
+      // Update dock labels for occupancy in every frame
+      if (this.vessels && this.portInfrastructure) {
+        this.updateDockLabelsForOccupancy();
+      }
+
       // Update UI controls (FPS counter)
       if (this.uiControls) {
         this.uiControls.update();
-        
+
         // Update scene info every 60 frames (~1 second at 60fps)
         if (Math.floor(this.clock.elapsedTime * 60) % 60 === 0) {
           this.uiControls.updateSceneInfo(this.sceneManager.scene, this.sceneManager.renderer);
         }
       }
     });
-    
+
     // Note: registerClickableObjects() is now called after API data loads in loadPortLayoutFromAPI()
   }
 
@@ -829,7 +839,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   private handleClick(event: MouseEvent): void {
     console.log('Canvas clicked at:', event.clientX, event.clientY);
-    
+
     const canvas = this.canvasRef.nativeElement;
     const pickedObject = this.objectPicker.pickObject(
       event.clientX,
@@ -843,10 +853,10 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (pickedObject) {
       // Clear previous selection
       this.clearSelection();
-      
+
       // Highlight the selected object
       this.highlightObject(pickedObject.mesh);
-      
+
       // Show info panel (without name and position - those are in details)
       this.selectedObjectInfo = {
         type: pickedObject.type,
@@ -871,22 +881,22 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     if (obj.type === 'vessel') {
       details['Type'] = 'Vessel';
-      
+
       // Get notification data if available
       if (obj.data) {
         const notification = obj.data;
-        
+
         // Vessel identification
         details['IMO Number'] = notification.vesselIMO || 'N/A';
         details['Notification ID'] = notification.id || 'N/A';
-        
+
         // Dock assignment
         details['Assigned Dock'] = notification.assignedDock || 'Anchorage (No dock assigned)';
-        
+
         // Cargo information
         details['Cargo Type'] = this.getCargoTypeName(notification.cargoType);
         details['Cargo Volume'] = notification.cargoVolume ? `${notification.cargoVolume} TEU` : 'N/A';
-        
+
         // Schedule
         if (notification.expectedArrival) {
           details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
@@ -894,21 +904,21 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         if (notification.expectedDeparture) {
           details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
         }
-        
+
         // Status
         details['Status'] = this.getNotificationStatusName(notification.status);
-        
+
         // Special requirements
         if (notification.specialRequirements) {
           details['Special Requirements'] = notification.specialRequirements;
         }
-        
+
         // Organization
         if (notification.organizationId) {
           details['Organization ID'] = notification.organizationId;
         }
       }
-      
+
       // Get position
       if (obj.mesh && obj.mesh.position) {
         details['Position'] = `(${obj.mesh.position.x.toFixed(1)}, ${obj.mesh.position.y.toFixed(1)}, ${obj.mesh.position.z.toFixed(1)})`;
@@ -922,7 +932,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         details['Length'] = `${obj.data.length || 0}m`;
         details['Depth'] = `${obj.data.depth || 0}m`;
         details['Max Draft'] = `${obj.data.maxDraft || 0}m`;
-        
+
         // Allowed vessel types
         if (obj.data.allowedVesselTypeNames && obj.data.allowedVesselTypeNames.length > 0) {
           details['Allowed Vessels'] = obj.data.allowedVesselTypeNames.join(', ');
@@ -937,13 +947,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         details['Name'] = obj.data.name || 'N/A';
         details['Location'] = obj.data.location || 'N/A';
         details['Storage Type'] = obj.data.type || 'N/A';
-        
+
         // Capacity information
         details['Max Capacity'] = `${obj.data.maximumCapacityTEUs || 0} TEUs`;
         details['Current Occupancy'] = `${obj.data.currentOccupancyTEUs || 0} TEUs`;
         details['Available Capacity'] = `${obj.data.availableCapacityTEUs || 0} TEUs`;
         details['Occupancy'] = `${(obj.data.occupancyPercentage || 0).toFixed(1)}%`;
-        
+
         // Dock distances - show each dock with its distance
         if (obj.data.dockDistances && Object.keys(obj.data.dockDistances).length > 0) {
           const dockEntries = Object.entries(obj.data.dockDistances)
@@ -963,13 +973,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         // Warehouse properties from database (same as storage area)
         details['Name'] = obj.data.name || 'N/A';
         details['Location'] = obj.data.location || 'N/A';
-        
+
         // Capacity information
         details['Max Capacity'] = `${obj.data.maximumCapacityTEUs || 0} TEUs`;
         details['Current Occupancy'] = `${obj.data.currentOccupancyTEUs || 0} TEUs`;
         details['Available Capacity'] = `${obj.data.availableCapacityTEUs || 0} TEUs`;
         details['Occupancy'] = `${(obj.data.occupancyPercentage || 0).toFixed(1)}%`;
-        
+
         // Dock distances - show each dock with its distance
         if (obj.data.dockDistances && Object.keys(obj.data.dockDistances).length > 0) {
           const dockEntries = Object.entries(obj.data.dockDistances)
@@ -993,7 +1003,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   private highlightObject(mesh: THREE.Group): void {
     this.selectedObject = mesh;
-    
+
     // Add a subtle emissive glow to all meshes in the group
     mesh.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -1005,7 +1015,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             const clonedMaterial = material.clone();
             child.material = clonedMaterial;
           }
-          
+
           // Set highlight color (green glow) on the cloned material
           const currentMaterial = child.material as THREE.MeshStandardMaterial;
           currentMaterial.emissive.setHex(0x00ff00);
@@ -1029,7 +1039,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
             if (currentMaterial) {
               currentMaterial.dispose();
             }
-            
+
             // Restore the original material
             child.material = child.userData['originalMaterial'];
             delete child.userData['originalMaterial'];
@@ -1056,25 +1066,21 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    // Get list of occupied docks
-    const occupiedDocks = new Set<string>();
-    this.vessels.vesselNotifications.forEach((notification) => {
-      if (notification.assignedDock) {
-        occupiedDocks.add(notification.assignedDock);
-      }
-    });
+    // Get the set of currently docked vessel docks
+    const occupiedDocks = this.vessels.getOccupiedDocks();
 
-    console.log(`Occupied docks: ${Array.from(occupiedDocks).join(', ')}`);
-
-    // Update each dock's label
+    // Update each dock's label based on its occupancy state
     this.portInfrastructure.docks.forEach((dockGroup, dockId) => {
       const isOccupied = occupiedDocks.has(dockId);
-      
-      // Find the label sprite in the dock group
       const label = dockGroup.getObjectByName('Label') as THREE.Sprite;
+
       if (label && label.material) {
-        // Update the label with warning if occupied (use ID, not name)
-        this.updateDockLabel(label, dockId, isOccupied);
+        // A simple check to avoid unnecessary texture updates
+        const needsUpdate = (label.userData['isOccupied'] !== isOccupied);
+        if (needsUpdate) {
+          this.updateDockLabel(label, dockId, isOccupied);
+          label.userData['isOccupied'] = isOccupied; // Store current state
+        }
       }
     });
   }
@@ -1101,13 +1107,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       context.fillStyle = 'rgba(0, 0, 0, 0.7)';
     }
     context.fillRect(0, 0, canvas.width, canvas.height);
-    
+
     // Add warning symbol if occupied
     let displayText = dockName;
     if (isOccupied) {
       displayText = '⚠ ' + dockName + ' ⚠';
     }
-    
+
     // Add text
     context.font = 'bold 56px Arial';
     context.fillStyle = '#FFFFFF';
@@ -1115,7 +1121,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     context.lineWidth = 4;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    
+
     // Draw text with outline for better visibility
     context.strokeText(displayText, canvas.width / 2, canvas.height / 2);
     context.fillText(displayText, canvas.width / 2, canvas.height / 2);
@@ -1123,7 +1129,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Update the sprite's texture
     const texture = new THREE.CanvasTexture(canvas);
     texture.needsUpdate = true;
-    
+
     if (sprite.material instanceof THREE.SpriteMaterial) {
       sprite.material.map = texture;
       sprite.material.needsUpdate = true;
@@ -1135,7 +1141,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   private getCargoTypeName(cargoType: number | undefined): string {
     if (cargoType === undefined || cargoType === null) return 'N/A';
-    
+
     const cargoTypes: { [key: number]: string } = {
       0: 'Containers',
       1: 'Bulk',
@@ -1144,7 +1150,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       4: 'Vehicles',
       5: 'Passengers'
     };
-    
+
     return cargoTypes[cargoType] || `Unknown (${cargoType})`;
   }
 
@@ -1153,7 +1159,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   private getNotificationStatusName(status: number | undefined): string {
     if (status === undefined || status === null) return 'N/A';
-    
+
     const statuses: { [key: number]: string } = {
       0: 'Pending',
       1: 'Approved',
@@ -1161,7 +1167,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       3: 'Cancelled',
       4: 'Completed'
     };
-    
+
     return statuses[status] || `Unknown (${status})`;
   }
 }
