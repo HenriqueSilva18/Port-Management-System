@@ -4,6 +4,17 @@ import { NotificationDto } from '../../api/models/notification-dto';
 import { DockLayoutDto } from './models/port-layout.interface';
 
 /**
+ * Animation states for vessels
+ */
+export enum VesselAnimationState {
+  AT_SPAWN,
+  ARRIVING,
+  DOCKED,
+  DEPARTING,
+  GONE
+}
+
+/**
  * Vessel data interface - represents vessel information from notifications
  */
 export interface VesselData {
@@ -13,165 +24,111 @@ export interface VesselData {
 }
 
 /**
+ * Represents the saved state of a vessel.
+ */
+interface SavedVesselState {
+  position: { x: number; y: number; z: number };
+  rotation: { x: number; y: number; z: number; order: THREE.EulerOrder };
+  animationState: VesselAnimationState;
+}
+
+/**
  * Vessels class manages 3D representations of vessels (ships) in the port.
- * Based on Basic_Thumb_Raiser pattern where each major 3D element is a separate class
- * that encapsulates its own Three.js objects and logic.
- *
- * Requirements:
- * - 3.1: Fetch vessel data from existing REST APIs
- * - 3.2: Fetch major resource data from existing REST APIs
- * - 3.3: Render vessels only from approved vessel visit notifications
- * - 3.4: Position vessel at assigned dock location when berth is assigned
- * - 3.5: Position vessel at default location when no berth is assigned
  */
 export class Vessels {
-  // Main group containing all vessel objects
   public object: THREE.Group;
-
-  // Map to store vessel objects by notification ID for easy access
   public vessels: Map<string, THREE.Group>;
-
-  // Map to store notification data by notification ID
   public vesselNotifications: Map<string, NotificationDto>;
-
-  // Map of dock layouts for positioning vessels
+  private vesselAnimationState: Map<string, VesselAnimationState>;
   private dockLayouts: Map<string, DockLayoutDto>;
-
-  // Default anchorage position for vessels without assigned docks
   private defaultAnchoragePosition: THREE.Vector3;
 
-  // Static cache for loaded vessel model to avoid reloading
   private static vesselModelCache: THREE.Group | null = null;
   private static vesselModelLoading: Promise<THREE.Group> | null = null;
 
-  /**
-   * Creates a new Vessels instance
-   * @param dockLayouts - Map of dock IDs to their layout data for positioning
-   * @param defaultAnchoragePosition - Default position for vessels without assigned docks
-   */
+  private readonly SPAWN_POINT = new THREE.Vector3(1200, 7, 0);
+  private readonly DEPART_POINT = new THREE.Vector3(-1200, 7, 0);
+  private readonly ANIMATION_SPEED = 50;
+
   constructor(
     dockLayouts: Map<string, DockLayoutDto> = new Map(),
-    defaultAnchoragePosition: THREE.Vector3 = new THREE.Vector3(100, 0, 100)
+    defaultAnchoragePosition: THREE.Vector3 = new THREE.Vector3(100, 7, 100)
   ) {
-    // Initialize the main group to hold all vessel objects
     this.object = new THREE.Group();
     this.object.name = 'Vessels';
-
-    // Initialize map for storing vessel 3D objects
     this.vessels = new Map<string, THREE.Group>();
-
-    // Initialize map for storing notification data
     this.vesselNotifications = new Map<string, NotificationDto>();
-
-    // Store dock layouts for positioning
+    this.vesselAnimationState = new Map<string, VesselAnimationState>();
     this.dockLayouts = dockLayouts;
-
-    // Store default anchorage position
     this.defaultAnchoragePosition = defaultAnchoragePosition;
+
+    // Add event listener to save state before the page is unloaded
+    window.addEventListener('beforeunload', () => this.saveVesselStates());
   }
 
-  /**
-   * Creates vessels from approved notifications
-   * Requirements: 3.3 - Render vessels only from approved vessel visit notifications
-   *
-   * @param notifications - Array of vessel visit notifications
-   * @returns Number of vessels created
-   */
   createVesselsFromNotifications(notifications: NotificationDto[]): number {
-    // Filter to only approved notifications (status = 1 for Approved)
-    const approvedNotifications = notifications.filter(
-      notification => notification.status === 1 // NotificationStatus.Approved
-    );
+    const now = new Date();
+    const savedStates = this.getAllSavedStates();
 
-    console.log(`Creating vessels from ${approvedNotifications.length} approved notifications (out of ${notifications.length} total)`);
+    const activeNotifications = notifications.filter(notification => {
+      if (!notification.id) return false;
 
-    // Create a vessel for each approved notification
-    let skippedCount = 0;
-    approvedNotifications.forEach(notification => {
-      if (notification.id) {
-        const vessel = this.createVessel(notification);
-        if (!vessel) {
-          skippedCount++;
-        }
+      // Keep the notification if the vessel was on screen before a refresh.
+      if (savedStates && savedStates[notification.id]) {
+        return true;
       }
+
+      // Otherwise, only create new vessels if their departure time is in the future.
+      if (!notification.expectedDeparture) return true;
+      const departureTime = new Date(notification.expectedDeparture);
+      return departureTime > now;
     });
 
-    if (skippedCount > 0) {
-      console.log(`Skipped ${skippedCount} vessel(s) due to missing docks in visualization`);
-    }
+    console.log(`Displaying ${activeNotifications.length} active vessel visits.`);
+
+    activeNotifications.forEach(notification => {
+      if (notification.id) {
+        this.createVessel(notification);
+      }
+    });
 
     return this.vessels.size;
   }
 
-  /**
-   * Creates a vessel 3D model by loading a GLB file
-   * Requirements:
-   * - 3.3: Render vessels only from approved vessel visit notifications
-   * - 3.4: Position vessel at assigned dock location when berth is assigned
-   * - 3.5: Position vessel at default location when no berth is assigned
-   *
-   * @param notification - Vessel visit notification data
-   * @returns A Three.js Group containing the vessel geometry, or null if vessel should not be created
-   */
   createVessel(notification: NotificationDto): THREE.Group | null {
-    // Validate: If vessel has an assigned dock, check if that dock exists in the visualization
-    if (notification.assignedDock) {
-      const dockExists = this.dockLayouts.has(notification.assignedDock);
-      if (!dockExists) {
-        console.warn(`Skipping vessel ${notification.vesselIMO || notification.id}: assigned dock "${notification.assignedDock}" not found in visualization`);
-        return null;
-      }
+    if (notification.assignedDock && !this.dockLayouts.has(notification.assignedDock)) {
+      console.warn(`Skipping vessel: assigned dock "${notification.assignedDock}" not found.`);
+      return null;
     }
 
     const vesselGroup = new THREE.Group();
     vesselGroup.name = `Vessel_${notification.id}`;
 
-    // Determine vessel scale based on cargo volume
-    // Larger cargo volume = larger vessel
-    const cargoVolume = notification.cargoVolume || 1000; // Default to 1000 TEU
-    const scale = Math.min(2.0, Math.max(0.5, cargoVolume / 1000)); // 0.5-2.0x scale based on cargo
+    const cargoVolume = notification.cargoVolume || 1000;
+    const scale = Math.min(2.0, Math.max(0.5, cargoVolume / 1000));
 
-    // Use cached model if available, otherwise load it
     if (Vessels.vesselModelCache) {
-      // Clone the cached model for this instance
       const model = Vessels.vesselModelCache.clone();
       this.setupVesselModel(model, vesselGroup, notification, scale);
     } else if (Vessels.vesselModelLoading) {
-      // Model is currently loading, wait for it
-      Vessels.vesselModelLoading.then((cachedModel) => {
+      Vessels.vesselModelLoading.then(cachedModel => {
         const model = cachedModel.clone();
         this.setupVesselModel(model, vesselGroup, notification, scale);
       });
     } else {
-      // Load the model for the first time
       Vessels.vesselModelLoading = new Promise((resolve, reject) => {
-        const loader = new GLTFLoader();
-        loader.load(
+        new GLTFLoader().load(
           '/assets/models/cargo_ship.glb',
-          (gltf) => {
-            const originalModel = gltf.scene;
-            console.log(`✓ Vessel model loaded and cached`);
-
-            // Cache the original model
-            Vessels.vesselModelCache = originalModel;
+          gltf => {
+            Vessels.vesselModelCache = gltf.scene;
             Vessels.vesselModelLoading = null;
-
-            // Use a clone for this instance
-            const model = originalModel.clone();
+            const model = gltf.scene.clone();
             this.setupVesselModel(model, vesselGroup, notification, scale);
-
-            resolve(originalModel);
+            resolve(gltf.scene);
           },
-          (progress) => {
-            // Log loading progress
-            const percent = (progress.loaded / progress.total) * 100;
-            console.log(`Loading vessel model: ${percent.toFixed(0)}%`);
-          },
-          (error: unknown) => {
-            console.error(`Error loading vessel model from /assets/models/cargo_ship.glb:`, error);
-            if (error instanceof Error) {
-              console.error('Error details:', error.message);
-            }
+          undefined,
+          error => {
+            console.error(`Error loading vessel model:`, error);
             Vessels.vesselModelLoading = null;
             this.createFallbackVessel(vesselGroup, notification);
             reject(error);
@@ -180,369 +137,221 @@ export class Vessels {
       });
     }
 
-    // Store the vessel and notification data in the maps
     if (notification.id) {
       this.vessels.set(notification.id, vesselGroup);
       this.vesselNotifications.set(notification.id, notification);
+
+      // Restore state from localStorage or set to default
+      const savedState = this.loadVesselState(notification.id);
+      if (savedState) {
+        vesselGroup.position.set(savedState.position.x, savedState.position.y, savedState.position.z);
+        vesselGroup.rotation.set(savedState.rotation.x, savedState.rotation.y, savedState.rotation.z, savedState.rotation.order as THREE.EulerOrder);
+        this.vesselAnimationState.set(notification.id, savedState.animationState);
+      } else {
+        vesselGroup.position.copy(this.SPAWN_POINT);
+        this.vesselAnimationState.set(notification.id, VesselAnimationState.AT_SPAWN);
+      }
     }
 
-    // Add to the main vessels group
     this.object.add(vesselGroup);
-
     return vesselGroup;
   }
 
-  /**
-   * Sets up a vessel model with proper scaling, materials, and labels
-   * @param model - The loaded 3D model
-   * @param vesselGroup - The group to add the model to
-   * @param notification - Vessel notification data
-   * @param scale - Scale factor based on cargo volume
-   */
   private setupVesselModel(model: THREE.Group, vesselGroup: THREE.Group, notification: NotificationDto, scale: number): void {
     model.name = 'VesselModel';
-
-    // Calculate the model's bounding box to understand its size
     const box = new THREE.Box3().setFromObject(model);
     const modelSize = new THREE.Vector3();
     box.getSize(modelSize);
     const center = new THREE.Vector3();
     box.getCenter(center);
 
-    console.log(`Vessel model original size: ${modelSize.x.toFixed(2)} x ${modelSize.y.toFixed(2)} x ${modelSize.z.toFixed(2)}`);
-    console.log(`Vessel model center: ${center.x.toFixed(2)}, ${center.y.toFixed(2)}, ${center.z.toFixed(2)}`);
-
-    // The model might be very small or very large - let's scale it to a reasonable size
-    // Target size: approximately 100-150 units long (typical cargo ship)
-    const targetLength = 220; // Target length in scene units
+    const targetLength = 220;
     const currentLength = Math.max(modelSize.x, modelSize.y, modelSize.z);
     const baseScale = targetLength / currentLength;
-
-    // Apply base scale multiplied by cargo volume scale
     const finalScale = baseScale * scale;
     model.scale.set(finalScale, finalScale, finalScale);
-
-    console.log(`Vessel scale: base=${baseScale.toFixed(3)}, cargo=${scale.toFixed(3)}, final=${finalScale.toFixed(3)}`);
-
-    // Center the model at origin (so it rotates around its center)
     model.position.set(-center.x * finalScale, -center.y * finalScale, -center.z * finalScale);
 
-    // Enable shadows and optimize materials
-    model.traverse((child) => {
+    model.traverse(child => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
-
-        // Optimize materials
-        if (child.material) {
-          const materials = Array.isArray(child.material) ? child.material : [child.material];
-
-          materials.forEach((mat) => {
-            if (mat instanceof THREE.MeshStandardMaterial) {
-              mat.metalness = mat.metalness ?? 0.3;
-              mat.roughness = mat.roughness ?? 0.7;
-
-              // Optimize texture settings
-              if (mat.map) {
-                mat.map.generateMipmaps = true;
-              }
-            }
-          });
-        }
       }
     });
 
-    // Add the model to the vessel group
     vesselGroup.add(model);
 
-    // Position the vessel based on assigned dock or default anchorage
-    this.positionVessel(vesselGroup, notification);
-
-    // Calculate height for label positioning after scaling
     const scaledBox = new THREE.Box3().setFromObject(model);
-    const scaledSize = new THREE.Vector3();
-    scaledBox.getSize(scaledSize);
-    const height = scaledSize.y;
-
-    console.log(`Vessel final size after scaling: ${scaledSize.x.toFixed(2)} x ${scaledSize.y.toFixed(2)} x ${scaledSize.z.toFixed(2)}`);
-
-    // Add text label for the vessel (using IMO number)
+    const height = scaledBox.getSize(new THREE.Vector3()).y;
     const labelText = notification.vesselIMO || notification.id || 'Unknown';
     this.createTextLabel(labelText, vesselGroup, height + 5);
   }
 
-  /**
-   * Creates a simple fallback vessel if the GLB model fails to load
-   * @param vesselGroup - The group to add the fallback geometry to
-   * @param notification - Vessel notification data
-   */
   private createFallbackVessel(vesselGroup: THREE.Group, notification: NotificationDto): void {
-    // Determine vessel dimensions based on cargo volume
     const cargoVolume = notification.cargoVolume || 1000;
     const length = Math.min(200, Math.max(50, cargoVolume / 10));
     const width = length / 6;
     const height = width * 0.8;
 
-    // Create a simple box as fallback
     const geometry = new THREE.BoxGeometry(length, height, width);
-    const material = new THREE.MeshStandardMaterial({
-      color: 0x2C3E50,
-      roughness: 0.6,
-      metalness: 0.4
-    });
+    const material = new THREE.MeshStandardMaterial({ color: 0x2C3E50 });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'FallbackVessel';
     mesh.position.y = height / 2;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     vesselGroup.add(mesh);
 
-    // Position the vessel
-    this.positionVessel(vesselGroup, notification);
-
-    // Add text label
     const labelText = notification.vesselIMO || notification.id || 'Unknown';
     this.createTextLabel(labelText, vesselGroup, height + 10);
   }
 
-  /**
-   * Positions a vessel based on its assigned dock or default anchorage
-   * Requirements:
-   * - 3.4: Position vessel at assigned dock location when berth is assigned
-   * - 3.5: Position vessel at default location when no berth is assigned
-   *
-   * @param vesselGroup - The vessel group to position
-   * @param notification - Vessel notification data containing dock assignment
-   */
-  private positionVessel(vesselGroup: THREE.Group, notification: NotificationDto): void {
+  private getTargetPosition(notification: NotificationDto): THREE.Vector3 {
     if (notification.assignedDock) {
-      // Vessel has an assigned dock - position at the dock
       const dockLayout = this.dockLayouts.get(notification.assignedDock);
-
       if (dockLayout) {
-        // Check if berth position is explicitly set and different from dock position
-        const hasBerthPosition = dockLayout.berthPosition &&
-          (dockLayout.berthPosition.x !== dockLayout.position.x ||
-           dockLayout.berthPosition.y !== dockLayout.position.y ||
-           dockLayout.berthPosition.z !== dockLayout.position.z);
-
-        if (hasBerthPosition) {
-          // DOCK-SPECIFIC ADJUSTMENTS: Different offsets for different docks
-          let adjustX = 0;
-          let adjustY = 7;  // Keep vessels at water level
-          let adjustZ = 0;
-
-          // Get dock name/ID to determine which adjustment to use
-          const dockId = notification.assignedDock || '';
-          const dockName = dockLayout.name || '';
-
-          // Check if this is a West dock (adjust based on your dock naming)
-          if (dockName.toLowerCase().includes('west') || dockId.toLowerCase().includes('west')) {
-            // West docks adjustment
-            adjustX = -25;
-            adjustY = 7;
-            adjustZ = 0;
-          } else if (dockName.toLowerCase().includes('east') || dockId.toLowerCase().includes('east')) {
-            // East docks adjustment
-            adjustX = 30;
-            adjustY = 7;
-            adjustZ = 0;
-          } else if (dockName.toLowerCase().includes('north') || dockId.toLowerCase().includes('north')) {
-            // North docks adjustment
-            adjustX = 0;
-            adjustY = 7;
-            adjustZ = -30;
-          } else if (dockName.toLowerCase().includes('south') || dockId.toLowerCase().includes('south')) {
-            // South docks adjustment - move vessel away from dock
-            adjustX = 0;
-            adjustY = 7;
-            adjustZ = 35;  // Increased from 20 to move vessel further from dock
-          } else {
-            // Default adjustment for other docks
-            adjustX = 0;
-            adjustY = 7;
-            adjustZ = 0;
-          }
-
-          vesselGroup.position.set(
-            dockLayout.berthPosition.x + adjustX,
-            dockLayout.berthPosition.y + adjustY,
-            dockLayout.berthPosition.z + adjustZ
-          );
-          console.log(`Positioned vessel ${notification.vesselIMO} at dock ${notification.assignedDock} (${dockName}) berth (adjusted): X=${adjustX}, Y=${adjustY}, Z=${adjustZ} -> (${vesselGroup.position.x.toFixed(1)}, ${vesselGroup.position.y.toFixed(1)}, ${vesselGroup.position.z.toFixed(1)})`);
+        const targetPosition = new THREE.Vector3();
+        if (dockLayout.berthPosition) {
+          targetPosition.set(dockLayout.berthPosition.x, dockLayout.berthPosition.y + 7, dockLayout.berthPosition.z);
         } else {
-          // Calculate berth position based on dock rotation
-          // Vessels should be positioned alongside the dock (perpendicular to dock length)
-          const offsetDistance = 30; // Distance from dock center to berth (adjust as needed)
-
-          // Calculate offset based on dock's Y rotation (heading)
-          const yRotation = dockLayout.rotation.y;
-
-          // Perpendicular offset (90 degrees to the dock's orientation)
-          const offsetX = Math.cos(yRotation + Math.PI / 2) * offsetDistance;
-          const offsetZ = Math.sin(yRotation + Math.PI / 2) * offsetDistance;
-
-          vesselGroup.position.set(
-            dockLayout.position.x + offsetX,
-            dockLayout.position.y,
-            dockLayout.position.z + offsetZ
-          );
-          console.log(`Positioned vessel ${notification.vesselIMO} at dock ${notification.assignedDock} (calculated berth): (${vesselGroup.position.x.toFixed(1)}, ${vesselGroup.position.y.toFixed(1)}, ${vesselGroup.position.z.toFixed(1)})`);
+          targetPosition.copy(dockLayout.position);
         }
-
-        // Rotate vessel to align with dock orientation
-        vesselGroup.rotation.set(
-          dockLayout.rotation.x,
-          dockLayout.rotation.y,
-          dockLayout.rotation.z
-        );
-      } else {
-        // Dock layout not found - use default anchorage
-        console.warn(`Dock layout not found for dock ${notification.assignedDock}, using default anchorage`);
-        vesselGroup.position.copy(this.defaultAnchoragePosition);
+        return targetPosition;
       }
-    } else {
-      // No assigned dock - position at default anchorage
-      vesselGroup.position.copy(this.defaultAnchoragePosition);
-      console.log(`Positioned vessel ${notification.vesselIMO} at default anchorage: (${this.defaultAnchoragePosition.x}, ${this.defaultAnchoragePosition.y}, ${this.defaultAnchoragePosition.z})`);
     }
+    return this.defaultAnchoragePosition.clone();
   }
 
-  /**
-   * Updates the position of a vessel (e.g., when dock assignment changes)
-   *
-   * @param notificationId - The notification ID of the vessel to update
-   * @param notification - Updated notification data
-   */
-  updateVesselPosition(notificationId: string, notification: NotificationDto): void {
-    const vesselGroup = this.vessels.get(notificationId);
-    if (vesselGroup) {
-      this.positionVessel(vesselGroup, notification);
-    }
+  update(delta: number): void {
+    const now = new Date();
+    this.vessels.forEach((vesselGroup, id) => {
+      const notification = this.vesselNotifications.get(id);
+      let state = this.vesselAnimationState.get(id);
+
+      if (!notification || state === VesselAnimationState.GONE) return;
+
+      const arrivalTime = notification.expectedArrival ? new Date(notification.expectedArrival) : null;
+      const departureTime = notification.expectedDeparture ? new Date(notification.expectedDeparture) : null;
+
+      if (arrivalTime && now >= arrivalTime && state === VesselAnimationState.AT_SPAWN) {
+        state = VesselAnimationState.ARRIVING;
+        this.vesselAnimationState.set(id, state);
+      }
+      if (departureTime && now >= departureTime && state === VesselAnimationState.DOCKED) {
+        state = VesselAnimationState.DEPARTING;
+        this.vesselAnimationState.set(id, state);
+      }
+
+      const targetPosition = this.getTargetPosition(notification);
+
+      switch (state) {
+        case VesselAnimationState.ARRIVING:
+          vesselGroup.lookAt(targetPosition);
+          vesselGroup.rotateY(Math.PI / 2);
+          if (vesselGroup.position.distanceTo(targetPosition) < 1) {
+            vesselGroup.position.copy(targetPosition);
+            if (notification.assignedDock) {
+              const dockLayout = this.dockLayouts.get(notification.assignedDock);
+              if (dockLayout) {
+                vesselGroup.rotation.y = dockLayout.rotation.y - Math.PI / 2;
+              }
+            }
+            this.vesselAnimationState.set(id, VesselAnimationState.DOCKED);
+          } else {
+            const direction = new THREE.Vector3().subVectors(targetPosition, vesselGroup.position).normalize();
+            vesselGroup.position.add(direction.multiplyScalar(this.ANIMATION_SPEED * delta));
+          }
+          break;
+        case VesselAnimationState.DEPARTING:
+          vesselGroup.lookAt(this.DEPART_POINT);
+          vesselGroup.rotateY(Math.PI / 2);
+          if (vesselGroup.position.distanceTo(this.DEPART_POINT) < 1) {
+            this.vesselAnimationState.set(id, VesselAnimationState.GONE);
+            vesselGroup.visible = false;
+          } else {
+            const direction = new THREE.Vector3().subVectors(this.DEPART_POINT, vesselGroup.position).normalize();
+            vesselGroup.position.add(direction.multiplyScalar(this.ANIMATION_SPEED * delta));
+          }
+          break;
+      }
+    });
   }
 
-  /**
-   * Gets a vessel 3D object by notification ID
-   *
-   * @param notificationId - The notification ID
-   * @returns The vessel 3D group or undefined if not found
-   */
-  getVessel(notificationId: string): THREE.Group | undefined {
-    return this.vessels.get(notificationId);
+  public getOccupiedDocks(): Set<string> {
+    const occupiedDocks = new Set<string>();
+    this.vesselAnimationState.forEach((state, notificationId) => {
+      if (state === VesselAnimationState.DOCKED) {
+        const notification = this.vesselNotifications.get(notificationId);
+        if (notification && notification.assignedDock) {
+          occupiedDocks.add(notification.assignedDock);
+        }
+      }
+    });
+    return occupiedDocks;
   }
 
-  /**
-   * Gets notification data for a vessel by notification ID
-   *
-   * @param notificationId - The notification ID
-   * @returns The notification data or undefined if not found
-   */
-  getVesselNotification(notificationId: string): NotificationDto | undefined {
-    return this.vesselNotifications.get(notificationId);
+  private saveVesselStates(): void {
+    const states: { [key: string]: SavedVesselState } = {};
+    this.vessels.forEach((vessel, id) => {
+      const animationState = this.vesselAnimationState.get(id);
+      if (animationState !== undefined) {
+        states[id] = {
+          position: { x: vessel.position.x, y: vessel.position.y, z: vessel.position.z },
+          rotation: { x: vessel.rotation.x, y: vessel.rotation.y, z: vessel.rotation.z, order: vessel.rotation.order },
+          animationState: animationState
+        };
+      }
+    });
+    localStorage.setItem('vesselStates', JSON.stringify(states));
   }
 
-  /**
-   * Removes a vessel from the scene
-   *
-   * @param notificationId - The notification ID of the vessel to remove
-   */
-  removeVessel(notificationId: string): void {
-    const vesselGroup = this.vessels.get(notificationId);
-    if (vesselGroup) {
-      this.object.remove(vesselGroup);
-      this.disposeGroup(vesselGroup);
-      this.vessels.delete(notificationId);
-    }
+  private loadVesselState(id: string): SavedVesselState | null {
+    const savedStates = this.getAllSavedStates();
+    return savedStates ? savedStates[id] : null;
   }
 
-  /**
-   * Creates a 3D text label using a canvas texture
-   *
-   * @param text - The text to display
-   * @param parent - The parent group to add the label to
-   * @param height - Height above the parent to position the label
-   */
+  private getAllSavedStates(): { [key: string]: SavedVesselState } | null {
+    const savedStates = localStorage.getItem('vesselStates');
+    return savedStates ? JSON.parse(savedStates) : null;
+  }
+
   private createTextLabel(text: string, parent: THREE.Group, height: number): void {
-    // Create canvas for text texture
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     if (!context) return;
-
-    // Set canvas size
     canvas.width = 512;
     canvas.height = 128;
-
-    // Configure text style with better visibility
-    context.fillStyle = 'rgba(0, 0, 0, 0.7)'; // Semi-transparent black background
+    context.fillStyle = 'rgba(0, 0, 0, 0.7)';
     context.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Add white text
     context.font = 'bold 56px Arial';
     context.fillStyle = '#FFFFFF';
-    context.strokeStyle = '#000000';
-    context.lineWidth = 4;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-
-    // Draw text with outline for better visibility
-    context.strokeText(text, canvas.width / 2, canvas.height / 2);
     context.fillText(text, canvas.width / 2, canvas.height / 2);
-
-    // Create texture from canvas
     const texture = new THREE.CanvasTexture(canvas);
-    texture.needsUpdate = true;
-
-    // Create sprite material with the texture
-    const spriteMaterial = new THREE.SpriteMaterial({
-      map: texture,
-      transparent: true,
-      depthTest: true,
-      depthWrite: false
-    });
-
-    // Create sprite
+    const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true });
     const sprite = new THREE.Sprite(spriteMaterial);
-    sprite.scale.set(25, 6.25, 1); // Larger scale for better readability
+    sprite.scale.set(25, 6.25, 1);
     sprite.position.set(0, height, 0);
     sprite.name = 'Label';
-
     parent.add(sprite);
   }
 
-  /**
-   * Disposes of all vessel objects and cleans up resources
-   */
   dispose(): void {
-    // Dispose of all vessel objects
-    this.vessels.forEach(vessel => {
-      this.disposeGroup(vessel);
-    });
+    window.removeEventListener('beforeunload', () => this.saveVesselStates());
+    this.vessels.forEach(vessel => this.disposeGroup(vessel));
     this.vessels.clear();
-
-    // Clear notification data
     this.vesselNotifications.clear();
-
-    // Clear the main group
+    this.vesselAnimationState.clear();
     this.object.clear();
   }
 
-  /**
-   * Helper method to dispose of a Three.js group and its children
-   *
-   * @param group - The group to dispose
-   */
   private disposeGroup(group: THREE.Group): void {
-    group.traverse((object) => {
+    group.traverse(object => {
       if (object instanceof THREE.Mesh) {
-        if (object.geometry) {
-          object.geometry.dispose();
-        }
-        if (object.material) {
-          if (Array.isArray(object.material)) {
-            object.material.forEach(material => material.dispose());
-          } else {
-            object.material.dispose();
-          }
+        object.geometry?.dispose();
+        if (Array.isArray(object.material)) {
+          object.material.forEach(material => material.dispose());
+        } else {
+          object.material?.dispose();
         }
       }
     });
