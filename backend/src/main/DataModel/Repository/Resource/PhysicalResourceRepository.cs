@@ -44,6 +44,19 @@ namespace DataModel.Repository.Resource
                     })
                     .ToList();
             }
+            
+            if (resource.OperationalWindows.Any())
+            {
+                dm.OperationalWindows = resource.OperationalWindows
+                    .Select(ow => new PhysicalResourceOperationalWindowDataModel
+                    {
+                        ResourceCode = resource.Code.Value,
+                        DayOfWeek = (int)ow.Day,
+                        StartMinutes = (int)ow.Start.TotalMinutes,
+                        EndMinutes = (int)ow.End.TotalMinutes
+                    })
+                    .ToList();
+            }
 
 
             await _context.Set<PhysicalResourceDataModel>().AddAsync(dm);
@@ -65,8 +78,8 @@ namespace DataModel.Repository.Resource
             tracked.Status = (int)resource.Status;
             tracked.SetupTimeSeconds = resource.SetupTimeSeconds;
 
+            // ----- REQUIRED STAFF -----
             tracked.RequiredStaff.Clear();
-
             foreach (var kvp in resource.RequiredStaff)
             {
                 tracked.RequiredStaff.Add(new PhysicalResourceRequiredStaffDataModel
@@ -76,6 +89,21 @@ namespace DataModel.Repository.Resource
                     Count = kvp.Value
                 });
             }
+            
+            // ----- OPERATIONAL WINDOWS -----
+            tracked.OperationalWindows.Clear();
+            foreach (var ow in resource.OperationalWindows)
+            {
+                tracked.OperationalWindows.Add(new PhysicalResourceOperationalWindowDataModel
+                {
+                    ResourceCode = resource.Code.Value,
+                    DayOfWeek = (int)ow.Day,
+                    StartMinutes = (int)ow.Start.TotalMinutes,
+                    EndMinutes = (int)ow.End.TotalMinutes
+                });
+            }
+
+            
         }
 
         public async Task<IReadOnlyCollection<PhysicalResource>> SearchAsync(
@@ -83,6 +111,7 @@ namespace DataModel.Repository.Resource
         {
             var query = _context.Set<PhysicalResourceDataModel>()
                         .Include(r => r.RequiredStaff)
+                        .Include(r => r.OperationalWindows)
                         .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(code))

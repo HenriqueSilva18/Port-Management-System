@@ -61,6 +61,7 @@ namespace DataModel.Mapper.Resource
                 OperationalWindows = domain.OperationalWindows
                     .Select(ow => new PhysicalResourceOperationalWindowDataModel
                     {
+                        ResourceCode = domain.Code.Value,
                         DayOfWeek = (int)ow.Day,
                         StartMinutes = (int)ow.Start.TotalMinutes,
                         EndMinutes = (int)ow.End.TotalMinutes
