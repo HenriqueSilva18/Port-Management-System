@@ -20,7 +20,7 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 % ============================================
 % HTTP Handlers
 % ============================================
- 
+
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/api/iarti/docs', handle_docs, []).
@@ -50,15 +50,15 @@ handle_docs(_Request) :-
             version: "1.0.0"
         },
         servers: [
-            _{url: "http://localhost:5050", description: "IARTI Server (Development)"}
+            _{url: "https://vs-gate.dei.isep.ipp.pt:40479", description: "IARTI Server"}
         ],
         paths: _{
-            "/api/iarti/schedule": _{
+            '/api/iarti/schedule': _{
                 get: _{summary: "Check scheduling service", description: "Returns status"},
                 post: _{summary: "Compute schedule", description: "Computes operational schedule dynamically"}
             },
-            "/api/iarti/health": _{get: _{summary: "Health check", description: "Service status"}},
-            "/api/iarti/docs": _{get: _{summary: "API documentation", description: "Swagger/OpenAPI spec"}}
+            '/api/iarti/health': _{get: _{summary: "Health check", description: "Service status"}},
+            '/api/iarti/docs': _{get: _{summary: "API documentation", description: "Swagger/OpenAPI spec"}}
         }
     }).
 
