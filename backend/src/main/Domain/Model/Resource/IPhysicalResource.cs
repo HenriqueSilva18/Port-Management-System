@@ -14,9 +14,11 @@ namespace Domain.Model.Resource
         string? AssignedArea { get; }     // e.g., "Dock A", "Yard B" or null for mobile
         ResourceStatus Status { get; }    // Active, Inactive, Maintenance
         int SetupTimeSeconds { get; }     // stored internally in seconds
-        IReadOnlyCollection<string> RequiredQualifications { get; }
+        IReadOnlyDictionary<string, int> RequiredStaff { get; }
+        IReadOnlyCollection<OperationalWindow> OperationalWindows { get; }
+        
     }
 
-    public enum ResourceType { CRANE = 1, TRUCK = 2 }
+    public enum ResourceType { STS_CRANE = 1, YARD_CRANE = 2, TRUCK = 3 }
     public enum ResourceStatus { ACTIVE = 1, INACTIVE = 2, MAINTENANCE = 3 }
 }

@@ -21,7 +21,9 @@ namespace Application.DTO.Resource
         public int SetupTimeMinutes { get; set; }
         public string SetupTimeFormatted { get; set; }
 
-        public List<string> RequiredQualifications { get; set; }
+        public Dictionary<string, int> RequiredStaff { get; set; }
+        public List<OperationalWindowDTO> OperationalWindows { get; set; }
+
 
         public static PhysicalResourceDTO FromDomain(PhysicalResource domain)
         {
@@ -37,7 +39,15 @@ namespace Application.DTO.Resource
                 Status = domain.Status.ToString(),
                 SetupTimeMinutes  = domain.SetupTimeSeconds / 60,
                 SetupTimeFormatted = FormatDuration(domain.SetupTimeSeconds),
-                RequiredQualifications = domain.RequiredQualifications.ToList()
+                RequiredStaff = domain.RequiredStaff.ToDictionary(q => q.Key, q => q.Value),
+                OperationalWindows = domain.OperationalWindows
+                .Select(ow => new OperationalWindowDTO
+                {
+                    Day = ow.Day.ToString(),
+                    StartTime = ow.Start.ToString(@"hh\:mm"),
+                    EndTime = ow.End.ToString(@"hh\:mm")
+                })
+                .ToList()
             };
         }
 

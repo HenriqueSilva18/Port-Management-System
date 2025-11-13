@@ -9,7 +9,18 @@ namespace DataModel.Mapper.Resource
     {
         public static PhysicalResource ToDomain(PhysicalResourceDataModel dm)
         {
-            var qualifications = dm.RequiredQualifications?.Select(q => q.Code).ToList();
+            var staff = dm.RequiredStaff?
+                .ToDictionary(
+                    x => x.QualificationCode,
+                    x => x.Count
+                ) ?? new Dictionary<string, int>();
+            
+            var windows = dm.OperationalWindows?
+                .Select(ow => new OperationalWindow(
+                    (DayOfWeek)ow.DayOfWeek,
+                    TimeSpan.FromMinutes(ow.StartMinutes),
+                    TimeSpan.FromMinutes(ow.EndMinutes)))
+                .ToList();
 
             return new PhysicalResource(
                 new Identifier(dm.Code),
@@ -21,12 +32,14 @@ namespace DataModel.Mapper.Resource
                 dm.AssignedArea,
                 (ResourceStatus)dm.Status,
                 dm.SetupTimeSeconds,
-                qualifications);
+                staff,
+                windows);
+
         }
 
         public static PhysicalResourceDataModel ToDataModel(PhysicalResource domain)
         {
-            return new PhysicalResourceDataModel
+            var dm = new PhysicalResourceDataModel
             {
                 Code = domain.Code.Value,
                 Description = domain.Description,
@@ -36,8 +49,27 @@ namespace DataModel.Mapper.Resource
                 AvgSpeedPerHour = domain.AvgSpeedPerHour,
                 AssignedArea = domain.AssignedArea,
                 Status = (int)domain.Status,
-                SetupTimeSeconds = domain.SetupTimeSeconds
+                SetupTimeSeconds = domain.SetupTimeSeconds,
+                RequiredStaff = domain.RequiredStaff
+                    .Select(kvp => new PhysicalResourceRequiredStaffDataModel
+                    {
+                        ResourceCode = domain.Code.Value,
+                        QualificationCode = kvp.Key,
+                        Count = kvp.Value
+                    })
+                    .ToList(),
+                OperationalWindows = domain.OperationalWindows
+                    .Select(ow => new PhysicalResourceOperationalWindowDataModel
+                    {
+                        DayOfWeek = (int)ow.Day,
+                        StartMinutes = (int)ow.Start.TotalMinutes,
+                        EndMinutes = (int)ow.End.TotalMinutes
+                    })
+                    .ToList()
             };
+
+            return dm;
+
         }
     }
 }

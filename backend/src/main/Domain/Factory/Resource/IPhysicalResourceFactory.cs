@@ -16,6 +16,7 @@ namespace Domain.Factory.Resource
             string? assignedArea,
             ResourceStatus status,
             int setupTimeSeconds,
-            IEnumerable<string>? requiredQualifications);
+            IDictionary<string, int>? requiredStaff,
+            IEnumerable<OperationalWindow>? operationalWindows);
     }
 }

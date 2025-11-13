@@ -39,17 +39,18 @@ namespace Application.Tests.Resource
             var dto = new NewPhysicalResourceDTO
             {
                 Description = "Test Crane",
-                Type = "CRANE",
+                Type = "STS_CRANE",
                 ContainersPerHour = 50,
                 SetupTimeMinutes = 5,
-                RequiredQualifications = new List<string> { "OPE1234567" }
+                RequiredStaff = new Dictionary<string, int> { { "QUA0000001", 1 } },
+                OperationalWindows = new List<OperationalWindowDTO> { new OperationalWindowDTO { Day = "Monday", StartTime = "08:00", EndTime = "16:00" } }
             };
             var code = new Identifier("RES0000001");
-            var domain = new PhysicalResource(code, dto.Description, ResourceType.CRANE, dto.ContainersPerHour, null, null, null, ResourceStatus.ACTIVE, dto.SetupTimeMinutes * 60, dto.RequiredQualifications);
+            var domain = new PhysicalResource(code, dto.Description, ResourceType.STS_CRANE, dto.ContainersPerHour, null, null, null, ResourceStatus.ACTIVE, dto.SetupTimeMinutes * 60, new Dictionary<string, int> { { "QUA0000001", 1 } }, new List<OperationalWindow> { new OperationalWindow(DayOfWeek.Monday, TimeSpan.FromHours(8), TimeSpan.FromHours(16)) });
 
             _mockRepo.Setup(r => r.GetLastResourceIdAsync()).ReturnsAsync((Identifier)null);
             _mockRepo.Setup(r => r.ExistsByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(false);
-            _mockFactory.Setup(f => f.Create(It.IsAny<Identifier>(), It.IsAny<string>(), It.IsAny<ResourceType>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<double?>(), It.IsAny<string>(), It.IsAny<ResourceStatus>(), It.IsAny<int>(), It.IsAny<IEnumerable<string>>()))
+            _mockFactory.Setup(f => f.Create(It.IsAny<Identifier>(), It.IsAny<string>(), It.IsAny<ResourceType>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<double?>(), It.IsAny<string>(), It.IsAny<ResourceStatus>(), It.IsAny<int>(), It.IsAny<IDictionary<string, int>>(), It.IsAny<IEnumerable<OperationalWindow>>()))
                         .Returns(domain);
             _mockQualificationRepo.Setup(r => r.ExistsByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(true);
 
@@ -71,14 +72,15 @@ namespace Application.Tests.Resource
                 ContainersPerTrip = 2,
                 AvgSpeedPerHour = 30.5,
                 SetupTimeMinutes = 2,
-                RequiredQualifications = new List<string> { "OPE1234567" }
+                RequiredStaff = new Dictionary<string, int> { { "QUA0000001", 1 } },
+                OperationalWindows = new List<OperationalWindowDTO> { new OperationalWindowDTO { Day = "Monday", StartTime = "08:00", EndTime = "16:00" } }
             };
             var code = new Identifier("RES0000001");
-            var domain = new PhysicalResource(code, dto.Description, ResourceType.TRUCK, null, dto.ContainersPerTrip, dto.AvgSpeedPerHour, null, ResourceStatus.ACTIVE, dto.SetupTimeMinutes * 60, dto.RequiredQualifications);
+            var domain = new PhysicalResource(code, dto.Description, ResourceType.TRUCK, null, dto.ContainersPerTrip, dto.AvgSpeedPerHour, null, ResourceStatus.ACTIVE, dto.SetupTimeMinutes * 60, new Dictionary<string, int> { { "QUA0000001", 1 } }, new List<OperationalWindow> { new OperationalWindow(DayOfWeek.Monday, TimeSpan.FromHours(8), TimeSpan.FromHours(16)) });
 
             _mockRepo.Setup(r => r.GetLastResourceIdAsync()).ReturnsAsync((Identifier)null);
             _mockRepo.Setup(r => r.ExistsByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(false);
-            _mockFactory.Setup(f => f.Create(It.IsAny<Identifier>(), It.IsAny<string>(), It.IsAny<ResourceType>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<double?>(), It.IsAny<string>(), It.IsAny<ResourceStatus>(), It.IsAny<int>(), It.IsAny<IEnumerable<string>>()))
+            _mockFactory.Setup(f => f.Create(It.IsAny<Identifier>(), It.IsAny<string>(), It.IsAny<ResourceType>(), It.IsAny<int?>(), It.IsAny<int?>(), It.IsAny<double?>(), It.IsAny<string>(), It.IsAny<ResourceStatus>(), It.IsAny<int>(), It.IsAny<IDictionary<string, int>>(), It.IsAny<IEnumerable<OperationalWindow>>()))
                         .Returns(domain);
             _mockQualificationRepo.Setup(r => r.ExistsByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(true);
 
@@ -99,7 +101,7 @@ namespace Application.Tests.Resource
                 Type = "CRANE",
                 ContainersPerHour = 50,
                 SetupTimeMinutes = 5,
-                RequiredQualifications = new List<string> { "INVALID1234567" }
+                RequiredStaff = new Dictionary<string, int> { { "INVALID1234567", 1 } }
             };
 
             _mockRepo.Setup(r => r.GetLastResourceIdAsync()).ReturnsAsync((Identifier)null);
@@ -113,7 +115,7 @@ namespace Application.Tests.Resource
         public async Task UpdateAsync_WithValidDTO_ShouldUpdateResource()
         {
             var code = "RES0000001";
-            var existingResource = new PhysicalResource(new Identifier(code), "Old Desc", ResourceType.CRANE, 100, null, null, "Dock A", ResourceStatus.ACTIVE, 60, new List<string> { "OPE1234567" });
+            var existingResource = new PhysicalResource(new Identifier(code), "Old Desc", ResourceType.STS_CRANE, 100, null, null, "Dock A", ResourceStatus.ACTIVE, 60, new Dictionary<string, int> { { "QUA0000001", 1 } }, new List<OperationalWindow> { new OperationalWindow(DayOfWeek.Monday, TimeSpan.FromHours(8), TimeSpan.FromHours(16)) });
             var updateDto = new UpdatePhysicalResourceDTO
             {
                 Description = "New Desc",
@@ -121,7 +123,8 @@ namespace Application.Tests.Resource
                 SetupTimeMinutes = 10,
                 AssignedArea = "Dock B",
                 ContainersPerHour = 120,
-                RequiredQualifications = new List<string> { "OPE1234567" }
+                RequiredStaff = new Dictionary<string, int> { { "QUA0000001", 2 } },
+                OperationalWindows = new List<OperationalWindowDTO> { new OperationalWindowDTO { Day = "Tuesday", StartTime = "09:00", EndTime = "17:00" } }
             };
 
             _mockRepo.Setup(r => r.GetByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(existingResource);
@@ -132,7 +135,8 @@ namespace Application.Tests.Resource
             Assert.NotNull(result);
             Assert.Equal(updateDto.Description, result.Description);
             Assert.Equal(updateDto.ContainersPerHour, result.ContainersPerHour);
-            Assert.Contains("OPE1234567", result.RequiredQualifications);
+            Assert.True(result.RequiredStaff.ContainsKey("QUA0000001"));
+            Assert.Equal(2, result.RequiredStaff["QUA0000001"]);
             _mockRepo.Verify(r => r.Update(existingResource), Times.Once);
             _mockUnitOfWork.Verify(u => u.CompleteAsync(), Times.Once);
         }
@@ -141,7 +145,7 @@ namespace Application.Tests.Resource
         public async Task UpdateAsync_WithStatusChange_ShouldCreateStatusHistory()
         {
             var code = "RES0000001";
-            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null);
+            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.STS_CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null, null);
             var updateDto = new UpdatePhysicalResourceDTO
             {
                 Description = "Updated Crane",
@@ -166,7 +170,7 @@ namespace Application.Tests.Resource
         public async Task UpdateAsync_WithStatusChangeButNoReason_ShouldThrowArgumentException()
         {
             var code = "RES0000001";
-            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null);
+            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.STS_CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null, null);
             var updateDto = new UpdatePhysicalResourceDTO
             {
                 Description = "Updated Crane",
@@ -185,7 +189,7 @@ namespace Application.Tests.Resource
         public async Task ChangeStatusAsync_WithValidStatus_ShouldUpdateStatus()
         {
             var code = "RES0000001";
-            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null);
+            var existingResource = new PhysicalResource(new Identifier(code), "Crane", ResourceType.STS_CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null, null);
 
             _mockRepo.Setup(r => r.GetByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(existingResource);
             _mockHistoryRepo.Setup(r => r.GetLastHistoryIdAsync()).ReturnsAsync((Identifier)null);
@@ -201,7 +205,7 @@ namespace Application.Tests.Resource
         public async Task GetByCodeAsync_WithExistingCode_ShouldReturnDTO()
         {
             var code = "RES0000001";
-            var domain = new PhysicalResource(new Identifier(code), "Crane", ResourceType.CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null);
+            var domain = new PhysicalResource(new Identifier(code), "Crane", ResourceType.STS_CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null, null);
 
             _mockRepo.Setup(r => r.GetByCodeAsync(It.IsAny<Identifier>())).ReturnsAsync(domain);
 
@@ -227,7 +231,7 @@ namespace Application.Tests.Resource
         public async Task SearchAsync_WithFilters_ShouldReturnFilteredResults()
         {
             var code = "RES0000001";
-            var domain = new PhysicalResource(new Identifier(code), "Crane", ResourceType.CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null);
+            var domain = new PhysicalResource(new Identifier(code), "Crane", ResourceType.STS_CRANE, 100, null, null, null, ResourceStatus.ACTIVE, 0, null, null);
 
             _mockRepo.Setup(r => r.SearchAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ResourceType?>(), It.IsAny<ResourceStatus?>()))
                      .ReturnsAsync(new List<Domain.Model.Resource.PhysicalResource> { domain });

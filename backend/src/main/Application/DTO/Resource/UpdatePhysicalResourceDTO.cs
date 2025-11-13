@@ -14,7 +14,9 @@ namespace Application.DTO.Resource
         public int? ContainersPerTrip { get; set; }
         public double? AvgSpeedPerHour { get; set; }
 
-        public List<string>? RequiredQualifications { get; set; }
+        public Dictionary<string, int>? RequiredStaff { get; set; }
+        public List<OperationalWindowDTO>? OperationalWindows { get; set; }
+
         
         public string? StatusChangeReason { get; set; }
     }

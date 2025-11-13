@@ -77,7 +77,7 @@ namespace Application.Tests.HumanResource
 
            
             ValidStaffIdentifier = new Identifier(ValidNumber);
-            ValidQualificationIdentifier = new Identifier("OPE1234567");
+            ValidQualificationIdentifier = new Identifier("QUA0000001");
 
             ValidStaffDTO = new StaffMemberDTO
             {

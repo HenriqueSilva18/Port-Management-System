@@ -16,7 +16,8 @@ namespace Domain.Factory.Resource
             string? assignedArea,
             ResourceStatus status,
             int setupTimeSeconds,
-            IEnumerable<string>? requiredQualifications)
+            IDictionary<string,int>? requiredStaff,
+            IEnumerable<OperationalWindow>? operationalWindows)
         {
             return new PhysicalResource(
                 code,
@@ -28,7 +29,9 @@ namespace Domain.Factory.Resource
                 assignedArea,
                 status,
                 setupTimeSeconds,
-                requiredQualifications);
+                requiredStaff,
+                operationalWindows);
         }
+
     }
 }

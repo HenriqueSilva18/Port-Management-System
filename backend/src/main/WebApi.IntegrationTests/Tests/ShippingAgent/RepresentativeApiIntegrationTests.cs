@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using WebApi; // Namespace do Program.cs/Startup.cs
 using Xunit;
 using System.Collections.Generic;
+using Domain.Model.Shared;
+
 
 namespace WebApi.IntegrationTests.ShippingAgent
 {
@@ -34,7 +36,7 @@ namespace WebApi.IntegrationTests.ShippingAgent
 
      var orgDto = new OrganizationRegistrationDTO
      {
-         Identifier = _orgIdentifier, // e.g., "ORG9876543"
+         //Identifier = _orgIdentifier, // e.g., "ORG9876543"
          TaxNumber = "987654321", // Ensure this format is valid if TaxNumber VO checks it
          LegalName = "E2E Test Org",
          AlternativeName = "E2E",

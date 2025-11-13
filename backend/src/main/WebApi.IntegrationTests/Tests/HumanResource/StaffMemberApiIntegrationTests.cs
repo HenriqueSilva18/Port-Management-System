@@ -17,7 +17,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         private readonly HttpClient _client;
         private const string BaseUrl = "api/StaffMember";
         private const string ValidNumber = "ABC1234567";
-        private const string ValidQualCode = "OPE1234567";
+        private const string ValidQualCode = "QUA0000001";
         private const string NonExistentNumber = "XYZ9999999";
 
         private readonly JsonSerializerOptions _options = new JsonSerializerOptions

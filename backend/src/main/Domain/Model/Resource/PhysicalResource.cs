@@ -21,9 +21,13 @@ namespace Domain.Model.Resource
         public ResourceStatus Status { get; private set; }
         public int SetupTimeSeconds { get; private set; }
 
-        private readonly List<string> _requiredQualifications = new();
-        public IReadOnlyCollection<string> RequiredQualifications => _requiredQualifications.AsReadOnly();
+        private readonly Dictionary<string, int> _requiredStaff = new();
+        public IReadOnlyDictionary<string, int> RequiredStaff => _requiredStaff;
 
+
+        private readonly List<OperationalWindow> _operationalWindows = new();
+        public IReadOnlyCollection<OperationalWindow> OperationalWindows => _operationalWindows.AsReadOnly();
+        
         // EF Core
         private PhysicalResource() { }
 
@@ -31,7 +35,8 @@ namespace Domain.Model.Resource
             Identifier code, string description, ResourceType type,
             int? containersPerHour, int? containersPerTrip, double? avgSpeedPerHour,
             string? assignedArea, ResourceStatus status, int setupTimeSeconds,
-            IEnumerable<string>? requiredQualifications)
+            IDictionary<string, int>? requiredStaff,
+            IEnumerable<OperationalWindow> operationalWindows)
         {
             ValidateCode(code);
             ValidateDescription(description);
@@ -44,7 +49,7 @@ namespace Domain.Model.Resource
             Description = description.Trim();
             Type = type;
             
-            if (type == ResourceType.CRANE)
+            if (type == ResourceType.STS_CRANE || type == ResourceType.YARD_CRANE)
             {
                 ContainersPerHour = containersPerHour;
                 ContainersPerTrip = null;
@@ -61,22 +66,42 @@ namespace Domain.Model.Resource
             Status = status;
             SetupTimeSeconds = setupTimeSeconds;
 
-            if (requiredQualifications != null)
+            if (requiredStaff != null)
             {
-                foreach (var q in requiredQualifications)
+                foreach (var kvp in requiredStaff)
                 {
-                    if (string.IsNullOrWhiteSpace(q))
+                    var code_staff = kvp.Key;
+                    var count = kvp.Value;
+
+                    if (string.IsNullOrWhiteSpace(code_staff))
                         throw new ArgumentException("Qualification code cannot be empty.");
-                    _requiredQualifications.Add(q.Trim());
+
+                    if (count <= 0)
+                        throw new ArgumentException("Required staff count must be positive.");
+
+                    _requiredStaff[code_staff.Trim()] = count;
                 }
             }
+            
+            _operationalWindows.Clear();
+            if (operationalWindows != null)
+            {
+                foreach (var ow in operationalWindows)
+                {
+                    if (ow is null) continue;
+                    _operationalWindows.Add(ow);
+                }
+            }
+
         }
 
         public void Update(
             string description, ResourceStatus status, int setupTimeSeconds,
             string? assignedArea,
             int? containersPerHour, int? containersPerTrip, double? avgSpeedPerHour,
-            IEnumerable<string>? requiredQualifications)
+            IDictionary<string, int>? requiredStaff,
+            IEnumerable<OperationalWindow>? operationalWindows
+        )
         {
             ValidateDescription(description);
             ValidateStatus(status);
@@ -84,7 +109,7 @@ namespace Domain.Model.Resource
             ValidateCapacityByType(Type, containersPerHour, containersPerTrip, avgSpeedPerHour);
             ValidateAssignedArea(Type, assignedArea);
 
-            if (Type == ResourceType.CRANE)
+            if (Type == ResourceType.STS_CRANE || Type == ResourceType.YARD_CRANE)
             {
                 ContainersPerHour = containersPerHour;
                 ContainersPerTrip = null;
@@ -102,16 +127,33 @@ namespace Domain.Model.Resource
             AssignedArea = string.IsNullOrWhiteSpace(assignedArea) ? null : assignedArea.Trim();
             Status = status;
 
-            _requiredQualifications.Clear();
-            if (requiredQualifications != null)
+            if (requiredStaff != null)
             {
-                foreach (var q in requiredQualifications)
+                _requiredStaff.Clear();
+
+                foreach (var kvp in requiredStaff)
                 {
-                    if (string.IsNullOrWhiteSpace(q))
+                    if (string.IsNullOrWhiteSpace(kvp.Key))
                         throw new ArgumentException("Qualification code cannot be empty.");
-                    _requiredQualifications.Add(q.Trim());
+
+                    if (kvp.Value <= 0)
+                        throw new ArgumentException("Required staff count must be positive.");
+
+                    _requiredStaff[kvp.Key.Trim()] = kvp.Value;
                 }
             }
+            
+            if (operationalWindows != null)
+            {
+                _operationalWindows.Clear();
+                foreach (var ow in operationalWindows)
+                {
+                    if (ow is null) continue;
+                    _operationalWindows.Add(ow);
+                }
+            }
+
+
         }
 
         public void ChangeStatus(ResourceStatus newStatus)
@@ -155,7 +197,7 @@ namespace Domain.Model.Resource
             int? containersPerTrip,
             double? avgSpeedPerHour)
         {
-            if (type == ResourceType.CRANE)
+            if (type == ResourceType.STS_CRANE || type == ResourceType.YARD_CRANE)
             {
                 if (containersPerHour is null || containersPerHour <= 0)
                     throw new ArgumentException("CRANE requires positive ContainersPerHour.");

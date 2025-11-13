@@ -37,9 +37,12 @@ namespace Application.Services.Resource
 
         public async Task<PhysicalResourceDTO> CreateAsync(NewPhysicalResourceDTO dto)
         {
-            if (dto.RequiredQualifications?.Any() == true)
+            var operationalWindows = MapOperationalWindowsDTO(dto.OperationalWindows);
+
+            
+            if (dto.RequiredStaff?.Any() == true)
             {
-                await ValidateQualificationsExist(dto.RequiredQualifications);
+                await ValidateQualificationsExist(dto.RequiredStaff.Keys);
             }
 
             var lastId = await _repo.GetLastResourceIdAsync();
@@ -66,7 +69,7 @@ namespace Application.Services.Resource
                 ? ResourceStatus.ACTIVE
                 : Enum.Parse<ResourceStatus>(dto.Status, ignoreCase: true);
 
-            var requiredQualifications = dto.RequiredQualifications?.Distinct().ToList() ?? new List<string>();
+            var requiredStaff = dto.RequiredStaff ?? new Dictionary<string, int>();
 
             int setupTimeSeconds = dto.SetupTimeMinutes * 60;
             
@@ -80,7 +83,8 @@ namespace Application.Services.Resource
                 dto.AssignedArea,
                 status,
                 setupTimeSeconds,
-                requiredQualifications);
+                requiredStaff,
+                operationalWindows);
 
             await _repo.AddAsync(domain);
             await _unitOfWork.CompleteAsync();
@@ -114,14 +118,18 @@ namespace Application.Services.Resource
 
         public async Task<PhysicalResourceDTO> UpdateAsync(string code, UpdatePhysicalResourceDTO dto)
         {
+            var operationalWindows = dto.OperationalWindows != null
+                ? MapOperationalWindowsDTO(dto.OperationalWindows)
+                : null;
+            
             var id = new Identifier(code);
             var existing = await _repo.GetByCodeAsync(id);
             if (existing is null)
                 throw new ArgumentException($"Resource with code '{code}' not found.");
 
-            if (dto.RequiredQualifications?.Any() == true)
+            if (dto.RequiredStaff?.Any() == true)
             {
-                await ValidateQualificationsExist(dto.RequiredQualifications);
+                await ValidateQualificationsExist(dto.RequiredStaff.Keys);
             }
 
             var newStatus = Enum.Parse<ResourceStatus>(dto.Status, ignoreCase: true);
@@ -153,7 +161,8 @@ namespace Application.Services.Resource
                 dto.ContainersPerHour,
                 dto.ContainersPerTrip,
                 dto.AvgSpeedPerHour,
-                dto.RequiredQualifications?.Distinct() ?? Enumerable.Empty<string>());
+                dto.RequiredStaff,
+                operationalWindows);
 
             _repo.Update(existing);
             await _unitOfWork.CompleteAsync();
@@ -229,5 +238,31 @@ namespace Application.Services.Resource
 
             await _historyRepo.AddAsync(history);
         }
+        
+        private static List<OperationalWindow> MapOperationalWindowsDTO(IEnumerable<OperationalWindowDTO>? dtos)
+        {
+            var list = new List<OperationalWindow>();
+            if (dtos == null) return list;
+
+            foreach (var dto in dtos)
+            {
+                if (dto == null) continue;
+
+                if (!Enum.TryParse<DayOfWeek>(dto.Day, true, out var day))
+                    throw new ArgumentException($"Invalid day: {dto.Day}");
+
+                if (!TimeSpan.TryParse(dto.StartTime, out var start))
+                    throw new ArgumentException($"Invalid start time: {dto.StartTime}");
+
+                if (!TimeSpan.TryParse(dto.EndTime, out var end))
+                    throw new ArgumentException($"Invalid end time: {dto.EndTime}");
+
+                list.Add(new OperationalWindow(day, start, end));
+            }
+
+            return list;
+        }
+
+        
     }
 }
