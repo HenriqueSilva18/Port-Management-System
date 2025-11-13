@@ -20,7 +20,7 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 % ============================================
 % HTTP Handlers
 % ============================================
-
+ 
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/api/iarti/docs', handle_docs, []).
