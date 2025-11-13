@@ -223,7 +223,8 @@ serve_openapi_spec(_Request) :-
             '/api/iarti/docs': _{
                 get: _{
                     summary: "API documentation (JSON)",
-                    description: "Returns the OpenAPI specification in JSON format"
+                    description: "Returns the OpenAPI specification in JSON format",
+                    responses: _{'200': _{description:"OpenAPI spec"}}
                 }
             }
         }
