@@ -44,9 +44,9 @@ export class StaffUpdate {
 
 	updateForm = this.fb.group({
 		mecanographicNumber: ['', [Validators.required]],
-		name: ['', [Validators.maxLength(100)]],
-		email: ['', [Validators.email]],
-		phone: [''],
+		name: ['', [Validators.maxLength(150)]],
+		email: ['', [Validators.email, Validators.maxLength(150)]],
+		phone: ['', [Validators.maxLength(50)]],
 		currentStatus: ['']
 	});
 
@@ -123,8 +123,17 @@ export class StaffUpdate {
 	}
 
 	private getApiErrorMessage(err: any, defaultKey: string): string {
+		if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
+			return err.error.Errors[0];
+		}
+		if (err.error?.Message) {
+			return err.error.Message;
+		}
 		if (err.error && typeof err.error === 'string') {
 			return err.error;
+		}
+		if (err.message) {
+			return err.message;
 		}
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;

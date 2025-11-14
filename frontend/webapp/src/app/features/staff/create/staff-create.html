@@ -17,12 +17,16 @@
 					<input matInput formControlName="mecanographicNumber" required>
 					<mat-error *ngIf="createForm.get('mecanographicNumber')?.hasError('required')">{{
 						t.t('field_required') }}</mat-error>
+					<mat-error *ngIf="createForm.get('mecanographicNumber')?.hasError('maxlength')">{{
+						t.t('field_max_50') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('name') }}</mat-label>
 					<input matInput formControlName="name" required>
 					<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{
+						t.t('field_max_100') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('email') }}</mat-label>
@@ -30,12 +34,16 @@
 					<mat-error *ngIf="createForm.get('email')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
 					<mat-error *ngIf="createForm.get('email')?.hasError('email')">{{ t.t('invalid_email') }}</mat-error>
+					<mat-error *ngIf="createForm.get('email')?.hasError('maxlength')">{{
+						t.t('field_max_150') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('phone') }}</mat-label>
 					<input matInput formControlName="phone" required>
 					<mat-error *ngIf="createForm.get('phone')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('phone')?.hasError('maxlength')">{{
+						t.t('field_max_50') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('status') }}</mat-label>
@@ -84,8 +92,14 @@
 				{{ t.t('clear') }}
 			</button>
 			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
-				<mat-icon>save</mat-icon>
-				{{ t.t('save') }}
+				@if (!loading()) {
+				<ng-container>
+					<mat-icon>save</mat-icon>
+					<span>{{ t.t('save') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
 			</button>
 		</mat-card-actions>
 	</form>

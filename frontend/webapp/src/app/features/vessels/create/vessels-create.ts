@@ -85,6 +85,8 @@ export class VesselsCreate {
 					processedMessage = err.error.Message;
 				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
+				} else if (err.message) {
+					processedMessage = err.message;
 				}
 				this.errorMessage.set(processedMessage);
 				this.successMessage.set(null);

@@ -24,13 +24,23 @@
 		</mat-form-field>
 	</mat-card-content>
 	<mat-card-actions class="card-actions">
+		@if (errorMessage()) {
+		<span class="error-message">{{ errorMessage() }}</span>
+		}
+		<span class="spacer"></span>
 		<button mat-stroked-button (click)="onClear()">
 			<mat-icon>clear</mat-icon>
 			{{ t.t('clear') }}
 		</button>
 		<button mat-flat-button color="primary" (click)="onSearch()" [disabled]="loading()">
-			<mat-icon>search</mat-icon>
-			{{ t.t('search') }}
+			@if (!loading()) {
+			<ng-container>
+				<mat-icon>search</mat-icon>
+				<span>{{ t.t('search') }}</span>
+			</ng-container>
+			} @else {
+			<mat-spinner diameter="20"></mat-spinner>
+			}
 		</button>
 	</mat-card-actions>
 </mat-card>
