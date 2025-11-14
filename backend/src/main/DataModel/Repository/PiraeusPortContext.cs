@@ -31,6 +31,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     }
 
     public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; }
+    public virtual DbSet<StaffMemberOperationalWindowDataModel> StaffMemberOperationalWindows { get; set; }
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
     public DbSet<ApplicationUser> ApplicationUsers { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
@@ -188,6 +189,18 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // StaffMemberOperationalWindows
+        modelBuilder.Entity<StaffMemberOperationalWindowDataModel>(entity =>
+        {
+            entity.ToTable("StaffMemberOperationalWindow");
+
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.StaffMember)
+                .WithMany(s => s.OperationalWindows)
+                .HasForeignKey(e => e.StaffMecanographicNumber)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
         
         modelBuilder.Entity<ApplicationUser>(entity =>
         {

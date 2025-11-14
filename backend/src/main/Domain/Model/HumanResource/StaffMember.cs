@@ -20,6 +20,9 @@ namespace Domain.Model.HumanResource
         private readonly ISet<Qualification> _qualifications = new HashSet<Qualification>();
         public IReadOnlyCollection<Qualification> Qualifications => _qualifications.ToList().AsReadOnly();
 
+        private readonly List<OperationalWindow> _operationalWindows = new();
+        public IReadOnlyCollection<OperationalWindow> OperationalWindows => _operationalWindows.AsReadOnly();
+
         private StaffMember() { }
 
         public StaffMember(
@@ -28,7 +31,8 @@ namespace Domain.Model.HumanResource
             string email,
             string? phone,
             CurrentStatus currentStatus,
-            IEnumerable<Qualification> qualifications)
+            IEnumerable<Qualification> qualifications,
+            IEnumerable<OperationalWindow>? operationalWindows = null)
         {
             ValidateProperties(mecanographicNumber, name, email, phone);
 
@@ -44,6 +48,16 @@ namespace Domain.Model.HumanResource
             {
                 foreach (var q in qualifications)
                     _qualifications.Add(q);
+            }
+
+            _operationalWindows.Clear();
+            if (operationalWindows != null)
+            {
+                foreach (var ow in operationalWindows)
+                {
+                    if (ow is null) continue;
+                    _operationalWindows.Add(ow);
+                }
             }
         }
 

@@ -6,6 +6,7 @@ namespace DataModel.Mapper.HumanResource
     using DataModel.Model.HumanResource;
     using Domain.Factory.HumanResource;
     using Domain.Model.HumanResource;
+    using Domain.Model.Shared;
     using DataModel.Mapper.Qualification;
 
     public class StaffMemberMapper
@@ -31,13 +32,21 @@ namespace DataModel.Mapper.HumanResource
                                     .Where(q => q != null)
                                     .ToList();
 
+            var windows = dm.OperationalWindows?
+                .Select(ow => new OperationalWindow(
+                    (DayOfWeek)ow.DayOfWeek,
+                    TimeSpan.FromMinutes(ow.StartMinutes),
+                    TimeSpan.FromMinutes(ow.EndMinutes)))
+                .ToList();
+
             return _staffFactory.Create(
                 dm.MecanographicNumber,
                 dm.Name,
                 dm.Email,
                 dm.Phone,
                 status,
-                qualifications!
+                qualifications!,
+                windows
             );
         }
 
@@ -55,7 +64,15 @@ namespace DataModel.Mapper.HumanResource
                 Email = domain.Email,
                 Phone = domain.Phone,
                 CurrentStatus = domain.CurrentStatus.ToString(),
-              
+                OperationalWindows = domain.OperationalWindows
+                    .Select(ow => new StaffMemberOperationalWindowDataModel
+                    {
+                        StaffMecanographicNumber = domain.MecanographicNumber,
+                        DayOfWeek = (int)ow.Day,
+                        StartMinutes = (int)ow.Start.TotalMinutes,
+                        EndMinutes = (int)ow.End.TotalMinutes
+                    })
+                    .ToList()
             };
         }
 
@@ -69,6 +86,15 @@ namespace DataModel.Mapper.HumanResource
             dataModel.Phone = domain.Phone;
             dataModel.CurrentStatus = domain.CurrentStatus.ToString();
 
+            dataModel.OperationalWindows = domain.OperationalWindows
+                .Select(ow => new StaffMemberOperationalWindowDataModel
+                {
+                    StaffMecanographicNumber = domain.MecanographicNumber,
+                    DayOfWeek = (int)ow.Day,
+                    StartMinutes = (int)ow.Start.TotalMinutes,
+                    EndMinutes = (int)ow.End.TotalMinutes
+                })
+                .ToList();
             
             return true;
         }
