@@ -11,6 +11,12 @@
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(http/http_files)).
+% :- use_module(library(prolog_stack)). % Removed for simplicity
+:- use_module(data/data_aggregation).
+:- use_module(data/data_transformation).
+:- use_module(scheduling/optimal_scheduler).
+
+:- dynamic vessel/5.
 
 % ============================================
 % Configuration
@@ -22,9 +28,9 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 % HTTP Handlers
 % ============================================
 
+:- http_handler('/api/iarti/schedule/daily', handle_daily_schedule, []).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
-:- http_handler('/api/iarti/docs', handle_docs, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
 :- http_handler('/swagger/', serve_swagger_ui, [prefix]).
 :- http_handler('/openapi.json', serve_openapi_spec, []).
@@ -113,6 +119,33 @@ serve_openapi_spec(_Request) :-
             _{url: "http://localhost:5050", description: "Local Development"}
         ],
         paths: _{
+            '/api/iarti/schedule/daily': _{
+                post: _{
+                    summary: "Generate Daily Optimal Schedule (US 3.4.2)",
+                    description: "Computes the optimal (minimum delay) schedule for all vessels arriving on a given day by checking all permutations.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2025-10-25"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Schedule computed successfully"
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
             '/api/iarti/schedule': _{
                 get: _{
                     summary: "Check scheduling service",
@@ -219,39 +252,7 @@ serve_openapi_spec(_Request) :-
                         }
                     }
                 }
-            },
-            '/api/iarti/docs': _{
-                get: _{
-                    summary: "API documentation (JSON)",
-                    description: "Returns the OpenAPI specification in JSON format",
-                    responses: _{'200': _{description:"OpenAPI spec"}}
-                }
             }
-        }
-    }).
-
-% ============================================
-% API Documentation (Swagger/OpenAPI)
-% ============================================
-
-handle_docs(_Request) :-
-    reply_json_dict(_{
-        openapi: "3.0.0",
-        info: _{
-            title: "IARTI Planning and Scheduling API",
-            description: "Stateless scheduling API that consumes other backend data and computes plans dynamically.",
-            version: "1.0.0"
-        },
-        servers: [
-            _{url: "https://vs-gate.dei.isep.ipp.pt:40479", description: "IARTI Server"}
-        ],
-        paths: _{
-            '/api/iarti/schedule': _{
-                get: _{summary: "Check scheduling service", description: "Returns status"},
-                post: _{summary: "Compute schedule", description: "Computes operational schedule dynamically"}
-            },
-            '/api/iarti/health': _{get: _{summary: "Health check", description: "Service status"}},
-            '/api/iarti/docs': _{get: _{summary: "API documentation", description: "Swagger/OpenAPI spec"}}
         }
     }).
 
@@ -294,6 +295,110 @@ handle_schedule(Request) :-
     ).
 
 % ============================================
+% Daily Schedule Endpoint (US 3.4.2)
+% ============================================
+
+handle_daily_schedule(Request) :-
+    % 1. Enable CORS
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_daily_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(post), Request), !,
+    % 2. Use catch/3 for robust error handling
+    catch(
+        (
+            % 3. Read Input
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ->  true
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            % --- Orchestration ---
+            % 4. Fetch Live Data
+            fetch_approved_notifications(Date, NotificationsJSON),
+            fetch_first_available_dock(Dock),
+            
+            % Call with 3 arguments to get the ID
+            fetch_first_available_resource(crane, _, CraneID),
+            fetch_first_available_resource(staff, _, StaffID), % Simplified
+            
+            % 5. Transform and Assert Facts
+            assert_vessels_from_json(NotificationsJSON),
+
+            % 6. Run the Scheduler
+            run_optimal_schedule(BestTriplets, MinDelay),
+            
+            % 7. Cleanup! (Ensures statelessness)
+            retractall(vessel(_,_,_,_,_)),
+            
+            % 8. Format and Reply
+            format_results_to_json(
+                BestTriplets, MinDelay, Dock, CraneID, StaffID,
+                OutputJSON
+            ),
+            reply_json_dict(OutputJSON)
+        ),
+        Error,
+        (
+            % 9. Error Handling
+            retractall(vessel(_,_,_,_,_)), % Ensure cleanup even on error
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(no_vessels_found, Msg)
+            ->  reply_json_dict(_{status:"ok", message:Msg, schedule:[]}, [status(200)])
+            ;   Error = error(missing_parameter(Param), Msg)
+            ->  reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Result Formatting Helper
+% ============================================
+
+%% format_results_to_json(+Triplets, +Delay, +Dock, +CraneID, +StaffID, -Dict)
+%
+% Formats the scheduler's triplet list into the final JSON response
+% object, assigning the single dock/crane/staff to all entries.
+%
+format_results_to_json(Triplets, Delay, Dock, CraneID, StaffID, Dict) :-
+    get_dict(id, Dock, DockID),
+    
+    % Convert list of (V,Start,End) into a list of dicts
+    maplist(format_triplet(DockID, CraneID, StaffID), Triplets, ScheduleJSON),
+    
+    length(Triplets, VesselCount),
+    
+    Dict = _{
+        status: "ok",
+        message: "Schedule computed successfully",
+        metrics: _{
+            totalDelayHours: Delay,
+            vesselCount: VesselCount
+        },
+        schedule: ScheduleJSON
+    }.
+
+%% format_triplet(+Dock, +Crane, +Staff, +Triplet, -Dict)
+%
+% Helper for maplist/4 to format one triplet.
+%
+format_triplet(DockID, CraneID, StaffID, (VesselID, TIn, TEnd), Dict) :-
+    Dict = _{
+        vesselId: VesselID,
+        startTime: TIn,
+        endTime: TEnd,
+        assignedDock: DockID,
+        assignedCrane: CraneID,
+        assignedStaff: StaffID
+    }.
+
+% ============================================
 % Core Scheduling Logic
 % ============================================
 
@@ -319,7 +424,7 @@ compute_schedule(Input, _{
 fetch_resources(Resources) :-
     backend_api_base(Base),
     atomic_list_concat([Base, '/PhysicalResource'], Url),
-    format('[IARTI] Fetching resources from ~w~n', [Url]),
+    format(user_error, '[IARTI] Fetching resources from ~w~n', [Url]),
     catch(
         (
             http_open(Url, Stream, [
@@ -328,12 +433,12 @@ fetch_resources(Resources) :-
             ]),
             json_read_dict(Stream, Resources),
             close(Stream),
-            format('[IARTI] ✅ Retrieved resources successfully.~n', [])
+            format(user_error, '[IARTI] OK: Retrieved resources successfully.~n', [])
         ),
         Error,
         (
             message_to_string(Error, Msg),
-            format('[IARTI] ❌ Failed to fetch resources: ~w~n', [Msg]),
+            format(user_error, '[IARTI] ERROR: Failed to fetch resources: ~w~n', [Msg]),
             Resources = []
         )
     ).
@@ -344,9 +449,9 @@ fetch_resources(Resources) :-
 
 server(Port) :-
     http_server(http_dispatch, [port(Port)]),
-    format('~n✅ IARTI server started at http://localhost:~w/~n', [Port]),
-    format(' Swagger UI available at http://localhost:~w/swagger~n', [Port]),
-    format(' Ready to receive scheduling requests.~n', []),
+    format('~n>> IARTI server started at http://localhost:~w/~n', [Port]),
+    format('>> Swagger UI available at http://localhost:~w/swagger~n', [Port]),
+    format('>> Ready to receive scheduling requests.~n', []),
     thread_get_message(quit).
 
-:- initialization(server(5050), main).
+% :- initialization(server(5050), main). % Removed for explicit start in Dockerfile
