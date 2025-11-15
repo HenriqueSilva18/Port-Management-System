@@ -1,6 +1,7 @@
 namespace Application.DTO.HumanResource
 {
     using Application.DTO.Qualification;
+    using Application.DTO.Resource;
     using Domain.Model.HumanResource;
     using System.Collections.Generic;
     using System.Linq;
@@ -13,10 +14,12 @@ namespace Application.DTO.HumanResource
         public string Phone { get; set; }
         public string CurrentStatus { get; set; }
         public List<QualificationDTO> Qualifications { get; set; }
+        public List<OperationalWindowDTO> OperationalWindows { get; set; }
 
         public StaffMemberDTO()
         {
             Qualifications = new List<QualificationDTO>();
+            OperationalWindows = new List<OperationalWindowDTO>();
         }
 
         public static StaffMemberDTO ToDTO(StaffMember staff)
@@ -35,7 +38,15 @@ namespace Application.DTO.HumanResource
                 CurrentStatus = staff.CurrentStatus.ToString(), 
                 Qualifications = staff.Qualifications != null
                     ? QualificationDTO.ToDTO(staff.Qualifications).ToList()
-                    : new List<QualificationDTO>()
+                    : new List<QualificationDTO>(),
+                OperationalWindows = staff.OperationalWindows != null
+                    ? staff.OperationalWindows.Select(ow => new OperationalWindowDTO
+                    {
+                        Day = ow.Day.ToString(),
+                        StartTime = ow.Start.ToString(@"hh\:mm"),
+                        EndTime = ow.End.ToString(@"hh\:mm")
+                    }).ToList()
+                    : new List<OperationalWindowDTO>()
             };
         }
 

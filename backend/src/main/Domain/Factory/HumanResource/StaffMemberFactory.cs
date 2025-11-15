@@ -1,6 +1,7 @@
 namespace Domain.Factory.HumanResource
 {
     using Domain.Model.HumanResource;
+    using Domain.Model.Shared;
     using System;
     using System.Collections.Generic;
     using Domain.Model.Qualification; 
@@ -13,9 +14,10 @@ namespace Domain.Factory.HumanResource
             string email, 
             string phone, 
             CurrentStatus currentStatus, 
-            IEnumerable<Qualification> qualifications)
+            IEnumerable<Qualification> qualifications,
+            IEnumerable<OperationalWindow>? operationalWindows = null)
         {
-            return new StaffMember(mecanographicNumber, name, email, phone, currentStatus, qualifications);
+            return new StaffMember(mecanographicNumber, name, email, phone, currentStatus, qualifications, operationalWindows);
         }
 
         

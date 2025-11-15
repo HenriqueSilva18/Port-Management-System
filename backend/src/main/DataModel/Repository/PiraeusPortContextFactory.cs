@@ -15,7 +15,7 @@ namespace DataModel.Repository
             Console.WriteLine($"[ContextFactory] Environment = {environment}");
 
             // Base path -> WebApi (onde estão os appsettings)
-            var basePath = Path.Combine(Directory.GetCurrentDirectory(), "../WebApi");
+            var basePath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "WebApi"));
 
            
             var configuration = new ConfigurationBuilder()
@@ -26,6 +26,17 @@ namespace DataModel.Repository
 
             var connectionString = configuration.GetConnectionString("PiraeusPortDatabase");
 
+            Console.WriteLine("BASE PATH:");
+            Console.WriteLine(basePath);
+
+            Console.WriteLine("FILES:");
+            foreach (var f in Directory.GetFiles(basePath))
+                Console.WriteLine(f);
+
+            Console.WriteLine("CS:");
+            Console.WriteLine(connectionString);
+
+            
             if (string.IsNullOrEmpty(connectionString))
             {
                 throw new InvalidOperationException($"Connection string 'PiraeusPortDatabase' not found for environment {environment}.");

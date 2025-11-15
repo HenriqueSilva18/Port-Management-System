@@ -21,7 +21,7 @@ namespace WebApi.IntegrationTests.Tests.HumanResource
         private const string ValidNumber = "ABC1234567";
         private const string ValidName = "Joana Silva";
         private const string ValidEmail = "joana.silva@port.com";
-        private const string ValidQualCode = "OPE1234567";
+        private const string ValidQualCode = "QUA0000001";
         private const string NonExistentNumber = "XYZ9999999";
         private const string ServiceExceptionMessage = "Business rule violation.";
         private const string RequiredPayloadMessage = "Staff Member payload is required.";

@@ -1,4 +1,5 @@
 using Application.DTO.HumanResource;
+using Application.DTO.Resource;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.Factory.HumanResource;
@@ -74,13 +75,16 @@ namespace Application.Services.HumanResource
                 }
             }
 
+            var operationalWindows = MapOperationalWindowsDTO(staffDTO.OperationalWindows);
+
             var staffMember = _staffMemberFactory.Create(
                 staffDTO.MecanographicNumber,
                 staffDTO.Name,
                 staffDTO.Email,
                 staffDTO.Phone,                 
                 currentStatus,
-                qualifications
+                qualifications,
+                operationalWindows
             );
 
             await _staffMemberRepo.AddAsync(staffMember);
@@ -205,6 +209,30 @@ namespace Application.Services.HumanResource
             await _unitOfWork.CompleteAsync();
 
             return true;
+        }
+
+        private static List<OperationalWindow> MapOperationalWindowsDTO(IEnumerable<OperationalWindowDTO>? dtos)
+        {
+            var list = new List<OperationalWindow>();
+            if (dtos == null) return list;
+
+            foreach (var dto in dtos)
+            {
+                if (dto == null) continue;
+
+                if (!Enum.TryParse<DayOfWeek>(dto.Day, true, out var day))
+                    throw new ArgumentException($"Invalid day: {dto.Day}");
+
+                if (!TimeSpan.TryParse(dto.StartTime, out var start))
+                    throw new ArgumentException($"Invalid start time: {dto.StartTime}");
+
+                if (!TimeSpan.TryParse(dto.EndTime, out var end))
+                    throw new ArgumentException($"Invalid end time: {dto.EndTime}");
+
+                list.Add(new OperationalWindow(day, start, end));
+            }
+
+            return list;
         }
     }
 }

@@ -33,6 +33,8 @@ namespace DataModel.Model.Resource
         [Required]
         public int SetupTimeSeconds { get; set; }
 
-        public List<QualificationDataModel> RequiredQualifications { get; set; } = new();
+        public List<PhysicalResourceRequiredStaffDataModel> RequiredStaff { get; set; } = new();
+        public List<PhysicalResourceOperationalWindowDataModel> OperationalWindows { get; set; } = new();
+
     }
 }

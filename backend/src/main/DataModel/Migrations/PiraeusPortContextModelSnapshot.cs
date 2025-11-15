@@ -202,6 +202,63 @@ namespace DataModel.Migrations
                     b.ToTable("PhysicalResource", (string)null);
                 });
 
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceOperationalWindowDataModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EndMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResourceCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("StartMinutes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResourceCode");
+
+                    b.ToTable("PhysicalResourceOperationalWindow", (string)null);
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceRequiredStaffDataModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QualificationCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("ResourceCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResourceCode");
+
+                    b.ToTable("PhysicalResourceRequiredStaff", (string)null);
+                });
+
             modelBuilder.Entity("DataModel.Model.Resource.ResourceStatusHistoryDataModel", b =>
                 {
                     b.Property<string>("Id")
@@ -228,10 +285,6 @@ namespace DataModel.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ChangedAt");
-
-                    b.HasIndex("ResourceCode");
 
                     b.ToTable("ResourceStatusHistory", (string)null);
                 });
@@ -379,7 +432,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("StorageAreas");
+                    b.ToTable("StorageAreas", (string)null);
                 });
 
             modelBuilder.Entity("DataModel.Model.User.ApplicationUser", b =>
@@ -409,7 +462,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationUsers");
+                    b.ToTable("ApplicationUsers", (string)null);
                 });
 
             modelBuilder.Entity("DataModel.Model.Vessel.VesselRecordDataModel", b =>
@@ -431,7 +484,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("IMO");
 
-                    b.ToTable("VesselRecords");
+                    b.ToTable("VesselRecords", (string)null);
                 });
 
             modelBuilder.Entity("DataModel.Model.Vessel.VesselTypeDataModel", b =>
@@ -580,7 +633,7 @@ namespace DataModel.Migrations
 
                     b.HasIndex("NotificationId");
 
-                    b.ToTable("SafetyOfficers");
+                    b.ToTable("SafetyOfficers", (string)null);
                 });
 
             modelBuilder.Entity("DockDataModelVesselTypeDataModel", b =>
@@ -596,21 +649,6 @@ namespace DataModel.Migrations
                     b.HasIndex("DockDataModelId");
 
                     b.ToTable("DockAllowedVesselTypes", (string)null);
-                });
-
-            modelBuilder.Entity("PhysicalResourceQualification", b =>
-                {
-                    b.Property<string>("PhysicalResourceCode")
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<string>("QualificationCode")
-                        .HasColumnType("varchar(15)");
-
-                    b.HasKey("PhysicalResourceCode", "QualificationCode");
-
-                    b.HasIndex("QualificationCode");
-
-                    b.ToTable("PhysicalResourceQualification");
                 });
 
             modelBuilder.Entity("StaffMemberQualifications", b =>
@@ -639,6 +677,28 @@ namespace DataModel.Migrations
                         .IsRequired();
 
                     b.Navigation("Manifest");
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceOperationalWindowDataModel", b =>
+                {
+                    b.HasOne("DataModel.Model.Resource.PhysicalResourceDataModel", "Resource")
+                        .WithMany("OperationalWindows")
+                        .HasForeignKey("ResourceCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Resource");
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceRequiredStaffDataModel", b =>
+                {
+                    b.HasOne("DataModel.Model.Resource.PhysicalResourceDataModel", "Resource")
+                        .WithMany("RequiredStaff")
+                        .HasForeignKey("ResourceCode")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Resource");
                 });
 
             modelBuilder.Entity("DataModel.Model.ShippingAgent.OrganizationDataModel", b =>
@@ -699,21 +759,6 @@ namespace DataModel.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("PhysicalResourceQualification", b =>
-                {
-                    b.HasOne("DataModel.Model.Resource.PhysicalResourceDataModel", null)
-                        .WithMany()
-                        .HasForeignKey("PhysicalResourceCode")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("DataModel.Model.Qualification.QualificationDataModel", null)
-                        .WithMany()
-                        .HasForeignKey("QualificationCode")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("StaffMemberQualifications", b =>
                 {
                     b.HasOne("DataModel.Model.Qualification.QualificationDataModel", null)
@@ -732,6 +777,13 @@ namespace DataModel.Migrations
             modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestDataModel", b =>
                 {
                     b.Navigation("ManifestEntries");
+                });
+
+            modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceDataModel", b =>
+                {
+                    b.Navigation("OperationalWindows");
+
+                    b.Navigation("RequiredStaff");
                 });
 
             modelBuilder.Entity("DataModel.Model.ShippingAgent.OrganizationDataModel", b =>

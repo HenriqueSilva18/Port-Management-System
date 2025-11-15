@@ -31,6 +31,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     }
 
     public virtual DbSet<StaffMemberDataModel> StaffMembers { get; set; }
+    public virtual DbSet<StaffMemberOperationalWindowDataModel> StaffMemberOperationalWindows { get; set; }
     public DbSet<StorageAreaDataModel> StorageAreas { get; set; }
     public DbSet<ApplicationUser> ApplicationUsers { get; set; }
     public virtual DbSet<VesselTypeDataModel> VesselTypes { get; set; }
@@ -46,9 +47,9 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
     public virtual DbSet<PhysicalResourceDataModel> PhysicalResources { get; set; }
+    public virtual DbSet<PhysicalResourceOperationalWindowDataModel> PhysicalResourceOperationalWindows { get; set; }
+    public virtual DbSet<PhysicalResourceRequiredStaffDataModel> PhysicalResourceRequiredStaff { get; set; }
     public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
-
-
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -160,28 +161,45 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         {
             entity.ToTable("PhysicalResource");
             entity.HasKey(e => e.Code);
-
-            // Many-to-Many com Qualification
-            entity.HasMany(r => r.RequiredQualifications)
-                .WithMany()
-                .UsingEntity<Dictionary<string, object>>(
-                    "PhysicalResourceQualification", 
-                    j => j.HasOne<QualificationDataModel>()
-                        .WithMany()
-                        .HasForeignKey("QualificationCode"),
-                    j => j.HasOne<PhysicalResourceDataModel>()
-                        .WithMany()
-                        .HasForeignKey("PhysicalResourceCode")
-                );
         });
 
-        // ResourceStatusHistory
-        modelBuilder.Entity<ResourceStatusHistoryDataModel>(entity =>
+        // RequiredStaff
+        modelBuilder.Entity<PhysicalResourceRequiredStaffDataModel>(entity =>
         {
-            entity.ToTable("ResourceStatusHistory");
+            entity.ToTable("PhysicalResourceRequiredStaff");
+
             entity.HasKey(e => e.Id);
-            entity.HasIndex(e => e.ResourceCode);
-            entity.HasIndex(e => e.ChangedAt);
+
+            entity.HasOne(e => e.Resource)
+                .WithMany(r => r.RequiredStaff)
+                .HasForeignKey(e => e.ResourceCode)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // OperationalWindows
+        modelBuilder.Entity<PhysicalResourceOperationalWindowDataModel>(entity =>
+        {
+            entity.ToTable("PhysicalResourceOperationalWindow");
+
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.Resource)
+                .WithMany(r => r.OperationalWindows)
+                .HasForeignKey(e => e.ResourceCode)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // StaffMemberOperationalWindows
+        modelBuilder.Entity<StaffMemberOperationalWindowDataModel>(entity =>
+        {
+            entity.ToTable("StaffMemberOperationalWindow");
+
+            entity.HasKey(e => e.Id);
+
+            entity.HasOne(e => e.StaffMember)
+                .WithMany(s => s.OperationalWindows)
+                .HasForeignKey(e => e.StaffMecanographicNumber)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         
         modelBuilder.Entity<ApplicationUser>(entity =>

@@ -39,7 +39,7 @@ namespace WebApi.IntegrationTests
     public class IntegrationTestsWebApplicationFactory<Program>
         : WebApplicationFactory<Program> where Program : class
     {
-        private const string SeedQualificationCode = "OPE1234567";
+        private const string SeedQualificationCode = "QUA0000001";
         private const string SeedQualificationName = "Heavy Equipment Operator";
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

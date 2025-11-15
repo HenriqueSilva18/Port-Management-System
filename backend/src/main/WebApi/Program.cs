@@ -308,11 +308,11 @@ using (var scope = app.Services.CreateScope())
 
     if (ctx.Database.IsInMemory())
     {
-        if (!ctx.Qualifications.Any(q => q.Code == "OPE1234567"))
+        if (!ctx.Qualifications.Any(q => q.Code == "QUA0000001"))
         {
             ctx.Qualifications.Add(new QualificationDataModel
             {
-                Code = "OPE1234567",
+                Code = "QUA0000001",
                 Name = "Heavy Equipment Operator"
             });
         }

@@ -16,8 +16,8 @@ namespace Domain.Tests.HumanResource
         private const string ValidPhone = "912345678"; 
         private const CurrentStatus ValidStatus = CurrentStatus.Available;
         
-        private readonly Model.Qualification.Qualification _validQualification = new Model.Qualification.Qualification(new Identifier("OPE1234567"), "Senior Operator"); 
-        private readonly Model.Qualification.Qualification _otherQualification = new Model.Qualification.Qualification(new Identifier("CRN9876543"), "Crane Certified");
+        private readonly Model.Qualification.Qualification _validQualification = new Model.Qualification.Qualification(new Identifier("QUA0000001"), "Senior Operator"); 
+        private readonly Model.Qualification.Qualification _otherQualification = new Model.Qualification.Qualification(new Identifier("QUA0000002"), "Crane Certified");
 
         [Fact]
         public void Constructor_WithValidParameters_ShouldCreateInstance()

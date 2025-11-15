@@ -23,7 +23,8 @@ namespace DataModel.Repository.Resource
         public async Task<PhysicalResource?> GetByCodeAsync(Identifier code)
         {
             var dm = await _context.Set<PhysicalResourceDataModel>()
-                .Include(r => r.RequiredQualifications)
+                .Include(r => r.RequiredStaff)
+                .Include(r => r.OperationalWindows)
                 .FirstOrDefaultAsync(r => r.Code == code.Value);
             return dm is null ? null : PhysicalResourceMapper.ToDomain(dm);
         }
@@ -32,14 +33,31 @@ namespace DataModel.Repository.Resource
         {
             var dm = PhysicalResourceMapper.ToDataModel(resource);
 
-            if (resource.RequiredQualifications.Any())
+            if (resource.RequiredStaff.Any())
             {
-                var qCodes = resource.RequiredQualifications.ToList();
-                var qModels = await _context.Set<QualificationDataModel>()
-                    .Where(q => q.Code != null && qCodes.Contains(q.Code))
-                    .ToListAsync();
-                dm.RequiredQualifications = qModels;
+                dm.RequiredStaff = resource.RequiredStaff
+                    .Select(kvp => new PhysicalResourceRequiredStaffDataModel
+                    {
+                        ResourceCode = resource.Code.Value,
+                        QualificationCode = kvp.Key,
+                        Count = kvp.Value
+                    })
+                    .ToList();
             }
+            
+            if (resource.OperationalWindows.Any())
+            {
+                dm.OperationalWindows = resource.OperationalWindows
+                    .Select(ow => new PhysicalResourceOperationalWindowDataModel
+                    {
+                        ResourceCode = resource.Code.Value,
+                        DayOfWeek = (int)ow.Day,
+                        StartMinutes = (int)ow.Start.TotalMinutes,
+                        EndMinutes = (int)ow.End.TotalMinutes
+                    })
+                    .ToList();
+            }
+
 
             await _context.Set<PhysicalResourceDataModel>().AddAsync(dm);
         }
@@ -47,9 +65,10 @@ namespace DataModel.Repository.Resource
         public void Update(PhysicalResource resource)
         {
             var tracked = _context.Set<PhysicalResourceDataModel>()
-                .Include(r => r.RequiredQualifications)
+                .Include(r => r.RequiredStaff)
+                .Include(r => r.OperationalWindows)
                 .First(r => r.Code == resource.Code.Value);
-
+            
             tracked.Description = resource.Description;
             tracked.Type = (int)resource.Type;
             tracked.ContainersPerHour = resource.ContainersPerHour;
@@ -59,25 +78,40 @@ namespace DataModel.Repository.Resource
             tracked.Status = (int)resource.Status;
             tracked.SetupTimeSeconds = resource.SetupTimeSeconds;
 
-            tracked.RequiredQualifications.Clear();
-
-            if (resource.RequiredQualifications.Any())
+            // ----- REQUIRED STAFF -----
+            tracked.RequiredStaff.Clear();
+            foreach (var kvp in resource.RequiredStaff)
             {
-                var qCodes = resource.RequiredQualifications.ToList();
-                var qModels = _context.Set<QualificationDataModel>()
-                    .Where(q => q.Code != null && qCodes.Contains(q.Code))
-                    .ToList();
-
-                foreach (var q in qModels)
-                    tracked.RequiredQualifications.Add(q);
+                tracked.RequiredStaff.Add(new PhysicalResourceRequiredStaffDataModel
+                {
+                    ResourceCode = resource.Code.Value,
+                    QualificationCode = kvp.Key,
+                    Count = kvp.Value
+                });
             }
+            
+            // ----- OPERATIONAL WINDOWS -----
+            tracked.OperationalWindows.Clear();
+            foreach (var ow in resource.OperationalWindows)
+            {
+                tracked.OperationalWindows.Add(new PhysicalResourceOperationalWindowDataModel
+                {
+                    ResourceCode = resource.Code.Value,
+                    DayOfWeek = (int)ow.Day,
+                    StartMinutes = (int)ow.Start.TotalMinutes,
+                    EndMinutes = (int)ow.End.TotalMinutes
+                });
+            }
+
+            
         }
 
         public async Task<IReadOnlyCollection<PhysicalResource>> SearchAsync(
             string? code, string? description, ResourceType? type, ResourceStatus? status)
         {
             var query = _context.Set<PhysicalResourceDataModel>()
-                        .Include(r => r.RequiredQualifications)
+                        .Include(r => r.RequiredStaff)
+                        .Include(r => r.OperationalWindows)
                         .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(code))
