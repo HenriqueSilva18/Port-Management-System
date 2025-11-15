@@ -7,7 +7,7 @@
       <mat-expansion-panel *ngIf="item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)"
                            class="submenu">
         <mat-expansion-panel-header>
-          <span class="submenu-title">{{ t.t(item.label) }}</span>
+          <span class="submenu-title">{{ t.translate(item.label) }}</span>
         </mat-expansion-panel-header>
 
         <!-- Itens filhos -->
@@ -18,7 +18,7 @@
                [routerLink]="child.route"
                routerLinkActive="active"
                [routerLinkActiveOptions]="{ exact: true }">
-              {{ t.t(child.label) }}
+              {{ t.translate(child.label) }}
             </a>
           </ng-container>
         </mat-nav-list>
@@ -30,7 +30,7 @@
          [routerLink]="item.route"
          routerLinkActive="active"
          [routerLinkActiveOptions]="{ exact: true }">
-        {{ t.t(item.label) }}
+        {{ t.translate(item.label) }}
       </a>
 
     </ng-container>

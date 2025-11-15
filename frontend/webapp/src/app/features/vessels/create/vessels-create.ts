@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VesselsService } from '../../../core/services/vessels.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-vessels-create',
@@ -32,7 +32,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class VesselsCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(VesselsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
@@ -51,7 +51,7 @@ export class VesselsCreate {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loading.set(true);
@@ -65,7 +65,7 @@ export class VesselsCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_vessel'));
+				this.successMessage.set(this.t.translate('success_creating_vessel'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -78,7 +78,7 @@ export class VesselsCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar navio:', err);
-				let processedMessage = this.t.t('error_creating');
+				let processedMessage = this.t.translate('error_creating');
 				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
 					processedMessage = err.error.Errors[0];
 				} else if (err.error?.Message) {

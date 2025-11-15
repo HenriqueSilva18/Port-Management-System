@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { QualificationsService } from '../../../core/services/qualifications.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-qualifications-create',
@@ -32,7 +32,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class QualificationsCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(QualificationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
@@ -49,7 +49,7 @@ export class QualificationsCreate {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loading.set(true);
@@ -58,7 +58,7 @@ export class QualificationsCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_qualification'));
+				this.successMessage.set(this.t.translate('success_creating_qualification'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -66,8 +66,12 @@ export class QualificationsCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar qualificação:', err);
-				let processedMessage = this.t.t('error_creating');
-				if (err.error && typeof err.error === 'string') {
+				let processedMessage = this.t.translate('error_creating');
+				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
+					processedMessage = err.error.Errors[0];
+				} else if (err.error?.Message) {
+					processedMessage = err.error.Message;
+				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
 				}
 				this.errorMessage.set(processedMessage);

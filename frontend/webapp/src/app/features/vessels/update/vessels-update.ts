@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VesselsService } from '../../../core/services/vessels.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { VesselRecordDto } from '../../../api/models/vessel-record-dto';
 
 @Component({
@@ -33,7 +33,7 @@ import { VesselRecordDto } from '../../../api/models/vessel-record-dto';
 export class VesselsUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(VesselsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	vesselLoaded = signal(false);
@@ -79,7 +79,7 @@ export class VesselsUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loadingUpdate.set(true);
@@ -98,7 +98,7 @@ export class VesselsUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_vessel'));
+				this.successMessage.set(this.t.translate('success_updating_vessel'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -130,7 +130,7 @@ export class VesselsUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }
 

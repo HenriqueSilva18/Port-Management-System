@@ -1,43 +1,49 @@
 <div class="header-action-bar">
 	<a mat-flat-button color="primary" [routerLink]="['../']">
 		<mat-icon>arrow_back</mat-icon>
-		<span>{{ t.t('back_to_menu') }}</span>
+		<span>{{ t.translate('back_to_menu') }}</span>
 	</a>
 </div>
 <mat-card class="form-card mat-elevation-z4">
 	<form [formGroup]="createForm" (ngSubmit)="onSubmit()">
 		<mat-card-header>
-			<mat-card-title>{{ t.t('vessels_create') }}</mat-card-title>
-			<mat-card-subtitle>{{ t.t('vessels_create_desc') }}</mat-card-subtitle>
+			<mat-card-title>{{ t.translate('vessels_create') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.translate('vessels_create_desc') }}</mat-card-subtitle>
 		</mat-card-header>
 		<mat-card-content>
 			<div class="form-grid">
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('imo') }}</mat-label>
+					<mat-label>{{ t.translate('imo') }}</mat-label>
 					<input matInput formControlName="imo" required>
-					<mat-hint>{{ t.t('imo_hint') }}</mat-hint>
-					<mat-error *ngIf="createForm.get('imo')?.hasError('required')">{{ t.t('field_required')
+					<mat-hint>{{ t.translate('imo_hint') }}</mat-hint>
+					<mat-error *ngIf="createForm.get('imo')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
-					<mat-error *ngIf="createForm.get('imo')?.hasError('pattern')">{{ t.t('imo_pattern_error')
+					<mat-error *ngIf="createForm.get('imo')?.hasError('pattern')">{{ t.translate('imo_pattern_error')
 						}}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('name') }}</mat-label>
+					<mat-label>{{ t.translate('name') }}</mat-label>
 					<input matInput formControlName="name" required>
-					<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{
+						t.translate('field_max_100') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('owner') }}</mat-label>
+					<mat-label>{{ t.translate('owner') }}</mat-label>
 					<input matInput formControlName="owner" required>
-					<mat-error *ngIf="createForm.get('owner')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('owner')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('owner')?.hasError('maxlength')">{{
+						t.translate('field_max_100') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('vessel_type_name') }}</mat-label>
+					<mat-label>{{ t.translate('vessel_type_name') }}</mat-label>
 					<input matInput formControlName="vesselTypeName" required>
-					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('maxlength')">{{
+						t.translate('field_max_50') }}</mat-error>
 				</mat-form-field>
 			</div>
 		</mat-card-content>
@@ -51,11 +57,17 @@
 			<span class="spacer"></span>
 			<button mat-stroked-button type="button" (click)="onClear()">
 				<mat-icon>clear</mat-icon>
-				{{ t.t('clear') }}
+				{{ t.translate('clear') }}
 			</button>
 			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
-				<mat-icon>save</mat-icon>
-				{{ t.t('save') }}
+				@if (!loading()) {
+				<ng-container>
+					<mat-icon>save</mat-icon>
+					<span>{{ t.translate('save') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
 			</button>
 		</mat-card-actions>
 	</form>

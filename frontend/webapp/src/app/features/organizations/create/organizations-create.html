@@ -1,83 +1,95 @@
 <div class="header-action-bar">
 	<a mat-flat-button color="primary" [routerLink]="['../']">
 		<mat-icon>arrow_back</mat-icon>
-		<span>{{ t.t('back_to_menu') }}</span>
+		<span>{{ t.translate('back_to_menu') }}</span>
 	</a>
 </div>
 <mat-card class="form-card mat-elevation-z4">
 	<form [formGroup]="createForm" (ngSubmit)="onSubmit()">
 		<mat-card-header>
-			<mat-card-title>{{ t.t('organizations_create') }}</mat-card-title>
-			<mat-card-subtitle>{{ t.t('organizations_create_desc') }}</mat-card-subtitle>
+			<mat-card-title>{{ t.translate('organizations_create') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.translate('organizations_create_desc') }}</mat-card-subtitle>
 		</mat-card-header>
 		<mat-card-content>
 			<!-- Organization Basic Info -->
-			<h3 class="section-title">{{ t.t('organization_info') }}</h3>
+			<h3 class="section-title">{{ t.translate('organization_info') }}</h3>
 			<div class="form-grid">
-				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('legal_name') }}</mat-label>
-					<input matInput formControlName="legalName" required (focus)="onFieldFocus('legalName')">
-					<mat-error *ngIf="createForm.get('legalName')?.hasError('required')">{{ t.t('field_required')
+				<mat-form-field appearance="outline" class="full-width">
+					<mat-label>{{ t.translate('organization_id') }}</mat-label>
+					<input matInput formControlName="id" required placeholder="ORG001" (focus)="onFieldFocus('id')">
+					<mat-hint>{{ t.translate('organization_id_hint') }}</mat-hint>
+					<mat-error *ngIf="createForm.get('id')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
-				</mat-form-field>
-
-				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('alternative_name') }}</mat-label>
-					<input matInput formControlName="alternativeName" required
-						(focus)="onFieldFocus('alternativeName')">
-					<mat-error *ngIf="createForm.get('alternativeName')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('id')?.hasError('pattern')">{{ t.translate('organization_id_pattern_error')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
 
 			<div class="form-grid">
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('tax_number') }}</mat-label>
+					<mat-label>{{ t.translate('legal_name') }}</mat-label>
+					<input matInput formControlName="legalName" required (focus)="onFieldFocus('legalName')">
+					<mat-error *ngIf="createForm.get('legalName')?.hasError('required')">{{ t.translate('field_required')
+						}}</mat-error>
+				</mat-form-field>
+
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.translate('alternative_name') }}</mat-label>
+					<input matInput formControlName="alternativeName" required
+						(focus)="onFieldFocus('alternativeName')">
+					<mat-error *ngIf="createForm.get('alternativeName')?.hasError('required')">{{ t.translate('field_required')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
+
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.translate('tax_number') }}</mat-label>
 					<input matInput formControlName="taxNumber" required (focus)="onFieldFocus('taxNumber')">
-					<mat-error *ngIf="createForm.get('taxNumber')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('taxNumber')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
 
 			<!-- Address -->
-			<h3 class="section-title">{{ t.t('address') }}</h3>
+			<h3 class="section-title">{{ t.translate('address') }}</h3>
 			<div class="form-grid">
 				<mat-form-field appearance="outline" class="full-width">
-					<mat-label>{{ t.t('street') }}</mat-label>
+					<mat-label>{{ t.translate('street') }}</mat-label>
 					<input matInput formControlName="street" required (focus)="onFieldFocus('street')">
-					<mat-error *ngIf="createForm.get('street')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('street')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
 
 			<div class="form-grid">
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('city') }}</mat-label>
+					<mat-label>{{ t.translate('city') }}</mat-label>
 					<input matInput formControlName="city" required (focus)="onFieldFocus('city')">
-					<mat-error *ngIf="createForm.get('city')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('city')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('postal_code') }}</mat-label>
+					<mat-label>{{ t.translate('postal_code') }}</mat-label>
 					<input matInput formControlName="postalCode" required (focus)="onFieldFocus('postalCode')">
-					<mat-error *ngIf="createForm.get('postalCode')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('postalCode')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('country') }}</mat-label>
+					<mat-label>{{ t.translate('country') }}</mat-label>
 					<input matInput formControlName="country" required (focus)="onFieldFocus('country')">
-					<mat-error *ngIf="createForm.get('country')?.hasError('required')">{{ t.t('field_required')
+					<mat-error *ngIf="createForm.get('country')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
 
 			<!-- Representatives -->
 			<h3 class="section-title">
-				{{ t.t('representatives') }}
+				{{ t.translate('representatives') }}
 				<button type="button" mat-icon-button color="primary" (click)="addRepresentative()"
-					[attr.aria-label]="t.t('add_representative')">
+					[attr.aria-label]="t.translate('add_representative')">
 					<mat-icon>add_circle</mat-icon>
 				</button>
 			</h3>
@@ -86,10 +98,10 @@
 				@for (rep of representatives.controls; track $index) {
 				<div [formGroupName]="$index" class="representative-group">
 					<div class="representative-header">
-						<h4>{{ t.t('representative') }} {{ $index + 1 }}</h4>
-						@if ($index > 0) {
+						<h4>{{ t.translate('representative') }} {{ $index + 1 }}</h4>
+						@if (representatives.length > 1) {
 						<button type="button" mat-icon-button color="warn" (click)="removeRepresentative($index)"
-							[attr.aria-label]="t.t('remove_representative')">
+							[attr.aria-label]="t.translate('remove_representative')">
 							<mat-icon>delete</mat-icon>
 						</button>
 						}
@@ -97,39 +109,39 @@
 
 					<div class="form-grid">
 						<mat-form-field appearance="outline">
-							<mat-label>{{ t.t('name') }}</mat-label>
+							<mat-label>{{ t.translate('name') }}</mat-label>
 							<input matInput formControlName="name" required>
-							<mat-error *ngIf="rep.get('name')?.hasError('required')">{{ t.t('field_required')
+							<mat-error *ngIf="rep.get('name')?.hasError('required')">{{ t.translate('field_required')
 								}}</mat-error>
 						</mat-form-field>
 
 						<mat-form-field appearance="outline">
-							<mat-label>{{ t.t('citizen_id') }}</mat-label>
+							<mat-label>{{ t.translate('citizen_id') }}</mat-label>
 							<input matInput formControlName="citizenId" required>
-							<mat-error *ngIf="rep.get('citizenId')?.hasError('required')">{{ t.t('field_required')
+							<mat-error *ngIf="rep.get('citizenId')?.hasError('required')">{{ t.translate('field_required')
 								}}</mat-error>
 						</mat-form-field>
 
 						<mat-form-field appearance="outline">
-							<mat-label>{{ t.t('nationality') }}</mat-label>
+							<mat-label>{{ t.translate('nationality') }}</mat-label>
 							<input matInput formControlName="nationality" required>
-							<mat-error *ngIf="rep.get('nationality')?.hasError('required')">{{ t.t('field_required')
+							<mat-error *ngIf="rep.get('nationality')?.hasError('required')">{{ t.translate('field_required')
 								}}</mat-error>
 						</mat-form-field>
 
 						<mat-form-field appearance="outline">
-							<mat-label>{{ t.t('email') }}</mat-label>
+							<mat-label>{{ t.translate('email') }}</mat-label>
 							<input matInput type="email" formControlName="email" required>
-							<mat-error *ngIf="rep.get('email')?.hasError('required')">{{ t.t('field_required')
+							<mat-error *ngIf="rep.get('email')?.hasError('required')">{{ t.translate('field_required')
 								}}</mat-error>
-							<mat-error *ngIf="rep.get('email')?.hasError('email')">{{ t.t('invalid_email')
+							<mat-error *ngIf="rep.get('email')?.hasError('email')">{{ t.translate('invalid_email')
 								}}</mat-error>
 						</mat-form-field>
 
 						<mat-form-field appearance="outline">
-							<mat-label>{{ t.t('phone') }}</mat-label>
+							<mat-label>{{ t.translate('phone') }}</mat-label>
 							<input matInput formControlName="phone" required>
-							<mat-error *ngIf="rep.get('phone')?.hasError('required')">{{ t.t('field_required')
+							<mat-error *ngIf="rep.get('phone')?.hasError('required')">{{ t.translate('field_required')
 								}}</mat-error>
 						</mat-form-field>
 					</div>
@@ -147,11 +159,11 @@
 			<span class="spacer"></span>
 			<button mat-stroked-button type="button" (click)="onClear()">
 				<mat-icon>clear</mat-icon>
-				{{ t.t('clear') }}
+				{{ t.translate('clear') }}
 			</button>
 			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
 				<mat-icon>save</mat-icon>
-				{{ t.t('save') }}
+				{{ t.translate('save') }}
 			</button>
 		</mat-card-actions>
 	</form>

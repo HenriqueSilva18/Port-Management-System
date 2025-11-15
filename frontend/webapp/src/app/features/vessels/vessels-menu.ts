@@ -4,7 +4,7 @@ import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslationService } from '../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { filter } from 'rxjs/operators';
 
 @Component({
@@ -15,7 +15,7 @@ import { filter } from 'rxjs/operators';
 	styleUrls: ['./vessels-menu.scss']
 })
 export class VesselsMenu {
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	isRootRoute = signal(this.checkIsRootRoute(this.router.url));
 

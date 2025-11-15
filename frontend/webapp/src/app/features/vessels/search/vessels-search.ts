@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { VesselsService } from '../../../core/services/vessels.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { VesselRecordDto } from '../../../api/models/vessel-record-dto';
 
 @Component({
@@ -35,7 +35,7 @@ import { VesselRecordDto } from '../../../api/models/vessel-record-dto';
 export class VesselsSearch {
 	private fb = inject(FormBuilder);
 	private api = inject(VesselsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 
 	searchForm = this.fb.group({
 		imoFilter: [''],

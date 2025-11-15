@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
-import { AuthService } from '../../core/auth.service';
-import { TranslationService } from '../../core/translation.service';
+import { Component, inject } from '@angular/core';
+import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListItem, MatNavList } from '@angular/material/list';
 import { NgFor, NgIf } from '@angular/common';
@@ -31,10 +31,8 @@ interface MenuItem {
 })
 export class Sidebar {
 
-	constructor(
-		public auth: AuthService,
-		public t: TranslationService
-	) { }
+	public auth = inject(AUTH_SERVICE_TOKEN);
+	public t = inject(TRANSLATION_SERVICE_TOKEN);
 
 
 

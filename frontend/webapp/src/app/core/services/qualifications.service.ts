@@ -1,30 +1,43 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { ApiConfiguration } from '../../api/api-configuration';
-import { QualificationDto } from '../../api/models/qualification-dto';
 
-@Injectable({ providedIn: 'root' })
+/**
+ * Legacy qualifications service for backward compatibility
+ * Used by non-refactored features
+ */
+@Injectable({
+  providedIn: 'root'
+})
 export class QualificationsService {
-	private readonly http = inject(HttpClient);
-	private readonly config = inject(ApiConfiguration);
+  private http = inject(HttpClient);
+  private config = inject(ApiConfiguration);
 
-	getQualifications(params: { code?: string; name?: string }): Observable<QualificationDto[]> {
-		let httpParams = new HttpParams();
-		if (params.code) httpParams = httpParams.set('code', params.code);
-		if (params.name) httpParams = httpParams.set('name', params.name);
-		return this.http.get<QualificationDto[]>(`${this.config.rootUrl}/api/Qualification`, { params: httpParams });
-	}
+  getQualifications(params?: any) {
+    if (!params) {
+      return this.http.get<any[]>(`${this.config.rootUrl}/api/Qualification`);
+    }
+    
+    // Filter out undefined/null values
+    const filteredParams: any = {};
+    Object.keys(params).forEach(key => {
+      if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+        filteredParams[key] = params[key];
+      }
+    });
+    
+    const queryString = Object.keys(filteredParams).length > 0 
+      ? `?${new URLSearchParams(filteredParams).toString()}` 
+      : '';
+    
+    return this.http.get<any[]>(`${this.config.rootUrl}/api/Qualification${queryString}`);
+  }
 
-	createQualification(params: { body: any }): Observable<QualificationDto> {
-		return this.http.post<QualificationDto>(`${this.config.rootUrl}/api/Qualification`, params.body);
-	}
+  createQualification(params: { body: any }) {
+    return this.http.post<any>(`${this.config.rootUrl}/api/Qualification`, params.body);
+  }
 
-	updateQualification(params: { code: string; body: any }): Observable<QualificationDto> {
-		return this.http.put<QualificationDto>(`${this.config.rootUrl}/api/Qualification/${params.code}`, params.body);
-	}
-
-	deleteQualification(params: { code: string }): Observable<void> {
-		return this.http.delete<void>(`${this.config.rootUrl}/api/Qualification/${params.code}`);
-	}
+  updateQualification(params: { code: string; body: any }) {
+    return this.http.put<any>(`${this.config.rootUrl}/api/Qualification/${params.code}`, params.body);
+  }
 }

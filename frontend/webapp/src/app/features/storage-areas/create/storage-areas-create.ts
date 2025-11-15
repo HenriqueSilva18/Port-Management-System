@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { StorageAreasService } from '../../../core/services/storage-areas.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-storage-areas-create',
@@ -32,7 +32,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class StorageAreasCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(StorageAreasService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
@@ -52,7 +52,7 @@ export class StorageAreasCreate {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loading.set(true);
@@ -67,7 +67,7 @@ export class StorageAreasCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_storage_area'));
+				this.successMessage.set(this.t.translate('success_creating_storage_area'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -81,8 +81,12 @@ export class StorageAreasCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar área de armazenamento:', err);
-				let processedMessage = this.t.t('error_creating');
-				if (err.error && typeof err.error === 'string') {
+				let processedMessage = this.t.translate('error_creating');
+				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
+					processedMessage = err.error.Errors[0];
+				} else if (err.error?.Message) {
+					processedMessage = err.error.Message;
+				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
 				}
 				this.errorMessage.set(processedMessage);

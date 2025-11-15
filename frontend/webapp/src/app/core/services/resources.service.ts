@@ -1,38 +1,43 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { ApiConfiguration } from '../../api/api-configuration';
-import { PhysicalResourceDto } from '../../api/models/physical-resource-dto';
 
-@Injectable({ providedIn: 'root' })
+/**
+ * Legacy resources service for backward compatibility
+ * Used by non-refactored features
+ */
+@Injectable({
+  providedIn: 'root'
+})
 export class ResourcesService {
-	private readonly http = inject(HttpClient);
-	private readonly config = inject(ApiConfiguration);
+  private http = inject(HttpClient);
+  private config = inject(ApiConfiguration);
 
-	searchPhysicalResources(params: { code?: string; description?: string; type?: string; status?: string }): Observable<PhysicalResourceDto[]> {
-		let httpParams = new HttpParams();
-		if (params.code) httpParams = httpParams.set('code', params.code);
-		if (params.description) httpParams = httpParams.set('description', params.description);
-		if (params.type) httpParams = httpParams.set('type', params.type);
-		if (params.status) httpParams = httpParams.set('status', params.status);
-		return this.http.get<PhysicalResourceDto[]>(`${this.config.rootUrl}/api/PhysicalResource`, { params: httpParams });
-	}
+  searchPhysicalResources(params?: any) {
+    if (!params) {
+      return this.http.get<any[]>(`${this.config.rootUrl}/api/PhysicalResource`);
+    }
+    
+    // Filter out undefined/null values
+    const filteredParams: any = {};
+    Object.keys(params).forEach(key => {
+      if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+        filteredParams[key] = params[key];
+      }
+    });
+    
+    const queryString = Object.keys(filteredParams).length > 0 
+      ? `?${new URLSearchParams(filteredParams).toString()}` 
+      : '';
+    
+    return this.http.get<any[]>(`${this.config.rootUrl}/api/PhysicalResource${queryString}`);
+  }
 
-	createPhysicalResource(params: { body: any }): Observable<PhysicalResourceDto> {
-		return this.http.post<PhysicalResourceDto>(`${this.config.rootUrl}/api/PhysicalResource`, params.body);
-	}
+  createPhysicalResource(params: { body: any }) {
+    return this.http.post<any>(`${this.config.rootUrl}/api/PhysicalResource`, params.body);
+  }
 
-	updatePhysicalResource(params: { code: string; body: any }): Observable<PhysicalResourceDto> {
-		return this.http.put<PhysicalResourceDto>(`${this.config.rootUrl}/api/PhysicalResource/${params.code}`, params.body);
-	}
-
-	changePhysicalResourceStatus(params: { code: string; newStatus: string; reason?: string }): Observable<void> {
-		let httpParams = new HttpParams().set('newStatus', params.newStatus);
-		if (params.reason) httpParams = httpParams.set('reason', params.reason);
-		return this.http.patch<void>(`${this.config.rootUrl}/api/PhysicalResource/${params.code}/status`, null, { params: httpParams });
-	}
-
-	getStatusHistory(code: string): Observable<any[]> {
-		return this.http.get<any[]>(`${this.config.rootUrl}/api/PhysicalResource/${code}/history`);
-	}
+  updatePhysicalResource(params: { code: string; body: any }) {
+    return this.http.put<any>(`${this.config.rootUrl}/api/PhysicalResource/${params.code}`, params.body);
+  }
 }

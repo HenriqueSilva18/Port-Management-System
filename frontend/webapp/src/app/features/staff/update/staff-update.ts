@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { StaffService } from '../../../core/services/staff.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { StaffMemberDto } from '../../../api/models/staff-member-dto';
 
 @Component({
@@ -33,7 +33,7 @@ import { StaffMemberDto } from '../../../api/models/staff-member-dto';
 export class StaffUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(StaffService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	staffLoaded = signal(false);
@@ -81,7 +81,7 @@ export class StaffUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loadingUpdate.set(true);
@@ -99,7 +99,7 @@ export class StaffUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_staff'));
+				this.successMessage.set(this.t.translate('success_updating_staff'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -129,7 +129,7 @@ export class StaffUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }
 
