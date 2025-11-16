@@ -1,0 +1,82 @@
+<div class="header-action-bar">
+  <a mat-flat-button color="primary" [routerLink]="['../']">
+    <mat-icon>arrow_back</mat-icon>
+    <span>{{ t.t('back_to_menu') }}</span>
+  </a>
+</div>
+
+<mat-card class="create-user-card mat-elevation-z4">
+  <mat-card-header>
+    <mat-card-title>{{ t.t('create_user') }}</mat-card-title>
+    <mat-card-subtitle>{{ t.t('create_user_desc') }}</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    @if (success()) {
+      <div class="success-message">
+        <mat-icon>check_circle</mat-icon>
+        <p>{{ t.t('user_created_successfully') }}</p>
+        <p>{{ t.t('activation_email_sent') }}</p>
+      </div>
+    } @else {
+      <form [formGroup]="createForm" (ngSubmit)="onSubmit()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('email') }}</mat-label>
+          <input matInput formControlName="email" type="email" [placeholder]="t.t('enter_email')">
+          <mat-icon matPrefix>email</mat-icon>
+          @if (createForm.get('email')?.hasError('required')) {
+            <mat-error>{{ t.t('email_required') }}</mat-error>
+          }
+          @if (createForm.get('email')?.hasError('email')) {
+            <mat-error>{{ t.t('invalid_email') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('name') }}</mat-label>
+          <input matInput formControlName="name" [placeholder]="t.t('enter_name')">
+          <mat-icon matPrefix>person</mat-icon>
+          @if (createForm.get('name')?.hasError('required')) {
+            <mat-error>{{ t.t('name_required') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('role') }}</mat-label>
+          <mat-select formControlName="role">
+            @for (role of roles; track role) {
+              <mat-option [value]="role">{{ t.t(role) }}</mat-option>
+            }
+          </mat-select>
+          <mat-icon matPrefix>badge</mat-icon>
+          @if (createForm.get('role')?.hasError('required')) {
+            <mat-error>{{ t.t('role_required') }}</mat-error>
+          }
+        </mat-form-field>
+
+        @if (error()) {
+          <div class="error-message">
+            <mat-icon>error</mat-icon>
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        <div class="button-group">
+          <button mat-raised-button color="primary" type="submit" [disabled]="createForm.invalid || creating()">
+            @if (creating()) {
+              <mat-spinner diameter="20"></mat-spinner>
+            } @else {
+              <mat-icon>person_add</mat-icon>
+            }
+            <span>{{ t.t('create_user') }}</span>
+          </button>
+          
+          <button mat-stroked-button type="button" (click)="createForm.reset()" [disabled]="creating()">
+            <mat-icon>clear</mat-icon>
+            <span>{{ t.t('clear') }}</span>
+          </button>
+        </div>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>
