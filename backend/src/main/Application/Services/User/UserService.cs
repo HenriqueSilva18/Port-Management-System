@@ -614,8 +614,7 @@ namespace Application.Services.User
                 .Replace("/", "_")
                 .Replace("=", "");
         }
-    }
-}
+
         public async Task<UserDTO?> UpdateActivationStatusAsync(Guid userId, UserStatus newStatus, string reason, List<string> errors)
         {
             try
@@ -674,4 +673,6 @@ namespace Application.Services.User
                 _ when currentStatus == newStatus => false, // No change
                 _ => false // Invalid transition
             };
-        }
+        }   
+ }
+}

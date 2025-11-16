@@ -13,7 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslationService } from '../../../core/translation.service';
+import { TranslationService } from '../../../core/services/translation.service';
 import { UsersService } from '../../../core/services/users.service';
 
 interface User {

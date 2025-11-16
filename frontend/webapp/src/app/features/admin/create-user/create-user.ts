@@ -9,7 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslationService } from '../../../core/translation.service';
+import { TranslationService } from '../../../core/services/translation.service';
 import { UsersService } from '../../../core/services/users.service';
 
 @Component({

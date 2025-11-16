@@ -28,6 +28,10 @@ export class TranslationService {
     return this.translations[currentLang][key] || key;
   }
 
+  t(key: string): string {
+    return this.translate(key);
+  }
+
   setLang(lang: 'pt' | 'en'): void {
     this._lang.set(lang);
   }

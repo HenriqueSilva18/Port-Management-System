@@ -13,8 +13,6 @@ using Application.Services.Qualification;
 using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
-using Application.Services.Keycloak;
-using Keycloak.AuthServices.Sdk.Admin;
 using WebApi.Authorization;
 using DataModel.Repository;
 using DataModel.Model.User;

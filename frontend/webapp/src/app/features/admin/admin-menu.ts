@@ -4,7 +4,7 @@ import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslationService } from '../../core/translation.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { filter } from 'rxjs/operators';
 
 @Component({
