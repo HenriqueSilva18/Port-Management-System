@@ -1,90 +1,371 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
-using DataModel.Repository; 
-using Microsoft.EntityFrameworkCore;
-using DataModel.Model.User;
+using Application.Services.User;
+using Application.DTO.User;
+using WebApi.Authorization;
 
 namespace WebApi.Controllers.User
 {
-    [Authorize] // Só para utilizadores logados no Keycloak
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
-        private readonly PiraeusPortContext _context;
+        private readonly IUserService _userService;
+        private readonly ILogger<UsersController> _logger;
 
-        public UsersController(PiraeusPortContext context)
+        public UsersController(IUserService userService, ILogger<UsersController> logger)
         {
-            _context = context;
+            _userService = userService;
+            _logger = logger;
         }
+        
         [HttpGet("me")]
         public async Task<IActionResult> GetMe()
         {
-            Console.WriteLine("========== REQUEST HEADERS ==========");
-            foreach (var header in Request.Headers)
+            try
             {
-                Console.WriteLine($"{header.Key}: {header.Value}");
-            }
-            Console.WriteLine("=====================================");
+                var keycloakSubjectId = User.FindFirstValue(ClaimTypes.NameIdentifier) 
+                                        ?? User.FindFirstValue("sub");
+                var email = User.FindFirstValue(ClaimTypes.Email) 
+                            ?? User.FindFirstValue("email");
 
-            // Log de TODAS as claims
-            Console.WriteLine("========== USER CLAIMS ==========");
-            var claimsList = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
-            foreach (var claim in claimsList)
-            {
-                Console.WriteLine($"{claim.Type}: {claim.Value}");
-            }
-            Console.WriteLine("=================================");
-
-            var keycloakSubjectId = User.FindFirstValue(ClaimTypes.NameIdentifier) 
-                                    ?? User.FindFirstValue("sub");
-            var email = User.FindFirstValue(ClaimTypes.Email) 
-                        ?? User.FindFirstValue("email");
-
-            if (keycloakSubjectId == null || email == null)
-            {
-                Console.WriteLine($"❌ Missing claims - sub: {keycloakSubjectId}, email: {email}");
-        
-                return BadRequest(new 
-                { 
-                    ErrorMessage = "Token inválido. 'sub' ou 'email' estão em falta.",
-                    ReceivedClaims = claimsList 
-                });
-            }
-
-            // O código normal (se as claims existirem)
-            var appUser = await _context.ApplicationUsers
-                .FirstOrDefaultAsync(u => u.KeycloakSubjectId == keycloakSubjectId);
-
-            if (appUser == null)
-            {
-                appUser = await _context.ApplicationUsers
-                    .FirstOrDefaultAsync(u => u.Email == email && string.IsNullOrEmpty(u.KeycloakSubjectId));
-        
-                if (appUser != null)
+                if (string.IsNullOrEmpty(keycloakSubjectId) || string.IsNullOrEmpty(email))
                 {
-                    appUser.KeycloakSubjectId = keycloakSubjectId;
-                    await _context.SaveChangesAsync();
+                    _logger.LogWarning("Missing claims - sub: {Sub}, email: {Email}", keycloakSubjectId, email);
+                    return BadRequest(new { error = "Invalid token. Missing 'sub' or 'email' claims." });
                 }
-                else
-                {
-                    return Unauthorized("Utilizador não registado no sistema.");
-                }
-            }
-    
-            if (appUser.Status != UserStatus.ACTIVE)
-            {
-                return Unauthorized($"Conta inativa (Status: {appUser.Status})");
-            }
 
-            return Ok(new 
+                var userDto = await _userService.GetCurrentUserAsync(keycloakSubjectId, email);
+
+                if (userDto == null)
+                {
+                    return Unauthorized(new { error = "User not registered in the system" });
+                }
+
+                return Ok(userDto);
+            }
+            catch (UnauthorizedAccessException ex)
             {
-                id = appUser.Id,
-                email = appUser.Email,
-                name = appUser.Name,
-                role = appUser.Role.ToString()
-            });
+                return Unauthorized(new { error = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetMe endpoint");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
+        [HttpGet]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            try
+            {
+                var users = await _userService.GetAllUsersAsync();
+                return Ok(users);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving all users");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        [HttpGet("{id}")]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> GetUserById(Guid id)
+        {
+            try
+            {
+                var user = await _userService.GetUserByIdAsync(id);
+
+                if (user == null)
+                {
+                    return NotFound(new { error = "User not found" });
+                }
+
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving user {UserId}", id);
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        [HttpPut("{id}")]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> UpdateUser(Guid id, [FromBody] UpdateUserDTO updateDto)
+        {
+            var errors = new List<string>();
+            try
+            {
+                var updatedUser = await _userService.UpdateUserAsync(id, updateDto, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                if (updatedUser == null)
+                {
+                    return NotFound(new { error = "User not found" });
+                }
+
+                return Ok(updatedUser);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating user {UserId}", id);
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        [HttpPatch("{id}/activate")]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> ActivateUser(Guid id)
+        {
+            var errors = new List<string>();
+            try
+            {
+                var user = await _userService.ActivateUserAsync(id, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                if (user == null)
+                {
+                    return NotFound(new { error = "User not found" });
+                }
+
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error activating user {UserId}", id);
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        [HttpPatch("{id}/deactivate")]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> DeactivateUser(Guid id)
+        {
+            var errors = new List<string>();
+            try
+            {
+                // Get current user ID
+                var currentUserId = await GetCurrentUserIdAsync();
+                if (currentUserId == Guid.Empty)
+                {
+                    return Unauthorized(new { error = "Unable to identify current user" });
+                }
+
+                var user = await _userService.DeactivateUserAsync(id, currentUserId, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                if (user == null)
+                {
+                    return NotFound(new { error = "User not found" });
+                }
+
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deactivating user {UserId}", id);
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        [HttpDelete("{id}")]
+        [Authorize(Policy = "RequireRole_ADMIN")]
+        public async Task<IActionResult> DeleteUser(Guid id)
+        {
+            var errors = new List<string>();
+            try
+            {
+                // Get current user ID
+                var currentUserId = await GetCurrentUserIdAsync();
+                if (currentUserId == Guid.Empty)
+                {
+                    return Unauthorized(new { error = "Unable to identify current user" });
+                }
+
+                var success = await _userService.DeleteUserAsync(id, currentUserId, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                if (!success)
+                {
+                    return NotFound(new { error = "User not found" });
+                }
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting user {UserId}", id);
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
+        [HttpGet("search")]
+        [Authorize(Policy = "RequireRole_ADMIN_TESTER")]
+        public async Task<IActionResult> SearchUsers(
+            [FromQuery] string? name,
+            [FromQuery] string? email,
+            [FromQuery] string? role,
+            [FromQuery] string? status)
+        {
+            try
+            {
+                var users = await _userService.SearchUsersAsync(name, email, role, status);
+                return Ok(users);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error searching users");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
+        /// <summary>
+        /// Create a new user and send activation email (Admin only)
+        /// </summary>
+        [HttpPost]
+        [Authorize(Policy = "RequireRole_ADMIN")]
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserDTO createDto)
+        {
+            var errors = new List<string>();
+            try
+            {
+                var newUser = await _userService.CreateUserAsync(createDto, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                if (newUser == null)
+                {
+                    return BadRequest(new { error = "Failed to create user" });
+                }
+
+                return CreatedAtAction(nameof(GetUserById), new { id = newUser.Id }, newUser);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating user");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
+        /// <summary>
+        /// Validate and activate user with token (Public endpoint)
+        /// </summary>
+        [HttpPost("validate-activation-token")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ValidateActivationToken([FromBody] ActivateUserRequestDTO activateDto)
+        {
+            var errors = new List<string>();
+            try
+            {
+                var user = await _userService.GetUserByActivationTokenAsync(activateDto.Token);
+
+                if (user == null)
+                {
+                    return BadRequest(new { valid = false, error = "Invalid or expired activation token" });
+                }
+
+                // Activate the user immediately (no authentication required)
+                var activatedUser = await _userService.ActivateUserWithTokenPublicAsync(activateDto.Token, errors);
+
+                if (errors.Count > 0)
+                {
+                    return BadRequest(new { valid = false, errors });
+                }
+
+                if (activatedUser == null)
+                {
+                    return BadRequest(new { valid = false, error = "Failed to activate user" });
+                }
+
+                return Ok(new { valid = true, email = user.Email, activated = true });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error validating activation token");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
+        /// <summary>
+        /// Confirm activation completion (Requires authentication) - Deprecated, activation now happens at public endpoint
+        /// </summary>
+        [HttpPost("activate-with-token")]
+        public async Task<IActionResult> ActivateUserWithToken([FromBody] ActivateUserRequestDTO activateDto)
+        {
+            try
+            {
+                // Get authenticated user's email
+                var authenticatedEmail = User.FindFirstValue(ClaimTypes.Email) 
+                                        ?? User.FindFirstValue("email");
+
+                if (string.IsNullOrEmpty(authenticatedEmail))
+                {
+                    _logger.LogWarning("Activation confirmation attempt without email claim");
+                    return BadRequest(new { error = "Unable to verify authenticated user email" });
+                }
+
+                // Just return success - activation already happened at public endpoint
+                _logger.LogInformation("User {Email} confirmed activation completion", authenticatedEmail);
+                
+                return Ok(new { message = "Activation already completed", alreadyActivated = true });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error confirming activation");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+        
+        private async Task<Guid> GetCurrentUserIdAsync()
+        {
+            try
+            {
+                var keycloakSubjectId = User.FindFirstValue(ClaimTypes.NameIdentifier) 
+                                       ?? User.FindFirstValue("sub");
+
+                if (string.IsNullOrEmpty(keycloakSubjectId))
+                {
+                    return Guid.Empty;
+                }
+
+                var userDto = await _userService.GetCurrentUserAsync(
+                    keycloakSubjectId, 
+                    User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email") ?? ""
+                );
+
+                return userDto != null && Guid.TryParse(userDto.Id, out var userId) 
+                    ? userId 
+                    : Guid.Empty;
+            }
+            catch
+            {
+                return Guid.Empty;
+            }
         }
     }
 }
