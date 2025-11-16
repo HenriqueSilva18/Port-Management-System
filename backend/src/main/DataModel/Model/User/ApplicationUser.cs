@@ -21,5 +21,9 @@ namespace DataModel.Model.User
         public UserStatus Status { get; set; } = UserStatus.PENDING_ACTIVATION; 
 
         public string? Name { get; set; }
+
+        public string? ActivationToken { get; set; }
+
+        public DateTime? ActivationTokenExpiry { get; set; }
     }
 }
