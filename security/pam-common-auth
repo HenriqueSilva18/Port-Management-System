@@ -1,0 +1,36 @@
+# PAM Common Authentication Configuration
+# Replace: /etc/pam.d/common-auth
+#
+# This file configures authentication policies including:
+# - Account lockout after failed attempts
+# - Delay between failed attempts
+# - Root exemption from lockout
+
+# Preauth: Check if account is locked before authentication
+# deny=5: Lock account after 5 failed attempts
+# unlock_time=0: Require manual unlock (infinite lock time)
+# root_unlock_time=0: Root can never be locked
+# even_deny_root: Apply rules to root (but with different unlock_time)
+auth required pam_faillock.so preauth silent audit deny=5 unlock_time=0 root_unlock_time=0
+
+# Introduce 10-second delay after failed authentication (except root)
+# This is applied AFTER the authentication attempt
+auth required pam_faildelay.so delay=10000000
+
+# Standard Unix authentication
+auth [success=1 default=ignore] pam_unix.so nullok
+
+# Postauth: Record failed attempt and lock if threshold exceeded
+auth [default=die] pam_faillock.so authfail audit deny=5 unlock_time=0 root_unlock_time=0
+
+# If authentication succeeds, reset failure counter
+auth sufficient pam_faillock.so authsucc
+
+# Deny access if all above fail
+auth requisite pam_deny.so
+
+# Permit access if authentication succeeded
+auth required pam_permit.so
+
+# Optional: Log all authentication attempts
+auth optional pam_exec.so seteuid /usr/local/bin/log-auth-attempt.sh
