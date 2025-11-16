@@ -1,0 +1,65 @@
+@if (isRootRoute()) {
+  <div class="card-menu-grid">
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>search</mat-icon>
+        <mat-card-title>{{ t.t('search_users') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.t('users_search_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./search-users']">
+          {{ t.t('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>person_add</mat-icon>
+        <mat-card-title>{{ t.t('create_user') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.t('create_user_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./create-user']">
+          {{ t.t('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>people</mat-icon>
+        <mat-card-title>{{ t.t('list_users') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.t('users_list_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./list-users']">
+          {{ t.t('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>admin_panel_settings</mat-icon>
+        <mat-card-title>{{ t.t('change_user_role') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.t('change_user_role_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./change-role']">
+          {{ t.t('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+}
+
+<router-outlet></router-outlet>

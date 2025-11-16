@@ -309,7 +309,59 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- ADMIN ---
+			{
+				path: 'admin',
+				loadComponent: () =>
+					import('./features/admin/admin-menu')
+						.then(m => m.AdminMenu),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'TESTER'] },
+				children: [
+					{
+						path: 'list-users',
+						loadComponent: () =>
+							import('./features/admin/list-users/list-users')
+								.then(m => m.ListUsers)
+					},
+					{
+						path: 'search-users',
+						loadComponent: () =>
+							import('./features/admin/search-users/search-users')
+								.then(m => m.SearchUsers)
+					},
+					{
+						path: 'create-user',
+						loadComponent: () =>
+							import('./features/admin/create-user/create-user')
+								.then(m => m.CreateUser)
+					},
+					{
+						path: 'change-role',
+						loadComponent: () =>
+							import('./features/admin/change-role/change-role')
+								.then(m => m.ChangeRole)
+					}
+				]
+			},
+
+			// Complete activation (authenticated)
+			{
+				path: 'complete-activation',
+				loadComponent: () =>
+					import('./features/activate/complete-activation.component')
+						.then(m => m.CompleteActivationComponent)
+			},
+
 		]
+	},
+
+	// Activation route (outside layout to validate token before auth)
+	{
+		path: 'activate',
+		loadComponent: () =>
+			import('./features/activate/activate.component')
+				.then(m => m.ActivateComponent)
 	},
 
 	{ path: '**', redirectTo: '' }
