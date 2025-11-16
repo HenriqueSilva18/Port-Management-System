@@ -45,9 +45,9 @@ export class StaffCreate {
 
 	createForm = this.fb.group({
 		mecanographicNumber: ['', [Validators.required, Validators.maxLength(50)]],
-		name: ['', [Validators.required, Validators.maxLength(100)]],
-		email: ['', [Validators.required, Validators.email]],
-		phone: ['', [Validators.required]],
+		name: ['', [Validators.required, Validators.maxLength(150)]],
+		email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+		phone: ['', [Validators.required, Validators.maxLength(50)]],
 		currentStatus: ['', [Validators.required]],
 		qualifications: this.fb.array<string>([])
 	});
@@ -99,8 +99,14 @@ export class StaffCreate {
 			error: (err: any) => {
 				console.error('Erro ao criar membro do staff:', err);
 				let processedMessage = this.t.t('error_creating');
-				if (err.error && typeof err.error === 'string') {
+				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
+					processedMessage = err.error.Errors[0];
+				} else if (err.error?.Message) {
+					processedMessage = err.error.Message;
+				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
+				} else if (err.message) {
+					processedMessage = err.message;
 				}
 				this.errorMessage.set(processedMessage);
 				this.successMessage.set(null);

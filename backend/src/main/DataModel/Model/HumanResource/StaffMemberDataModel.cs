@@ -30,5 +30,8 @@ namespace DataModel.Model.HumanResource
 
         // Relação many-to-many
         public ICollection<QualificationDataModel> Qualifications { get; set; } = new List<QualificationDataModel>();
+
+        // Operational Windows
+        public List<StaffMemberOperationalWindowDataModel> OperationalWindows { get; set; } = new();
     }
 }

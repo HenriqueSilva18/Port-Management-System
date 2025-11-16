@@ -67,8 +67,14 @@ export class QualificationsCreate {
 			error: (err: any) => {
 				console.error('Erro ao criar qualificação:', err);
 				let processedMessage = this.t.t('error_creating');
-				if (err.error && typeof err.error === 'string') {
+				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
+					processedMessage = err.error.Errors[0];
+				} else if (err.error?.Message) {
+					processedMessage = err.error.Message;
+				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
+				} else if (err.message) {
+					processedMessage = err.message;
 				}
 				this.errorMessage.set(processedMessage);
 				this.successMessage.set(null);

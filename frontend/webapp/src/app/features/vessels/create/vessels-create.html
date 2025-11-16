@@ -26,18 +26,24 @@
 					<input matInput formControlName="name" required>
 					<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{
+						t.t('field_max_100') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('owner') }}</mat-label>
 					<input matInput formControlName="owner" required>
 					<mat-error *ngIf="createForm.get('owner')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('owner')?.hasError('maxlength')">{{
+						t.t('field_max_100') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.t('vessel_type_name') }}</mat-label>
 					<input matInput formControlName="vesselTypeName" required>
 					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('required')">{{ t.t('field_required')
 						}}</mat-error>
+					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('maxlength')">{{
+						t.t('field_max_50') }}</mat-error>
 				</mat-form-field>
 			</div>
 		</mat-card-content>
@@ -54,8 +60,14 @@
 				{{ t.t('clear') }}
 			</button>
 			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
-				<mat-icon>save</mat-icon>
-				{{ t.t('save') }}
+				@if (!loading()) {
+				<ng-container>
+					<mat-icon>save</mat-icon>
+					<span>{{ t.t('save') }}</span>
+				</ng-container>
+				} @else {
+				<mat-spinner diameter="20"></mat-spinner>
+				}
 			</button>
 		</mat-card-actions>
 	</form>

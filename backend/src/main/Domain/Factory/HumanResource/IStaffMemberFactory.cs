@@ -1,6 +1,7 @@
 namespace Domain.Factory.HumanResource
 {
     using Domain.Model.HumanResource;
+    using Domain.Model.Shared;
     using System.Collections.Generic;
     using Domain.Model.Qualification; 
 
@@ -14,7 +15,8 @@ namespace Domain.Factory.HumanResource
             string phone,
             CurrentStatus currentStatus,
             
-            IEnumerable<Qualification> qualifications); 
+            IEnumerable<Qualification> qualifications,
+            IEnumerable<OperationalWindow>? operationalWindows = null); 
 
         
         StaffMember Update(
