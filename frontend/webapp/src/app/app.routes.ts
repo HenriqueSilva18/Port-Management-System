@@ -341,6 +341,12 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/change-role/change-role')
 								.then(m => m.ChangeRole)
+					},
+					{
+						path: 'resend-activation',
+						loadComponent: () =>
+							import('./features/admin/resend-activation/resend-activation')
+								.then(m => m.ResendActivation)
 					}
 				]
 			},

@@ -1,0 +1,67 @@
+<div class="resend-activation-container">
+  <a mat-button [routerLink]="['/admin']" class="back-button">
+    <mat-icon>arrow_back</mat-icon>
+    <span>{{ t.t('back_to_menu') }}</span>
+  </a>
+
+  <mat-card class="resend-activation-card">
+    <mat-card-header>
+      <mat-icon mat-card-avatar>email</mat-icon>
+      <mat-card-title>{{ t.t('resend_activation') }}</mat-card-title>
+      <mat-card-subtitle>{{ t.t('resend_activation_desc') }}</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (success()) {
+        <div class="success-message">
+          <mat-icon>check_circle</mat-icon>
+          <p>{{ t.t('activation_email_sent_successfully') }}</p>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="error-message">
+          <mat-icon>error</mat-icon>
+          <p>{{ error() }}</p>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="resendActivation()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('email') }}</mat-label>
+          <input matInput formControlName="email" type="email" [placeholder]="t.t('enter_user_email')">
+          <mat-icon matPrefix>email</mat-icon>
+          @if (form.get('email')?.hasError('required') && form.get('email')?.touched) {
+            <mat-error>{{ t.t('email_required') }}</mat-error>
+          }
+          @if (form.get('email')?.hasError('email') && form.get('email')?.touched) {
+            <mat-error>{{ t.t('invalid_email') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="button-group">
+          <button 
+            mat-raised-button 
+            color="primary" 
+            type="submit"
+            [disabled]="loading() || form.invalid">
+            @if (loading()) {
+              <mat-spinner diameter="20"></mat-spinner>
+              <span>{{ t.t('sending') }}</span>
+            } @else {
+              <span>{{ t.t('resend_activation_email') }}</span>
+            }
+          </button>
+
+          <button 
+            mat-stroked-button 
+            type="button"
+            (click)="reset()"
+            [disabled]="loading()">
+            <span>{{ t.t('clear') }}</span>
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

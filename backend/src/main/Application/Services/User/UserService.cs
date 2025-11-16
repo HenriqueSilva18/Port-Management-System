@@ -673,6 +673,62 @@ namespace Application.Services.User
                 _ when currentStatus == newStatus => false, // No change
                 _ => false // Invalid transition
             };
-        }   
- }
+        }
+
+        public async Task<bool> ResendActivationEmailAsync(string email, List<string> errors)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    errors.Add("Email is required");
+                    return false;
+                }
+
+                var user = await _context.ApplicationUsers
+                    .FirstOrDefaultAsync(u => u.Email == email);
+
+                if (user == null)
+                {
+                    errors.Add("User not found");
+                    return false;
+                }
+
+                if (user.Status == UserStatus.ACTIVE)
+                {
+                    errors.Add("User is already active");
+                    return false;
+                }
+
+                // Generate new activation token
+                var activationToken = GenerateActivationToken();
+                user.ActivationToken = activationToken;
+                user.ActivationTokenExpiry = DateTime.UtcNow.AddHours(24);
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("Generated new activation token for user {UserId} ({Email})", user.Id, user.Email);
+
+                // Send activation email
+                try
+                {
+                    await _emailService.SendActivationEmailAsync(user.Email, user.Name ?? "User", activationToken);
+                    _logger.LogInformation("Resent activation email to {Email}", user.Email);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to resend activation email to {Email}", user.Email);
+                    errors.Add("Failed to send activation email. Please try again later.");
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resending activation email to {Email}", email);
+                errors.Add("An error occurred while resending activation email");
+                return false;
+            }
+        }
+    }
 }

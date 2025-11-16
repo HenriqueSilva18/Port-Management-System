@@ -43,4 +43,7 @@ public interface IUserService
 
     // Update user activation status with audit logging
     Task<UserDTO?> UpdateActivationStatusAsync(Guid userId, UserStatus newStatus, string reason, List<string> errors);
+
+    // Resend activation email to a user
+    Task<bool> ResendActivationEmailAsync(string email, List<string> errors);
 }

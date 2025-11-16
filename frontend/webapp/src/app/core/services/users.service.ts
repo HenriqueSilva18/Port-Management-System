@@ -98,4 +98,11 @@ export class UsersService {
   activateUserWithToken(token: string): Observable<{ message: string; user: User }> {
     return this.http.post<{ message: string; user: User }>(`${this.config.rootUrl}/api/users/activate`, { token });
   }
+
+  /**
+   * Resend activation email to a user
+   */
+  async resendActivationEmail(email: string): Promise<void> {
+    await this.http.post<void>(`${this.config.rootUrl}/api/users/resend-activation`, { email }).toPromise();
+  }
 }

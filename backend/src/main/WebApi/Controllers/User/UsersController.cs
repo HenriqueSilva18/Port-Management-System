@@ -372,6 +372,31 @@ namespace WebApi.Controllers.User
             }
         }
         
+        // Resend activation email to a user
+        [HttpPost("resend-activation")]
+        [Authorize(Policy = "RequireRole_ADMIN")]
+        public async Task<IActionResult> ResendActivationEmail([FromBody] ResendActivationRequestDTO request)
+        {
+            var errors = new List<string>();
+
+            try
+            {
+                var success = await _userService.ResendActivationEmailAsync(request.Email, errors);
+
+                if (!success)
+                {
+                    return BadRequest(new { errors });
+                }
+
+                return Ok(new { message = "Activation email sent successfully" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error resending activation email");
+                return StatusCode(500, new { error = "Internal server error" });
+            }
+        }
+
         private async Task<Guid> GetCurrentUserIdAsync()
         {
             try

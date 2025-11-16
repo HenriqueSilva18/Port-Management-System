@@ -239,11 +239,20 @@ builder.Services.AddAuthentication(options =>
             OnAuthenticationFailed = context =>
             {
                 Console.WriteLine($"Auth failed: {context.Exception.Message}");
+                Console.WriteLine($"Exception details: {context.Exception}");
                 return Task.CompletedTask;
             },
             OnTokenValidated = context =>
             {
                 Console.WriteLine("Token validated successfully");
+                var claims = context.Principal?.Claims.Select(c => $"{c.Type}={c.Value}");
+                Console.WriteLine($"Token claims: {string.Join("; ", claims ?? Array.Empty<string>())}");
+                return Task.CompletedTask;
+            },
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Headers["Authorization"].FirstOrDefault();
+                Console.WriteLine($"Authorization header received: {(string.IsNullOrEmpty(token) ? "NONE" : "Present")}");
                 return Task.CompletedTask;
             }
         };

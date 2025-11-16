@@ -339,5 +339,11 @@
   "TESTER": "Testador",
   "PENDING": "Pendente",
   "DEACTIVATED": "Desativado",
-  "delete_user": "Eliminar Utilizador"
+  "delete_user": "Eliminar Utilizador",
+  "resend_activation_email": "Reenviar Email de Ativação",
+  "resend_activation": "Reenviar Ativação",
+  "resend_activation_desc": "Reenviar email de ativação para um utilizador introduzindo o seu endereço de email.",
+  "sending": "A enviar...",
+  "activation_email_sent_successfully": "Email de ativação enviado com sucesso!",
+  "error_resending_activation": "Erro ao reenviar email de ativação"
 }

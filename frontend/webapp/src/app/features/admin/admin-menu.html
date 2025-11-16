@@ -59,6 +59,21 @@
         </a>
       </mat-card-actions>
     </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>email</mat-icon>
+        <mat-card-title>{{ t.t('resend_activation') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.t('resend_activation_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./resend-activation']">
+          {{ t.t('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
   </div>
 }
 
