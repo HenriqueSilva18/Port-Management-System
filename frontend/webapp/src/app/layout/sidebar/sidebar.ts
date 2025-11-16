@@ -68,8 +68,10 @@ export class Sidebar {
 		},
 		{
 			label: 'administration',
-			route: '/admin',
-			roles: ['ADMIN', 'TESTER']
+			roles: ['ADMIN', 'TESTER'],
+			children: [
+				{ label: 'users', route: '/admin', roles: ['ADMIN', 'TESTER'] }
+			]
 		}
 	];
 

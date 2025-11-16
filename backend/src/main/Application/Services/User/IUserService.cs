@@ -1,4 +1,5 @@
 using Application.DTO.User;
+using DataModel.Model.User;
 
 namespace Application.Services.User;
 
@@ -37,6 +38,9 @@ public interface IUserService
     // Get user by activation token (for validation)
     Task<UserDTO?> GetUserByActivationTokenAsync(string token);
 
-    // Activate user account with activation token (public, no authentication required)
+    // Activate user account with activation token
     Task<UserDTO?> ActivateUserWithTokenPublicAsync(string token, List<string> errors);
+
+    // Update user activation status with audit logging
+    Task<UserDTO?> UpdateActivationStatusAsync(Guid userId, UserStatus newStatus, string reason, List<string> errors);
 }

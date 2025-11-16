@@ -441,6 +441,12 @@ namespace DataModel.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("ActivationToken")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ActivationTokenExpiry")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("longtext");
