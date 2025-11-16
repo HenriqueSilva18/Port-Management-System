@@ -11,7 +11,13 @@ using Application.Services.VisitNotification;
 using Application.Services.HumanResource;
 using Application.Services.Qualification;
 using Application.Services.Resource;
+using Application.Services.User;
+using Application.Services.Email;
+using Application.Services.Keycloak;
+using Keycloak.AuthServices.Sdk.Admin;
+using WebApi.Authorization;
 using DataModel.Repository;
+using DataModel.Model.User;
 using DataModel.Repository.Dock;
 using DataModel.Repository.StorageArea;
 using DataModel.Repository.Vessel;
@@ -55,6 +61,7 @@ using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -186,6 +193,18 @@ builder.Services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
 builder.Services.AddScoped<IResourceStatusHistoryRepository, ResourceStatusHistoryRepository>();
 
+// User Management
+builder.Services.AddScoped<IUserService, UserService>();
+
+// Email Service
+builder.Services.AddScoped<IEmailService, EmailService>();
+
+// User Management
+builder.Services.AddScoped<IUserService, UserService>();
+
+// Authorization Handler
+builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();
+
 builder.Services.AddAuthentication(options =>
     {
         // Define o esquema padrão
@@ -233,7 +252,15 @@ builder.Services.AddAuthentication(options =>
     });
 
 // Adicionar serviços de Autorização
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    // Define policies for different role combinations
+    options.AddPolicy("RequireRole_ADMIN_TESTER", policy =>
+        policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER")));
+    
+    options.AddPolicy("RequireRole_ADMIN", policy =>
+        policy.Requirements.Add(new RoleRequirement("ADMIN")));
+});
 
 
 builder.Services.AddCors(options =>
@@ -300,12 +327,33 @@ app.UseAuthorization();
 
 
 // ============================================
-// Seed mínimo para testes (apenas quando InMemory)
+// Apply pending migrations automatically
 // ============================================
 using (var scope = app.Services.CreateScope())
 {
     var ctx = scope.ServiceProvider.GetRequiredService<PiraeusPortContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
+    try
+    {
+        // Apply any pending migrations to the database
+        if (ctx.Database.GetPendingMigrations().Any())
+        {
+            logger.LogInformation("Applying pending migrations...");
+            await ctx.Database.MigrateAsync();
+            logger.LogInformation("Migrations applied successfully");
+        }
+        else
+        {
+            logger.LogInformation("Database is up to date");
+        }
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Error applying migrations");
+    }
+
+    // Seed mínimo para testes (apenas quando InMemory)
     if (ctx.Database.IsInMemory())
     {
         if (!ctx.Qualifications.Any(q => q.Code == "QUA0000001"))
