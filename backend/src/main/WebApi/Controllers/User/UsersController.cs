@@ -240,10 +240,8 @@ namespace WebApi.Controllers.User
                 return StatusCode(500, new { error = "Internal server error" });
             }
         }
-
-        /// <summary>
-        /// Create a new user and send activation email (Admin only)
-        /// </summary>
+        
+        // Create a new user and send activation email
         [HttpPost]
         [Authorize(Policy = "RequireRole_ADMIN")]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserDTO createDto)
@@ -272,9 +270,8 @@ namespace WebApi.Controllers.User
             }
         }
 
-        /// <summary>
-        /// Validate and activate user with token (Public endpoint)
-        /// </summary>
+
+        // Validate and activate user with token
         [HttpPost("validate-activation-token")]
         [AllowAnonymous]
         public async Task<IActionResult> ValidateActivationToken([FromBody] ActivateUserRequestDTO activateDto)
@@ -282,11 +279,27 @@ namespace WebApi.Controllers.User
             var errors = new List<string>();
             try
             {
+                // Validate token format
+                if (string.IsNullOrWhiteSpace(activateDto.Token))
+                {
+                    return BadRequest(new ActivationValidationResponseDTO 
+                    { 
+                        Valid = false, 
+                        Error = "Activation token is required",
+                        Errors = new List<string> { "Token cannot be empty" }
+                    });
+                }
+
                 var user = await _userService.GetUserByActivationTokenAsync(activateDto.Token);
 
                 if (user == null)
                 {
-                    return BadRequest(new { valid = false, error = "Invalid or expired activation token" });
+                    return BadRequest(new ActivationValidationResponseDTO 
+                    { 
+                        Valid = false, 
+                        Error = "Invalid or expired activation token",
+                        Errors = new List<string> { "Token not found or has expired" }
+                    });
                 }
 
                 // Activate the user immediately (no authentication required)
@@ -294,26 +307,44 @@ namespace WebApi.Controllers.User
 
                 if (errors.Count > 0)
                 {
-                    return BadRequest(new { valid = false, errors });
+                    return BadRequest(new ActivationValidationResponseDTO 
+                    { 
+                        Valid = false, 
+                        Error = errors.FirstOrDefault() ?? "Activation failed",
+                        Errors = errors
+                    });
                 }
 
                 if (activatedUser == null)
                 {
-                    return BadRequest(new { valid = false, error = "Failed to activate user" });
+                    return BadRequest(new ActivationValidationResponseDTO 
+                    { 
+                        Valid = false, 
+                        Error = "Failed to activate user",
+                        Errors = new List<string> { "User activation process failed" }
+                    });
                 }
 
-                return Ok(new { valid = true, email = user.Email, activated = true });
+                return Ok(new ActivationValidationResponseDTO 
+                { 
+                    Valid = true, 
+                    Email = user.Email, 
+                    Activated = true 
+                });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error validating activation token");
-                return StatusCode(500, new { error = "Internal server error" });
+                return StatusCode(500, new ActivationValidationResponseDTO 
+                { 
+                    Valid = false, 
+                    Error = "Internal server error",
+                    Errors = new List<string> { "An unexpected error occurred during validation" }
+                });
             }
         }
-
-        /// <summary>
-        /// Confirm activation completion (Requires authentication) - Deprecated, activation now happens at public endpoint
-        /// </summary>
+        
+        /// Confirm activation completion (Requires authentication)
         [HttpPost("activate-with-token")]
         public async Task<IActionResult> ActivateUserWithToken([FromBody] ActivateUserRequestDTO activateDto)
         {
