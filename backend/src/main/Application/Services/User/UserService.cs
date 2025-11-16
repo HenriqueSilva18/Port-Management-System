@@ -411,38 +411,55 @@ namespace Application.Services.User
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    errors.Add("Activation token is required");
+                    return null;
+                }
+
+                if (string.IsNullOrWhiteSpace(authenticatedEmail))
+                {
+                    errors.Add("Authenticated user email is required");
+                    return null;
+                }
+
                 var user = await _context.ApplicationUsers
                     .FirstOrDefaultAsync(u => u.ActivationToken == token);
 
                 if (user == null)
                 {
+                    _logger.LogWarning("Activation attempt with invalid token by authenticated user {AuthEmail}", authenticatedEmail);
                     errors.Add("Invalid activation token");
                     return null;
                 }
 
                 if (user.ActivationTokenExpiry == null || user.ActivationTokenExpiry < DateTime.UtcNow)
                 {
+                    _logger.LogWarning("Activation attempt with expired token for user {UserId} by authenticated user {AuthEmail}", 
+                        user.Id, authenticatedEmail);
                     errors.Add("Activation token has expired");
                     return null;
                 }
 
                 if (user.Status == UserStatus.ACTIVE)
                 {
+                    _logger.LogWarning("Activation attempt for already active user {UserId} by authenticated user {AuthEmail}", 
+                        user.Id, authenticatedEmail);
                     errors.Add("User account is already active");
                     return null;
                 }
 
-                // Validate that authenticated user matches the activation link
-                if (!user.Email.Equals(authenticatedEmail, StringComparison.OrdinalIgnoreCase))
+                // Enhanced identity matching validation
+                if (!ValidateUserIdentityMatch(user, authenticatedEmail))
                 {
-                    _logger.LogWarning("Activation attempt failed: authenticated email {AuthEmail} does not match user email {UserEmail}", 
-                        authenticatedEmail, user.Email);
-                    errors.Add("The authenticated user does not match the activation link");
+                    _logger.LogWarning("Identity mismatch during activation: token belongs to {UserEmail} but authenticated as {AuthEmail}", 
+                        user.Email, authenticatedEmail);
+                    errors.Add("The authenticated user does not match the activation link recipient");
                     return null;
                 }
 
-                // Activate user
-                _logger.LogInformation("Activating user {UserId} ({Email}), changing status from {OldStatus} to ACTIVE", 
+                // Activate user with identity verification
+                _logger.LogInformation("Activating user {UserId} ({Email}) with verified identity match, changing status from {OldStatus} to ACTIVE", 
                     user.Id, user.Email, user.Status);
                 
                 user.Status = UserStatus.ACTIVE;
@@ -451,43 +468,69 @@ namespace Application.Services.User
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("User {UserId} ({Email}) activated successfully, status is now {Status}", 
+                _logger.LogInformation("User {UserId} ({Email}) activated successfully with identity verification, status is now {Status}", 
                     user.Id, user.Email, user.Status);
 
                 return UserDTO.ToDTO(user);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error activating user with token");
+                _logger.LogError(ex, "Error activating user with token for authenticated user {AuthEmail}", authenticatedEmail);
                 errors.Add("An error occurred while activating the user");
                 return null;
             }
+        }
+
+        private bool ValidateUserIdentityMatch(ApplicationUser user, string authenticatedEmail)
+        {
+            // Primary email match (case-insensitive)
+            if (user.Email.Equals(authenticatedEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // Log the mismatch for security monitoring
+            _logger.LogWarning("User identity validation failed: expected {UserEmail}, got {AuthEmail}", 
+                user.Email, authenticatedEmail);
+            
+            return false;
         }
 
         public async Task<UserDTO?> GetUserByActivationTokenAsync(string token)
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(token))
+                {
+                    _logger.LogWarning("Activation token validation attempted with empty token");
+                    return null;
+                }
+
                 var user = await _context.ApplicationUsers
                     .FirstOrDefaultAsync(u => u.ActivationToken == token);
 
                 if (user == null)
                 {
+                    _logger.LogWarning("Activation token not found: {Token}", token.Substring(0, Math.Min(8, token.Length)) + "...");
                     return null;
                 }
 
                 // Check if token is expired
                 if (user.ActivationTokenExpiry == null || user.ActivationTokenExpiry < DateTime.UtcNow)
                 {
+                    _logger.LogWarning("Expired activation token for user {UserId} ({Email}). Token expired at {ExpiryTime}", 
+                        user.Id, user.Email, user.ActivationTokenExpiry);
                     return null;
                 }
 
                 // Check if already active
                 if (user.Status == UserStatus.ACTIVE)
                 {
+                    _logger.LogWarning("Activation token used for already active user {UserId} ({Email})", user.Id, user.Email);
                     return null;
                 }
 
+                _logger.LogInformation("Valid activation token found for user {UserId} ({Email})", user.Id, user.Email);
                 return UserDTO.ToDTO(user);
             }
             catch (Exception ex)
@@ -522,9 +565,17 @@ namespace Application.Services.User
                     return null;
                 }
 
-                // Activate user
-                _logger.LogInformation("Activating user {UserId} ({Email}) via public endpoint, changing status from {OldStatus} to ACTIVE", 
-                    user.Id, user.Email, user.Status);
+                // Validate role-based access permissions
+                if (!IsValidRoleForActivation(user.Role))
+                {
+                    _logger.LogWarning("Activation attempt for user {UserId} with invalid role {Role}", user.Id, user.Role);
+                    errors.Add("User role is not valid for activation");
+                    return null;
+                }
+
+                // Activate user with role-based access control
+                _logger.LogInformation("Activating user {UserId} ({Email}) with role {Role} via public endpoint, changing status from {OldStatus} to ACTIVE", 
+                    user.Id, user.Email, user.Role, user.Status);
                 
                 user.Status = UserStatus.ACTIVE;
                 user.ActivationToken = null;
@@ -532,8 +583,8 @@ namespace Application.Services.User
 
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("User {UserId} ({Email}) activated successfully via public endpoint, status is now {Status}", 
-                    user.Id, user.Email, user.Status);
+                _logger.LogInformation("User {UserId} ({Email}) with role {Role} activated successfully via public endpoint, status is now {Status}", 
+                    user.Id, user.Email, user.Role, user.Status);
 
                 return UserDTO.ToDTO(user);
             }
@@ -543,6 +594,12 @@ namespace Application.Services.User
                 errors.Add("An error occurred while activating the user");
                 return null;
             }
+        }
+
+        private bool IsValidRoleForActivation(UserRole role)
+        {
+            // All defined roles are valid for activation
+            return Enum.IsDefined(typeof(UserRole), role);
         }
 
         private string GenerateActivationToken()
@@ -559,3 +616,62 @@ namespace Application.Services.User
         }
     }
 }
+        public async Task<UserDTO?> UpdateActivationStatusAsync(Guid userId, UserStatus newStatus, string reason, List<string> errors)
+        {
+            try
+            {
+                var user = await _context.ApplicationUsers.FindAsync(userId);
+
+                if (user == null)
+                {
+                    errors.Add("User not found");
+                    return null;
+                }
+
+                var oldStatus = user.Status;
+
+                // Validate status transition
+                if (!IsValidStatusTransition(oldStatus, newStatus))
+                {
+                    errors.Add($"Invalid status transition from {oldStatus} to {newStatus}");
+                    return null;
+                }
+
+                // Update status with audit logging
+                user.Status = newStatus;
+
+                // Clear activation token if activating
+                if (newStatus == UserStatus.ACTIVE)
+                {
+                    user.ActivationToken = null;
+                    user.ActivationTokenExpiry = null;
+                }
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("User {UserId} ({Email}) status updated from {OldStatus} to {NewStatus}. Reason: {Reason}", 
+                    user.Id, user.Email, oldStatus, newStatus, reason);
+
+                return UserDTO.ToDTO(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating activation status for user {UserId}", userId);
+                errors.Add("An error occurred while updating user status");
+                return null;
+            }
+        }
+
+        private bool IsValidStatusTransition(UserStatus currentStatus, UserStatus newStatus)
+        {
+            // Define valid status transitions
+            return (currentStatus, newStatus) switch
+            {
+                (UserStatus.PENDING_ACTIVATION, UserStatus.ACTIVE) => true,
+                (UserStatus.DEACTIVATED, UserStatus.ACTIVE) => true,
+                (UserStatus.ACTIVE, UserStatus.DEACTIVATED) => true,
+                (UserStatus.PENDING_ACTIVATION, UserStatus.DEACTIVATED) => true,
+                _ when currentStatus == newStatus => false, // No change
+                _ => false // Invalid transition
+            };
+        }
