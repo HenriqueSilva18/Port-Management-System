@@ -57,6 +57,17 @@ jobs:
           
           echo "Deploying SSH Alert System to ${{ matrix.server.name }}..."
           
+          # Test DNS resolution with retry
+          for i in {1..3}; do
+            if host vsgate-ssh.dei.isep.ipp.pt > /dev/null 2>&1; then
+              echo "DNS resolution successful"
+              break
+            else
+              echo "DNS resolution failed, attempt $i/3"
+              sleep 5
+            fi
+          done
+          
           # Create security directory on remote server
           sshpass -p "$SSH_PASSWORD" ssh -p ${{ matrix.server.port }} -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
             mkdir -p ${{ matrix.server.path }}/security
@@ -225,15 +236,15 @@ jobs:
             # Check services running
             for service in rsyslog fail2ban auditd; do
               if systemctl is-active --quiet $service; then
-                echo "✓ $service is running"
+                echo "$service is running"
               else
-                echo "✗ $service is NOT running"
+                echo "$service is NOT running"
                 exit 1
               fi
             done
             
             echo ""
-            echo "✓ All validation checks passed on ${{ matrix.server.name }}"
+            echo "All validation checks passed on ${{ matrix.server.name }}"
           EOF
 
       - name: Create validation report
