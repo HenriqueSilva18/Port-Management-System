@@ -29,12 +29,19 @@ namespace WebApi.Controllers.VisitNotification
         // --- GET Methods (Retrieval and Search) ---
         
         // GET: api/Notification
-        // Gets all notifications.
+        // Gets all notifications or finds notifications based on various criteria.
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<NotificationDTO>>> GetAllNotifications()
+        public async Task<ActionResult<IEnumerable<NotificationDTO>>> GetNotifications(
+            [FromQuery] string? representativeId = null,
+            [FromQuery] string? organizationId = null,
+            [FromQuery] string? vesselIMO = null,
+            [FromQuery] NotificationStatus? status = null,
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null)
         {
              _errorMessages = new List<string>();
-            IEnumerable<NotificationDTO> notifications = await _notificationService.GetAllAsync();
+            var notifications = await _notificationService.FindNotificationsByCriteriaAsync(
+                representativeId, organizationId, vesselIMO, status, startDate, endDate);
             return Ok(notifications);
         }
         
@@ -52,23 +59,6 @@ namespace WebApi.Controllers.VisitNotification
             }
 
             return Ok(notificationDTO);
-        }
-        
-        // GET: api/Notification/search
-        // Finds notifications based on various criteria.
-        [HttpGet("search")]
-        public async Task<ActionResult<IEnumerable<NotificationDTO>>> FindNotifications(
-            [FromQuery] string? representativeId = null,
-            [FromQuery] string? organizationId = null,
-            [FromQuery] string? vesselIMO = null,
-            [FromQuery] NotificationStatus? status = null,
-            [FromQuery] DateTime? startDate = null,
-            [FromQuery] DateTime? endDate = null)
-        {
-             _errorMessages = new List<string>();
-            var notifications = await _notificationService.FindNotificationsByCriteriaAsync(
-                representativeId, organizationId, vesselIMO, status, startDate, endDate);
-            return Ok(notifications);
         }
 
 

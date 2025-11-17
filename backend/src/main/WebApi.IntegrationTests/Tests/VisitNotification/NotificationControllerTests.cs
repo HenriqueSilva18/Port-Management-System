@@ -27,7 +27,7 @@ namespace WebApi.IntegrationTests.Tests.VisitNotification
 
         // Test for GET All
         [Fact]
-        public async Task GetAllNotifications_ShouldReturnOk()
+        public async Task GetNotifications_ShouldReturnOk()
         {
             // Arrange
             var mockNotifications = new List<NotificationDTO>
@@ -36,10 +36,10 @@ namespace WebApi.IntegrationTests.Tests.VisitNotification
                 new NotificationDTO { Id = "VNF0000002", Status = Domain.Model.VisitNotification.NotificationStatus.SUBMITTED }
             };
 
-            _mockService.Setup(s => s.GetAllAsync()).ReturnsAsync(mockNotifications);
+            _mockService.Setup(s => s.FindNotificationsByCriteriaAsync(null, null, null, null, null, null)).ReturnsAsync(mockNotifications);
 
             // Act
-            var actionResult = await _controller.GetAllNotifications();
+            var actionResult = await _controller.GetNotifications(null, null, null, null, null, null);
 
             // Assert
             var result = Assert.IsType<OkObjectResult>(actionResult.Result);
@@ -273,4 +273,3 @@ namespace WebApi.IntegrationTests.Tests.VisitNotification
         }
     }
 }
-

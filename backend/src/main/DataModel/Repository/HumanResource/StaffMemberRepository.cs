@@ -51,33 +51,52 @@ namespace DataModel.Repository.HumanResource
         }
 
         // ------------------------ R E A D ------------------------
-        public async Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber)
+        public async Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber, bool includeOperationalWindows = false)
         {
             var numberValue = mecanographicNumber.Value;
 
-            var dm = await _context.StaffMembers
+            var query = _context.StaffMembers
                                    .Include(s => s.Qualifications)
-                                   .AsNoTracking()
+                                   .AsQueryable();
+
+            if (includeOperationalWindows)
+            {
+                query = query.Include(s => s.OperationalWindows);
+            }
+
+            var dm = await query.AsNoTracking()
                                    .FirstOrDefaultAsync(s => s.MecanographicNumber == numberValue);
 
             return _mapper.ToDomain(dm);
         }
 
-        public async Task<IEnumerable<StaffMember>> GetAllAsync()
+        public async Task<IEnumerable<StaffMember>> GetAllAsync(bool includeOperationalWindows = false)
         {
-            var dms = await _context.StaffMembers
+            var query = _context.StaffMembers
                                     .Include(s => s.Qualifications)
-                                    .AsNoTracking()
+                                    .AsQueryable();
+
+            if (includeOperationalWindows)
+            {
+                query = query.Include(s => s.OperationalWindows);
+            }
+
+            var dms = await query.AsNoTracking()
                                     .ToListAsync();
 
             return _mapper.ToDomainList(dms);
         }
 
-        public async Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status)
+        public async Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, bool includeOperationalWindows = false)
         {
             var query = _context.StaffMembers
                                 .Include(s => s.Qualifications)
                                 .AsQueryable();
+
+            if (includeOperationalWindows)
+            {
+                query = query.Include(s => s.OperationalWindows);
+            }
 
             if (!string.IsNullOrWhiteSpace(number))
             {

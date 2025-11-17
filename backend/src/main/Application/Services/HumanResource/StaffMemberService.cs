@@ -99,7 +99,7 @@ namespace Application.Services.HumanResource
             Identifier id;
             try { id = new Identifier(mecanographicNumber); } catch { return null; }
 
-            var staff = await _staffMemberRepo.GetByNumberAsync(id);
+            var staff = await _staffMemberRepo.GetByNumberAsync(id, true);
             return staff == null ? null : ToDTO(staff);
         }
 
@@ -107,14 +107,14 @@ namespace Application.Services.HumanResource
         public async Task<List<StaffMemberDTO>> GetAllAsync()
         {
            
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty, true);
             return ToDTO(staffMembers).ToList();
         }
 
         // ========== READ: Get ==========
         public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status)
         {
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status, true);
             return ToDTO(staffMembers);
         }
 

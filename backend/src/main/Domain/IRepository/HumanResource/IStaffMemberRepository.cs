@@ -13,9 +13,9 @@ namespace Domain.IRepository.HumanResource
         Task Delete(StaffMember staff);
 
         // Reads
-        Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber);
-        Task<IEnumerable<StaffMember>> GetAllAsync();
-        Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status);
+        Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber, bool includeOperationalWindows = false);
+        Task<IEnumerable<StaffMember>> GetAllAsync(bool includeOperationalWindows = false);
+        Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, bool includeOperationalWindows = false);
 
         // Existence
         Task<bool> ExistsByNumberAsync(Identifier mecanographicNumber);

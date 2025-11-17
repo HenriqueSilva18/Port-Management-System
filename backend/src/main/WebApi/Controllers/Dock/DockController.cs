@@ -20,11 +20,14 @@ public class DockController : ControllerBase
     }
     
     // GET: api/Dock
-    // Gets all Docks.
+    // Gets all Docks or searches for Docks based on query parameters.
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<DockDTO>>> GetDocks()
+    public async Task<ActionResult<IEnumerable<DockDTO>>> GetDocks(
+        [FromQuery] string? nameFilter, 
+        [FromQuery] string? locationFilter, 
+        [FromQuery] string? vesselTypeName)
     {
-        IEnumerable<DockDTO> dtos = await _dockService.GetAllAsync();
+        var dtos = await _dockService.SearchAsync(nameFilter, locationFilter, vesselTypeName);
         return Ok(dtos);
     }
     
@@ -41,18 +44,6 @@ public class DockController : ControllerBase
         }
 
         return Ok(dto);
-    }
-    
-    // GET: api/Dock/search?nameFilter=...&locationFilter=...&vesselTypeName=...
-    // Searches for Docks based on query parameters.
-    [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<DockDTO>>> SearchDocks(
-        [FromQuery] string? nameFilter, 
-        [FromQuery] string? locationFilter, 
-        [FromQuery] string? vesselTypeName)
-    {
-        var dtos = await _dockService.SearchAsync(nameFilter, locationFilter, vesselTypeName);
-        return Ok(dtos);
     }
     
     // PUT: api/Dock/{id}

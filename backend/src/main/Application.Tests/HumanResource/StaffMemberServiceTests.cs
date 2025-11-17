@@ -174,7 +174,7 @@ namespace Application.Tests.HumanResource
 
             var updatedDTO = CopyAndModifyDTO(ValidStaffDTO, newStatus: "OnLeave", newName: "New Name");
 
-            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier))
+            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier, It.IsAny<bool>()))
                 .ReturnsAsync(originalStaff);
 
             // Act
@@ -201,7 +201,7 @@ namespace Application.Tests.HumanResource
                 CurrentStatus.Available, new List<Qualification>(), null)
             { CallBase = true };
 
-            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier))
+            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier, It.IsAny<bool>()))
                 .ReturnsAsync(staffMemberMock.Object);
 
             _mockQualificationRepo.Setup(r => r.GetByCodeAsync(ValidQualificationIdentifier))
@@ -229,7 +229,7 @@ namespace Application.Tests.HumanResource
                 CurrentStatus.Available, new List<Qualification> { ValidDomainQualification }, null)
             { CallBase = true };
 
-            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier))
+            _mockStaffMemberRepo.Setup(r => r.GetByNumberAsync(ValidStaffIdentifier, It.IsAny<bool>()))
                 .ReturnsAsync(staffMemberMock.Object);
 
             _mockQualificationRepo.Setup(r => r.GetByCodeAsync(ValidQualificationIdentifier))

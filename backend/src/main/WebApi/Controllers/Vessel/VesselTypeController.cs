@@ -54,11 +54,11 @@ public class VesselTypeController : ControllerBase
     }
     
     // GET: api/VesselType
-    // Gets all VesselTypes.
+    // Gets all VesselTypes or searches for VesselTypes based on query parameters.
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetAllVesselTypes()
+    public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> GetVesselTypes([FromQuery] string? nameFilter, [FromQuery] string? descriptionFilter)
     {
-        IEnumerable<VesselTypeDTO> dtos = await _vesselTypeService.GetAllAsync();
+        var dtos = await _vesselTypeService.SearchAsync(nameFilter, descriptionFilter);
         return Ok(dtos);
     }
 
@@ -75,14 +75,5 @@ public class VesselTypeController : ControllerBase
         }
 
         return Ok(dto);
-    }
-
-    // GET: api/VesselType/search?nameFilter=...&descriptionFilter=...
-    // Searches for VesselTypes based on query parameters.
-    [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<VesselTypeDTO>>> SearchVesselTypes([FromQuery] string? nameFilter, [FromQuery] string? descriptionFilter)
-    {
-        var dtos = await _vesselTypeService.SearchAsync(nameFilter, descriptionFilter);
-        return Ok(dtos);
     }
 }
