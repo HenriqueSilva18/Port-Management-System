@@ -13,7 +13,9 @@ using Application.Services.Qualification;
 using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
+
 using WebApi.Authorization;
+
 using DataModel.Repository;
 using DataModel.Model.User;
 using DataModel.Repository.Dock;
@@ -24,6 +26,7 @@ using DataModel.Repository.CargoManifest;
 using DataModel.Repository.VisitNotification;
 using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
+using DataModel.Repository.Resource;
 
 using DataModel.Mapper;
 using DataModel.Mapper.Dock;
@@ -34,10 +37,10 @@ using DataModel.Mapper.VisitNotification;
 using DataModel.Mapper.HumanResource;
 using DataModel.Mapper.Qualification;
 using DataModel.Mapper.Resource;
+
 using DataModel.UnitOfWork;
 using DataModel.Model.Qualification;
-using DataModel.Repository.Resource;
-using Domain.Factory;
+
 using Domain.Factory.Dock;
 using Domain.Factory.Vessel;
 using Domain.Factory.StorageArea;
@@ -67,27 +70,22 @@ var builder = WebApplication.CreateBuilder(args);
 // ============================================
 // MVC + Swagger
 // ============================================
-// SUPRESSÕES CRÍTICAS: impedem o [ApiController] de devolver ProblemDetails e 400 automáticos
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
-        options.SuppressModelStateInvalidFilter = true; // deixa o controller/service decidir quando devolver 400
-        options.SuppressMapClientErrors = true;         // evita ProblemDetails automático em 4xx
+        options.SuppressModelStateInvalidFilter = true;
+        options.SuppressMapClientErrors = true;
     });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // ============================================
-// Base de Dados
+// Database
 // ============================================
 var isIntegrationTest = builder.Configuration.GetValue<bool?>("IsIntegrationTest") ?? false;
 var connectionString = builder.Configuration.GetConnectionString("PiraeusPortDatabase");
 
-// Regra:
-// - Se IsIntegrationTest -> InMemory
-// - Caso contrário, se existir conn string -> MySQL
-// - Caso contrário -> InMemory (fallback dev)
 if (isIntegrationTest)
 {
     builder.Services.AddDbContext<PiraeusPortContext>(opt =>
@@ -104,14 +102,13 @@ else
         opt.UseInMemoryDatabase("FallbackDb"));
 }
 
-// Satisfazer construtores que pedem DbContext base
+// Provide DbContext as base type too
 builder.Services.AddScoped<DbContext>(sp => sp.GetRequiredService<PiraeusPortContext>());
 
 // ============================================
-// Unit of Work / Repositórios / Mappers / Factories / Services
+// UoW / Repos / Factories / Services
 // ============================================
 
-// Genérico / UoW
 builder.Services.AddScoped<IGenericRepository, GenericRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -132,20 +129,18 @@ builder.Services.AddScoped<IVesselRecordFactory, VesselRecordFactory>();
 builder.Services.AddTransient<VesselRecordMapper>();
 builder.Services.AddScoped<IVesselRecordService, VesselRecordService>();
 
-
 // Dock
 builder.Services.AddScoped<IDockRepository, DockRepository>();
 builder.Services.AddScoped<IDockFactory, DockFactory>();
 builder.Services.AddTransient<DockMapper>();
 builder.Services.AddScoped<IDockService, DockService>();
 
-// ShippingAgent: Representative
+// ShippingAgent
 builder.Services.AddScoped<IRepresentativeRepository, RepresentativeRepository>();
 builder.Services.AddScoped<IRepresentativeFactory, RepresentativeFactory>();
 builder.Services.AddTransient<RepresentativeMapper>();
 builder.Services.AddScoped<IRepresentativeService, RepresentativeService>();
 
-// ShippingAgent: Organization
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IOrganizationFactory, OrganizationFactory>();
 builder.Services.AddTransient<OrganizationMapper>();
@@ -174,7 +169,7 @@ builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
 builder.Services.AddTransient<QualificationMapper>();
 builder.Services.AddScoped<IQualificationService, QualificationService>();
 
-// HumanResource: StaffMember
+// StaffMember
 builder.Services.AddScoped<IStaffMemberRepository, StaffMemberRepository>();
 builder.Services.AddScoped<IStaffMemberFactory, StaffMemberFactory>();
 builder.Services.AddTransient<StaffMemberMapper>();
@@ -197,97 +192,56 @@ builder.Services.AddScoped<IUserService, UserService>();
 // Email Service
 builder.Services.AddScoped<IEmailService, EmailService>();
 
-// User Management
-builder.Services.AddScoped<IUserService, UserService>();
-
-// Authorization Handler
+// Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();
 
+// JWT
 builder.Services.AddAuthentication(options =>
-    {
-        // Define o esquema padrão
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
-    })
-    .AddJwtBearer(options =>
-    {
-        // Usamos 'builder.Configuration' em vez de 'Configuration'
-        var keycloakConfig = builder.Configuration.GetSection("Keycloak"); 
-        var authority = keycloakConfig["Authority"];
-        var audience = keycloakConfig["Audience"];
-
-        Console.WriteLine($"Keycloak Authority: {authority}");
-        Console.WriteLine($"Keycloak Audience: {audience}");
-
-        options.Authority = authority;
-        options.Audience = audience;
-        options.RequireHttpsMetadata = false;
-
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidIssuer = authority,
-            ValidAudiences = new[] { audience, "account" } 
-        };
-
-        // Eventos de log
-        options.Events = new JwtBearerEvents
-        {
-            OnAuthenticationFailed = context =>
-            {
-                Console.WriteLine($"Auth failed: {context.Exception.Message}");
-                Console.WriteLine($"Exception details: {context.Exception}");
-                return Task.CompletedTask;
-            },
-            OnTokenValidated = context =>
-            {
-                Console.WriteLine("Token validated successfully");
-                var claims = context.Principal?.Claims.Select(c => $"{c.Type}={c.Value}");
-                Console.WriteLine($"Token claims: {string.Join("; ", claims ?? Array.Empty<string>())}");
-                return Task.CompletedTask;
-            },
-            OnMessageReceived = context =>
-            {
-                var token = context.Request.Headers["Authorization"].FirstOrDefault();
-                Console.WriteLine($"Authorization header received: {(string.IsNullOrEmpty(token) ? "NONE" : "Present")}");
-                return Task.CompletedTask;
-            }
-        };
-    });
-
-// Adicionar serviços de Autorização
-builder.Services.AddAuthorization(options =>
 {
-    // Define policies for different role combinations
-    options.AddPolicy("RequireRole_ADMIN_TESTER", policy =>
-        policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER")));
-    
-    options.AddPolicy("RequireRole_ADMIN", policy =>
-        policy.Requirements.Add(new RoleRequirement("ADMIN")));
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    var keycloakConfig = builder.Configuration.GetSection("Keycloak");
+    var authority = keycloakConfig["Authority"];
+    var audience = keycloakConfig["Audience"];
+
+    options.Authority = authority;
+    options.Audience = audience;
+    options.RequireHttpsMetadata = false;
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidIssuer = authority,
+        ValidAudiences = new[] { audience, "account" }
+    };
 });
 
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireRole_ADMIN_TESTER",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER")));
+
+    options.AddPolicy("RequireRole_ADMIN",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN")));
+});
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
-    {
-        policy.AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader();
-    });
+        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
-
 
 var app = builder.Build();
 
 // ============================================
-// PIPELINE DE MIDDLEWARE (ORDEM CORRIGIDA)
+// Middleware pipeline
 // ============================================
 
-// 1. Exception Handler Global
 app.UseExceptionHandler(appErr =>
 {
     appErr.Run(async ctx =>
@@ -307,34 +261,21 @@ app.UseExceptionHandler(appErr =>
             : StatusCodes.Status500InternalServerError;
 
         ctx.Response.StatusCode = statusCode;
-
-        // Corpo simples com a mensagem (sem ProblemDetails)
         await ctx.Response.WriteAsJsonAsync(new { error = ex?.Message });
     });
 });
 
-// 2. Swagger (Apenas em desenvolvimento)
-if (/* app.Environment.IsDevelopment() */ true)
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+app.UseSwagger();
+app.UseSwaggerUI();
 
-// 3. Redirecionamento HTTPS
 app.UseHttpsRedirection();
-
-// 4. CORS (Tem de vir antes de Authentication/Authorization)
 app.UseCors("AllowAll");
 
-// 5. Autenticação (Tenta validar o token e preencher o User.ClaimsPrincipal)
 app.UseAuthentication();
-
-// 6. Autorização (Verifica se o utilizador tem acesso)
 app.UseAuthorization();
 
-
 // ============================================
-// Apply pending migrations automatically
+// Database initialization (Migrations vs EnsureCreated)
 // ============================================
 using (var scope = app.Services.CreateScope())
 {
@@ -343,25 +284,32 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        // Apply any pending migrations to the database
-        if (ctx.Database.GetPendingMigrations().Any())
+        if (isIntegrationTest || ctx.Database.IsInMemory())
         {
-            logger.LogInformation("Applying pending migrations...");
-            await ctx.Database.MigrateAsync();
-            logger.LogInformation("Migrations applied successfully");
+            logger.LogInformation("IntegrationTest/InMemory detected. Using EnsureCreated().");
+            ctx.Database.EnsureCreated();
         }
         else
         {
-            logger.LogInformation("Database is up to date");
+            if (ctx.Database.GetPendingMigrations().Any())
+            {
+                logger.LogInformation("Applying pending migrations...");
+                await ctx.Database.MigrateAsync();
+                logger.LogInformation("Migrations applied successfully");
+            }
+            else
+            {
+                logger.LogInformation("Database is up to date");
+            }
         }
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Error applying migrations");
+        logger.LogError(ex, "Error initializing database");
     }
 
-    // Seed mínimo para testes (apenas quando InMemory)
-    if (ctx.Database.IsInMemory())
+    // Seed for test environments
+    if (isIntegrationTest || ctx.Database.IsInMemory())
     {
         if (!ctx.Qualifications.Any(q => q.Code == "QUA0000001"))
         {
@@ -376,10 +324,8 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// 7. Mapeia os controladores
+// Controllers
 app.MapControllers();
-
-// 8. Inicia a aplicação
 app.Run();
 
 public partial class Program { }
