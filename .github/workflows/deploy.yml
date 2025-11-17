@@ -39,10 +39,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && success()
-
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi') && success()
+    
     steps:
-      - name: Checkout repository
+      - name: Checkout repository 
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
