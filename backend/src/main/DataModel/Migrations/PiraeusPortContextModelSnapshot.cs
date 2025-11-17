@@ -147,6 +147,35 @@ namespace DataModel.Migrations
                     b.ToTable("StaffMembers", (string)null);
                 });
 
+            modelBuilder.Entity("DataModel.Model.HumanResource.StaffMemberOperationalWindowDataModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EndMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StaffMecanographicNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<int>("StartMinutes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffMecanographicNumber");
+
+                    b.ToTable("StaffMemberOperationalWindow", (string)null);
+                });
+
             modelBuilder.Entity("DataModel.Model.Qualification.QualificationDataModel", b =>
                 {
                     b.Property<string>("Code")
@@ -286,7 +315,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ResourceStatusHistory", (string)null);
+                    b.ToTable("ResourceStatusHistory");
                 });
 
             modelBuilder.Entity("DataModel.Model.ShippingAgent.AddressDataModel", b =>
@@ -432,7 +461,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("StorageAreas", (string)null);
+                    b.ToTable("StorageAreas");
                 });
 
             modelBuilder.Entity("DataModel.Model.User.ApplicationUser", b =>
@@ -468,7 +497,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ApplicationUsers", (string)null);
+                    b.ToTable("ApplicationUsers");
                 });
 
             modelBuilder.Entity("DataModel.Model.Vessel.VesselRecordDataModel", b =>
@@ -490,7 +519,7 @@ namespace DataModel.Migrations
 
                     b.HasKey("IMO");
 
-                    b.ToTable("VesselRecords", (string)null);
+                    b.ToTable("VesselRecords");
                 });
 
             modelBuilder.Entity("DataModel.Model.Vessel.VesselTypeDataModel", b =>
@@ -639,7 +668,7 @@ namespace DataModel.Migrations
 
                     b.HasIndex("NotificationId");
 
-                    b.ToTable("SafetyOfficers", (string)null);
+                    b.ToTable("SafetyOfficers");
                 });
 
             modelBuilder.Entity("DockDataModelVesselTypeDataModel", b =>
@@ -683,6 +712,17 @@ namespace DataModel.Migrations
                         .IsRequired();
 
                     b.Navigation("Manifest");
+                });
+
+            modelBuilder.Entity("DataModel.Model.HumanResource.StaffMemberOperationalWindowDataModel", b =>
+                {
+                    b.HasOne("DataModel.Model.HumanResource.StaffMemberDataModel", "StaffMember")
+                        .WithMany("OperationalWindows")
+                        .HasForeignKey("StaffMecanographicNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StaffMember");
                 });
 
             modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceOperationalWindowDataModel", b =>
@@ -783,6 +823,11 @@ namespace DataModel.Migrations
             modelBuilder.Entity("DataModel.Model.CargoManifest.ManifestDataModel", b =>
                 {
                     b.Navigation("ManifestEntries");
+                });
+
+            modelBuilder.Entity("DataModel.Model.HumanResource.StaffMemberDataModel", b =>
+                {
+                    b.Navigation("OperationalWindows");
                 });
 
             modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceDataModel", b =>
