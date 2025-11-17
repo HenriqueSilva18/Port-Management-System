@@ -15,8 +15,12 @@
 :- use_module(data/data_aggregation).
 :- use_module(data/data_transformation).
 :- use_module(scheduling/optimal_scheduler).
+:- use_module(scheduling/alternative_endpoint).
 
-:- dynamic vessel/5.
+:- dynamic vessel/6.
+
+% Setup alternative endpoint (US 3.4.4)
+:- setup_alternative_endpoint.
 
 % ============================================
 % Configuration
@@ -53,7 +57,7 @@ handle_health(_Request) :-
 
 serve_swagger_ui(Request) :-
     memberchk(path(Path), Request),
-    (   Path = '/swagger/' 
+    (   Path = '/swagger/'
     ->  serve_swagger_html(Request)
     ;   atom_concat('/swagger/', RelPath, Path),
         atom_concat('swagger-ui/', RelPath, FilePath),
@@ -140,6 +144,54 @@ serve_openapi_spec(_Request) :-
                     responses: _{
                         '200': _{
                             description: "Schedule computed successfully"
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/schedule/daily/alternative': _{
+                post: _{
+                    summary: "Generate Daily Schedule with Alternative Algorithm (US 3.4.4)",
+                    description: "Computes a good (but not necessarily optimal) schedule using a heuristic algorithm (Greedy EDD + Local Search). Fetches vessel data, docks, cranes, and staff from the database automatically. Prioritizes computational efficiency over optimality.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2025-10-25", description: "Target date (YYYY-MM-DD)"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Schedule computed successfully",
+                            content: _{
+                                'application/json': _{
+                                    schema: _{
+                                        type: "object",
+                                        properties: _{
+                                            status: _{type: "string", example: "ok"},
+                                            message: _{type: "string"},
+                                            algorithm: _{type: "string", example: "alternative"},
+                                            metrics: _{
+                                                type: "object",
+                                                properties: _{
+                                                    totalDelayHours: _{type: "number"},
+                                                    vesselCount: _{type: "integer"},
+                                                    computationTimeMs: _{type: "number", description: "Computation time in milliseconds"}
+                                                }
+                                            },
+                                            schedule: _{type: "array"}
+                                        }
+                                    }
+                                }
+                            }
                         },
                         '400': _{ description: "Bad Request (e.g., missing date)" },
                         '500': _{ description: "Internal server error" }
@@ -321,20 +373,20 @@ handle_daily_schedule(Request) :-
             % 4. Fetch Live Data
             fetch_approved_notifications(Date, NotificationsJSON),
             fetch_first_available_dock(Dock),
-            
+
             % Call with 3 arguments to get the ID
             fetch_first_available_resource(crane, _, CraneID),
             fetch_first_available_resource(staff, _, StaffID), % Simplified
-            
+
             % 5. Transform and Assert Facts
             assert_vessels_from_json(NotificationsJSON),
 
             % 6. Run the Scheduler
             run_optimal_schedule(BestTriplets, MinDelay),
-            
+
             % 7. Cleanup! (Ensures statelessness)
-            retractall(vessel(_,_,_,_,_)),
-            
+            retractall(vessel(_,_,_,_,_,_)),
+
             % 8. Format and Reply
             format_results_to_json(
                 BestTriplets, MinDelay, Dock, CraneID, StaffID,
@@ -345,7 +397,7 @@ handle_daily_schedule(Request) :-
         Error,
         (
             % 9. Error Handling
-            retractall(vessel(_,_,_,_,_)), % Ensure cleanup even on error
+            retractall(vessel(_,_,_,_,_,_)), % Ensure cleanup even on error
             format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
             (   Error = error(no_vessels_found, Msg)
             ->  reply_json_dict(_{status:"ok", message:Msg, schedule:[]}, [status(200)])
@@ -368,12 +420,12 @@ handle_daily_schedule(Request) :-
 %
 format_results_to_json(Triplets, Delay, Dock, CraneID, StaffID, Dict) :-
     get_dict(id, Dock, DockID),
-    
+
     % Convert list of (V,Start,End) into a list of dicts
     maplist(format_triplet(DockID, CraneID, StaffID), Triplets, ScheduleJSON),
-    
+
     length(Triplets, VesselCount),
-    
+
     Dict = _{
         status: "ok",
         message: "Schedule computed successfully",
