@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
+﻿﻿import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -262,7 +262,9 @@ export class PortSceneComponent implements OnInit, OnDestroy {
     // Store dock layout for crane positioning
     this.dockLayouts.set(dock.id, {
       id: dock.id,
+      name: dock.name || dock.id,
       length: length,
+      position: { x, y, z },
       scale: { x: length / 100, y: height / 2, z: width / 20 },
       rotation: { x: 0, y: 0, z: 0 },
       berthPosition: { x, y, z }

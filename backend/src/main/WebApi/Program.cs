@@ -27,7 +27,6 @@ using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
 using DataModel.Repository.Resource;
 
-using DataModel.Mapper;
 using DataModel.Mapper.Dock;
 using DataModel.Mapper.Vessel;
 using DataModel.Mapper.ShippingAgent;

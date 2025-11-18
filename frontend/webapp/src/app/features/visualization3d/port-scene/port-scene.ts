@@ -12,7 +12,7 @@ import { ObjectPickerService } from '../services/object-picker.service';
 import { VisualizationApiService } from '../services/visualization-api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PhysicalResourcesService } from '../services/physical-resources.service';
-import { PhysicalResourceDto } from '../../../api/models';
+import { PhysicalResourceDto, NotificationDto } from '../../../api/models';
 
 @Component({
   selector: 'app-port-scene',
@@ -284,12 +284,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private loadVesselsFromAPI(): void {
     // Fetch approved vessel visit notifications
     this.notificationService.searchNotifications({ status: 1 }).subscribe({
-      next: (notifications) => {
+      next: (notifications: NotificationDto[]) => {
         console.log('\n=== Loading Vessels from API ===');
         console.log(`Received ${notifications.length} approved notifications`);
 
         // Debug: Log all notifications
-        notifications.forEach((n, i) => {
+        notifications.forEach((n: NotificationDto, i: number) => {
           console.log(`[DEBUG] Notification ${i + 1}: ID=${n.id}, IMO=${n.vesselIMO}, Dock=${n.assignedDock}, Status=${n.status}`);
         });
 
@@ -326,7 +326,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         // Load cranes after vessels
         this.loadCranesFromAPI();
       },
-      error: (error) => {
+      error: (error: Error) => {
         console.error('Failed to load vessels from API:', error);
         console.error('Error details:', error.message || error);
 
@@ -797,7 +797,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Register vessels with their notification data
     this.vessels.vessels.forEach((vesselMesh: THREE.Group, notificationId: string) => {
-      const notificationData = this.vessels.getVesselNotification(notificationId);
+      const notificationData = this.vessels.vesselNotifications.get(notificationId);
       this.objectPicker.registerObject({
         type: 'vessel',
         id: notificationId,

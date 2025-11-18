@@ -1,25 +1,5 @@
-﻿/**
+﻿﻿/**
  */
-
-export interface DockLayoutDto {
-  id: string;
-  length?: number;
-  scale: {
-    x: number;
-    y: number;
-    z: number;
-  };
-  rotation: {
-    x: number;
-    y: number;
-    z: number;
-  };
-  berthPosition: {
-    x: number;
-    y: number;
-    z: number;
-  }
-}
 
 export interface Vector3Dto {
   x: number;
@@ -40,7 +20,7 @@ export interface DockLayoutDto {
   rotation: Vector3Dto;
   scale: Vector3Dto;
   berthPosition: Vector3Dto;  // Where vessels dock
-  
+
   // Dock properties from database (optional until API models are regenerated)
   location?: string;
   length?: number;
@@ -55,7 +35,7 @@ export interface StorageAreaLayoutDto {
   position: Vector3Dto;
   dimensions: DimensionsDto;
   type: string;  // 'container_yard' or 'warehouse'
-  
+
   // Storage area properties from database (optional until API models are regenerated)
   location?: string;
   maximumCapacityTEUs?: number;
@@ -70,7 +50,7 @@ export interface WarehouseLayoutDto {
   name: string;
   position: Vector3Dto;
   dimensions: DimensionsDto;
-  
+
   // Warehouse properties from database (same as storage area, optional until API models are regenerated)
   location?: string;
   maximumCapacityTEUs?: number;
