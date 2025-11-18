@@ -1,0 +1,50 @@
+﻿@if (isRootRoute()) {
+  <div class="card-menu-grid">
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>search</mat-icon>
+        <mat-card-title>{{ t.translate('docks_search') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.translate('docks_search_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./search']">
+          {{ t.translate('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>add_circle_outline</mat-icon>
+        <mat-card-title>{{ t.translate('docks_create') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.translate('docks_create_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./create']">
+          {{ t.translate('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card class="menu-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>edit</mat-icon>
+        <mat-card-title>{{ t.translate('docks_update') }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>{{ t.translate('docks_update_desc') }}</p>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button color="primary" [routerLink]="['./update']">
+          {{ t.translate('select_option') }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+}
+
+<router-outlet></router-outlet>

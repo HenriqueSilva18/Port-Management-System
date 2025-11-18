@@ -304,7 +304,6 @@
   "search_user": "Search User",
   "enter_user_email": "Enter user email",
   "email_required": "Email is required",
-  "invalid_email": "Invalid email",
   "user_not_found": "User not found",
   "error_searching_user": "Error searching user",
   "user_details": "User Details",

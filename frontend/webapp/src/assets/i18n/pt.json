@@ -304,7 +304,6 @@
   "search_user": "Pesquisar Utilizador",
   "enter_user_email": "Introduza o email do utilizador",
   "email_required": "Email é obrigatório",
-  "invalid_email": "Email inválido",
   "user_not_found": "Utilizador não encontrado",
   "error_searching_user": "Erro ao pesquisar utilizador",
   "user_details": "Detalhes do Utilizador",

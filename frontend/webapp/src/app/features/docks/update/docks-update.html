@@ -1,0 +1,143 @@
+﻿<div class="header-action-bar">
+  <a mat-flat-button color="primary" [routerLink]="['../']">
+    <mat-icon>arrow_back</mat-icon>
+    <span>{{ t.translate('back_to_menu') }}</span>
+  </a>
+</div>
+
+<mat-card class="form-card mat-elevation-z4">
+  <form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
+    <mat-card-header>
+      <mat-card-title>{{ t.translate('docks_update') }}</mat-card-title>
+      <mat-card-subtitle>{{ t.translate('docks_update_desc') }}</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>{{ t.translate('dock_id_to_update') }}</mat-label>
+        <input matInput formControlName="id" required>
+        <mat-hint>{{ t.translate('dock_id_hint') }}</mat-hint>
+
+        <mat-error *ngIf="updateForm.get('id')?.hasError('required') && updateForm.get('id')?.touched">
+          {{ t.translate('field_required') }}
+        </mat-error>
+      </mat-form-field>
+
+      @if (dockLoaded()) {
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.translate('name') }}</mat-label>
+          <input matInput formControlName="name" required>
+          <mat-error *ngIf="updateForm.get('name')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.translate('location') }}</mat-label>
+          <input matInput formControlName="location" required>
+          <mat-error *ngIf="updateForm.get('location')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+        </mat-form-field>
+
+        <h3>{{ t.translate('coordinates') }}</h3>
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('x') }}</mat-label>
+            <input matInput type="number" formControlName="x" required>
+            <mat-error *ngIf="updateForm.get('x')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('y') }}</mat-label>
+            <input matInput type="number" formControlName="y" required>
+            <mat-error *ngIf="updateForm.get('y')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('z') }}</mat-label>
+            <input matInput type="number" formControlName="z" required>
+            <mat-error *ngIf="updateForm.get('z')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <h3>{{ t.translate('dimensions') }}</h3>
+        <div class="form-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('width') }}</mat-label>
+            <input matInput type="number" formControlName="width" required>
+            <mat-error *ngIf="updateForm.get('width')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+            <mat-error *ngIf="updateForm.get('width')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('height') }}</mat-label>
+            <input matInput type="number" formControlName="height" required>
+            <mat-error *ngIf="updateForm.get('height')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+            <mat-error *ngIf="updateForm.get('height')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>{{ t.translate('depth') }}</mat-label>
+            <input matInput type="number" formControlName="depth" required>
+            <mat-error *ngIf="updateForm.get('depth')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+            <mat-error *ngIf="updateForm.get('depth')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.translate('allowed_vessel_types') }}</mat-label>
+
+          <mat-select formControlName="allowedVesselTypeNames" multiple required>
+
+            @if (loadingVesselTypes()) {
+              <mat-option [disabled]="true">{{ t.translate('loading') }}</mat-option>
+            }
+
+            @for (vesselType of vesselTypesList(); track vesselType.name) {
+              <mat-option [value]="vesselType.name">{{ vesselType.name }}</mat-option>
+            }
+          </mat-select>
+
+          <mat-error *ngIf="updateForm.get('allowedVesselTypeNames')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
+          <mat-error *ngIf="updateForm.get('allowedVesselTypeNames')?.hasError('minLength')">{{ t.translate('field_at_least_one') }}</mat-error>
+        </mat-form-field>
+      }
+    </mat-card-content>
+
+    <mat-card-actions class="card-actions">
+      @if (successMessage()) {
+        <span class="success-message">{{ successMessage() }}</span>
+      }
+      @if (errorMessage()) {
+        <span class="error-message">{{ errorMessage() }}</span>
+      }
+      <span class="spacer"></span>
+
+      <button mat-stroked-button type="button" (click)="onClear()">
+        <mat-icon>clear</mat-icon>
+        {{ t.translate('clear') }}
+      </button>
+
+      @if (!dockLoaded()) {
+        <button mat-flat-button color="primary" type="button" (click)="onFetchData()"
+                [disabled]="loadingFetch() || updateForm.get('id')?.invalid">
+
+          @if (!loadingFetch()) {
+            <ng-container> <mat-icon>search</mat-icon>
+              <span>{{ t.translate('fetch_data') }}</span>
+            </ng-container> } @else {
+            <mat-spinner diameter="20"></mat-spinner>
+          }
+        </button>
+      } @else {
+        <button mat-flat-button color="primary" type="submit"
+                [disabled]="loadingUpdate() || updateForm.invalid">
+
+          @if (!loadingUpdate()) {
+            <ng-container> <mat-icon>update</mat-icon>
+              <span>{{ t.translate('update') }}</span>
+            </ng-container> } @else {
+            <mat-spinner diameter="20"></mat-spinner>
+          }
+        </button>
+      }
+    </mat-card-actions>
+  </form>
+</mat-card>

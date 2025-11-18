@@ -1,0 +1,57 @@
+﻿@if (isRootRoute()) {
+<div class="card-menu-grid">
+
+	@if (auth.internalRole() === 'SHIPPING_AGENT_REPRESENTATIVE' || auth.internalRole() === 'ADMIN') {
+	<mat-card class="menu-card">
+		<mat-card-header>
+			<mat-icon mat-card-avatar>add_circle_outline</mat-icon>
+			<mat-card-title>{{ t.translate('notification_create') }}</mat-card-title>
+		</mat-card-header>
+		<mat-card-content>
+			<p>{{ t.translate('notification_create_desc') }}</p>
+		</mat-card-content>
+		<mat-card-actions>
+			<a mat-stroked-button color="primary" [routerLink]="['./create']">
+				{{ t.translate('select_option') }}
+			</a>
+		</mat-card-actions>
+	</mat-card>
+	}
+
+	@if (auth.internalRole() === 'SHIPPING_AGENT_REPRESENTATIVE' || auth.internalRole() === 'ADMIN') {
+	<mat-card class="menu-card">
+		<mat-card-header>
+			<mat-icon mat-card-avatar>list_alt</mat-icon>
+			<mat-card-title>{{ t.translate('notification_search_my') }}</mat-card-title>
+		</mat-card-header>
+		<mat-card-content>
+			<p>{{ t.translate('notification_search_my_desc') }}</p>
+		</mat-card-content>
+		<mat-card-actions>
+			<a mat-stroked-button color="primary" [routerLink]="['./search']">
+				{{ t.translate('select_option') }}
+			</a>
+		</mat-card-actions>
+	</mat-card>
+	}
+
+	@if (auth.internalRole() === 'PORT_AUTHORITY_OFFICER' || auth.internalRole() === 'ADMIN') {
+	<mat-card class="menu-card">
+		<mat-card-header>
+			<mat-icon mat-card-avatar>checklist</mat-icon>
+			<mat-card-title>{{ t.translate('notification_review') }}</mat-card-title>
+		</mat-card-header>
+		<mat-card-content>
+			<p>{{ t.translate('notification_review_desc') }}</p>
+		</mat-card-content>
+		<mat-card-actions>
+			<a mat-stroked-button color="primary" [routerLink]="['./review']">
+				{{ t.translate('select_option') }}
+			</a>
+		</mat-card-actions>
+	</mat-card>
+	}
+</div>
+}
+
+<router-outlet></router-outlet>

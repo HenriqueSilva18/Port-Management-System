@@ -1,6 +1,6 @@
 ﻿import { Routes } from '@angular/router';
 import { Layout } from './layout/layout';
-import { Home } from './presentation/features/home/home';
+import { Home } from './features/home/home';
 import { canActivateRole } from './core/auth.guard';
 import { AutoLoginAllRoutesGuard } from 'angular-auth-oidc-client';
 import { AccessDeniedComponent } from './features/access-denied/access-denied.component';
@@ -37,7 +37,7 @@ export const routes: Routes = [
 			{
 				path: 'vessel-types',
 				loadComponent: () =>
-					import('./presentation/features/vessel-types/vessel-types-menu')
+					import('./features/vessel-types/vessel-types-menu')
 						.then(m => m.VesselTypesMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
@@ -45,19 +45,19 @@ export const routes: Routes = [
 					{
 						path: 'search',
 						loadComponent: () =>
-							import('./presentation/features/vessel-types/search/vessel-types-search')
+							import('./features/vessel-types/search/vessel-types-search')
 								.then(m => m.VesselTypesSearch)
 					},
 					{
 						path: 'create',
 						loadComponent: () =>
-							import('./presentation/features/vessel-types/create/vessel-types-create')
+							import('./features/vessel-types/create/vessel-types-create')
 								.then(m => m.VesselTypesCreate)
 					},
 					{
 						path: 'update',
 						loadComponent: () =>
-							import('./presentation/features/vessel-types/update/vessel-types-update')
+							import('./features/vessel-types/update/vessel-types-update')
 								.then(m => m.VesselTypesUpdate)
 					}
 				]
@@ -67,7 +67,7 @@ export const routes: Routes = [
 			{
 				path: 'docks',
 				loadComponent: () =>
-					import('./presentation/features/docks/docks-menu')
+					import('./features/docks/docks-menu')
 						.then(m => m.DocksMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
@@ -75,19 +75,19 @@ export const routes: Routes = [
 					{
 						path: 'search',
 						loadComponent: () =>
-							import('./presentation/features/docks/search/docks-search')
+							import('./features/docks/search/docks-search')
 								.then(m => m.DocksSearch)
 					},
 					{
 						path: 'create',
 						loadComponent: () =>
-							import('./presentation/features/docks/create/docks-create')
+							import('./features/docks/create/docks-create')
 								.then(m => m.DocksCreate)
 					},
 					{
 						path: 'update',
 						loadComponent: () =>
-							import('./presentation/features/docks/update/docks-update')
+							import('./features/docks/update/docks-update')
 								.then(m => m.DocksUpdate)
 					}
 				]
@@ -277,7 +277,7 @@ export const routes: Routes = [
 			{
 				path: 'notifications',
 				loadComponent: () =>
-					import('./presentation/features/notifications/notifications-menu')
+					import('./features/notifications/notifications-menu')
 						.then(m => m.NotificationsMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
@@ -285,7 +285,7 @@ export const routes: Routes = [
 					{
 						path: 'create',
 						loadComponent: () =>
-							import('./presentation/features/notifications/create/notification-create')
+							import('./features/notifications/create/notification-create')
 								.then(m => m.NotificationCreate),
 						canActivate: [canActivateRole],
 						data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'ADMIN'] }
@@ -293,7 +293,7 @@ export const routes: Routes = [
 					{
 						path: 'search',
 						loadComponent: () =>
-							import('./presentation/features/notifications/search/notifications-search')
+							import('./features/notifications/search/notifications-search')
 								.then(m => m.NotificationsSearch),
 						canActivate: [canActivateRole],
 						data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'ADMIN'] }
@@ -301,7 +301,7 @@ export const routes: Routes = [
 					{
 						path: 'review',
 						loadComponent: () =>
-							import('./presentation/features/notifications/review/notifications-review')
+							import('./features/notifications/review/notifications-review')
 								.then(m => m.NotificationsReview),
 						canActivate: [canActivateRole],
 						data: { roles: ['PORT_AUTHORITY_OFFICER', 'ADMIN'] }
