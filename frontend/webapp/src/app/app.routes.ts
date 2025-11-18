@@ -311,6 +311,14 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- VISUALIZATION ---
+			{
+				path: 'visualization3d',
+				component: PortSceneComponent,
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'TESTER'] }
+			},
+
 			// --- ADMIN ---
 			{
 				path: 'admin',
@@ -349,11 +357,7 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/resend-activation/resend-activation')
 								.then(m => m.ResendActivation)
-					},
-          {
-            path: 'visualization3d',
-            component: PortSceneComponent
-          }
+					}
 				]
 			},
 

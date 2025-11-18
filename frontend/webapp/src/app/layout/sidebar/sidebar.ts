@@ -3,7 +3,6 @@ import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interfac
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListItem, MatNavList } from '@angular/material/list';
-import { NgFor, NgIf } from '@angular/common';
 import { MatExpansionPanel, MatExpansionPanelHeader } from '@angular/material/expansion';
 
 interface MenuItem {
@@ -22,8 +21,6 @@ interface MenuItem {
 		RouterLinkActive,
 		MatNavList,
 		MatListItem,
-		NgFor,
-		NgIf,
 		MatExpansionPanel,
 		MatExpansionPanelHeader
 	],
@@ -68,7 +65,7 @@ export class Sidebar {
 		},
     {
       label: 'visualization3d',
-      route: '/visualization',
+      route: '/visualization3d',
       roles: ['ADMIN', 'TESTER']
     },
 		{

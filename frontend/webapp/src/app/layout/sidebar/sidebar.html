@@ -1,39 +1,39 @@
 <nav class="sidebar">
   <mat-nav-list>
     <!-- Loop principal -->
-    <ng-container *ngFor="let item of menuItems">
-
+    @for (item of menuItems; track item) {
       <!-- === Caso 1: Item com submenus (dropdown) === -->
-      <mat-expansion-panel *ngIf="item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)"
-                           class="submenu">
-        <mat-expansion-panel-header>
-          <span class="submenu-title">{{ t.translate(item.label) }}</span>
-        </mat-expansion-panel-header>
+      @if (item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)) {
+        <mat-expansion-panel class="submenu">
+          <mat-expansion-panel-header>
+            <span class="submenu-title">{{ t.translate(item.label) }}</span>
+          </mat-expansion-panel-header>
 
-        <!-- Itens filhos -->
-        <mat-nav-list>
-          <ng-container *ngFor="let child of item.children">
-            <a *ngIf="auth.internalRole() && child.roles.includes(auth.internalRole()!)"
-               mat-list-item
-               [routerLink]="child.route"
-               routerLinkActive="active"
-               [routerLinkActiveOptions]="{ exact: true }">
-              {{ t.translate(child.label) }}
-            </a>
-          </ng-container>
-        </mat-nav-list>
-      </mat-expansion-panel>
+          <!-- Itens filhos -->
+          <mat-nav-list>
+            @for (child of item.children; track child) {
+              @if (auth.internalRole() && child.roles.includes(auth.internalRole()!)) {
+                <a mat-list-item
+                   [routerLink]="child.route"
+                   routerLinkActive="active"
+                   [routerLinkActiveOptions]="{ exact: true }">
+                  {{ t.translate(child.label) }}
+                </a>
+              }
+            }
+          </mat-nav-list>
+        </mat-expansion-panel>
+      }
 
       <!-- === Caso 2: Item simples (sem submenu) === -->
-      <a *ngIf="!item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)"
-         mat-list-item
-         [routerLink]="item.route"
-         routerLinkActive="active"
-         [routerLinkActiveOptions]="{ exact: true }">
-        {{ t.translate(item.label) }}
-      </a>
-
-    </ng-container>
+      @if (!item.children && auth.internalRole() && item.roles.includes(auth.internalRole()!)) {
+        <a mat-list-item
+           [routerLink]="item.route"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }">
+          {{ t.translate(item.label) }}
+        </a>
+      }
+    }
   </mat-nav-list>
 </nav>
-
