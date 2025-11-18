@@ -1,4 +1,6 @@
-﻿﻿/**
+/**
+ * Port Layout Data Models
+ * Defines the structure for port layout configuration data
  */
 
 export interface Vector3Dto {
