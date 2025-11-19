@@ -13,7 +13,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatDialogModule, MatDialog, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialogModule, MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 
 // Core Services
@@ -38,195 +38,224 @@ import { NotFoundError } from '@app/domain/errors/not-found.error';
 import { BusinessRuleViolationError } from '@app/domain/errors/business-rule-violation.error';
 
 @Component({
-  selector: 'app-notifications-review',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    ReactiveFormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatTableModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatProgressSpinnerModule,
-    MatChipsModule,
-    MatDialogModule
-  ],
-  templateUrl: './notifications-review.html',
-  styleUrls: ['./notifications-review.scss']
+	selector: 'app-notifications-review',
+	standalone: true,
+	imports: [
+		CommonModule,
+		RouterLink,
+		ReactiveFormsModule,
+		MatCardModule,
+		MatButtonModule,
+		MatIconModule,
+		MatTableModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatSelectModule,
+		MatProgressSpinnerModule,
+		MatChipsModule,
+		MatDialogModule
+	],
+	templateUrl: './notifications-review.html',
+	styleUrls: ['./notifications-review.scss']
 })
 export class NotificationsReview implements OnInit {
-  // --- Injections ---
-  t = inject(TRANSLATION_SERVICE_TOKEN);
-  auth = inject(AuthService);
-  private listNotificationsUseCase = inject(ListNotificationsUseCase);
-  private approveNotificationUseCase = inject(ApproveNotificationUseCase);
-  private rejectNotificationUseCase = inject(RejectNotificationUseCase);
-  private listDocksUseCase = inject(ListDocksUseCase);
-  private dialog = inject(MatDialog);
+	// --- Injections ---
+	t = inject(TRANSLATION_SERVICE_TOKEN);
+	auth = inject(AuthService);
+	private listNotificationsUseCase = inject(ListNotificationsUseCase);
+	private approveNotificationUseCase = inject(ApproveNotificationUseCase);
+	private rejectNotificationUseCase = inject(RejectNotificationUseCase);
+	private listDocksUseCase = inject(ListDocksUseCase);
+	private dialog = inject(MatDialog);
 
-  // --- State Signals ---
-  notifications = signal<Notification[]>([]);
-  docks = signal<Dock[]>([]);
-  loading = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
+	// --- State Signals ---
+	notifications = signal<Notification[]>([]);
+	docks = signal<Dock[]>([]);
+	loading = signal(false);
+	errorMessage = signal<string | null>(null);
+	successMessage = signal<string | null>(null);
 
-  // --- Table Configuration ---
-  displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'cargoType', 'cargoVolume', 'status', 'actions'];
+	// --- Table Configuration ---
+	displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'cargoType', 'cargoVolume', 'status', 'actions'];
 
-  // --- Selected Notification for Action ---
-  selectedNotification = signal<Notification | null>(null);
-  actionInProgress = signal(false);
+	// --- Selected Notification for Action ---
+	selectedNotification = signal<Notification | null>(null);
+	actionInProgress = signal(false);
 
-  ngOnInit(): void {
-    this.loadPendingNotifications();
-    this.loadDocks();
-  }
+	ngOnInit(): void {
+		this.loadPendingNotifications();
+		this.loadDocks();
+	}
 
-  loadPendingNotifications(): void {
-    this.errorMessage.set(null);
-    this.loading.set(true);
+	loadPendingNotifications(): void {
+		this.errorMessage.set(null);
+		this.loading.set(true);
 
-    this.listNotificationsUseCase.execute({ status: NotificationStatus.Pending }).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: (notifications) => {
-        this.notifications.set(notifications);
-      },
-      error: (err) => {
-        this.errorMessage.set(this.getErrorMessage(err));
-        this.notifications.set([]);
-      }
-    });
-  }
+		this.listNotificationsUseCase.execute({ status: NotificationStatus.Submitted }).pipe(
+			finalize(() => this.loading.set(false))
+		).subscribe({
+			next: (notifications) => {
+				this.notifications.set(notifications);
+			},
+			error: (err) => {
+				this.errorMessage.set(this.getErrorMessage(err));
+				this.notifications.set([]);
+			}
+		});
+	}
 
-  loadDocks(): void {
-    this.listDocksUseCase.execute().subscribe({
-      next: (docks) => {
-        this.docks.set(docks);
-      },
-      error: (err) => {
-        console.error('Failed to load docks:', err);
-      }
-    });
-  }
+	loadDocks(): void {
+		this.listDocksUseCase.execute().subscribe({
+			next: (docks) => {
+				this.docks.set(docks);
+			},
+			error: (err) => {
+				console.error('Failed to load docks:', err);
+			}
+		});
+	}
 
-  openApproveDialog(notification: Notification): void {
-    this.selectedNotification.set(notification);
-    const dialogRef = this.dialog.open(ApproveDialogComponent, {
-      width: '500px',
-      data: {
-        notification,
-        docks: this.docks(),
-        t: this.t
-      }
-    });
+	openApproveDialog(notification: Notification): void {
+		this.selectedNotification.set(notification);
+		const dialogRef = this.dialog.open(ApproveDialogComponent, {
+			width: '500px',
+			data: {
+				notification,
+				docks: this.docks(),
+				t: this.t
+			}
+		});
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result && result.dockId) {
-        this.approveNotification(notification.id, result.dockId);
-      }
-      this.selectedNotification.set(null);
-    });
-  }
+		dialogRef.afterClosed().subscribe(result => {
+			if (result && result.dockId) {
+				this.approveNotification(notification.id, result.dockId);
+			}
+			this.selectedNotification.set(null);
+		});
+	}
 
-  openRejectDialog(notification: Notification): void {
-    this.selectedNotification.set(notification);
-    const dialogRef = this.dialog.open(RejectDialogComponent, {
-      width: '500px',
-      data: {
-        notification,
-        t: this.t
-      }
-    });
+	openRejectDialog(notification: Notification): void {
+		this.selectedNotification.set(notification);
+		const dialogRef = this.dialog.open(RejectDialogComponent, {
+			width: '500px',
+			data: {
+				notification,
+				t: this.t
+			}
+		});
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result && result.reason) {
-        this.rejectNotification(notification.id, result.reason);
-      }
-      this.selectedNotification.set(null);
-    });
-  }
+		dialogRef.afterClosed().subscribe(result => {
+			if (result && result.reason) {
+				this.rejectNotification(notification.id, result.reason);
+			}
+			this.selectedNotification.set(null);
+		});
+	}
 
-  private approveNotification(notificationId: string, dockId: string): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-    this.actionInProgress.set(true);
+	private approveNotification(notificationId: string, dockId: string): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		this.actionInProgress.set(true);
 
-    this.approveNotificationUseCase.execute(notificationId, dockId).pipe(
-      finalize(() => this.actionInProgress.set(false))
-    ).subscribe({
-      next: () => {
-        this.successMessage.set(this.t.translate('notification_approved_success'));
-        this.loadPendingNotifications();
-      },
-      error: (err) => {
-        this.errorMessage.set(this.getErrorMessage(err));
-      }
-    });
-  }
+		console.log('=== Approving Notification ===');
+		console.log('Notification ID:', notificationId);
+		console.log('Dock ID:', dockId);
 
-  private rejectNotification(notificationId: string, reason: string): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-    this.actionInProgress.set(true);
+		this.approveNotificationUseCase.execute(notificationId, dockId).pipe(
+			finalize(() => this.actionInProgress.set(false))
+		).subscribe({
+			next: () => {
+				console.log('Notification approved successfully');
+				this.successMessage.set(this.t.translate('notification_approved_success'));
+				this.loadPendingNotifications();
+			},
+			error: (err) => {
+				console.error('=== Approve Error ===');
+				console.error('Error:', err);
+				this.errorMessage.set(this.getErrorMessage(err));
+			}
+		});
+	}
 
-    this.rejectNotificationUseCase.execute(notificationId, reason).pipe(
-      finalize(() => this.actionInProgress.set(false))
-    ).subscribe({
-      next: () => {
-        this.successMessage.set(this.t.translate('notification_rejected_success'));
-        this.loadPendingNotifications();
-      },
-      error: (err) => {
-        this.errorMessage.set(this.getErrorMessage(err));
-      }
-    });
-  }
+	private rejectNotification(notificationId: string, reason: string): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		this.actionInProgress.set(true);
 
-  private getErrorMessage(err: any): string {
-    // Handle domain errors with user-friendly messages
-    if (err instanceof ValidationError) {
-      return `${this.t.translate('validation_error')}: ${err.message}`;
-    }
-    if (err instanceof NotFoundError) {
-      return `${this.t.translate('not_found_error')}: ${err.message}`;
-    }
-    if (err instanceof BusinessRuleViolationError) {
-      return `${this.t.translate('business_rule_error')}: ${err.message}`;
-    }
-    if (err instanceof DomainError) {
-      return err.message;
-    }
+		console.log('=== Rejecting Notification ===');
+		console.log('Notification ID:', notificationId);
+		console.log('Reason:', reason);
 
-    // Fallback for non-domain errors
-    if (err.message) {
-      return err.message;
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    return this.t.translate('notification_action_error');
-  }
+		this.rejectNotificationUseCase.execute(notificationId, reason).pipe(
+			finalize(() => this.actionInProgress.set(false))
+		).subscribe({
+			next: () => {
+				console.log('Notification rejected successfully');
+				this.successMessage.set(this.t.translate('notification_rejected_success'));
+				this.loadPendingNotifications();
+			},
+			error: (err) => {
+				console.error('=== Reject Error ===');
+				console.error('Error:', err);
+				this.errorMessage.set(this.getErrorMessage(err));
+			}
+		});
+	}
+
+	private getErrorMessage(err: any): string {
+		// Handle domain errors - show only the message without prefix
+		if (err instanceof ValidationError) {
+			return err.message;
+		}
+		if (err instanceof NotFoundError) {
+			return err.message;
+		}
+		if (err instanceof BusinessRuleViolationError) {
+			return err.message;
+		}
+		if (err instanceof DomainError) {
+			return err.message;
+		}
+
+		// Extract specific error from API response
+		if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+			return err.error.join(', ');
+		}
+		if (err.error && typeof err.error === 'string') {
+			return err.error;
+		}
+		if (err.error?.message) {
+			return err.error.message;
+		}
+		if (err.error?.title) {
+			return err.error.title;
+		}
+		if (err.error?.errors) {
+			try {
+				const validationErrors = Object.values(err.error.errors).flat();
+				return (validationErrors as string[]).join('; ');
+			} catch (e) { /* fallback */ }
+		}
+		if (err.message) {
+			return err.message;
+		}
+		return this.t.translate('notification_action_error');
+	}
 }
 
 // Approve Dialog Component
 @Component({
-  selector: 'app-approve-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatButtonModule
-  ],
-  template: `
+	selector: 'app-approve-dialog',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		MatDialogModule,
+		MatFormFieldModule,
+		MatSelectModule,
+		MatButtonModule
+	],
+	template: `
     <h2 mat-dialog-title>{{ data.t.translate('approve_notification') }}</h2>
     <mat-dialog-content>
       <p>{{ data.t.translate('approve_notification_confirm') }}</p>
@@ -254,7 +283,7 @@ export class NotificationsReview implements OnInit {
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`
+	styles: [`
     .full-width {
       width: 100%;
       margin-top: 1rem;
@@ -262,31 +291,31 @@ export class NotificationsReview implements OnInit {
   `]
 })
 export class ApproveDialogComponent {
-  data = inject<any>(MAT_DIALOG_DATA);
-  private fb = inject(FormBuilder);
+	data = inject<any>(MAT_DIALOG_DATA);
+	private fb = inject(FormBuilder);
 
-  approveForm: FormGroup;
+	approveForm: FormGroup;
 
-  constructor() {
-    this.approveForm = this.fb.group({
-      dockId: ['', Validators.required]
-    });
-  }
+	constructor() {
+		this.approveForm = this.fb.group({
+			dockId: ['', Validators.required]
+		});
+	}
 }
 
 // Reject Dialog Component
 @Component({
-  selector: 'app-reject-dialog',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule
-  ],
-  template: `
+	selector: 'app-reject-dialog',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		MatDialogModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatButtonModule
+	],
+	template: `
     <h2 mat-dialog-title>{{ data.t.translate('reject_notification') }}</h2>
     <mat-dialog-content>
       <p>{{ data.t.translate('reject_notification_confirm') }}</p>
@@ -296,8 +325,10 @@ export class ApproveDialogComponent {
       <form [formGroup]="rejectForm">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>{{ data.t.translate('rejection_reason') }}</mat-label>
-          <textarea matInput formControlName="reason" rows="4" required></textarea>
-          <mat-error>{{ data.t.translate('field_required') }}</mat-error>
+          <textarea matInput formControlName="reason" rows="4" required minlength="10"></textarea>
+          <mat-hint align="end">{{ rejectForm.get('reason')?.value?.length || 0 }} caracteres</mat-hint>
+          <mat-error *ngIf="rejectForm.get('reason')?.hasError('required')">{{ data.t.translate('field_required') }}</mat-error>
+          <mat-error *ngIf="rejectForm.get('reason')?.hasError('minlength')">Mínimo 10 caracteres</mat-error>
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -305,12 +336,12 @@ export class ApproveDialogComponent {
       <button mat-stroked-button [mat-dialog-close]="null">{{ data.t.translate('cancel') }}</button>
       <button mat-flat-button color="warn"
               [disabled]="rejectForm.invalid"
-              [mat-dialog-close]="{ reason: rejectForm.value.reason }">
+              (click)="onReject()">
         {{ data.t.translate('reject') }}
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`
+	styles: [`
     .full-width {
       width: 100%;
       margin-top: 1rem;
@@ -318,14 +349,24 @@ export class ApproveDialogComponent {
   `]
 })
 export class RejectDialogComponent {
-  data = inject<any>(MAT_DIALOG_DATA);
-  private fb = inject(FormBuilder);
+	data = inject<any>(MAT_DIALOG_DATA);
+	private fb = inject(FormBuilder);
+	private dialogRef = inject(MatDialogRef<RejectDialogComponent>);
 
-  rejectForm: FormGroup;
+	rejectForm: FormGroup;
 
-  constructor() {
-    this.rejectForm = this.fb.group({
-      reason: ['', Validators.required]
-    });
-  }
+	constructor() {
+		this.rejectForm = this.fb.group({
+			reason: ['', [Validators.required, Validators.minLength(10)]]
+		});
+	}
+
+	onReject(): void {
+		if (this.rejectForm.valid) {
+			const reason = this.rejectForm.get('reason')?.value;
+			console.log('Dialog - Reject reason:', reason);
+			console.log('Dialog - Reason length:', reason?.length);
+			this.dialogRef.close({ reason: reason });
+		}
+	}
 }

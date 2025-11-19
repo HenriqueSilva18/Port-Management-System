@@ -32,124 +32,145 @@ import { NotFoundError } from '@app/domain/errors/not-found.error';
 import { BusinessRuleViolationError } from '@app/domain/errors/business-rule-violation.error';
 
 @Component({
-  selector: 'app-notifications-search',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    ReactiveFormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatTableModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatProgressSpinnerModule,
-    MatChipsModule
-  ],
-  templateUrl: './notifications-search.html',
-  styleUrls: ['./notifications-search.scss']
+	selector: 'app-notifications-search',
+	standalone: true,
+	imports: [
+		CommonModule,
+		RouterLink,
+		ReactiveFormsModule,
+		MatCardModule,
+		MatButtonModule,
+		MatIconModule,
+		MatTableModule,
+		MatFormFieldModule,
+		MatSelectModule,
+		MatProgressSpinnerModule,
+		MatChipsModule
+	],
+	templateUrl: './notifications-search.html',
+	styleUrls: ['./notifications-search.scss']
 })
 export class NotificationsSearch implements OnInit {
-  // --- Injections ---
-  private fb = inject(FormBuilder);
-  t = inject(TRANSLATION_SERVICE_TOKEN);
-  auth = inject(AuthService);
-  private listNotificationsUseCase = inject(ListNotificationsUseCase);
+	// --- Injections ---
+	private fb = inject(FormBuilder);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
+	auth = inject(AuthService);
+	private listNotificationsUseCase = inject(ListNotificationsUseCase);
 
-  // --- State Signals ---
-  notifications = signal<Notification[]>([]);
-  loading = signal(false);
-  errorMessage = signal<string | null>(null);
+	// --- State Signals ---
+	notifications = signal<Notification[]>([]);
+	loading = signal(false);
+	errorMessage = signal<string | null>(null);
 
-  // --- Form ---
-  searchForm: FormGroup;
+	// --- Form ---
+	searchForm: FormGroup;
 
-  // --- Table Configuration ---
-  displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'expectedDeparture', 'cargoType', 'cargoVolume', 'status'];
+	// --- Table Configuration ---
+	displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'expectedDeparture', 'cargoType', 'cargoVolume', 'status'];
 
-  // --- Enums for Template ---
-  notificationStatuses = [
-    NotificationStatus.Pending,
-    NotificationStatus.Approved,
-    NotificationStatus.Rejected
-  ];
+	// --- Enums for Template ---
+	notificationStatuses = [
+		NotificationStatus.InProgress,
+		NotificationStatus.Submitted,
+		NotificationStatus.Approved,
+		NotificationStatus.Rejected,
+		NotificationStatus.Withdrawn
+	];
 
-  constructor() {
-    this.searchForm = this.fb.group({
-      status: [null]
-    });
-  }
+	constructor() {
+		this.searchForm = this.fb.group({
+			status: [null]
+		});
+	}
 
-  ngOnInit(): void {
-    this.loadNotifications();
-  }
+	ngOnInit(): void {
+		this.loadNotifications();
+	}
 
-  loadNotifications(): void {
-    this.errorMessage.set(null);
-    this.loading.set(true);
+	loadNotifications(): void {
+		this.errorMessage.set(null);
+		this.loading.set(true);
 
-    const filters = this.searchForm.value.status
-      ? { status: this.searchForm.value.status }
-      : {};
+		const filters = this.searchForm.value.status
+			? { status: this.searchForm.value.status }
+			: {};
 
-    this.listNotificationsUseCase.execute(filters).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: (notifications) => {
-        this.notifications.set(notifications);
-      },
-      error: (err) => {
-        this.errorMessage.set(this.getErrorMessage(err));
-        this.notifications.set([]);
-      }
-    });
-  }
+		this.listNotificationsUseCase.execute(filters).pipe(
+			finalize(() => this.loading.set(false))
+		).subscribe({
+			next: (notifications) => {
+				this.notifications.set(notifications);
+			},
+			error: (err) => {
+				this.errorMessage.set(this.getErrorMessage(err));
+				this.notifications.set([]);
+			}
+		});
+	}
 
-  onSearch(): void {
-    this.loadNotifications();
-  }
+	onSearch(): void {
+		this.loadNotifications();
+	}
 
-  onClear(): void {
-    this.searchForm.reset();
-    this.loadNotifications();
-  }
+	onClear(): void {
+		this.searchForm.reset();
+		this.loadNotifications();
+	}
 
-  getStatusClass(status: NotificationStatus): string {
-    switch (status) {
-      case NotificationStatus.Pending:
-        return 'status-pending';
-      case NotificationStatus.Approved:
-        return 'status-approved';
-      case NotificationStatus.Rejected:
-        return 'status-rejected';
-      default:
-        return '';
-    }
-  }
+	getStatusClass(status: NotificationStatus): string {
+		switch (status) {
+			case NotificationStatus.InProgress:
+				return 'status-in-progress';
+			case NotificationStatus.Submitted:
+				return 'status-submitted';
+			case NotificationStatus.Approved:
+				return 'status-approved';
+			case NotificationStatus.Rejected:
+				return 'status-rejected';
+			case NotificationStatus.Withdrawn:
+				return 'status-withdrawn';
+			default:
+				return '';
+		}
+	}
 
-  private getErrorMessage(err: any): string {
-    // Handle domain errors with user-friendly messages
-    if (err instanceof ValidationError) {
-      return `${this.t.translate('validation_error')}: ${err.message}`;
-    }
-    if (err instanceof NotFoundError) {
-      return `${this.t.translate('not_found_error')}: ${err.message}`;
-    }
-    if (err instanceof BusinessRuleViolationError) {
-      return `${this.t.translate('business_rule_error')}: ${err.message}`;
-    }
-    if (err instanceof DomainError) {
-      return err.message;
-    }
+	private getErrorMessage(err: any): string {
+		// Handle domain errors - show only the message without prefix
+		if (err instanceof ValidationError) {
+			return err.message;
+		}
+		if (err instanceof NotFoundError) {
+			return err.message;
+		}
+		if (err instanceof BusinessRuleViolationError) {
+			return err.message;
+		}
+		if (err instanceof DomainError) {
+			return err.message;
+		}
 
-    // Fallback for non-domain errors
-    if (err.message) {
-      return err.message;
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    return this.t.translate('notification_search_error');
-  }
+		// Extract specific error from API response
+		if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+			return err.error.join(', ');
+		}
+		if (err.error && typeof err.error === 'string') {
+			return err.error;
+		}
+		if (err.error?.message) {
+			return err.error.message;
+		}
+		if (err.error?.title) {
+			return err.error.title;
+		}
+		if (err.error?.errors) {
+			try {
+				const validationErrors = Object.values(err.error.errors).flat();
+				return (validationErrors as string[]).join('; ');
+			} catch (e) { /* fallback */ }
+		}
+		if (err.message) {
+			return err.message;
+		}
+		return this.t.translate('notification_search_error');
+	}
 }

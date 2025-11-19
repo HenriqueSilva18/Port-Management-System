@@ -347,9 +347,11 @@
 	"error_resending_activation": "Error resending activation email",
 	"notification_id": "Notification ID",
 	"notification_status": "Notification Status",
-	"notification_status_0": "Pending",
-	"notification_status_1": "Approved",
-	"notification_status_2": "Rejected",
+	"notification_status_0": "In Progress",
+	"notification_status_1": "Submitted",
+	"notification_status_2": "Approved",
+	"notification_status_3": "Rejected",
+	"notification_status_4": "Withdrawn",
 	"no_notifications_found": "No notifications found.",
 	"notification_search_error": "Error searching notifications.",
 	"no_pending_notifications": "No pending notifications.",
@@ -378,5 +380,8 @@
 	"uv_index": "UV Index",
 	"loading_weather": "Loading weather data...",
 	"loading_port_layout": "Loading port layout...",
-	"error_loading_port_layout": "Failed to load port layout"
+	"error_loading_port_layout": "Failed to load port layout",
+	"field_too_large": "The value is too large.",
+	"field_max_200": "Field must be 200 characters or less.",
+	"field_max_500": "Field must be 500 characters or less."
 }

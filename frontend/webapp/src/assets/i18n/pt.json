@@ -347,9 +347,11 @@
 	"error_resending_activation": "Erro ao reenviar email de ativação",
 	"notification_id": "ID da Notificação",
 	"notification_status": "Estado da Notificação",
-	"notification_status_0": "Pendente",
-	"notification_status_1": "Aprovada",
-	"notification_status_2": "Rejeitada",
+	"notification_status_0": "Em Progresso",
+	"notification_status_1": "Submetida",
+	"notification_status_2": "Aprovada",
+	"notification_status_3": "Rejeitada",
+	"notification_status_4": "Retirada",
 	"no_notifications_found": "Nenhuma notificação encontrada.",
 	"notification_search_error": "Erro ao pesquisar notificações.",
 	"no_pending_notifications": "Não há notificações pendentes.",
@@ -378,5 +380,8 @@
 	"uv_index": "Índice UV",
 	"loading_weather": "A carregar dados meteorológicos...",
 	"loading_port_layout": "A carregar layout do porto...",
-	"error_loading_port_layout": "Falha ao carregar o layout do porto"
+	"error_loading_port_layout": "Falha ao carregar o layout do porto",
+	"field_too_large": "O valor é demasiado grande.",
+	"field_max_200": "O campo deve ter 200 caracteres ou menos.",
+	"field_max_500": "O campo deve ter 500 caracteres ou menos."
 }
