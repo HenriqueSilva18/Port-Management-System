@@ -15,7 +15,7 @@ namespace Domain.IRepository.HumanResource
         // Reads
         Task<StaffMember?> GetByNumberAsync(Identifier mecanographicNumber, bool includeOperationalWindows = false);
         Task<IEnumerable<StaffMember>> GetAllAsync(bool includeOperationalWindows = false);
-        Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, bool includeOperationalWindows = false);
+        Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, string qualificationCode, bool includeOperationalWindows = false);
 
         // Existence
         Task<bool> ExistsByNumberAsync(Identifier mecanographicNumber);

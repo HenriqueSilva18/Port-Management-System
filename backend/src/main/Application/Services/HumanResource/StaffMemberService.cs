@@ -107,14 +107,14 @@ namespace Application.Services.HumanResource
         public async Task<List<StaffMemberDTO>> GetAllAsync()
         {
            
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty, true);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty, string.Empty, true);
             return ToDTO(staffMembers).ToList();
         }
 
         // ========== READ: Get ==========
-        public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status)
+        public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status, string qualification)
         {
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status, true);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status, qualification, true);
             return ToDTO(staffMembers);
         }
 

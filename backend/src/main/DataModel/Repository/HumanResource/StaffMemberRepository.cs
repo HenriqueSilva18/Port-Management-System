@@ -87,7 +87,7 @@ namespace DataModel.Repository.HumanResource
             return _mapper.ToDomainList(dms);
         }
 
-        public async Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, bool includeOperationalWindows = false)
+        public async Task<IEnumerable<StaffMember>> GetFilteredAsync(string number, string name, string status, string qualificationCode, bool includeOperationalWindows = false)
         {
             var query = _context.StaffMembers
                                 .Include(s => s.Qualifications)
@@ -115,6 +115,13 @@ namespace DataModel.Repository.HumanResource
             {
                 var st = status.Trim();
                 query = query.Where(s => s.CurrentStatus == st);
+            }
+
+            if (!string.IsNullOrWhiteSpace(qualificationCode))
+            {
+                var qc = qualificationCode.Trim();
+                // staff that has any qualification whose code contains the provided string
+                query = query.Where(s => s.Qualifications.Any(q => q.Code.Contains(qc)));
             }
 
             var dataModels = await query.AsNoTracking().ToListAsync();

@@ -30,9 +30,9 @@ namespace WebApi.Controllers.HumanResource
 
         
         [HttpGet]
-        public async Task<IActionResult> GetStaffMembers([FromQuery] string number, [FromQuery] string name, [FromQuery] string status)
+        public async Task<IActionResult> GetStaffMembers([FromQuery] string number, [FromQuery] string name, [FromQuery] string status, [FromQuery] string qualification)
         {
-            var list = await _service.GetStaffMembersAsync(number, name, status);
+            var list = await _service.GetStaffMembersAsync(number, name, status, qualification);
             return Ok(list);
         }
 
