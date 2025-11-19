@@ -1,5 +1,8 @@
 % planning_logic.pl
-:- consult('planning_data.pl').
+% :- consult('planning_data.pl').
+:- dynamic vessel/5.
+:- dynamic staff/3.
+:- dynamic crane/4.
 :- dynamic shortest_delay/2.
 
 % ============================================================
