@@ -1,4 +1,5 @@
 ﻿import { OpenIdConfiguration } from 'angular-auth-oidc-client';
+import {environment} from '../environments/environment';
 
 export const authConfig /* : OpenIdConfiguration */ = {
   authority: import.meta.env.NG_APP_KEYCLOAK_AUTHORITY,
@@ -11,5 +12,5 @@ export const authConfig /* : OpenIdConfiguration */ = {
   useRefreshToken: true,
   renewTimeBeforeTokenExpiresInSeconds: 60,
 
-  secureRoutes: ['/api'],
+  secureRoutes: ['/api', environment.apiBaseUrl],
 };

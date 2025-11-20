@@ -60,7 +60,7 @@ export class SearchUsers {
   results = signal<User[]>([]);
   searched = signal(false);
 
-  displayedColumns: string[] = ['id', 'name', 'email', 'role', 'actions'];
+  displayedColumns: string[] = ['name', 'email', 'role', 'actions'];
 
   availableRoles = [
     'ADMIN',
