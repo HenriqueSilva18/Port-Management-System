@@ -25,5 +25,8 @@ namespace DataModel.Model.User
         public string? ActivationToken { get; set; }
 
         public DateTime? ActivationTokenExpiry { get; set; }
+
+        [MaxLength(30)]
+        public string? CitizenId { get; set; }
     }
 }

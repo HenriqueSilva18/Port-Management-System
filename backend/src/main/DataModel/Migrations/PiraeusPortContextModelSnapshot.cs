@@ -476,6 +476,10 @@ namespace DataModel.Migrations
                     b.Property<DateTime?>("ActivationTokenExpiry")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("CitizenId")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("longtext");
