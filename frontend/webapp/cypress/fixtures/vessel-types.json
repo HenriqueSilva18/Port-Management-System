@@ -1,0 +1,55 @@
+{
+    "validVesselType": {
+        "name": "Panamax Container Ship",
+        "description": "Standard container ship that can pass through the Panama Canal",
+        "capacity": 5000,
+        "maxBays": 20,
+        "maxRows": 10,
+        "maxTier": 5
+    },
+    "anotherValidVesselType": {
+        "name": "Ultra Large Container Vessel",
+        "description": "ULCV class container ship",
+        "capacity": 20000,
+        "maxBays": 24,
+        "maxRows": 22,
+        "maxTier": 10
+    },
+    "invalidVesselType": {
+        "name": "",
+        "description": "",
+        "capacity": 0,
+        "maxBays": 0,
+        "maxRows": 0,
+        "maxTier": 0
+    },
+    "vesselTypesList": [
+        {
+            "id": "1",
+            "name": "Feeder",
+            "description": "Small container ship for regional routes",
+            "capacity": 1000,
+            "maxBays": 10,
+            "maxRows": 8,
+            "maxTier": 4
+        },
+        {
+            "id": "2",
+            "name": "Panamax",
+            "description": "Container ship sized for Panama Canal",
+            "capacity": 5000,
+            "maxBays": 20,
+            "maxRows": 10,
+            "maxTier": 5
+        },
+        {
+            "id": "3",
+            "name": "Post-Panamax",
+            "description": "Larger than Panamax class",
+            "capacity": 8000,
+            "maxBays": 22,
+            "maxRows": 18,
+            "maxTier": 8
+        }
+    ]
+}

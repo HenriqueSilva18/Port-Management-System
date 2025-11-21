@@ -91,6 +91,10 @@
             ],
             "styles": [
               "src/styles.scss"
+            ],
+            "include": [
+              "src/**/*.spec.ts",
+              "tests-unit/**/*.spec.ts"
             ]
           }
         },

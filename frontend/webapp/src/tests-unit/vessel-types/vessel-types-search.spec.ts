@@ -2,7 +2,7 @@
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { VesselTypesSearch } from '../../../app/features/vessel-types/search/vessel-types-search';
+import { VesselTypesSearch } from 'app/features/vessel-types/search/vessel-types-search';
 import { ListVesselTypesUseCase } from '@app/application/use-cases/vessel/list-vessel-types.use-case';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { VesselType } from '@app/domain/models/vessel/vessel-type.entity';

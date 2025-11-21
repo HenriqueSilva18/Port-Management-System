@@ -1,0 +1,55 @@
+{
+    "validOrganization": {
+        "legalName": "Test Shipping Company Ltd.",
+        "alternativeName": "TSC",
+        "taxNumber": "123456789",
+        "street": "123 Harbor Street",
+        "city": "Porto",
+        "postalCode": "4000-123",
+        "country": "Portugal",
+        "representatives": [
+            {
+                "name": "John Doe",
+                "citizenId": "987654321",
+                "nationality": "Portuguese",
+                "email": "john.doe@testshipping.com",
+                "phone": "+351 912 345 678"
+            }
+        ]
+    },
+    "validOrganizationWithMultipleReps": {
+        "legalName": "Global Maritime Solutions Inc.",
+        "alternativeName": "GMS",
+        "taxNumber": "987654321",
+        "street": "456 Port Avenue",
+        "city": "Lisbon",
+        "postalCode": "1000-001",
+        "country": "Portugal",
+        "representatives": [
+            {
+                "name": "Jane Smith",
+                "citizenId": "111222333",
+                "nationality": "Portuguese",
+                "email": "jane.smith@gms.com",
+                "phone": "+351 913 456 789"
+            },
+            {
+                "name": "Bob Johnson",
+                "citizenId": "444555666",
+                "nationality": "British",
+                "email": "bob.johnson@gms.com",
+                "phone": "+44 20 7946 0958"
+            }
+        ]
+    },
+    "invalidOrganization": {
+        "legalName": "",
+        "alternativeName": "",
+        "taxNumber": "",
+        "street": "",
+        "city": "",
+        "postalCode": "",
+        "country": "",
+        "representatives": []
+    }
+}

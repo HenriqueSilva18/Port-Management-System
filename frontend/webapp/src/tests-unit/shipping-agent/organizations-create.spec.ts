@@ -2,9 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError, Observable } from 'rxjs';
-import { OrganizationsCreate } from '../../../app/features/organizations/create/organizations-create';
-import { OrganizationsService } from '../../../app/core/services/organizations.service';
-import { TRANSLATION_SERVICE_TOKEN } from '../../../app/application/ports/translation.service.interface';
+import { OrganizationsCreate } from 'app/features/organizations/create/organizations-create';
+import { OrganizationsService } from 'app/core/services/organizations.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 describe('OrganizationsCreate Component - Unit Tests', () => {
 	let component: OrganizationsCreate;
