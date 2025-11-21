@@ -5,6 +5,7 @@ import { OrganizationDto } from '../../api/models/organization-dto';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 interface WeatherForecast {
   date: string;
@@ -55,7 +56,9 @@ export class Home implements OnInit {
 
   loadWeather(): void {
     this.weatherLoading.set(true);
-    this.http.get<WeatherForecast>('/api/WeatherForecast').subscribe({
+    const url = `${environment.apiBaseUrl}/api/WeatherForecast`;
+
+    this.http.get<WeatherForecast>(url).subscribe({
       next: (data) => {
         this.weather.set(data);
         this.weatherLoading.set(false);

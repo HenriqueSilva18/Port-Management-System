@@ -5,6 +5,7 @@ import { Observable, of } from 'rxjs';
 import { tap, catchError, finalize, map } from 'rxjs/operators';
 import { IAuthenticationService } from '@app/application/ports/auth.service.interface';
 import { toObservable } from '@angular/core/rxjs-interop';
+import { ApiConfiguration } from '../../api/api-configuration';
 
 interface InternalUser {
   id: string;
@@ -16,7 +17,7 @@ interface InternalUser {
 /**
  * Infrastructure adapter that implements the IAuthenticationService interface
  * using angular-auth-oidc-client for OIDC authentication.
- * 
+ *
  * This adapter wraps the existing OIDC authentication logic and provides
  * a clean interface for the application layer to use.
  */
@@ -24,6 +25,7 @@ interface InternalUser {
 export class AuthenticationServiceAdapter implements IAuthenticationService {
   private oidc = inject(OidcSecurityService);
   private http = inject(HttpClient);
+  private config = inject(ApiConfiguration);
 
   // Signals for reactive state management
   private _isAuthenticated = signal(false);
@@ -74,7 +76,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
 
     this._internalRoleLoaded.set(false);
 
-    return this.http.get<InternalUser>('/api/users/me').pipe(
+    return this.http.get<InternalUser>(`${this.config.rootUrl}/api/users/me`).pipe(
       tap(user => {
         console.log('✅ Internal role fetched:', user);
         console.log('📋 User role value:', user.role);
@@ -82,7 +84,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
         console.log('📋 User role is null?', user.role === null);
         console.log('📋 User role is undefined?', user.role === undefined);
         console.log('📋 User role is empty string?', user.role === '');
-        
+
         this._internalRole.set(user.role);
         this._userName.set(user.name);
       }),
@@ -141,12 +143,12 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    */
   hasRole(role: string): boolean {
     const currentRole = this._internalRole();
-    
+
     // Handle special cases
     if (currentRole === null || currentRole === undefined || currentRole === '') {
       return false;
     }
-    
+
     if (currentRole === 'DEACTIVATED') {
       return false;
     }
@@ -159,12 +161,12 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    */
   hasAnyRole(roles: string[]): boolean {
     const currentRole = this._internalRole();
-    
+
     // Handle special cases
     if (currentRole === null || currentRole === undefined || currentRole === '') {
       return false;
     }
-    
+
     if (currentRole === 'DEACTIVATED') {
       return false;
     }
