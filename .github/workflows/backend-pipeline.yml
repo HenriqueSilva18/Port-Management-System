@@ -7,13 +7,13 @@ on:
     branches: [ main, develop, arqsi ]
     paths:
       - 'backend/src/main/**'
-      - '.github/workflows/backend_deploy.yml'
+      - '.github/workflows/backend-pipeline.yml'
 
   pull_request:
     branches: [ main, develop, arqsi ]
     paths:
       - 'backend/src/main/**'
-      - '.github/workflows/backend_deploy.yml'
+      - '.github/workflows/backend-pipeline.yml'
 
 jobs:
   build:
