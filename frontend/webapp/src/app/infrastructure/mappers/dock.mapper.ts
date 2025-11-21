@@ -27,10 +27,10 @@ export class DockMapper {
     const coordinates = new Coordinates(0, 0, 0);
 
     // Create dimensions from the dock's length and depth
-    // Using depth as width, length as depth, and a default height
+    // Using depth as width, length as depth, and maxDraft as height
     const dimensions = new Dimensions(
       dto.depth || 0,
-      10, // Default height
+      dto.maxDraft || 0, // Map maxDraft to height
       dto.length || 0
     );
 
@@ -64,7 +64,7 @@ export class DockMapper {
       location: dock.location,
       length: dock.dimensions.depth, // Mapping depth dimension to length
       depth: dock.dimensions.width, // Mapping width dimension to depth
-      maxDraft: 0, // Not available in domain entity
+      maxDraft: dock.dimensions.height, // Mapping height dimension to maxDraft
       allowedVesselTypeNames: dock.allowedVesselTypes.map(vt => vt.name)
     };
   }
@@ -85,7 +85,7 @@ export class DockMapper {
       location: dock.location,
       length: dock.dimensions.depth,
       depth: dock.dimensions.width,
-      maxDraft: 0,
+      maxDraft: dock.dimensions.height,
       allowedVesselTypeNames: dock.allowedVesselTypes.map(vt => vt.name)
     };
   }

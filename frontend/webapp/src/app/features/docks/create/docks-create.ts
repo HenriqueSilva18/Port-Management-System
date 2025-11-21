@@ -110,9 +110,8 @@ export class DocksCreate implements OnInit {
 					maxTier: vt.maxTier
 				}));
 
-			// Execute use case without ID (backend will generate it)
+			// Execute use case (backend will generate the ID)
 			this.createDockUseCase.execute({
-				id: '',
 				name: formValue.name!,
 				location: formValue.location!,
 				coordinates,

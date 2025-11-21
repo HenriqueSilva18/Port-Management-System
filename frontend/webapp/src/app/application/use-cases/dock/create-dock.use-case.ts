@@ -10,7 +10,6 @@ import { VesselType } from '@app/domain/models/vessel/vessel-type.entity';
  * Input data for creating a dock
  */
 export interface CreateDockInput {
-  id: string;
   name: string;
   location: string;
   coordinates: Coordinates;
@@ -27,7 +26,7 @@ export interface CreateDockInput {
 export class CreateDockUseCase {
   constructor(
     @Inject('IDockRepository') private dockRepository: IDockRepository
-  ) {}
+  ) { }
 
   /**
    * Execute the use case to create a new dock
@@ -38,8 +37,9 @@ export class CreateDockUseCase {
   execute(input: CreateDockInput): Observable<Dock> {
     // Create the dock entity with validation
     // The entity constructor will validate all business rules
+    // ID is empty string as backend will generate it
     const dock = new Dock(
-      input.id,
+      '', // Backend will generate the ID
       input.name,
       input.location,
       input.coordinates,

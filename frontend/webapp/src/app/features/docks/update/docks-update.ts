@@ -54,14 +54,12 @@ export class DocksUpdate implements OnInit {
 
   vesselTypesList = signal<VesselType[]>([]);
   loadingVesselTypes = signal(false);
+  currentCoordinates: Coordinates | null = null;
 
   updateForm = this.fb.group({
     id: ['', [Validators.required]],
     name: ['', [Validators.required, Validators.maxLength(50)]],
     location: ['', [Validators.required]],
-    x: [0, [Validators.required]],
-    y: [0, [Validators.required]],
-    z: [0, [Validators.required]],
     width: [0, [Validators.required, Validators.min(0.1)]],
     height: [0, [Validators.required, Validators.min(0.1)]],
     depth: [0, [Validators.required, Validators.min(0.1)]],
@@ -104,13 +102,12 @@ export class DocksUpdate implements OnInit {
           return;
         }
 
+        this.currentCoordinates = dock.coordinates;
+
         // Populate form with dock entity data
         this.updateForm.patchValue({
           name: dock.name,
           location: dock.location,
-          x: dock.coordinates.x,
-          y: dock.coordinates.y,
-          z: dock.coordinates.z,
           width: dock.dimensions.width,
           height: dock.dimensions.height,
           depth: dock.dimensions.depth
@@ -145,12 +142,8 @@ export class DocksUpdate implements OnInit {
     const formValue = this.updateForm.getRawValue();
 
     try {
-      // Create value objects
-      const coordinates = new Coordinates(
-        formValue.x!,
-        formValue.y!,
-        formValue.z!
-      );
+      // Use existing coordinates
+      const coordinates = this.currentCoordinates || new Coordinates(0, 0, 0);
 
       const dimensions = new Dimensions(
         formValue.width!,
@@ -206,9 +199,6 @@ export class DocksUpdate implements OnInit {
       id: '',
       name: '',
       location: '',
-      x: 0,
-      y: 0,
-      z: 0,
       width: 0,
       height: 0,
       depth: 0,
