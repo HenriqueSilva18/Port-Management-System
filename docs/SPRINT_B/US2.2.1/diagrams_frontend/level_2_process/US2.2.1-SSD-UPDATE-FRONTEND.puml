@@ -1,0 +1,49 @@
+@startuml US2.2.1-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.1 - Update Vessel Type (Frontend - Level 2)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to update vessel type page
+activate Frontend #BBDEFB
+Frontend --> Officer : shows update vessel type form
+deactivate Frontend
+
+Officer -> Frontend : types vessel type name to update
+activate Frontend #BBDEFB
+Frontend -> Backend : GET /api/vessel-types/{name}
+activate Backend #BBDEFB
+Backend --> Frontend : returns vessel type details\n(200 OK with vessel type data)
+deactivate Backend
+Frontend --> Officer : shows all vessel type data\n(name, description, capacity, maxRows, maxBays, maxTier)
+deactivate Frontend
+
+Officer -> Frontend : updates vessel type data (description, capacity, maxRows, maxBays, maxTier) \n and submit form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Backend : PUT /api/vessel-types/{name}\n(updated vessel type data)
+activate Backend #BBDEFB
+Backend --> Frontend : returns updated vessel type\n(200 OK or error)
+deactivate Backend
+Frontend --> Officer : displays success message\n(or error message if failed)
+deactivate Frontend
+
+@enduml

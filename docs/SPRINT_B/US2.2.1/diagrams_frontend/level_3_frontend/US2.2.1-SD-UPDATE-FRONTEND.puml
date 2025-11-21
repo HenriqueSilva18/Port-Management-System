@@ -1,0 +1,112 @@
+@startuml US2.2.1-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.1 - Update Vessel Type (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nVesselTypeUpdateComponent\n(Presentation)" as Component
+participant "<<component>>\nGetVesselTypeUseCase\n(Application)" as GetUseCase
+participant "<<component>>\nUpdateVesselTypeUseCase\n(Application)" as UpdateUseCase
+participant "<<component>>\nVesselTypeRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer (First GET)
+Officer o-> Component : vessel type name was entered
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> GetUseCase : execute(vesselTypeName)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getByName(name)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/VesselType/{name}
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : query vessel type from database
+Backend <-o DB : vessel type
+
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : vessel type data
+deactivate Backend
+
+RepoAdapter --> GetUseCase : vesselType
+deactivate RepoAdapter
+
+GetUseCase --> Component : vesselType
+deactivate GetUseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : shows all vessel type data\n(name, description, capacity, maxRows, maxBays, maxTier)
+deactivate Component
+
+' ----------------------------
+
+' DOT KEPT: Interaction with Officer (UPDATE)
+Officer o-> Component : update form was submitted
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> UpdateUseCase : execute(updatedVesselTypeData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> RepoAdapter : update(vesselType)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : PUT /api/VesselType/{name}\n(vesselTypeDTO)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : update vessel type in database
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : vessel type updated success/error
+deactivate Backend
+
+RepoAdapter --> UpdateUseCase : vesselType
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : result (success/error)
+deactivate UpdateUseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message\n(or error message if failed)
+deactivate Component
+
+@enduml

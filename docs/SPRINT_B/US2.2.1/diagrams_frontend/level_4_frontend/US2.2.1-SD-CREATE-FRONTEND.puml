@@ -1,0 +1,130 @@
+@startuml US2.2.1-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.1 - Create Vessel Type (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "VesselTypesCreate\n(/features/vessel-types/create)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "CreateVesselTypeUseCase\n(/application/use-cases/vessel)" as UseCase
+participant "VesselType\n(/domain/models/vessel)" as Entity
+
+' 4. Define Infrastructure Layer
+participant "VesselTypeRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "VesselMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiVesselTypePost$Json\n(/api/fn/vessel-type)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : vessel type form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Call Use Case
+Component -> UseCase : execute(CreateVesselTypeInput)
+activate UseCase #BBDEFB
+
+' Create Domain Entity
+UseCase -> Entity : new VesselType(name, description, capacity, maxBays, maxRows, maxTier)
+activate Entity #BBDEFB
+Entity -> Entity : validate business rules
+Entity --> UseCase : vesselType entity
+deactivate Entity
+
+' Call Repository
+UseCase -> RepoAdapter : create(vesselType)
+activate RepoAdapter #BBDEFB
+
+' Map to DTO
+RepoAdapter -> Mapper : mapVesselTypeToDto(vesselType)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : VesselTypeDto
+deactivate Mapper
+
+' Call API Function
+RepoAdapter -> ApiFunction : apiVesselTypePost$Json(http, rootUrl, params)
+activate ApiFunction #BBDEFB
+
+' HTTP Request
+ApiFunction -> HttpClient : post(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : POST /api/VesselType\n(VesselTypeDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : INSERT vessel type in database
+
+' Return from Backend
+Backend --> HttpClient : 201 Created (VesselTypeDto)
+deactivate Backend
+HttpClient --> ApiFunction : HttpResponse<VesselTypeDto>
+deactivate HttpClient
+ApiFunction --> RepoAdapter : StrictHttpResponse<VesselTypeDto>
+deactivate ApiFunction
+
+' Map back to Domain
+RepoAdapter -> Mapper : mapVesselTypeDtoToDomain(dto)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : VesselType entity
+deactivate Mapper
+
+RepoAdapter --> UseCase : Observable<VesselType>
+deactivate RepoAdapter
+
+UseCase --> Component : Observable<VesselType>
+deactivate UseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_creating')
+Component -> FormBuilder : resetForm()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form reset
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml
