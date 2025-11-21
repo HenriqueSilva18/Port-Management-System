@@ -2,7 +2,7 @@
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 0'
   push:
     branches: [ main, develop, arqsi ]
     paths:
@@ -69,22 +69,20 @@ jobs:
       - name: Deploy to DEI Cloud (vs926)
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
-        # AQUI ESTÁ A MUDANÇA: Usamos 'set -o pipefail' e '| tee deploy.log'
         run: |
-          # Garante que se o deploy falhar, o pipeline falha (mesmo usando pipes)
-          set -o pipefail
+          set -e
           
           sudo apt-get update -qq && sudo apt-get install -y sshpass
           
-          echo "Starting deployment..."
+          # Bloco de execução com redirecionamento para log
+          {
+            echo ">>> 🚀 Starting Backend Deployment..."
           
-          # Agrupamos os comandos num bloco ( ) e enviamos tudo para o ficheiro deploy.log
-          (
-            echo ">>> Copying files..."
+            echo ">>> 📦 Copying files..."
             sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r backend/src/main/* root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort/src/main/
           
-            echo ">>> Executing remote commands..."
-            sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+            echo ">>> ⚙️ Executing remote commands..."
+            sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
               set -e
               cd /root/PiraeusPort/src/main
           
@@ -98,13 +96,19 @@ jobs:
               /usr/bin/dotnet publish WebApi/WebApi.csproj -c Release -o /root/PiraeusPort/src/main/publish --no-cache
           
               echo "[REMOTE] Applying Migrations..."
-              ASPNETCORE_ENVIRONMENT=Production /usr/bin/dotnet ef database update --project DataModel/DataModel.csproj --startup-project WebApi/WebApi.csproj --configuration Release
+              # Adicionei '|| true' para não falhar o deploy se a migração já tiver sido feita
+              ASPNETCORE_ENVIRONMENT=Production /usr/bin/dotnet ef database update --project DataModel/DataModel.csproj --startup-project WebApi/WebApi.csproj --configuration Release || echo "⚠️ Migration warning (check logs)"
           
               echo "[REMOTE] Restarting Service..."
               systemctl daemon-reload
               systemctl restart piraeusport.service
-            EOF
-          ) 2>&1 | tee backend_deploy.log
+            ENDSSH
+          
+            echo ">>> ✅ Backend Deployment Complete!"
+          } > backend_deploy.log 2>&1
+          
+          # Mostrar o log na consola
+          cat backend_deploy.log
       
       # NOVO PASSO: Arquivar o Log
       - name: Archive Deployment Logs

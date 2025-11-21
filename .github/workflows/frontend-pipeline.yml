@@ -1,11 +1,10 @@
-﻿name: frontend-pipeline.yml
+﻿name: Angular Frontend CI/CD
 
 on:
   schedule:
-    - cron: '30 2 * * *' # Corre às 02:30 AM
+    - cron: '30 2 * * 0' # Corre às 02:30 AM de Domingo
   push:
     branches: [ main, develop, arqsi ]
-    # Só corre se houver mudanças na pasta do frontend
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
@@ -26,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22' # Atualizado para compatibilidade com Angular v20
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -38,6 +37,7 @@ jobs:
         run: npm run build -- --configuration=production
         working-directory: frontend/webapp
 
+      # Guarda o código compilado (Traceability)
       - name: Archive Build Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -46,39 +46,47 @@ jobs:
           retention-days: 5
 
       - name: Deploy to DEI Cloud (vs479)
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi') && success()
+        if: (github.ref == 'refs/heads/main') && success()
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
         run: |
-          set -o pipefail
+          set -e
           
           sudo apt-get update -qq && sudo apt-get install -y sshpass
           
-          # Capturar tudo para frontend_deploy.log
-          (
-          echo ">>> Sending build files..."
-          sshpass -p "$SSH_PASSWORD" scp -P 10479 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
+          # Bloco de execução com redirecionamento para log
+          {
+            echo ">>> 🚀 Starting Deployment..."
           
-          echo ">>> Rebuilding Container..."
-          sshpass -p "$SSH_PASSWORD" ssh -p 10479 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
-           set -e
-           cd /opt/frontend/docker
+            echo ">>> 📦 Sending build files..."
+            sshpass -p "$SSH_PASSWORD" scp -P 10479 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
           
-           echo "[REMOTE] Building Docker Image..."
-           docker build --no-cache -t angular-app -f Dockerfile ..
+            echo ">>> 🐳 Rebuilding Container..."
+            sshpass -p "$SSH_PASSWORD" ssh -p 10479 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
+              set -e
+              cd /opt/frontend/docker
           
-           echo "[REMOTE] Restarting Container..."
-           docker rm -f site-angular || true
-           docker run -d --name site-angular --restart always -p 80:80 -p 2229:80 angular-app
+              echo "[REMOTE] Building Docker Image..."
+              docker build --no-cache -t angular-app -f Dockerfile ..
           
-          EOF
-          ) 2>&1 | tee frontend_deploy.log
+              echo "[REMOTE] Restarting Container..."
+              docker rm -f site-angular || true
+              # Portas: 80 (interna) e 2229 (HTTPS externo)
+              docker run -d --name site-angular --restart always -p 80:80 -p 2229:80 angular-app
           
-          # NOVO PASSO: Arquivar o Log
-          - name: Archive Deployment Logs
-            if: always()
-            uses: actions/upload-artifact@v4
-            with:
-              name: frontend-deploy-logs
-              path: frontend_deploy.log
-              retention-days: 90
+            ENDSSH
+          
+            echo ">>> ✅ Deployment Complete!"
+          } > frontend_deploy.log 2>&1
+          
+          # Mostrar o log na consola também
+          cat frontend_deploy.log
+
+      # Arquiva os logs do deploy (Requisito US 3.5.1)
+      - name: Archive Deployment Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-deploy-logs
+          path: frontend_deploy.log
+          retention-days: 90

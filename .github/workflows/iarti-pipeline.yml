@@ -3,7 +3,7 @@
 on:
   # 1. REQUISITO: Agendamento (US 3.5.1) - Corre às 03:00 AM
   schedule:
-    - cron: '0 3 * * *'
+    - cron: '0 3 * * 0'
   push:
     branches: [ iarti ]
     paths:
