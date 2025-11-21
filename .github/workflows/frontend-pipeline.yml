@@ -78,7 +78,7 @@ jobs:
               # Portas: 80 (interna) e 2229 (HTTPS externo)
               docker run -d --name site-angular --restart always -p 80:80 -p 2229:80 angular-app
           
-            ENDSSH
+          ENDSSH
           
             echo ">>> Deployment Complete!"
           } > frontend_deploy.log 2>&1
