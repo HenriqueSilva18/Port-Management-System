@@ -1,0 +1,57 @@
+@startuml US2.2.8-SD-CREATE-FRONTEND-L3
+title US2.2.8 - Create/Submit Vessel Visit Notification - Level 3 Component View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationForm\nComponent" as Component
+participant ":CreateNotification\nUseCase" as UseCase
+participant ":INotification\nRepository" as Repo
+
+activate Rep
+Rep -> Component : fillForm(vessel, cargo, crew)
+activate Component
+Component -> Component : validateForm()
+Component -> Component : validateContainerIds()
+
+alt Save as In Progress
+    Rep -> Component : saveAsInProgress()
+    Component -> UseCase : execute(notificationData, status: IN_PROGRESS)
+    activate UseCase
+    UseCase -> UseCase : validateData()
+    UseCase -> Repo : create(notification)
+    activate Repo
+    Repo --> UseCase : notification
+    deactivate Repo
+    UseCase --> Component : notification
+    deactivate UseCase
+    Component --> Rep : showSuccess("Notification saved")
+
+else Submit for Approval
+    Rep -> Component : submitForApproval()
+    Component -> UseCase : execute(notificationData, status: IN_PROGRESS)
+    activate UseCase
+    UseCase -> UseCase : validateData()
+    UseCase -> Repo : create(notification)
+    activate Repo
+    Repo --> UseCase : notification
+    deactivate Repo
+    UseCase --> Component : notification
+    deactivate UseCase
+
+    Component -> UseCase : submit(notificationId)
+    activate UseCase
+    UseCase -> Repo : submit(notificationId)
+    activate Repo
+    Repo --> UseCase : notification
+    deactivate Repo
+    UseCase --> Component : notification
+    deactivate UseCase
+    Component --> Rep : showSuccess("Notification submitted")
+end
+
+deactivate Component
+deactivate Rep
+
+@enduml

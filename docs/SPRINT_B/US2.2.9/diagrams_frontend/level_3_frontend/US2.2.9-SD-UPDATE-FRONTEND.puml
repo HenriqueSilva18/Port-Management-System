@@ -1,0 +1,59 @@
+@startuml US2.2.9-SD-UPDATE-FRONTEND-L3
+title US2.2.9 - Update/Complete In-Progress Notification - Level 3 Component View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationList\nComponent" as ListComponent
+participant ":NotificationForm\nComponent" as FormComponent
+participant ":UpdateNotification\nUseCase" as UpdateUseCase
+participant ":SubmitNotification\nUseCase" as SubmitUseCase
+participant ":INotification\nRepository" as Repo
+
+activate Rep
+Rep -> ListComponent : selectNotification(id)
+activate ListComponent
+ListComponent -> Repo : getById(id)
+activate Repo
+Repo --> ListComponent : notification
+deactivate Repo
+ListComponent -> FormComponent : loadNotification(notification)
+activate FormComponent
+FormComponent --> Rep : displayEditForm(notification)
+deactivate FormComponent
+deactivate ListComponent
+
+Rep -> FormComponent : updateFields(changes)
+activate FormComponent
+FormComponent -> FormComponent : validateChanges()
+
+Rep -> FormComponent : saveChanges()
+FormComponent -> UpdateUseCase : execute(notificationId, changes)
+activate UpdateUseCase
+UpdateUseCase -> UpdateUseCase : validateStatus(IN_PROGRESS)
+UpdateUseCase -> Repo : update(notificationId, changes)
+activate Repo
+Repo --> UpdateUseCase : notification
+deactivate Repo
+UpdateUseCase --> FormComponent : notification
+deactivate UpdateUseCase
+FormComponent --> Rep : showSuccess("Changes saved")
+
+opt Submit for Approval
+    Rep -> FormComponent : submitForApproval()
+    FormComponent -> SubmitUseCase : execute(notificationId)
+    activate SubmitUseCase
+    SubmitUseCase -> Repo : submit(notificationId)
+    activate Repo
+    Repo --> SubmitUseCase : notification
+    deactivate Repo
+    SubmitUseCase --> FormComponent : notification
+    deactivate SubmitUseCase
+    FormComponent --> Rep : showSuccess("Notification submitted")
+end
+
+deactivate FormComponent
+deactivate Rep
+
+@enduml

@@ -1,0 +1,81 @@
+@startuml US2.2.10-SD-LIST-FRONTEND-L4
+title US2.2.10 - View Vessel Visit Notification Status - Level 4 Implementation View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationList\nComponent" as Component
+participant ":GetNotificationsByOrganization\nUseCase" as UseCase
+participant ":NotificationRepository\nAdapter" as Adapter
+participant ":NotificationMapper" as Mapper
+participant ":HttpClient" as Http
+participant ":Backend API" as API
+
+activate Rep
+Rep -> Component : ngOnInit()
+activate Component
+Component -> UseCase : execute(organizationId)
+activate UseCase
+
+UseCase -> Adapter : getByOrganization(organizationId)
+activate Adapter
+Adapter -> Http : get('/api/Notification/organization/{orgId}')
+activate Http
+Http -> API : GET /api/Notification/organization/{orgId}
+activate API
+API -> API : Get all notifications for organization
+API -> API : Include status, assignedDock, rejectionReason
+API --> Http : 200 OK\n[{id, vessel, status, assignedDock, rejectionReason, ...}, ...]
+deactivate API
+Http --> Adapter : HttpResponse
+deactivate Http
+
+Adapter -> Mapper : toDomainList(responseDtos)
+activate Mapper
+Mapper --> Adapter : notifications[]
+deactivate Mapper
+Adapter --> UseCase : notifications[]
+deactivate Adapter
+
+UseCase --> Component : notifications[]
+deactivate UseCase
+Component --> Rep : displayList(notifications with status badges)
+deactivate Component
+
+Rep -> Component : applyFilters(criteria)
+activate Component
+Component -> UseCase : search(criteria)
+activate UseCase
+UseCase -> Adapter : search(criteria)
+activate Adapter
+Adapter -> Mapper : toSearchDto(criteria)
+activate Mapper
+Mapper --> Adapter : searchDto
+deactivate Mapper
+
+Adapter -> Http : get('/api/Notification/search?status=...&vessel=...&...')
+activate Http
+Http -> API : GET /api/Notification/search
+activate API
+API -> API : Apply filters
+API -> API : Query database
+API --> Http : 200 OK\n[filtered notifications]
+deactivate API
+Http --> Adapter : HttpResponse
+deactivate Http
+
+Adapter -> Mapper : toDomainList(responseDtos)
+activate Mapper
+Mapper --> Adapter : notifications[]
+deactivate Mapper
+Adapter --> UseCase : notifications[]
+deactivate Adapter
+UseCase --> Component : notifications[]
+deactivate UseCase
+Component --> Rep : displayFilteredList(notifications)
+deactivate Component
+
+deactivate Rep
+
+@enduml

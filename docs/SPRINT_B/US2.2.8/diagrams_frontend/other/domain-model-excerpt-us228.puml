@@ -1,0 +1,110 @@
+@startuml domain-model-excerpt-us228
+title US2.2.8 - Domain Model Excerpt - Create/Submit Vessel Visit Notification
+
+skinparam classAttributeIconSize 0
+
+class Notification <<Aggregate Root>> {
+  - id: Identifier
+  - representativeId: CitizenId
+  - organizationId: Identifier
+  - vesselIMO: IMO
+  - cargoVolume: int
+  - specialRequirements: string
+  - expectedArrival: DateTime
+  - expectedDeparture: DateTime
+  - cargoType: CargoType
+  - crewInfo: CrewInformation
+  - status: NotificationStatus
+  --
+  + Submit()
+}
+
+class CrewInformation <<Value Object>> {
+  - captainName: string
+  - numCrewMembers: int
+  - safetyOfficers: List<SafetyOfficer>
+  --
+  + IsValidForCargoType(cargoType): bool
+}
+
+class SafetyOfficer <<Value Object>> {
+  - citizenId: CitizenId
+  - name: string
+  - nationality: string
+}
+
+enum NotificationStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum CargoType {
+  GENERAL
+  REFRIGERATED
+  HAZMAT
+  BULK
+}
+
+class Manifest <<Aggregate Root>> {
+  - id: Identifier
+  - notificationId: Identifier
+  - description: string
+  - operationType: OperationType
+  - manifestEntries: List<ManifestEntry>
+}
+
+class ManifestEntry <<Entity>> {
+  - id: Identifier
+  - manifestId: Identifier
+  - description: string
+  - containerISO: string
+  - cargoType: CargoType
+  - bay: int
+  - row: int
+  - tier: int
+}
+
+class Representative <<Entity>> {
+  - citizenId: CitizenId
+  - name: string
+  - organizationId: Identifier
+}
+
+class Organization <<Aggregate Root>> {
+  - id: Identifier
+  - name: string
+}
+
+class VesselRecord <<Aggregate Root>> {
+  - imo: IMO
+  - name: string
+  - vesselType: VesselType
+}
+
+Notification "1" *-- "1" CrewInformation
+CrewInformation "1" *-- "*" SafetyOfficer
+Notification --> NotificationStatus
+Notification --> CargoType
+Notification --> Representative : created by
+Notification --> Organization : belongs to
+Notification --> VesselRecord : references
+
+Manifest --> Notification : references
+Manifest "1" *-- "*" ManifestEntry
+
+Representative --> Organization : works for
+
+note right of ManifestEntry::containerISO
+  Must comply with
+  ISO 6346:2022 standard
+end note
+
+note right of CrewInformation::IsValidForCargoType
+  HAZMAT cargo requires
+  at least one SafetyOfficer
+end note
+
+@enduml

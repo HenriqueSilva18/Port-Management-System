@@ -1,0 +1,35 @@
+@startuml US2.2.7-SSD-REVIEW-FRONTEND
+title US2.2.7 - Review and Approve/Reject Notifications - Level 1 System Sequence Diagram
+
+autonumber
+skinparam style strictuml
+
+actor "Port Authority\nOfficer" as Officer
+participant ":System" as System
+
+activate Officer
+Officer -> System : 1. Navigate to Pending Notifications
+activate System
+System --> Officer : Display all SUBMITTED notifications
+deactivate System
+
+Officer -> System : 2. Select notification to review
+activate System
+System --> Officer : Display notification details:\n- Vessel information\n- Cargo manifest\n- Crew information\n- Expected arrival/departure
+deactivate System
+
+alt Approve Notification
+    Officer -> System : 3a. Select dock and approve
+    activate System
+    System --> Officer : Notification approved\n(status: APPROVED, dock assigned)\nDecision logged
+    deactivate System
+else Reject Notification
+    Officer -> System : 3b. Enter rejection reason and reject
+    activate System
+    System --> Officer : Notification rejected\n(status: REJECTED, reason recorded)\nDecision logged
+    deactivate System
+end
+
+deactivate Officer
+
+@enduml

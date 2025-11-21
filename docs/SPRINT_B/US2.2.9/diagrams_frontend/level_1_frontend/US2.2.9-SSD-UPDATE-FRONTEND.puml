@@ -1,0 +1,40 @@
+@startuml US2.2.9-SSD-UPDATE-FRONTEND
+title US2.2.9 - Update/Complete In-Progress Notification - Level 1 System Sequence Diagram
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":System" as System
+
+activate Rep
+Rep -> System : 1. Navigate to Notifications List
+activate System
+System --> Rep : Display notifications (with status)
+deactivate System
+
+Rep -> System : 2. Select in-progress or rejected notification
+activate System
+System --> Rep : Display notification details in edit mode
+deactivate System
+
+Rep -> System : 3. Update notification details
+activate System
+System --> Rep : Validate changes
+deactivate System
+
+alt Keep as In Progress
+    Rep -> System : 4a. Save changes (keep IN_PROGRESS)
+    activate System
+    System --> Rep : Notification updated (status: IN_PROGRESS)
+    deactivate System
+else Submit for Approval
+    Rep -> System : 4b. Submit for Approval
+    activate System
+    System --> Rep : Notification submitted (status: SUBMITTED)
+    deactivate System
+end
+
+deactivate Rep
+
+@enduml

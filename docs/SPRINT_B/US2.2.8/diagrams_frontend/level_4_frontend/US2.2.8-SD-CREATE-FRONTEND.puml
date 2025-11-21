@@ -1,0 +1,73 @@
+@startuml US2.2.8-SD-CREATE-FRONTEND-L4
+title US2.2.8 - Create/Submit Vessel Visit Notification - Level 4 Implementation View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationForm\nComponent" as Component
+participant ":CreateNotification\nUseCase" as UseCase
+participant ":NotificationRepository\nAdapter" as Adapter
+participant ":NotificationMapper" as Mapper
+participant ":HttpClient" as Http
+participant ":Backend API" as API
+
+activate Rep
+Rep -> Component : submitForm(formData)
+activate Component
+Component -> Component : validateForm()
+Component -> Component : validateContainerIds()\nusing ContainerValidator
+
+Component -> UseCase : execute(notificationData)
+activate UseCase
+UseCase -> UseCase : validateBusinessRules()
+
+UseCase -> Adapter : create(notification)
+activate Adapter
+Adapter -> Mapper : toCreateDto(notification)
+activate Mapper
+Mapper --> Adapter : createNotificationDto
+deactivate Mapper
+
+Adapter -> Http : post('/api/Notification', dto)
+activate Http
+Http -> API : POST /api/Notification
+activate API
+API -> API : Validate data
+API -> API : Create Notification aggregate
+API -> API : Persist to database
+API --> Http : 201 Created\n{id, status, ...}
+deactivate API
+Http --> Adapter : HttpResponse
+deactivate Http
+
+Adapter -> Mapper : toDomain(responseDto)
+activate Mapper
+Mapper --> Adapter : notification
+deactivate Mapper
+Adapter --> UseCase : notification
+deactivate Adapter
+
+alt Submit for Approval
+    UseCase -> Adapter : submit(notificationId)
+    activate Adapter
+    Adapter -> Http : put('/api/Notification/{id}/submit')
+    activate Http
+    Http -> API : PUT /api/Notification/{id}/submit
+    activate API
+    API -> API : Change status to SUBMITTED
+    API --> Http : 200 OK
+    deactivate API
+    Http --> Adapter : HttpResponse
+    deactivate Http
+    Adapter --> UseCase : notification
+    deactivate Adapter
+end
+
+UseCase --> Component : notification
+deactivate UseCase
+Component --> Rep : showSuccessMessage()
+deactivate Component
+deactivate Rep
+
+@enduml

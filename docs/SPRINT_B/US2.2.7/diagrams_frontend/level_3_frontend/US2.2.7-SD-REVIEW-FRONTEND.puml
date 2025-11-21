@@ -1,0 +1,72 @@
+@startuml US2.2.7-SD-REVIEW-FRONTEND-L3
+title US2.2.7 - Review and Approve/Reject Notifications - Level 3 Component View
+
+autonumber
+skinparam style strictuml
+
+actor "Port Authority\nOfficer" as Officer
+participant ":NotificationReview\nComponent" as Component
+participant ":GetPendingNotifications\nUseCase" as GetUseCase
+participant ":ApproveNotification\nUseCase" as ApproveUseCase
+participant ":RejectNotification\nUseCase" as RejectUseCase
+participant ":INotification\nRepository" as Repo
+
+activate Officer
+Officer -> Component : ngOnInit()
+activate Component
+Component -> GetUseCase : execute()
+activate GetUseCase
+GetUseCase -> Repo : getPendingNotifications()
+activate Repo
+Repo --> GetUseCase : notifications[]
+deactivate Repo
+GetUseCase --> Component : notifications[]
+deactivate GetUseCase
+Component --> Officer : displayPendingList(notifications)
+deactivate Component
+
+Officer -> Component : selectNotification(id)
+activate Component
+Component -> GetUseCase : getById(id)
+activate GetUseCase
+GetUseCase -> Repo : getById(id)
+activate Repo
+Repo --> GetUseCase : notification
+deactivate Repo
+GetUseCase --> Component : notification
+deactivate GetUseCase
+Component --> Officer : displayDetails(notification)
+deactivate Component
+
+alt Approve
+    Officer -> Component : approve(dockId)
+    activate Component
+    Component -> ApproveUseCase : execute(notificationId, dockId, officerId)
+    activate ApproveUseCase
+    ApproveUseCase -> Repo : approve(notificationId, dockId, officerId)
+    activate Repo
+    Repo --> ApproveUseCase : notification
+    deactivate Repo
+    ApproveUseCase --> Component : notification
+    deactivate ApproveUseCase
+    Component --> Officer : showSuccess("Notification approved")
+    deactivate Component
+
+else Reject
+    Officer -> Component : reject(reason)
+    activate Component
+    Component -> RejectUseCase : execute(notificationId, reason, officerId)
+    activate RejectUseCase
+    RejectUseCase -> Repo : reject(notificationId, reason, officerId)
+    activate Repo
+    Repo --> RejectUseCase : notification
+    deactivate Repo
+    RejectUseCase --> Component : notification
+    deactivate RejectUseCase
+    Component --> Officer : showSuccess("Notification rejected")
+    deactivate Component
+end
+
+deactivate Officer
+
+@enduml

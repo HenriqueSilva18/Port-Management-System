@@ -1,0 +1,56 @@
+@startuml US2.2.7-SSD-REVIEW-FRONTEND-L2
+title US2.2.7 - Review and Approve/Reject Notifications - Level 2 Process View
+
+autonumber
+skinparam style strictuml
+
+actor "Port Authority\nOfficer" as Officer
+participant ":Angular\nFrontend" as Frontend
+participant ":Backend\nAPI" as Backend
+
+activate Officer
+Officer -> Frontend : 1. Navigate to Pending Notifications
+activate Frontend
+Frontend -> Backend : GET /api/Notification/pending
+activate Backend
+Backend --> Frontend : 200 OK\n[{id, vessel, status: "SUBMITTED"}, ...]
+deactivate Backend
+Frontend --> Officer : Display pending notifications list
+deactivate Frontend
+
+Officer -> Frontend : 2. Select notification
+activate Frontend
+Frontend -> Backend : GET /api/Notification/{id}
+activate Backend
+Backend --> Frontend : 200 OK\n{id, vessel, cargo, crew, ...}
+deactivate Backend
+Frontend --> Officer : Display full notification details
+deactivate Frontend
+
+alt Approve Notification
+    Officer -> Frontend : 3a. Select dock and approve
+    activate Frontend
+    Frontend -> Backend : PUT /api/Notification/{id}/approve\n{dockId, officerId}
+    activate Backend
+    Backend -> Backend : Validate dock availability
+    Backend -> Backend : Create decision log entry
+    Backend --> Frontend : 200 OK\n{id, status: "APPROVED", assignedDock}
+    deactivate Backend
+    Frontend --> Officer : Success: Notification approved
+    deactivate Frontend
+
+else Reject Notification
+    Officer -> Frontend : 3b. Enter reason and reject
+    activate Frontend
+    Frontend -> Backend : PUT /api/Notification/{id}/reject\n{reason, officerId}
+    activate Backend
+    Backend -> Backend : Create decision log entry
+    Backend --> Frontend : 200 OK\n{id, status: "REJECTED", rejectionReason}
+    deactivate Backend
+    Frontend --> Officer : Success: Notification rejected
+    deactivate Frontend
+end
+
+deactivate Officer
+
+@enduml

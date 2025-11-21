@@ -1,0 +1,35 @@
+@startuml scenario-us227
+title US2.2.7 - Review and Approve/Reject Vessel Visit Notifications - Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Port Authority\nOfficer" as Officer
+
+rectangle "Vessel Visit Notification Management" {
+  usecase "Review Pending\nNotifications" as UC1
+  usecase "View Notification\nDetails" as UC2
+  usecase "Approve Notification\nwith Dock Assignment" as UC3
+  usecase "Reject Notification\nwith Reason" as UC4
+  usecase "View Decision\nHistory" as UC5
+}
+
+Officer --> UC1
+UC1 ..> UC2 : <<includes>>
+UC2 ..> UC3 : <<extends>>
+UC2 ..> UC4 : <<extends>>
+UC1 ..> UC5 : <<includes>>
+
+note right of UC3
+  Officer selects available dock
+  and approves notification.
+  Decision is logged with timestamp.
+end note
+
+note right of UC4
+  Officer provides rejection reason.
+  Decision is logged with timestamp.
+  Representative can update and resubmit.
+end note
+
+@enduml

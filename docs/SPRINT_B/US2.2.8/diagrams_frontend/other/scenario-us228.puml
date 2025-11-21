@@ -1,0 +1,45 @@
+@startuml scenario-us228
+title US2.2.8 - Create/Submit Vessel Visit Notification - Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Shipping Agent\nRepresentative" as Rep
+
+rectangle "Vessel Visit Notification Management" {
+  usecase "Create Vessel Visit\nNotification" as UC1
+  usecase "Enter Vessel\nInformation" as UC2
+  usecase "Enter Cargo\nManifest" as UC3
+  usecase "Validate Container IDs\n(ISO 6346:2022)" as UC4
+  usecase "Enter Crew\nInformation" as UC5
+  usecase "Save as\nIn Progress" as UC6
+  usecase "Submit for\nApproval" as UC7
+}
+
+Rep --> UC1
+UC1 ..> UC2 : <<includes>>
+UC1 ..> UC3 : <<includes>>
+UC3 ..> UC4 : <<includes>>
+UC1 ..> UC5 : <<includes>>
+UC1 ..> UC6 : <<extends>>
+UC1 ..> UC7 : <<extends>>
+
+note right of UC4
+  System validates all container
+  identifiers against ISO 6346:2022
+  standard (check digit validation).
+end note
+
+note right of UC6
+  Notification saved with
+  status "IN_PROGRESS" for
+  later completion.
+end note
+
+note right of UC7
+  Notification submitted with
+  status "SUBMITTED" for
+  Port Authority review.
+end note
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml US2.2.10-SSD-LIST-FRONTEND
+title US2.2.10 - View Vessel Visit Notification Status - Level 1 System Sequence Diagram
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":System" as System
+
+activate Rep
+Rep -> System : 1. Navigate to Notifications Dashboard
+activate System
+System --> Rep : Display all organization notifications
+deactivate System
+
+Rep -> System : 2. Apply filters (status, vessel, representative, date)
+activate System
+System --> Rep : Display filtered notifications
+deactivate System
+
+Rep -> System : 3. Select notification to view details
+activate System
+System --> Rep : Display notification details with:\n- Current status\n- Dock assignment (if approved)\n- Rejection reason (if rejected)\n- Decision history
+deactivate System
+
+opt Export or Print
+    Rep -> System : 4. Request export
+    activate System
+    System --> Rep : Generate report
+    deactivate System
+end
+
+deactivate Rep
+
+@enduml

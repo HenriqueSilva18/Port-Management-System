@@ -1,0 +1,55 @@
+@startuml US2.2.9-SSD-UPDATE-FRONTEND-L2
+title US2.2.9 - Update/Complete In-Progress Notification - Level 2 Process View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":Angular\nFrontend" as Frontend
+participant ":Backend\nAPI" as Backend
+
+activate Rep
+Rep -> Frontend : 1. Navigate to Notifications
+activate Frontend
+Frontend -> Backend : GET /api/Notification/organization/{orgId}
+activate Backend
+Backend --> Frontend : 200 OK\n[{id, status, ...}, ...]
+deactivate Backend
+Frontend --> Rep : Display notifications list
+deactivate Frontend
+
+Rep -> Frontend : 2. Select in-progress/rejected notification
+activate Frontend
+Frontend -> Backend : GET /api/Notification/{id}
+activate Backend
+Backend --> Frontend : 200 OK\n{id, vessel, cargo, crew, status, ...}
+deactivate Backend
+Frontend --> Rep : Display notification in edit mode
+deactivate Frontend
+
+Rep -> Frontend : 3. Update notification details
+activate Frontend
+Frontend -> Frontend : Validate changes
+Frontend -> Backend : PUT /api/Notification/{id}\n{updated fields}
+activate Backend
+Backend -> Backend : Validate status is IN_PROGRESS
+Backend -> Backend : Update notification
+Backend --> Frontend : 200 OK\n{id, status: "IN_PROGRESS", ...}
+deactivate Backend
+Frontend --> Rep : Success: Changes saved
+deactivate Frontend
+
+opt Submit for Approval
+    Rep -> Frontend : 4. Submit updated notification
+    activate Frontend
+    Frontend -> Backend : PUT /api/Notification/{id}/submit
+    activate Backend
+    Backend --> Frontend : 200 OK\n{id, status: "SUBMITTED"}
+    deactivate Backend
+    Frontend --> Rep : Success: Notification submitted
+    deactivate Frontend
+end
+
+deactivate Rep
+
+@enduml

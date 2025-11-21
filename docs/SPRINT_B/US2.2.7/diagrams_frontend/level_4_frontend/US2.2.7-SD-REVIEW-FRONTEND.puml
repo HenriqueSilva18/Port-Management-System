@@ -1,0 +1,59 @@
+@startuml US2.2.7-SD-REVIEW-FRONTEND-L4
+title US2.2.7 - Review and Approve/Reject Notifications - Level 4 Implementation View
+
+autonumber
+skinparam style strictuml
+
+actor "Port Authority\nOfficer" as Officer
+participant ":NotificationReview\nComponent" as Component
+participant ":ApproveNotification\nUseCase" as UseCase
+participant ":NotificationRepository\nAdapter" as Adapter
+participant ":NotificationMapper" as Mapper
+participant ":HttpClient" as Http
+participant ":Backend API" as API
+
+activate Officer
+Officer -> Component : approve(notificationId, dockId)
+activate Component
+Component -> Component : validateDockSelection()
+
+Component -> UseCase : execute(notificationId, dockId, officerId)
+activate UseCase
+UseCase -> UseCase : validateOfficerRole()
+
+UseCase -> Adapter : approve(notificationId, dockId, officerId)
+activate Adapter
+Adapter -> Mapper : toApproveDto(dockId, officerId)
+activate Mapper
+Mapper --> Adapter : approveDto
+deactivate Mapper
+
+Adapter -> Http : put('/api/Notification/{id}/approve', dto)
+activate Http
+Http -> API : PUT /api/Notification/{id}/approve
+activate API
+API -> API : Get Notification aggregate
+API -> API : Validate dock availability
+API -> API : Validate vessel type compatibility
+API -> API : notification.Approve(dockId, officerId)
+API -> API : Create DecisionLogEntry
+API -> API : Persist changes
+API --> Http : 200 OK\n{id, status: "APPROVED", assignedDock, ...}
+deactivate API
+Http --> Adapter : HttpResponse
+deactivate Http
+
+Adapter -> Mapper : toDomain(responseDto)
+activate Mapper
+Mapper --> Adapter : notification
+deactivate Mapper
+Adapter --> UseCase : notification
+deactivate Adapter
+
+UseCase --> Component : notification
+deactivate UseCase
+Component --> Officer : showSuccessMessage("Notification approved")
+deactivate Component
+deactivate Officer
+
+@enduml

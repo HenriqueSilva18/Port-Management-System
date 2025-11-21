@@ -1,0 +1,41 @@
+@startuml US2.2.10-SSD-LIST-FRONTEND-L2
+title US2.2.10 - View Vessel Visit Notification Status - Level 2 Process View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":Angular\nFrontend" as Frontend
+participant ":Backend\nAPI" as Backend
+
+activate Rep
+Rep -> Frontend : 1. Navigate to Notifications Dashboard
+activate Frontend
+Frontend -> Backend : GET /api/Notification/organization/{orgId}
+activate Backend
+Backend --> Frontend : 200 OK\n[{id, vessel, status, assignedDock, rejectionReason, ...}, ...]
+deactivate Backend
+Frontend --> Rep : Display all organization notifications
+deactivate Frontend
+
+Rep -> Frontend : 2. Apply filters (status, vessel, representative, date)
+activate Frontend
+Frontend -> Backend : GET /api/Notification/search?status=...&vessel=...&...
+activate Backend
+Backend --> Frontend : 200 OK\n[filtered notifications]
+deactivate Backend
+Frontend --> Rep : Display filtered results
+deactivate Frontend
+
+Rep -> Frontend : 3. Select notification for details
+activate Frontend
+Frontend -> Backend : GET /api/Notification/{id}
+activate Backend
+Backend --> Frontend : 200 OK\n{id, vessel, cargo, crew, status, assignedDock, rejectionReason, decisionLog, ...}
+deactivate Backend
+Frontend --> Rep : Display full details with:\n- Status badge\n- Dock assignment (if approved)\n- Rejection reason (if rejected)\n- Decision history with timestamps
+deactivate Frontend
+
+deactivate Rep
+
+@enduml

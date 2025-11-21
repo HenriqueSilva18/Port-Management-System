@@ -1,0 +1,69 @@
+@startuml domain-model-excerpt-us2210
+title US2.2.10 - Domain Model Excerpt - View Notification Status
+
+skinparam classAttributeIconSize 0
+
+class Notification <<Aggregate Root>> {
+  - id: Identifier
+  - representativeId: CitizenId
+  - organizationId: Identifier
+  - vesselIMO: IMO
+  - status: NotificationStatus
+  - assignedDock: Identifier?
+  - rejectionReason: string?
+  - decisionLog: List<DecisionLogEntry>
+  - createdAt: DateTime
+  - updatedAt: DateTime
+}
+
+class DecisionLogEntry <<Value Object>> {
+  - timestamp: DateTime
+  - officerId: CitizenId
+  - decisionOutcome: NotificationStatus
+  - reasonOrDockInfo: string
+}
+
+enum NotificationStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+class Representative <<Entity>> {
+  - citizenId: CitizenId
+  - name: string
+  - organizationId: Identifier
+}
+
+class Organization <<Aggregate Root>> {
+  - id: Identifier
+  - name: string
+  - representatives: List<Representative>
+}
+
+class Dock <<Aggregate Root>> {
+  - id: Identifier
+  - name: string
+}
+
+Notification "1" *-- "*" DecisionLogEntry : contains
+Notification --> NotificationStatus
+Notification --> Representative : created by
+Notification --> Organization : belongs to
+Notification --> Dock : assigned to (when approved)
+
+Representative --> Organization : works for
+
+note right of Notification
+  Representatives can view all
+  notifications from their organization.
+
+  Status determines what is displayed:
+  - APPROVED: shows assignedDock
+  - REJECTED: shows rejectionReason
+  - All: shows decisionLog
+end note
+
+@enduml
