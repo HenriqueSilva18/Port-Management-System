@@ -13,12 +13,15 @@
 		</mat-card-header>
 
 		<mat-card-content>
+			<h3 class="section-title">{{ t.translate('organization_to_update') }}</h3>
 			<mat-form-field appearance="outline" class="full-width">
 				<mat-label>{{ t.translate('organization_id_to_update') }}</mat-label>
 				<input matInput formControlName="id" required>
 				<mat-hint>{{ t.translate('organization_id_hint') }}</mat-hint>
-				<mat-error *ngIf="updateForm.get('id')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-				<mat-error *ngIf="updateForm.get('id')?.hasError('pattern')">{{ t.translate('organization_id_pattern_error')
+				<mat-error *ngIf="updateForm.get('id')?.hasError('required')">{{ t.translate('field_required')
+					}}</mat-error>
+				<mat-error *ngIf="updateForm.get('id')?.hasError('pattern')">{{
+					t.translate('organization_id_pattern_error')
 					}}</mat-error>
 			</mat-form-field>
 
@@ -27,14 +30,16 @@
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('legal_name') }}</mat-label>
 					<input matInput formControlName="legalName" required>
-					<mat-error *ngIf="updateForm.get('legalName')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="updateForm.get('legalName')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('alternative_name') }}</mat-label>
 					<input matInput formControlName="alternativeName" required>
-					<mat-error *ngIf="updateForm.get('alternativeName')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="updateForm.get('alternativeName')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
@@ -43,7 +48,8 @@
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('tax_number') }}</mat-label>
 					<input matInput formControlName="taxNumber" required>
-					<mat-error *ngIf="updateForm.get('taxNumber')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="updateForm.get('taxNumber')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
@@ -69,7 +75,8 @@
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('postal_code') }}</mat-label>
 					<input matInput formControlName="postalCode" required>
-					<mat-error *ngIf="updateForm.get('postalCode')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="updateForm.get('postalCode')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 

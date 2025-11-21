@@ -14,7 +14,7 @@
 			<div class="form-grid">
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('imo') }}</mat-label>
-					<input matInput formControlName="imo" required>
+					<input matInput formControlName="imo" required (focus)="onFieldFocus()">
 					<mat-hint>{{ t.translate('imo_hint') }}</mat-hint>
 					<mat-error *ngIf="createForm.get('imo')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
@@ -23,7 +23,7 @@
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('name') }}</mat-label>
-					<input matInput formControlName="name" required>
+					<input matInput formControlName="name" required (focus)="onFieldFocus()">
 					<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 					<mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{
@@ -31,7 +31,7 @@
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('owner') }}</mat-label>
-					<input matInput formControlName="owner" required>
+					<input matInput formControlName="owner" required (focus)="onFieldFocus()">
 					<mat-error *ngIf="createForm.get('owner')?.hasError('required')">{{ t.translate('field_required')
 						}}</mat-error>
 					<mat-error *ngIf="createForm.get('owner')?.hasError('maxlength')">{{
@@ -39,11 +39,17 @@
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('vessel_type_name') }}</mat-label>
-					<input matInput formControlName="vesselTypeName" required>
-					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('required')">{{ t.translate('field_required')
+					<mat-select formControlName="vesselTypeName" required>
+						@if (loadingVesselTypes()) {
+						<mat-option [disabled]="true">{{ t.translate('loading') }}</mat-option>
+						}
+						@for (vesselType of vesselTypesList(); track vesselType.name) {
+						<mat-option [value]="vesselType.name">{{ vesselType.name }}</mat-option>
+						}
+					</mat-select>
+					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
-					<mat-error *ngIf="createForm.get('vesselTypeName')?.hasError('maxlength')">{{
-						t.translate('field_max_50') }}</mat-error>
 				</mat-form-field>
 			</div>
 		</mat-card-content>
@@ -72,5 +78,3 @@
 		</mat-card-actions>
 	</form>
 </mat-card>
-
-

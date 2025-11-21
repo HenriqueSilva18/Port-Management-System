@@ -43,7 +43,7 @@ export class OrganizationsUpdate {
 	successMessage = signal<string | null>(null);
 
 	updateForm = this.fb.group({
-		id: ['', [Validators.required, Validators.pattern(/^ORG.*/)]],
+		id: ['', [Validators.required]],
 		legalName: ['', [Validators.required, Validators.maxLength(100)]],
 		alternativeName: ['', [Validators.required, Validators.maxLength(100)]],
 		taxNumber: ['', [Validators.required]],

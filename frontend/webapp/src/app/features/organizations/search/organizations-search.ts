@@ -45,7 +45,7 @@ export class OrganizationsSearch {
 	loading = signal(false);
 	results = signal<OrganizationDto[]>([]);
 
-	displayedColumns: string[] = ['id', 'legalName', 'alternativeName', 'taxNumber', 'city', 'country'];
+	displayedColumns: string[] = ['id', 'legalName', 'alternativeName', 'taxNumber', 'city', 'country', 'representatives'];
 
 	onSearch(): void {
 		this.loading.set(true);

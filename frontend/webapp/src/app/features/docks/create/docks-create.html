@@ -1,128 +1,106 @@
 ﻿<div class="header-action-bar">
-  <a mat-flat-button color="primary" [routerLink]="['../']">
-    <mat-icon>arrow_back</mat-icon>
-    <span>{{ t.translate('back_to_menu') }}</span>
-  </a>
+	<a mat-flat-button color="primary" [routerLink]="['../']">
+		<mat-icon>arrow_back</mat-icon>
+		<span>{{ t.translate('back_to_menu') }}</span>
+	</a>
 </div>
 
 <mat-card class="form-card mat-elevation-z4">
-  <form [formGroup]="createForm" (ngSubmit)="onSubmit()">
-    <mat-card-header>
-      <mat-card-title>{{ t.translate('docks_create') }}</mat-card-title>
-      <mat-card-subtitle>{{ t.translate('docks_create_desc') }}</mat-card-subtitle>
-    </mat-card-header>
+	<form [formGroup]="createForm" (ngSubmit)="onSubmit()">
+		<mat-card-header>
+			<mat-card-title>{{ t.translate('docks_create') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.translate('docks_create_desc') }}</mat-card-subtitle>
+		</mat-card-header>
 
-    <mat-card-content>
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ t.translate('id') }}</mat-label>
-        <input matInput formControlName="id" required
-               (focus)="onFieldFocus('id')">
-        <mat-error *ngIf="createForm.get('id')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-      </mat-form-field>
+		<mat-card-content>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.translate('name') }}</mat-label>
+				<input matInput formControlName="name" required (focus)="onFieldFocus('name')">
+				<mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.translate('field_required')
+					}}</mat-error>
+				<mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{ t.translate('field_max_50')
+					}}</mat-error>
+			</mat-form-field>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ t.translate('name') }}</mat-label>
-        <input matInput formControlName="name" required
-               (focus)="onFieldFocus('name')">
-        <mat-error *ngIf="createForm.get('name')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-        <mat-error *ngIf="createForm.get('name')?.hasError('maxlength')">{{ t.translate('field_max_50') }}</mat-error>
-      </mat-form-field>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.translate('location') }}</mat-label>
+				<input matInput formControlName="location" required (focus)="onFieldFocus('location')">
+				<mat-error *ngIf="createForm.get('location')?.hasError('required')">{{ t.translate('field_required')
+					}}</mat-error>
+			</mat-form-field>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ t.translate('location') }}</mat-label>
-        <input matInput formControlName="location" required
-               (focus)="onFieldFocus('location')">
-        <mat-error *ngIf="createForm.get('location')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-      </mat-form-field>
+			<h3>{{ t.translate('dimensions') }}</h3>
+			<div class="form-grid">
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.translate('width') }}</mat-label>
+					<input matInput type="number" formControlName="width" required (focus)="onFieldFocus('width')"
+						(blur)="onBlur('width')">
+					<mat-error *ngIf="createForm.get('width')?.hasError('required')">{{ t.translate('field_required')
+						}}</mat-error>
+					<mat-error *ngIf="createForm.get('width')?.hasError('min')">{{ t.translate('field_positive')
+						}}</mat-error>
+				</mat-form-field>
 
-      <h3>{{ t.translate('coordinates') }}</h3>
-      <div class="form-grid">
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('x') }}</mat-label>
-          <input matInput type="number" formControlName="x" required
-                 (focus)="onFieldFocus('x')" (blur)="onBlur('x')">
-          <mat-error *ngIf="createForm.get('x')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-        </mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.translate('height') }}</mat-label>
+					<input matInput type="number" formControlName="height" required (focus)="onFieldFocus('height')"
+						(blur)="onBlur('height')">
+					<mat-error *ngIf="createForm.get('height')?.hasError('required')">{{ t.translate('field_required')
+						}}</mat-error>
+					<mat-error *ngIf="createForm.get('height')?.hasError('min')">{{ t.translate('field_positive')
+						}}</mat-error>
+				</mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('y') }}</mat-label>
-          <input matInput type="number" formControlName="y" required
-                 (focus)="onFieldFocus('y')" (blur)="onBlur('y')">
-          <mat-error *ngIf="createForm.get('y')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-        </mat-form-field>
+				<mat-form-field appearance="outline">
+					<mat-label>{{ t.translate('depth') }}</mat-label>
+					<input matInput type="number" formControlName="depth" required (focus)="onFieldFocus('depth')"
+						(blur)="onBlur('depth')">
+					<mat-error *ngIf="createForm.get('depth')?.hasError('required')">{{ t.translate('field_required')
+						}}</mat-error>
+					<mat-error *ngIf="createForm.get('depth')?.hasError('min')">{{ t.translate('field_positive')
+						}}</mat-error>
+				</mat-form-field>
+			</div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('z') }}</mat-label>
-          <input matInput type="number" formControlName="z" required
-                 (focus)="onFieldFocus('z')" (blur)="onBlur('z')">
-          <mat-error *ngIf="createForm.get('z')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-        </mat-form-field>
-      </div>
+			<mat-form-field appearance="outline" class="full-width">
+				<mat-label>{{ t.translate('allowed_vessel_types') }}</mat-label>
 
-      <h3>{{ t.translate('dimensions') }}</h3>
-      <div class="form-grid">
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('width') }}</mat-label>
-          <input matInput type="number" formControlName="width" required
-                 (focus)="onFieldFocus('width')" (blur)="onBlur('width')">
-          <mat-error *ngIf="createForm.get('width')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-          <mat-error *ngIf="createForm.get('width')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
-        </mat-form-field>
+				<mat-select formControlName="allowedVesselTypeNames" multiple required>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('height') }}</mat-label>
-          <input matInput type="number" formControlName="height" required
-                 (focus)="onFieldFocus('height')" (blur)="onBlur('height')">
-          <mat-error *ngIf="createForm.get('height')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-          <mat-error *ngIf="createForm.get('height')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
-        </mat-form-field>
+					@if (loadingVesselTypes()) {
+					<mat-option [disabled]="true">{{ t.translate('loading') }}</mat-option>
+					}
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ t.translate('depth') }}</mat-label>
-          <input matInput type="number" formControlName="depth" required
-                 (focus)="onFieldFocus('depth')" (blur)="onBlur('depth')">
-          <mat-error *ngIf="createForm.get('depth')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-          <mat-error *ngIf="createForm.get('depth')?.hasError('min')">{{ t.translate('field_positive') }}</mat-error>
-        </mat-form-field>
-      </div>
+					@for (vesselType of vesselTypesList(); track vesselType.name) {
+					<mat-option [value]="vesselType.name">{{ vesselType.name }}</mat-option>
+					}
+				</mat-select>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>{{ t.translate('allowed_vessel_types') }}</mat-label>
+				<mat-error *ngIf="createForm.get('allowedVesselTypeNames')?.hasError('required')">{{
+					t.translate('field_required') }}</mat-error>
+				<mat-error *ngIf="createForm.get('allowedVesselTypeNames')?.hasError('minLength')">{{
+					t.translate('field_at_least_one') }}</mat-error>
+			</mat-form-field>
 
-        <mat-select formControlName="allowedVesselTypeNames" multiple required>
+		</mat-card-content>
 
-          @if (loadingVesselTypes()) {
-            <mat-option [disabled]="true">{{ t.translate('loading') }}</mat-option>
-          }
+		<mat-card-actions class="card-actions">
+			@if (successMessage()) {
+			<span class="success-message">{{ successMessage() }}</span>
+			}
+			@if (errorMessage()) {
+			<span class="error-message">{{ errorMessage() }}</span>
+			}
+			<span class="spacer"></span>
+			<button mat-stroked-button type="button" (click)="onClear()">
+				<mat-icon>clear</mat-icon>
+				{{ t.translate('clear') }}
+			</button>
 
-          @for (vesselType of vesselTypesList(); track vesselType.name) {
-            <mat-option [value]="vesselType.name">{{ vesselType.name }}</mat-option>
-          }
-        </mat-select>
-
-        <mat-error *ngIf="createForm.get('allowedVesselTypeNames')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-        <mat-error *ngIf="createForm.get('allowedVesselTypeNames')?.hasError('minLength')">{{ t.translate('field_at_least_one') }}</mat-error>
-      </mat-form-field>
-
-    </mat-card-content>
-
-    <mat-card-actions class="card-actions">
-      @if (successMessage()) {
-        <span class="success-message">{{ successMessage() }}</span>
-      }
-      @if (errorMessage()) {
-        <span class="error-message">{{ errorMessage() }}</span>
-      }
-      <span class="spacer"></span>
-      <button mat-stroked-button type="button" (click)="onClear()">
-        <mat-icon>clear</mat-icon>
-        {{ t.translate('clear') }}
-      </button>
-
-      <button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
-        <mat-icon>save</mat-icon>
-        {{ t.translate('save') }}
-      </button>
-    </mat-card-actions>
-  </form>
+			<button mat-flat-button color="primary" type="submit" [disabled]="loading() || createForm.invalid">
+				<mat-icon>save</mat-icon>
+				{{ t.translate('save') }}
+			</button>
+		</mat-card-actions>
+	</form>
 </mat-card>
