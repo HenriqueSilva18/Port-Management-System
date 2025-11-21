@@ -76,12 +76,12 @@ jobs:
           
           # Bloco de execução com redirecionamento para log
           {
-            echo ">>> 🚀 Starting Backend Deployment..."
+            echo ">>> Starting Backend Deployment..."
           
-            echo ">>> 📦 Copying files..."
+            echo ">>> Copying files..."
             sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r backend/src/main/* root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort/src/main/
           
-            echo ">>> ⚙️ Executing remote commands..."
+            echo ">>> Executing remote commands..."
             sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
               set -e
               cd /root/PiraeusPort/src/main
@@ -102,9 +102,9 @@ jobs:
               echo "[REMOTE] Restarting Service..."
               systemctl daemon-reload
               systemctl restart piraeusport.service
-            ENDSSH
+          ENDSSH
           
-            echo ">>> ✅ Backend Deployment Complete!"
+            echo ">>> Backend Deployment Complete!"
           } > backend_deploy.log 2>&1
           
           # Mostrar o log na consola

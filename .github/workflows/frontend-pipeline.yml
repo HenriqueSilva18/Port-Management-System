@@ -36,6 +36,10 @@ jobs:
       - name: Build Angular App
         run: npm run build -- --configuration=production
         working-directory: frontend/webapp
+        env:
+          NG_APP_KEYCLOAK_AUTHORITY: ${{ secrets.NG_APP_KEYCLOAK_AUTHORITY }}
+          NG_APP_KEYCLOAK_CLIENT_ID: ${{ secrets.NG_APP_KEYCLOAK_CLIENT_ID }}
+          NG_APP_KEYCLOAK_SCOPE: ${{ secrets.NG_APP_KEYCLOAK_SCOPE }}
 
       # Guarda o código compilado (Traceability)
       - name: Archive Build Artifacts
@@ -46,7 +50,7 @@ jobs:
           retention-days: 5
 
       - name: Deploy to DEI Cloud (vs479)
-        if: (github.ref == 'refs/heads/main') && success()
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi') && success()
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
         run: |
@@ -56,12 +60,12 @@ jobs:
           
           # Bloco de execução com redirecionamento para log
           {
-            echo ">>> 🚀 Starting Deployment..."
+            echo ">>> Starting Deployment..."
           
-            echo ">>> 📦 Sending build files..."
+            echo ">>> Sending build files..."
             sshpass -p "$SSH_PASSWORD" scp -P 10479 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
           
-            echo ">>> 🐳 Rebuilding Container..."
+            echo ">>> Rebuilding Container..."
             sshpass -p "$SSH_PASSWORD" ssh -p 10479 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
               set -e
               cd /opt/frontend/docker
@@ -76,7 +80,7 @@ jobs:
           
             ENDSSH
           
-            echo ">>> ✅ Deployment Complete!"
+            echo ">>> Deployment Complete!"
           } > frontend_deploy.log 2>&1
           
           # Mostrar o log na consola também
