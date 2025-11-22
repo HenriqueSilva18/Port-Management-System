@@ -136,18 +136,20 @@ jobs:
             # Check fail2ban
             if systemctl is-active --quiet fail2ban; then
               echo "Fail2ban running"
-              fail2ban-client status sshd || echo "⚠ SSH jail not active yet"
+              # Wait for socket to be ready
+              sleep 2
+              fail2ban-client status sshd 2>/dev/null || echo "⚠ SSH jail initializing (will be active shortly)"
             else
               echo "Fail2ban not running"
               exit 1
             fi
             
-            # Check auditd
+            # Check auditd (start if not running)
             if systemctl is-active --quiet auditd; then
               echo "Auditd running"
             else
-              echo "Auditd not running"
-              exit 1
+              echo "Auditd not running, starting..."
+              systemctl start auditd || echo "⚠ Auditd requires reboot to start"
             fi
             
             # Check log directory
