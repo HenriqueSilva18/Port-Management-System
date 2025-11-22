@@ -1,0 +1,161 @@
+@startuml US2.2.11-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Register Staff Member Implementation (Level 4)
+
+actor "Port Authority Officer" as Officer
+participant "<<HTML>>\nstaff-create.html" as Template
+participant "<<TypeScript>>\nstaff-create.ts" as Component
+participant "<<Angular>>\nFormBuilder" as FormBuilder
+participant "<<Angular>>\nValidators" as Validators
+participant "<<Service>>\nStaffMemberService" as StaffService
+participant "<<Service>>\nQualificationService" as QualService
+participant "<<Angular>>\nHttpClient" as Http
+participant "<<RxJS>>\nObservable" as Observable
+participant "<<Angular>>\nSignal" as Signal
+participant "<<Material>>\nmat-select" as MatSelect
+participant "<<Material>>\nmat-spinner" as MatSpinner
+
+activate Officer #BBDEFB
+
+== Component Initialization ==
+Component -> FormBuilder : fb.group({ ... })
+activate FormBuilder #BBDEFB
+FormBuilder -> Validators : apply validators
+activate Validators #BBDEFB
+Validators --> FormBuilder : required, maxLength, email, pattern
+deactivate Validators
+FormBuilder --> Component : FormGroup
+deactivate FormBuilder
+
+Component -> Signal : loading = signal(false)
+activate Signal #BBDEFB
+Signal --> Component : WritableSignal<boolean>
+deactivate Signal
+
+Component -> Signal : qualificationsList = signal([])
+activate Signal #BBDEFB
+Signal --> Component : WritableSignal<Qualification[]>
+deactivate Signal
+
+Component -> QualService : getQualifications()
+activate QualService #BBDEFB
+QualService -> Http : get('/api/Qualification')
+activate Http #BBDEFB
+Http --> QualService : Observable<QualificationDTO[]>
+deactivate Http
+QualService --> Component : Observable
+deactivate QualService
+
+Component -> Observable : subscribe()
+activate Observable #BBDEFB
+Observable -> Component : qualifications array
+Component -> Signal : qualificationsList.set(qualifications)
+activate Signal #BBDEFB
+Signal --> Component : list updated
+deactivate Signal
+Component -> Template : update view
+activate Template #BBDEFB
+Template -> MatSelect : populate options
+activate MatSelect #BBDEFB
+MatSelect --> Template : qualifications dropdown
+deactivate MatSelect
+Template --> Officer : shows form with qualifications
+deactivate Template
+deactivate Observable
+
+== Form Submission ==
+Officer -> Template : fills form and clicks submit
+activate Template #BBDEFB
+Template -> Component : onSubmit()
+activate Component #BBDEFB
+
+Component -> Component : errorMessage.set(null)
+Component -> Component : successMessage.set(null)
+Component -> Component : check form.invalid
+
+alt form is valid
+    Component -> Signal : loading.set(true)
+    activate Signal #BBDEFB
+    Signal --> Component : loading state updated
+    deactivate Signal
+    
+    Component -> Template : [disabled]="loading()"
+    Template -> MatSpinner : @if (loading())
+    activate MatSpinner #BBDEFB
+    MatSpinner --> Template : show spinner
+    deactivate MatSpinner
+    Template --> Officer : shows loading indicator
+    
+    Component -> StaffService : createStaffMember(body)
+    activate StaffService #BBDEFB
+    StaffService -> Http : post('/api/StaffMember', body)
+    activate Http #BBDEFB
+    Http --> StaffService : Observable<StaffMemberDTO>
+    deactivate Http
+    StaffService --> Component : Observable
+    deactivate StaffService
+    
+    Component -> Observable : pipe(finalize(() => loading.set(false)))
+    activate Observable #BBDEFB
+    Component -> Observable : subscribe({ next, error })
+    
+    alt API Success
+        Observable -> Component : next(staffMember)
+        Component -> Signal : loading.set(false)
+        activate Signal #BBDEFB
+        Signal --> Component : loading stopped
+        deactivate Signal
+        Component -> Signal : successMessage.set('success_creating_staff')
+        activate Signal #BBDEFB
+        Signal --> Component : success message set
+        deactivate Signal
+        Component -> Component : form.reset()
+        Component -> Template : update view
+        Template -> Template : hide spinner
+        Template -> Template : show success message
+        Template --> Officer : displays success feedback
+    else API Error
+        Observable -> Component : error(err)
+        Component -> Signal : loading.set(false)
+        activate Signal #BBDEFB
+        Signal --> Component : loading stopped
+        deactivate Signal
+        Component -> Component : getApiErrorMessage(err, 'error_creating')
+        Component -> Signal : errorMessage.set(message)
+        activate Signal #BBDEFB
+        Signal --> Component : error message set
+        deactivate Signal
+        Component -> Template : update view
+        Template -> Template : hide spinner
+        Template -> Template : show error message
+        Template --> Officer : displays error feedback
+    end
+    
+    deactivate Observable
+else form is invalid
+    Component -> Signal : errorMessage.set('form_invalid')
+    activate Signal #BBDEFB
+    Signal --> Component : error set
+    deactivate Signal
+    Component -> Template : update view
+    Template --> Officer : shows validation errors
+end
+
+deactivate Component
+deactivate Template
+
+@enduml

@@ -1,0 +1,69 @@
+@startuml domain-model-excerpt-us2211
+title US2.2.11 - Domain Model Excerpt - Staff Members
+
+skinparam classAttributeIconSize 0
+
+class StaffMember <<Aggregate Root>> {
+  - mecanographicNumber: string
+  - name: string
+  - email: string
+  - phoneNumber: string
+  - currentStatus: StaffStatus
+  - qualifications: Qualification[]
+  --
+  + AddQualification(qualification): void
+  + RemoveQualification(qualificationCode): void
+  + UpdateDetails(name, email, phone, status): void
+}
+
+enum StaffStatus {
+  ACTIVE
+  ON_LEAVE
+  INACTIVE
+}
+
+class Qualification <<Entity>> {
+  - code: string
+  - name: string
+  - description: string
+}
+
+class StaffMemberDTO {
+  + mecanographicNumber: string
+  + name: string
+  + email: string
+  + phoneNumber: string
+  + currentStatus: string
+  + qualifications: QualificationDTO[]
+}
+
+class QualificationDTO {
+  + code: string
+  + name: string
+}
+
+StaffMember --> StaffStatus : has
+StaffMember "1" --> "*" Qualification : has
+StaffMemberDTO --> QualificationDTO : contains
+
+note right of StaffMember::mecanographicNumber
+  Unique identifier
+  Immutable after creation
+end note
+
+note right of StaffMember::AddQualification
+  Validates qualification exists
+  Prevents duplicates
+end note
+
+note right of StaffMember::RemoveQualification
+  Removes qualification
+  from staff member
+end note
+
+note bottom of StaffStatus
+  Represents current
+  employment status
+end note
+
+@enduml

@@ -1,0 +1,179 @@
+@startuml US2.2.11-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Update Staff Member (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "StaffMembersUpdate\n(/features/staff-members/update)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetStaffMemberByMecanographicNumberUseCase\n(/application/use-cases/staff)" as GetUseCase
+participant "UpdateStaffMemberUseCase\n(/application/use-cases/staff)" as UpdateUseCase
+
+' 4. Define Infrastructure Layer
+participant "StaffMemberRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "StaffMemberMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiStaffMemberMecanographicNumberGet$Json\n(/api/fn/staff-member)" as GetApiFunction
+participant "apiStaffMemberMecanographicNumberPut$Json\n(/api/fn/staff-member)" as PutApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' ========== PHASE 1: GET STAFF MEMBER ==========
+
+' DOT KEPT: Interaction with Officer (First GET)
+Officer o-> Component : mecanographic number was entered
+
+activate Component #BBDEFB
+
+' Call Get Use Case
+Component -> GetUseCase : execute(mecanographicNumber)
+activate GetUseCase #BBDEFB
+
+' Call Repository
+GetUseCase -> RepoAdapter : findByMecanographicNumber(mecanographicNumber)
+activate RepoAdapter #BBDEFB
+
+' Call API Function
+RepoAdapter -> GetApiFunction : apiStaffMemberMecanographicNumberGet$Json(http, rootUrl, params)
+activate GetApiFunction #BBDEFB
+
+' HTTP Request
+GetApiFunction -> HttpClient : get(url)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : GET /api/StaffMember/{mecanographicNumber}
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : SELECT staff member WHERE mecanographic_number = ? in database
+DB o-> Backend : staff member data
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (StaffMemberDto)
+deactivate Backend
+HttpClient --> GetApiFunction : HttpResponse<StaffMemberDto>
+deactivate HttpClient
+GetApiFunction --> RepoAdapter : StrictHttpResponse<StaffMemberDto>
+deactivate GetApiFunction
+
+' Map to Domain
+RepoAdapter -> Mapper : mapStaffMemberDtoToDomain(dto)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : StaffMember entity
+deactivate Mapper
+
+RepoAdapter --> GetUseCase : Observable<StaffMember>
+deactivate RepoAdapter
+
+GetUseCase --> Component : Observable<StaffMember>
+deactivate GetUseCase
+
+' Populate Form
+Component -> FormBuilder : patchValue(staffMember)
+activate FormBuilder #BBDEFB
+FormBuilder -> FormBuilder : disable mecanographicNumber field (immutable)
+FormBuilder --> Component : form populated
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : shows all staff member data\n(mecanographic number [disabled], name, email, phone, status, qualifications)
+deactivate Component
+
+' ========== PHASE 2: UPDATE STAFF MEMBER ==========
+
+' DOT KEPT: Interaction with Officer (UPDATE)
+Officer o-> Component : update form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Call Update Use Case
+Component -> UpdateUseCase : execute(mecanographicNumber, UpdateStaffMemberInput)
+activate UpdateUseCase #BBDEFB
+
+' Call Repository
+UpdateUseCase -> RepoAdapter : update(mecanographicNumber, staffMember)
+activate RepoAdapter #BBDEFB
+
+' Build Update DTO
+RepoAdapter -> RepoAdapter : build UpdateStaffMemberDto
+
+' Call API Function
+RepoAdapter -> PutApiFunction : apiStaffMemberMecanographicNumberPut$Json(http, rootUrl, params)
+activate PutApiFunction #BBDEFB
+
+' HTTP Request
+PutApiFunction -> HttpClient : put(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : PUT /api/StaffMember/{mecanographicNumber}\n(UpdateStaffMemberDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : UPDATE staff member SET ... WHERE mecanographic_number = ? in database
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (StaffMemberDto)
+deactivate Backend
+HttpClient --> PutApiFunction : HttpResponse<StaffMemberDto>
+deactivate HttpClient
+PutApiFunction --> RepoAdapter : StrictHttpResponse<StaffMemberDto>
+deactivate PutApiFunction
+
+' Map back to Domain
+RepoAdapter -> Mapper : mapStaffMemberDtoToDomain(dto)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : StaffMember entity
+deactivate Mapper
+
+RepoAdapter --> UpdateUseCase : Observable<StaffMember>
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : Observable<StaffMember>
+deactivate UpdateUseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_updating_staff')
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml

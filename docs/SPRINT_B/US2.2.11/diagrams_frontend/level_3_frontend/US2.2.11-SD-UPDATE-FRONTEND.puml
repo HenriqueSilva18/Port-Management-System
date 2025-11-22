@@ -1,0 +1,93 @@
+@startuml US2.2.11-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Update Staff Member Component Level (Level 3)
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nStaffUpdate\nComponent" as Component
+participant "<<component>>\nReactiveForm" as Form
+participant "<<component>>\nStaffMemberService" as Service
+participant "<<component>>\nQualificationService" as QualService
+participant "<<component>>\nHttpClient" as Http
+
+activate Officer #BBDEFB
+
+== Component Initialization ==
+Officer -> Component : navigates to /staff/update
+activate Component #BBDEFB
+Component -> QualService : getQualifications()
+activate QualService #BBDEFB
+QualService -> Http : GET /api/Qualification
+activate Http #BBDEFB
+Http --> QualService : QualificationDTO[]
+deactivate Http
+QualService --> Component : qualifications list
+deactivate QualService
+Component -> Component : qualificationsList.set(qualifications)
+Component --> Officer : displays update form
+deactivate Component
+
+== Fetch Staff Member ==
+Officer -> Component : enters mecanographic number and clicks fetch
+activate Component #BBDEFB
+Component -> Component : loadingFetch.set(true)
+Component -> Service : getStaffMemberByMecanographicNumber(number)
+activate Service #BBDEFB
+Service -> Http : GET /api/StaffMember/{mecanographicNumber}
+activate Http #BBDEFB
+Http --> Service : StaffMemberDTO
+deactivate Http
+Service --> Component : Observable<StaffMemberDTO>
+deactivate Service
+
+Component -> Component : subscribe({ next, error })
+Component -> Component : finalize(() => loadingFetch.set(false))
+Component -> Form : patchValue(staffMember)
+activate Form #BBDEFB
+Form --> Component : form populated
+deactivate Form
+Component -> Form : disable mecanographic number field
+activate Form #BBDEFB
+Form --> Component : field disabled
+deactivate Form
+Component -> Component : staffLoaded.set(true)
+Component --> Officer : displays staff member data
+deactivate Component
+
+== Update Staff Member ==
+Officer -> Component : modifies fields and submits
+activate Component #BBDEFB
+Component -> Form : check form.invalid
+activate Form #BBDEFB
+Form --> Component : valid
+deactivate Form
+Component -> Component : loadingUpdate.set(true)
+Component -> Service : updateStaffMember(mecanographicNumber, body)
+activate Service #BBDEFB
+Service -> Http : PUT /api/StaffMember/{mecanographicNumber}
+activate Http #BBDEFB
+Http --> Service : StaffMemberDTO
+deactivate Http
+Service --> Component : Observable<StaffMemberDTO>
+deactivate Service
+
+Component -> Component : subscribe({ next, error })
+Component -> Component : finalize(() => loadingUpdate.set(false))
+Component -> Component : successMessage.set('success_updating_staff')
+Component --> Officer : displays success message
+deactivate Component
+
+@enduml

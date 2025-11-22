@@ -1,0 +1,44 @@
+@startuml US2.2.11-SSD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.11 - Register Staff Member (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management SPA" as SPA
+
+activate Officer #BBDEFB
+Officer -> SPA : requests to register new staff member
+activate SPA #BBDEFB
+SPA --> Officer : displays staff member creation form
+deactivate SPA
+
+Officer -> SPA : fills in staff member details\n(mecanographic number, name, email, phone, status)
+activate SPA #BBDEFB
+SPA --> Officer : validates input fields
+deactivate SPA
+
+Officer -> SPA : optionally selects qualifications
+activate SPA #BBDEFB
+SPA --> Officer : shows selected qualifications
+deactivate SPA
+
+Officer -> SPA : submits form
+activate SPA #BBDEFB
+SPA -> SPA : validates mecanographic number uniqueness
+SPA --> Officer : displays success message\nand clears form
+deactivate SPA
+
+@enduml

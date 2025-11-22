@@ -1,0 +1,65 @@
+@startuml US2.2.11-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Update Staff Member (Level 2)
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nAngular SPA" as SPA
+participant "<<component>>\nBackend API" as API
+
+activate Officer #BBDEFB
+Officer -> SPA : navigates to staff member update
+activate SPA #BBDEFB
+SPA -> API : GET /api/Qualification (load qualifications)
+activate API #BBDEFB
+API --> SPA : list of qualifications
+deactivate API
+SPA --> Officer : displays update form
+deactivate SPA
+
+Officer -> SPA : enters mecanographic number and clicks fetch
+activate SPA #BBDEFB
+SPA -> SPA : set loadingFetch = true
+SPA -> API : GET /api/StaffMember/{mecanographicNumber}
+activate API #BBDEFB
+API -> API : retrieve staff member
+API --> SPA : StaffMemberDTO with qualifications
+deactivate API
+SPA -> SPA : set loadingFetch = false
+SPA -> SPA : populate form (disable mecanographic number)
+SPA --> Officer : displays staff member data
+deactivate SPA
+
+Officer -> SPA : updates fields and qualifications
+activate SPA #BBDEFB
+SPA --> Officer : shows changes
+deactivate SPA
+
+Officer -> SPA : submits update
+activate SPA #BBDEFB
+SPA -> SPA : validate form
+SPA -> SPA : set loadingUpdate = true
+SPA -> API : PUT /api/StaffMember/{mecanographicNumber}
+activate API #BBDEFB
+API -> API : validate and update staff member
+API --> SPA : 200 OK (StaffMemberDTO)
+deactivate API
+SPA -> SPA : set loadingUpdate = false
+SPA -> SPA : set successMessage
+SPA --> Officer : displays success message
+deactivate SPA
+
+@enduml

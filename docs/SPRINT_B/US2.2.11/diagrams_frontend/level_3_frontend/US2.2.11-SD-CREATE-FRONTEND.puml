@@ -1,0 +1,76 @@
+@startuml US2.2.11-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - Register Staff Member Component Level (Level 3)
+
+actor "Port Authority Officer" as Officer
+participant "<<component>>\nStaffCreate\nComponent" as Component
+participant "<<component>>\nReactiveForm" as Form
+participant "<<component>>\nStaffMemberService" as Service
+participant "<<component>>\nQualificationService" as QualService
+participant "<<component>>\nHttpClient" as Http
+
+activate Officer #BBDEFB
+
+== Component Initialization ==
+Officer -> Component : navigates to /staff/create
+activate Component #BBDEFB
+Component -> QualService : getQualifications()
+activate QualService #BBDEFB
+QualService -> Http : GET /api/Qualification
+activate Http #BBDEFB
+Http --> QualService : QualificationDTO[]
+deactivate Http
+QualService --> Component : qualifications list
+deactivate QualService
+Component -> Component : qualificationsList.set(qualifications)
+Component -> Form : initialize form with validators
+activate Form #BBDEFB
+Form --> Component : FormGroup
+deactivate Form
+Component --> Officer : displays form with qualifications dropdown
+deactivate Component
+
+== Form Submission ==
+Officer -> Component : fills form and clicks submit
+activate Component #BBDEFB
+Component -> Component : errorMessage.set(null)
+Component -> Component : successMessage.set(null)
+Component -> Form : check form.invalid
+activate Form #BBDEFB
+Form --> Component : valid
+deactivate Form
+Component -> Component : loading.set(true)
+Component -> Service : createStaffMember(body)
+activate Service #BBDEFB
+Service -> Http : POST /api/StaffMember
+activate Http #BBDEFB
+Http --> Service : StaffMemberDTO
+deactivate Http
+Service --> Component : Observable<StaffMemberDTO>
+deactivate Service
+
+Component -> Component : subscribe({ next, error })
+Component -> Component : finalize(() => loading.set(false))
+Component -> Component : successMessage.set('success_creating_staff')
+Component -> Form : reset()
+activate Form #BBDEFB
+Form --> Component : form cleared
+deactivate Form
+Component --> Officer : displays success message
+deactivate Component
+
+@enduml
