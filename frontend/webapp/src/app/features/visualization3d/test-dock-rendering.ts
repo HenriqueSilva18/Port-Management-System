@@ -66,23 +66,23 @@ export function testDockRendering(): PortInfrastructure {
     console.log(`  - Position: x=${dockLayout.position.x}, y=${dockLayout.position.y}, z=${dockLayout.position.z}`);
     console.log(`  - Rotation: ${(config.rotation * 180 / Math.PI).toFixed(1)}°`);
     const dock = portInfrastructure.createDock(dockData, dockLayout);
-    console.log(`✓ Dock ${config.id} created with ${dock.children.length} children`);
+    console.log(`[OK] Dock ${config.id} created with ${dock.children.length} children`);
   });
 
   // Verify docks are stored in the map
   console.log('\n=== Verification ===');
   console.log(`Total docks in map: ${portInfrastructure.docks.size}`);
   for (let i = 1; i <= 7; i++) {
-    console.log(`Dock ${i} retrievable: ${portInfrastructure.getDock(`test-dock-${i}`) ? '✓' : '✗'}`);
+    console.log(`Dock ${i} retrievable: ${portInfrastructure.getDock(`test-dock-${i}`) ? '[OK]' : '[FAIL]'}`);
   }
   console.log(`Total objects in infrastructure group: ${portInfrastructure.object.children.length}`);
 
   console.log('\n=== Test Complete ===');
   console.log('All docks created successfully with:');
-  console.log('  ✓ Rectangular platform surfaces');
-  console.log('  ✓ Support pillars beneath platforms');
-  console.log('  ✓ Edge railings for visual detail');
-  console.log('  ✓ Proper positioning and rotation');
+  console.log('  [OK] Rectangular platform surfaces');
+  console.log('  [OK] Support pillars beneath platforms');
+  console.log('  [OK] Edge railings for visual detail');
+  console.log('  [OK] Proper positioning and rotation');
 
   return portInfrastructure;
 }

@@ -1,0 +1,102 @@
+@startuml US3.2.3-SD-AUTH
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.3 - Authentication Flow (Level 2)
+
+actor "System User" as User
+participant "<<component>>\nAngular SPA" as SPA
+participant "<<component>>\nOIDC Library" as OIDC
+participant "<<component>>\nHTTP Interceptor" as Interceptor
+participant "<<component>>\nKeycloak" as Keycloak
+participant "<<component>>\nBackend API" as API
+
+activate User #BBDEFB
+
+== Application Initialization ==
+User -> SPA : opens application
+activate SPA #BBDEFB
+SPA -> OIDC : checkAuth()
+activate OIDC #BBDEFB
+OIDC -> OIDC : check stored tokens
+alt tokens valid
+    OIDC --> SPA : { isAuthenticated: true, accessToken }
+    SPA -> API : GET /api/users/me (with token)
+    activate API #BBDEFB
+    API -> API : validate JWT token
+    API --> SPA : user data with role
+    deactivate API
+    SPA -> SPA : set user state
+    SPA --> User : shows application
+else no valid tokens
+    OIDC --> SPA : { isAuthenticated: false }
+    SPA -> Keycloak : authorize() - redirect to login
+    activate Keycloak #BBDEFB
+    Keycloak --> User : login page
+    deactivate SPA
+    User -> Keycloak : enters credentials
+    Keycloak -> Keycloak : validates credentials
+    Keycloak --> User : redirect with auth code
+    activate SPA #BBDEFB
+    User -> SPA : callback URL with code
+    SPA -> OIDC : handle callback
+    OIDC -> Keycloak : exchange code for tokens
+    Keycloak --> OIDC : access + refresh tokens
+    deactivate Keycloak
+    OIDC -> OIDC : store tokens securely
+    OIDC --> SPA : authentication complete
+    SPA -> API : GET /api/users/me
+    activate API #BBDEFB
+    API --> SPA : user data
+    deactivate API
+    SPA --> User : shows application
+end
+deactivate OIDC
+deactivate SPA
+
+== API Request with Token ==
+User -> SPA : performs action
+activate SPA #BBDEFB
+SPA -> Interceptor : HTTP request
+activate Interceptor #BBDEFB
+Interceptor -> OIDC : getAccessToken()
+activate OIDC #BBDEFB
+OIDC --> Interceptor : access token
+deactivate OIDC
+Interceptor -> Interceptor : add Authorization header\nBearer <token>
+Interceptor -> API : request with token
+activate API #BBDEFB
+API -> API : validate token\n(JWT middleware)
+API -> API : check user authorization
+API --> Interceptor : response
+deactivate API
+Interceptor --> SPA : response
+deactivate Interceptor
+SPA --> User : displays result
+deactivate SPA
+
+== Silent Token Refresh ==
+OIDC -> OIDC : timer detects token\nnear expiry (60s)
+activate OIDC #BBDEFB
+OIDC -> Keycloak : refresh token request
+activate Keycloak #BBDEFB
+Keycloak -> Keycloak : validate refresh token
+Keycloak --> OIDC : new access token
+deactivate Keycloak
+OIDC -> OIDC : update stored token
+OIDC --> OIDC : continue session
+deactivate OIDC
+
+@enduml

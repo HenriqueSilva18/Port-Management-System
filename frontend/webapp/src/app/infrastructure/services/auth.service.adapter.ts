@@ -50,7 +50,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    */
   private initializeAuth(): void {
     this.oidc.checkAuth().subscribe(({ isAuthenticated, userData, accessToken }) => {
-      console.log('🔐 CheckAuth result:', { isAuthenticated, userData, hasToken: !!accessToken });
+      console.log('[AUTH] CheckAuth result:', { isAuthenticated, userData, hasToken: !!accessToken });
 
       this._isAuthenticated.set(isAuthenticated);
 
@@ -58,10 +58,10 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
         this._userName.set(userData?.name ?? userData?.preferred_username ?? null);
         this._keycloakRoles.set(userData?.realm_access?.roles ?? []);
 
-        console.log('✅ User is authenticated, fetching internal role...');
+        console.log('[AUTH] User is authenticated, fetching internal role...');
         this.fetchInternalRole().subscribe();
       } else {
-        console.log('❌ User is NOT authenticated');
+        console.log('[AUTH] User is NOT authenticated');
         this.clearLocalState();
         this._internalRoleLoaded.set(true);
       }
@@ -72,26 +72,26 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    * Fetch the user's internal role from the backend API
    */
   private fetchInternalRole(): Observable<InternalUser | null> {
-    console.log('📡 Fetching internal role from /api/users/me');
+    console.log('[AUTH] Fetching internal role from /api/users/me');
 
     this._internalRoleLoaded.set(false);
 
     return this.http.get<InternalUser>(`${this.config.rootUrl}/api/users/me`).pipe(
       tap(user => {
-        console.log('✅ Internal role fetched:', user);
-        console.log('📋 User role value:', user.role);
-        console.log('📋 User role type:', typeof user.role);
-        console.log('📋 User role is null?', user.role === null);
-        console.log('📋 User role is undefined?', user.role === undefined);
-        console.log('📋 User role is empty string?', user.role === '');
+        console.log('[AUTH] Internal role fetched:', user);
+        console.log('[AUTH] User role value:', user.role);
+        console.log('[AUTH] User role type:', typeof user.role);
+        console.log('[AUTH] User role is null?', user.role === null);
+        console.log('[AUTH] User role is undefined?', user.role === undefined);
+        console.log('[AUTH] User role is empty string?', user.role === '');
 
         this._internalRole.set(user.role);
         this._userName.set(user.name);
       }),
       catchError(error => {
-        console.error('❌ Failed to fetch internal role:', error);
-        console.error('❌ Error status:', error.status);
-        console.error('❌ Error body:', error.error);
+        console.error('[AUTH] Failed to fetch internal role:', error);
+        console.error('[AUTH] Error status:', error.status);
+        console.error('[AUTH] Error body:', error.error);
 
         const errorBody = error?.error;
         if (
@@ -100,18 +100,18 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
           typeof errorBody === 'string' &&
           errorBody.includes('DEACTIVATED')
         ) {
-          console.log('🛑 User account is DEACTIVATED. Setting role.');
+          console.log('[AUTH] User account is DEACTIVATED. Setting role.');
           this._internalRole.set('DEACTIVATED');
         } else {
-          console.log('⚠️ Setting role to null due to error');
+          console.log('[AUTH] Setting role to null due to error');
           this._internalRole.set(null);
         }
         return of(null);
       }),
       finalize(() => {
         this._internalRoleLoaded.set(true);
-        console.log(`🏁 Internal role load finished. Role is: "${this._internalRole()}"`);
-        console.log(`🏁 Role loaded signal: ${this._internalRoleLoaded()}`);
+        console.log(`[AUTH] Internal role load finished. Role is: "${this._internalRole()}"`);
+        console.log(`[AUTH] Role loaded signal: ${this._internalRoleLoaded()}`);
       })
     );
   }
@@ -120,7 +120,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    * Initiates the login process via OIDC
    */
   login(): void {
-    console.log('🔑 Initiating login...');
+    console.log('[AUTH] Initiating login...');
     this.oidc.authorize();
   }
 

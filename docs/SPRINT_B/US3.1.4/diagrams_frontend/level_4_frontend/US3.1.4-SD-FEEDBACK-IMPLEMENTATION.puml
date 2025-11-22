@@ -1,0 +1,154 @@
+@startuml US3.1.4-SD-FEEDBACK-IMPLEMENTATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.1.4 - Implementation Details (Level 4)
+
+actor "System User" as User
+participant "<<HTML>>\nTemplate" as Template
+participant "<<TypeScript>>\nComponent.ts" as Component
+participant "<<Angular>>\nFormBuilder" as FormBuilder
+participant "<<Angular>>\nValidators" as Validators
+participant "<<RxJS>>\nObservable" as Observable
+participant "<<Angular>>\nSignal" as Signal
+participant "<<Material>>\nmat-error" as MatError
+participant "<<Material>>\nmat-spinner" as MatSpinner
+
+activate User #BBDEFB
+
+== Component Initialization ==
+Component -> FormBuilder : fb.group({ ... })
+activate FormBuilder #BBDEFB
+FormBuilder -> Validators : apply validators\n(required, pattern, maxLength, min)
+activate Validators #BBDEFB
+Validators --> FormBuilder : validator functions
+deactivate Validators
+FormBuilder --> Component : FormGroup instance
+deactivate FormBuilder
+
+Component -> Signal : loading = signal(false)
+activate Signal #BBDEFB
+Signal --> Component : WritableSignal<boolean>
+deactivate Signal
+
+Component -> Signal : errorMessage = signal<string | null>(null)
+activate Signal #BBDEFB
+Signal --> Component : WritableSignal<string | null>
+deactivate Signal
+
+Component -> Signal : successMessage = signal<string | null>(null)
+activate Signal #BBDEFB
+Signal --> Component : WritableSignal<string | null>
+deactivate Signal
+
+== Real-time Validation ==
+User -> Template : types in input field
+activate Template #BBDEFB
+Template -> Component : formControl.valueChanges
+activate Component #BBDEFB
+Component -> Validators : validate(value)
+activate Validators #BBDEFB
+Validators --> Component : validation errors or null
+deactivate Validators
+Component -> Template : update validation state
+Template -> MatError : *ngIf="hasError('required')"
+activate MatError #BBDEFB
+MatError --> Template : show/hide error message
+deactivate MatError
+Template --> User : displays inline error
+deactivate Template
+deactivate Component
+
+== Form Submission with Loading ==
+User -> Template : clicks submit button
+activate Template #BBDEFB
+Template -> Component : onSubmit()
+activate Component #BBDEFB
+
+Component -> Component : errorMessage.set(null)
+Component -> Component : successMessage.set(null)
+
+Component -> Component : check form.invalid
+alt form is invalid
+    Component -> Component : errorMessage.set('form_invalid')
+    Component --> Template : update view
+    Template --> User : shows error message
+else form is valid
+    Component -> Signal : loading.set(true)
+    activate Signal #BBDEFB
+    Signal --> Component : loading state updated
+    deactivate Signal
+    
+    Component -> Template : [disabled]="loading() || form.invalid"
+    Template -> Template : disable submit button
+    Template -> MatSpinner : @if (loading())
+    activate MatSpinner #BBDEFB
+    MatSpinner --> Template : show spinner
+    deactivate MatSpinner
+    Template --> User : shows loading indicator
+    
+    Component -> Component : service.operation(data)
+    Component -> Observable : pipe(finalize(() => loading.set(false)))
+    activate Observable #BBDEFB
+    
+    Component -> Observable : subscribe({ next, error })
+    
+    alt API Success
+        Observable -> Component : next(response)
+        Component -> Signal : loading.set(false)
+        activate Signal #BBDEFB
+        Signal --> Component : loading stopped
+        deactivate Signal
+        Component -> Signal : successMessage.set('success_message')
+        activate Signal #BBDEFB
+        Signal --> Component : success message set
+        deactivate Signal
+        Component -> Component : form.reset()
+        Component --> Template : update view
+        Template -> Template : hide spinner
+        Template -> Template : show success message (green)
+        Template --> User : displays success feedback
+    else API Error
+        Observable -> Component : error(err)
+        Component -> Signal : loading.set(false)
+        activate Signal #BBDEFB
+        Signal --> Component : loading stopped
+        deactivate Signal
+        Component -> Component : getApiErrorMessage(err, 'error_key')
+        Component -> Component : parse err.error.Errors
+        Component -> Component : parse err.error.Message
+        Component -> Component : parse err.error (string)
+        Component -> Component : fallback to translated message
+        Component -> Signal : errorMessage.set(processedMessage)
+        activate Signal #BBDEFB
+        Signal --> Component : error message set
+        deactivate Signal
+        Component -> Signal : successMessage.set(null)
+        activate Signal #BBDEFB
+        Signal --> Component : clear success
+        deactivate Signal
+        Component --> Template : update view
+        Template -> Template : hide spinner
+        Template -> Template : show error message (red)
+        Template --> User : displays error feedback
+    end
+    
+    deactivate Observable
+end
+
+deactivate Component
+deactivate Template
+
+@enduml

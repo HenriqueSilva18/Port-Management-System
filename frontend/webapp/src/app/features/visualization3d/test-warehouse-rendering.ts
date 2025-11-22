@@ -82,8 +82,8 @@ export function testWarehouseRendering(): PortInfrastructure {
 
     // Verify warehouse was created
     if (warehouseGroup) {
-      console.log(`  ✓ Warehouse group created: ${warehouseGroup.name}`);
-      console.log(`  ✓ Children count: ${warehouseGroup.children.length}`);
+      console.log(`  [OK] Warehouse group created: ${warehouseGroup.name}`);
+      console.log(`  [OK] Children count: ${warehouseGroup.children.length}`);
 
       // Check for expected components
       const hasWalls = warehouseGroup.children.some(child => 
@@ -102,11 +102,11 @@ export function testWarehouseRendering(): PortInfrastructure {
         child.name === 'Label'
       );
 
-      console.log(`  ✓ Has walls: ${hasWalls}`);
-      console.log(`  ✓ Has roof: ${hasRoof}`);
-      console.log(`  ✓ Has door: ${hasDoor}`);
-      console.log(`  ✓ Has windows: ${hasWindows}`);
-      console.log(`  ✓ Has label: ${hasLabel}`);
+      console.log(`  [OK] Has walls: ${hasWalls}`);
+      console.log(`  [OK] Has roof: ${hasRoof}`);
+      console.log(`  [OK] Has door: ${hasDoor}`);
+      console.log(`  [OK] Has windows: ${hasWindows}`);
+      console.log(`  [OK] Has label: ${hasLabel}`);
 
       // Verify position
       const position = warehouseGroup.position;
@@ -115,17 +115,17 @@ export function testWarehouseRendering(): PortInfrastructure {
         position.x === expectedPos.x &&
         position.y === expectedPos.y &&
         position.z === expectedPos.z;
-      console.log(`  ✓ Position correct: ${positionCorrect}`);
+      console.log(`  [OK] Position correct: ${positionCorrect}`);
 
       // Verify warehouse is stored in map
       const storedWarehouse = portInfra.getWarehouse(warehouseData.id);
-      console.log(`  ✓ Stored in map: ${storedWarehouse !== undefined}`);
+      console.log(`  [OK] Stored in map: ${storedWarehouse !== undefined}`);
 
       // Verify warehouse is added to main group
       const inMainGroup = portInfra.object.children.includes(warehouseGroup);
-      console.log(`  ✓ Added to main group: ${inMainGroup}`);
+      console.log(`  [OK] Added to main group: ${inMainGroup}`);
     } else {
-      console.log(`  ✗ Failed to create warehouse`);
+      console.log(`  [FAIL] Failed to create warehouse`);
     }
   });
 
@@ -133,14 +133,14 @@ export function testWarehouseRendering(): PortInfrastructure {
   console.log('\n--- Testing Warehouse Retrieval ---');
   sampleWarehouses.forEach(warehouseData => {
     const warehouse = portInfra.getWarehouse(warehouseData.id);
-    console.log(`Warehouse ${warehouseData.id}: ${warehouse ? '✓ Found' : '✗ Not found'}`);
+    console.log(`Warehouse ${warehouseData.id}: ${warehouse ? '[OK] Found' : '[FAIL] Not found'}`);
   });
 
   // Test layout retrieval
   console.log('\n--- Testing Layout Retrieval ---');
   sampleWarehouseLayouts.forEach(layout => {
     const retrievedLayout = portInfra.getWarehouseLayout(layout.id);
-    console.log(`Layout ${layout.id}: ${retrievedLayout ? '✓ Found' : '✗ Not found'}`);
+    console.log(`Layout ${layout.id}: ${retrievedLayout ? '[OK] Found' : '[FAIL] Not found'}`);
   });
 
   // Summary
@@ -173,10 +173,10 @@ export function verifyWarehouseGeometry(portInfra: PortInfrastructure): void {
     const door = warehouse.children.find(c => c.name === 'Door');
     const windows = warehouse.children.filter(c => c.name.includes('Window'));
     
-    console.log(`  ✓ Walls: ${walls.length}`);
-    console.log(`  ✓ Roof: ${roof ? 'Yes' : 'No'}`);
-    console.log(`  ✓ Door: ${door ? 'Yes' : 'No'}`);
-    console.log(`  ✓ Windows: ${windows.length}`);
+    console.log(`  [OK] Walls: ${walls.length}`);
+    console.log(`  [OK] Roof: ${roof ? 'Yes' : 'No'}`);
+    console.log(`  [OK] Door: ${door ? 'Yes' : 'No'}`);
+    console.log(`  [OK] Windows: ${windows.length}`);
   });
   
   console.log('\n=== Verification Complete ===\n');

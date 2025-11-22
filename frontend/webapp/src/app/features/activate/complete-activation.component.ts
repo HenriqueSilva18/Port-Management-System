@@ -22,7 +22,7 @@ import { environment } from '../../../environments/environment';
             <p>Activating your account...</p>
           </div>
           <div *ngIf="success && !loading" class="success-state">
-            <div class="success-icon">✓</div>
+            <div class="success-icon">[OK]</div>
             <h2>Account Activated!</h2>
             <p>Your account has been successfully activated.</p>
           </div>

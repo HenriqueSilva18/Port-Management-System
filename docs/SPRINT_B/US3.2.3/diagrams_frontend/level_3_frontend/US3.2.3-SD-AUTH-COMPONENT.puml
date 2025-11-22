@@ -1,0 +1,133 @@
+@startuml US3.2.3-SD-AUTH-COMPONENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.3 - Authentication Components (Level 3)
+
+actor "System User" as User
+participant "<<component>>\nApp Component" as App
+participant "<<component>>\nAuthService\nAdapter" as AuthService
+participant "<<component>>\nOidcSecurity\nService" as OIDC
+participant "<<component>>\nAuth Interceptor" as Interceptor
+participant "<<component>>\nAuth Guard" as Guard
+participant "<<component>>\nHttpClient" as Http
+participant "<<component>>\nKeycloak" as Keycloak
+participant "<<component>>\nBackend API" as API
+
+activate User #BBDEFB
+
+== Service Initialization ==
+App -> AuthService : constructor()
+activate AuthService #BBDEFB
+AuthService -> AuthService : initializeAuth()
+AuthService -> OIDC : checkAuth()
+activate OIDC #BBDEFB
+OIDC -> OIDC : check stored tokens
+OIDC -> OIDC : validate token expiry
+alt tokens valid
+    OIDC --> AuthService : { isAuthenticated: true,\nuserData, accessToken }
+    AuthService -> AuthService : _isAuthenticated.set(true)
+    AuthService -> AuthService : _userName.set(userData.name)
+    AuthService -> AuthService : fetchInternalRole()
+    AuthService -> Http : get('/api/users/me')
+    activate Http #BBDEFB
+    Http -> Interceptor : intercept request
+    activate Interceptor #BBDEFB
+    Interceptor -> OIDC : getAccessToken()
+    activate OIDC #BBDEFB
+    OIDC --> Interceptor : access token
+    deactivate OIDC
+    Interceptor -> Interceptor : add Authorization:\nBearer <token>
+    Interceptor -> API : GET /api/users/me
+    activate API #BBDEFB
+    API -> API : validate JWT token
+    API -> API : extract Keycloak subject ID
+    API -> API : query database for user
+    API --> Interceptor : user data with role
+    deactivate API
+    Interceptor --> Http : response
+    deactivate Interceptor
+    Http --> AuthService : InternalUser
+    deactivate Http
+    AuthService -> AuthService : _internalRole.set(user.role)
+    AuthService -> AuthService : _internalRoleLoaded.set(true)
+else no valid tokens
+    OIDC --> AuthService : { isAuthenticated: false }
+    AuthService -> AuthService : clearLocalState()
+    AuthService -> AuthService : _internalRoleLoaded.set(true)
+end
+deactivate OIDC
+deactivate AuthService
+
+== Route Navigation with Guard ==
+User -> App : navigates to protected route
+activate App #BBDEFB
+App -> Guard : canActivate(route)
+activate Guard #BBDEFB
+Guard -> AuthService : internalRoleLoaded signal
+activate AuthService #BBDEFB
+AuthService --> Guard : Observable<boolean>
+deactivate AuthService
+Guard -> Guard : wait for role loaded
+Guard -> AuthService : hasAnyRole(allowedRoles)
+activate AuthService #BBDEFB
+AuthService -> AuthService : check _internalRole()
+AuthService --> Guard : boolean (authorized)
+deactivate AuthService
+alt authorized
+    Guard --> App : true (allow navigation)
+    App --> User : shows protected page
+else not authorized
+    Guard --> App : UrlTree('/access-denied')
+    App --> User : redirects to access denied
+end
+deactivate Guard
+deactivate App
+
+== Silent Token Refresh ==
+OIDC -> OIDC : timer: 60s before expiry
+activate OIDC #BBDEFB
+OIDC -> Keycloak : POST /token\n(grant_type=refresh_token)
+activate Keycloak #BBDEFB
+Keycloak -> Keycloak : validate refresh token
+Keycloak --> OIDC : { access_token, refresh_token }
+deactivate Keycloak
+OIDC -> OIDC : update stored tokens
+OIDC -> OIDC : reset expiry timer
+deactivate OIDC
+
+== Logout ==
+User -> App : clicks logout
+activate App #BBDEFB
+App -> AuthService : logout()
+activate AuthService #BBDEFB
+AuthService -> OIDC : logoffAndRevokeTokens()
+activate OIDC #BBDEFB
+OIDC -> Keycloak : revoke tokens
+activate Keycloak #BBDEFB
+Keycloak --> OIDC : tokens revoked
+deactivate Keycloak
+OIDC --> AuthService : logout complete
+deactivate OIDC
+AuthService -> AuthService : clearLocalState()
+AuthService -> AuthService : _isAuthenticated.set(false)
+AuthService -> AuthService : _userName.set(null)
+AuthService -> AuthService : _internalRole.set(null)
+AuthService --> App : logout complete
+deactivate AuthService
+App --> User : redirects to login
+deactivate App
+
+@enduml

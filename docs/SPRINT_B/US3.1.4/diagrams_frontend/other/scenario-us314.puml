@@ -1,0 +1,47 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US3.1.4 - User Feedback and Error Handling
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "System User" as User
+
+rectangle "Port Management SPA" {
+
+    usecase UC1 as "View Success Messages"
+    usecase UC2 as "View Validation Errors"
+    usecase UC3 as "View Loading Indicators"
+    usecase UC4 as "View API Error Messages"
+    usecase UC5 as "Receive Real-time Feedback"
+
+}
+
+User -- UC1
+User -- UC2
+User -- UC3
+User -- UC4
+User -- UC5
+
+note right of UC1
+  After save, update,
+  or deactivate actions
+end note
+
+note right of UC2
+  Near affected
+  input fields
+end note
+
+note right of UC3
+  During asynchronous
+  operations
+end note
+
+note right of UC4
+  User-friendly format
+  for API errors
+end note
+
+@enduml

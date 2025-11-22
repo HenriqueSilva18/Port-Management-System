@@ -1,0 +1,145 @@
+@startuml domain-model-excerpt-us314
+title US3.1.4 - Domain Model Excerpt - User Feedback and Error Handling
+
+skinparam classAttributeIconSize 0
+
+package "Frontend Layer" {
+  
+  class Component <<Angular Component>> {
+    - loading: Signal<boolean>
+    - errorMessage: Signal<string | null>
+    - successMessage: Signal<string | null>
+    - form: FormGroup
+    --
+    + onSubmit(): void
+    + onFieldFocus(): void
+    + onClear(): void
+    - getApiErrorMessage(err, defaultKey): string
+  }
+  
+  class FormGroup <<Angular Forms>> {
+    - controls: FormControl[]
+    - valid: boolean
+    - invalid: boolean
+    - touched: boolean
+    - dirty: boolean
+    --
+    + patchValue(data): void
+    + reset(): void
+    + get(controlName): FormControl
+  }
+  
+  class FormControl <<Angular Forms>> {
+    - value: any
+    - validators: ValidatorFn[]
+    - errors: ValidationErrors | null
+    --
+    + hasError(errorCode): boolean
+    + markAsTouched(): void
+  }
+  
+  class Validators <<Angular Forms>> {
+    + required: ValidatorFn
+    + pattern(regex): ValidatorFn
+    + maxLength(length): ValidatorFn
+    + min(value): ValidatorFn
+    + minLength(length): ValidatorFn
+    + email: ValidatorFn
+  }
+  
+  class Signal<T> <<Angular Signals>> {
+    - value: T
+    --
+    + set(value: T): void
+    + update(fn: (T) => T): void
+    + asReadonly(): Signal<T>
+  }
+  
+  class MatError <<Material UI>> {
+    + message: string
+    --
+    Shows validation error
+    near input field
+  }
+  
+  class MatSpinner <<Material UI>> {
+    + diameter: number
+    --
+    Shows loading indicator
+    during async operations
+  }
+}
+
+package "Domain Layer" {
+  
+  class ValidationError <<Domain Error>> {
+    - message: string
+    - field: string
+    --
+    Business rule violation
+  }
+  
+  class NotFoundError <<Domain Error>> {
+    - message: string
+    - entityId: string
+    --
+    Entity not found
+  }
+  
+  interface IUseCase<TInput, TOutput> {
+    + execute(input: TInput): Observable<TOutput>
+  }
+}
+
+package "API Response" {
+  
+  class ApiErrorResponse {
+    - Errors: string[]
+    - Message: string
+    - StatusCode: number
+  }
+  
+  class ApiSuccessResponse<T> {
+    - data: T
+    - statusCode: number
+  }
+}
+
+Component --> FormGroup : manages
+FormGroup --> FormControl : contains
+FormControl --> Validators : validated by
+Component --> Signal : uses for state
+Component --> MatError : displays
+Component --> MatSpinner : shows
+Component --> IUseCase : calls
+IUseCase --> ValidationError : may throw
+IUseCase --> NotFoundError : may throw
+Component --> ApiErrorResponse : handles
+Component --> ApiSuccessResponse : processes
+
+note right of Component::getApiErrorMessage
+  Processes API errors in priority:
+  1. err.error.Errors[] (array)
+  2. err.error.Message (string)
+  3. err.error (string)
+  4. Translated default message
+end note
+
+note right of Signal
+  Reactive state management
+  Triggers automatic UI updates
+  when value changes
+end note
+
+note right of MatError
+  Displayed inline below
+  invalid form fields
+  with *ngIf directive
+end note
+
+note right of MatSpinner
+  Shown during loading state
+  Button disabled while loading
+end note
+
+@enduml

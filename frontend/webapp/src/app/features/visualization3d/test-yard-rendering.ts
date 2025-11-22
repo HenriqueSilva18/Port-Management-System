@@ -165,23 +165,23 @@ export function verifyContainerYardGeometry(portInfrastructure: PortInfrastructu
     const yard = portInfrastructure.getContainerYard(yardId);
     
     if (!yard) {
-      console.error(`  ✗ ERROR: Yard ${yardId} not found in map!`);
+      console.error(`  [ERROR] Yard ${yardId} not found in map!`);
       return;
     }
 
     // Check for yard surface
     const surface = yard.children.find(child => child.name === 'YardSurface');
-    console.log('  ✓ Yard surface found:', surface ? 'YES' : 'NO');
+    console.log('  [OK] Yard surface found:', surface ? 'YES' : 'NO');
 
     // Check for grid lines
     const gridLinesX = yard.children.filter(child => child.name.startsWith('GridLineX_'));
     const gridLinesZ = yard.children.filter(child => child.name.startsWith('GridLineZ_'));
-    console.log('  ✓ Grid lines (X-axis):', gridLinesX.length);
-    console.log('  ✓ Grid lines (Z-axis):', gridLinesZ.length);
+    console.log('  [OK] Grid lines (X-axis):', gridLinesX.length);
+    console.log('  [OK] Grid lines (Z-axis):', gridLinesZ.length);
 
     // Check for label
     const label = yard.children.find(child => child.name === 'Label');
-    console.log('  ✓ Label found:', label ? 'YES' : 'NO');
+    console.log('  [OK] Label found:', label ? 'YES' : 'NO');
   });
 
   console.log('\n=== Container Yard Verification Complete ===');

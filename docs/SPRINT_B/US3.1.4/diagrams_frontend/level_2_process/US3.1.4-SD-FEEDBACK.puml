@@ -1,0 +1,62 @@
+@startuml US3.1.4-SD-FEEDBACK
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.1.4 - User Feedback (Level 2)
+
+actor "System User" as User
+participant "<<component>>\nAngular SPA" as SPA
+participant "<<component>>\nBackend API" as API
+
+activate User #BBDEFB
+
+== Successful Operation ==
+User -> SPA : performs action (e.g., create vessel)
+activate SPA #BBDEFB
+SPA -> SPA : set loading = true
+SPA -> SPA : disable submit button
+SPA -> API : POST /api/Vessel
+activate API #BBDEFB
+API --> SPA : 200 OK (VesselDTO)
+deactivate API
+SPA -> SPA : set loading = false
+SPA -> SPA : set successMessage
+SPA -> SPA : reset form
+SPA --> User : displays success message
+deactivate SPA
+
+== Validation Error ==
+User -> SPA : submits form with invalid data
+activate SPA #BBDEFB
+SPA -> SPA : validate form (Angular validators)
+SPA -> SPA : form.invalid = true
+SPA --> User : displays mat-error messages\nnear invalid fields
+deactivate SPA
+
+== API Error ==
+User -> SPA : performs action
+activate SPA #BBDEFB
+SPA -> SPA : set loading = true
+SPA -> API : POST /api/Vessel
+activate API #BBDEFB
+API --> SPA : 400 Bad Request\n{ error: ["Validation failed"] }
+deactivate API
+SPA -> SPA : set loading = false
+SPA -> SPA : process error with getApiErrorMessage()
+SPA -> SPA : set errorMessage
+SPA --> User : displays user-friendly error message
+deactivate SPA
+
+@enduml

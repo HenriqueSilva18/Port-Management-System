@@ -1,0 +1,208 @@
+@startuml domain-model-excerpt-us323
+title US3.2.3 - Domain Model Excerpt - Secure Session Management
+
+skinparam classAttributeIconSize 0
+
+package "Authentication Domain" {
+  
+  class ApplicationUser <<Aggregate Root>> {
+    - id: Guid
+    - keycloakSubjectId: string
+    - email: string
+    - name: string
+    - role: UserRole
+    - isActive: boolean
+    - activationToken: string?
+    - activationTokenExpiry: DateTime?
+    --
+    + Activate(): void
+    + Deactivate(): void
+    + ChangeRole(newRole): void
+  }
+  
+  enum UserRole {
+    ADMIN
+    TESTER
+    PORT_AUTHORITY_OFFICER
+    SHIPPING_AGENT_REPRESENTATIVE
+    DEACTIVATED
+  }
+  
+  class AuthenticationSession <<Value Object>> {
+    - accessToken: string
+    - refreshToken: string
+    - expiresAt: DateTime
+    - issuedAt: DateTime
+    - tokenType: string
+    --
+    + IsExpired(): boolean
+    + IsNearExpiry(seconds): boolean
+    + Refresh(newTokens): AuthenticationSession
+  }
+  
+  class TokenClaims <<Value Object>> {
+    - subject: string (Keycloak ID)
+    - name: string
+    - email: string
+    - issuer: string
+    - audience: string
+    - expiresAt: DateTime
+    - issuedAt: DateTime
+    - realmRoles: string[]
+    --
+    + IsValid(): boolean
+    + HasExpired(): boolean
+  }
+}
+
+package "Frontend Authentication" {
+  
+  interface IAuthenticationService {
+    + isAuthenticated: Signal<boolean>
+    + userName: Signal<string | null>
+    + internalRole: Signal<string | null>
+    + internalRoleLoaded: Signal<boolean>
+    --
+    + login(): void
+    + logout(): void
+    + hasRole(role): boolean
+    + hasAnyRole(roles): boolean
+  }
+  
+  class AuthenticationServiceAdapter {
+    - oidc: OidcSecurityService
+    - _isAuthenticated: WritableSignal<boolean>
+    - _userName: WritableSignal<string | null>
+    - _internalRole: WritableSignal<string | null>
+    - _internalRoleLoaded: WritableSignal<boolean>
+    --
+    - initializeAuth(): void
+    - fetchInternalRole(): Observable<InternalUser>
+    - clearLocalState(): void
+  }
+  
+  class OidcSecurityService <<Library>> {
+    --
+    + checkAuth(): Observable<LoginResponse>
+    + authorize(): void
+    + logoffAndRevokeTokens(): Observable<void>
+    + getAccessToken(): Observable<string>
+  }
+  
+  class AuthInterceptor <<HTTP Interceptor>> {
+    --
+    + intercept(req, next): Observable<HttpEvent>
+    Automatically attaches Bearer token
+    to requests matching secureRoutes
+  }
+  
+  class AuthGuard <<Route Guard>> {
+    --
+    + canActivate(route): Observable<boolean | UrlTree>
+    Checks user authorization
+    before allowing route access
+  }
+}
+
+package "Backend Authentication" {
+  
+  class JwtBearerMiddleware <<Middleware>> {
+    --
+    + ValidateToken(token): ClaimsPrincipal
+    Validates:
+    - Issuer (Keycloak)
+    - Audience (piraeus-spa)
+    - Lifetime (not expired)
+    - Signature (valid)
+  }
+  
+  class RoleAuthorizationHandler <<Authorization Handler>> {
+    --
+    + HandleRequirementAsync(context, requirement): Task
+    1. Extract Keycloak subject ID
+    2. Query database for user
+    3. Check role authorization
+  }
+  
+  class RoleRequirement <<Authorization Requirement>> {
+    - allowedRoles: string[]
+    --
+    Defines which roles can
+    access a resource
+  }
+}
+
+package "External Identity Provider" {
+  
+  class Keycloak <<OIDC Provider>> {
+    --
+    + Authenticate(credentials): AuthCode
+    + ExchangeCode(code): Tokens
+    + RefreshToken(refreshToken): Tokens
+    + RevokeTokens(tokens): void
+    + ValidateToken(token): boolean
+  }
+}
+
+' Relationships
+ApplicationUser --> UserRole : has
+AuthenticationServiceAdapter ..|> IAuthenticationService : implements
+AuthenticationServiceAdapter --> OidcSecurityService : uses
+AuthenticationServiceAdapter --> ApplicationUser : fetches role from
+AuthInterceptor --> OidcSecurityService : gets token from
+AuthGuard --> IAuthenticationService : checks authorization
+JwtBearerMiddleware --> TokenClaims : validates
+JwtBearerMiddleware --> Keycloak : validates with
+RoleAuthorizationHandler --> ApplicationUser : queries
+RoleAuthorizationHandler --> RoleRequirement : checks
+OidcSecurityService --> Keycloak : communicates with
+OidcSecurityService --> AuthenticationSession : manages
+
+note right of AuthenticationSession
+  Tokens stored securely by
+  angular-auth-oidc-client library
+  Not directly accessible to
+  application code
+end note
+
+note right of TokenClaims
+  JWT token contains:
+  - Keycloak subject ID (sub)
+  - User info (name, email)
+  - Realm roles
+  - Expiration time
+  - Issuer/Audience
+end note
+
+note right of AuthInterceptor
+  Automatically attaches token
+  to all requests matching:
+  - /api/*
+  - environment.apiBaseUrl
+end note
+
+note right of JwtBearerMiddleware
+  Validates every API request
+  Rejects if:
+  - Token expired
+  - Invalid signature
+  - Wrong issuer/audience
+end note
+
+note right of RoleAuthorizationHandler
+  Cross-references Keycloak ID
+  with internal database to get
+  application-specific role
+end note
+
+note bottom of Keycloak
+  OAuth2/OIDC compliant
+  Identity Provider
+  Manages:
+  - User authentication
+  - Token issuance
+  - Token refresh
+  - Token revocation
+end note
+
+@enduml
