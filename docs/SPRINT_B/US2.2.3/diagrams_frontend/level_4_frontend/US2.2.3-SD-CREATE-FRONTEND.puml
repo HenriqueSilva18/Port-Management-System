@@ -1,0 +1,142 @@
+@startuml US2.2.3-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - Create Dock (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "DocksCreate\n(/features/docks/create)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "CreateDockUseCase\n(/application/use-cases/dock)" as UseCase
+participant "Dock\n(/domain/models/dock)" as Entity
+participant "Dimensions\n(/domain/models/shared)" as DimensionsVO
+
+' 4. Define Infrastructure Layer
+participant "DockRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "DockMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiDockPost$Json\n(/api/fn/dock)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : dock form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Create Value Objects
+Component -> DimensionsVO : new Dimensions(width, height, depth)
+activate DimensionsVO #BBDEFB
+DimensionsVO --> Component : dimensions
+deactivate DimensionsVO
+
+' Call Use Case
+Component -> UseCase : execute(CreateDockInput)
+activate UseCase #BBDEFB
+
+' Create Domain Entity
+UseCase -> Entity : new Dock('', name, location, coordinates, dimensions, allowedVesselTypes)
+activate Entity #BBDEFB
+Entity -> Entity : validate business rules\n(name, location, dimensions, allowedVesselTypes)
+Entity --> UseCase : dock entity
+deactivate Entity
+
+' Call Repository
+UseCase -> RepoAdapter : create(dock)
+activate RepoAdapter #BBDEFB
+
+' Map to DTO
+RepoAdapter -> Mapper : toDto(dock)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : DockInputDto
+deactivate Mapper
+
+' Call API Function
+RepoAdapter -> ApiFunction : apiDockPost$Json(http, rootUrl, params)
+activate ApiFunction #BBDEFB
+
+' HTTP Request
+ApiFunction -> HttpClient : post(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : POST /api/Dock\n(DockInputDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : INSERT dock in database
+
+' Return from Backend
+Backend --> HttpClient : 201 Created (DockDto)
+deactivate Backend
+HttpClient --> ApiFunction : HttpResponse<DockDto>
+deactivate HttpClient
+ApiFunction --> RepoAdapter : StrictHttpResponse<DockDto>
+deactivate ApiFunction
+
+' Map back to Domain
+RepoAdapter -> Mapper : toDomain(dto)
+activate Mapper #BBDEFB
+Mapper -> DimensionsVO : new Dimensions(depth, maxDraft, length)
+activate DimensionsVO #BBDEFB
+DimensionsVO --> Mapper : dimensions
+deactivate DimensionsVO
+Mapper --> RepoAdapter : Dock entity
+deactivate Mapper
+
+RepoAdapter --> UseCase : Observable<Dock>
+deactivate RepoAdapter
+
+UseCase --> Component : Observable<Dock>
+deactivate UseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_creating_dock')
+Component -> FormBuilder : resetForm()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form reset
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml
+

@@ -1,0 +1,195 @@
+@startuml US2.2.3-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - Update Dock (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "DocksUpdate\n(/features/docks/update)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetDockByIdUseCase\n(/application/use-cases/dock)" as GetUseCase
+participant "UpdateDockUseCase\n(/application/use-cases/dock)" as UpdateUseCase
+participant "Dock\n(/domain/models/dock)" as Entity
+participant "Dimensions\n(/domain/models/shared)" as DimensionsVO
+
+' 4. Define Infrastructure Layer
+participant "DockRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "DockMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiDockIdGet$Json\n(/api/fn/dock)" as GetApiFunction
+participant "apiDockIdPut\n(/api/fn/dock)" as PutApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' ========== PHASE 1: GET DOCK ==========
+
+' DOT KEPT: Interaction with Officer (First GET)
+Officer o-> Component : dock ID was entered
+
+activate Component #BBDEFB
+
+' Call Get Use Case
+Component -> GetUseCase : execute(dockId)
+activate GetUseCase #BBDEFB
+
+' Call Repository
+GetUseCase -> RepoAdapter : findById(id)
+activate RepoAdapter #BBDEFB
+
+' Call API Function
+RepoAdapter -> GetApiFunction : apiDockIdGet$Json(http, rootUrl, { id })
+activate GetApiFunction #BBDEFB
+
+' HTTP Request
+GetApiFunction -> HttpClient : get(url)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : GET /api/Dock/{id}
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : SELECT dock WHERE id = ? in database
+DB o-> Backend : dock data
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (DockDto)
+deactivate Backend
+HttpClient --> GetApiFunction : HttpResponse<DockDto>
+deactivate HttpClient
+GetApiFunction --> RepoAdapter : StrictHttpResponse<DockDto>
+deactivate GetApiFunction
+
+' Map to Domain
+RepoAdapter -> Mapper : toDomain(dto)
+activate Mapper #BBDEFB
+Mapper -> DimensionsVO : new Dimensions(depth, maxDraft, length)
+activate DimensionsVO #BBDEFB
+DimensionsVO --> Mapper : dimensions
+deactivate DimensionsVO
+Mapper --> RepoAdapter : Dock entity
+deactivate Mapper
+
+RepoAdapter --> GetUseCase : Observable<Dock | null>
+deactivate RepoAdapter
+
+GetUseCase --> Component : Observable<Dock | null>
+deactivate GetUseCase
+
+' Populate Form
+Component -> FormBuilder : patchValue(dock data)
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form populated
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : shows all dock data\n(name, location, width, height, depth, allowedVesselTypeNames)
+deactivate Component
+
+' ========== PHASE 2: UPDATE DOCK ==========
+
+' DOT KEPT: Interaction with Officer (UPDATE)
+Officer o-> Component : update form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Create Value Objects
+Component -> DimensionsVO : new Dimensions(width, height, depth)
+activate DimensionsVO #BBDEFB
+DimensionsVO --> Component : dimensions
+deactivate DimensionsVO
+
+' Call Update Use Case
+Component -> UpdateUseCase : execute(UpdateDockInput)
+activate UpdateUseCase #BBDEFB
+
+' Create Domain Entity
+UpdateUseCase -> Entity : new Dock(id, name, location, coordinates, dimensions, allowedVesselTypes)
+activate Entity #BBDEFB
+Entity -> Entity : validate business rules\n(id, name, location, dimensions, allowedVesselTypes)
+Entity --> UpdateUseCase : dock entity
+deactivate Entity
+
+' Call Repository
+UpdateUseCase -> RepoAdapter : update(dock)
+activate RepoAdapter #BBDEFB
+
+' Map to DTO
+RepoAdapter -> Mapper : toDto(dock)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : DockInputDto
+deactivate Mapper
+
+' Call API Function
+RepoAdapter -> PutApiFunction : apiDockIdPut(http, rootUrl, { id, body })
+activate PutApiFunction #BBDEFB
+
+' HTTP Request
+PutApiFunction -> HttpClient : put(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : PUT /api/Dock/{id}\n(DockInputDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : UPDATE dock SET ... WHERE id = ? in database
+
+' Return from Backend
+Backend --> HttpClient : 200 OK
+deactivate Backend
+HttpClient --> PutApiFunction : HttpResponse<void>
+deactivate HttpClient
+PutApiFunction --> RepoAdapter : void
+deactivate PutApiFunction
+
+RepoAdapter --> UpdateUseCase : Observable<Dock>
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : Observable<Dock>
+deactivate UpdateUseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_updating_dock')
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml
+
