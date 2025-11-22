@@ -111,8 +111,9 @@ jobs:
               # Restart services
               systemctl restart rsyslog
               systemctl restart fail2ban
+              
+              # Load auditd rules (no restart needed)
               augenrules --load
-              systemctl restart auditd
               
               echo "Configuration updated"
             else

@@ -106,7 +106,6 @@ cp auditd-ssh.rules /etc/audit/rules.d/ssh-monitor.rules
 chmod 640 /etc/audit/rules.d/ssh-monitor.rules
 augenrules --load
 systemctl enable auditd
-systemctl restart auditd
 
 # Step 7: Configure PAM
 echo "[7/9] Configuring PAM..."
