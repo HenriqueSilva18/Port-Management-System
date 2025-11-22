@@ -62,7 +62,7 @@ export class TextureManager {
       if (texture) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(config.repeat.u, config.repeat.v);
+        texture.repeat.set(config.repeatU, config.repeatV);
       }
     };
 

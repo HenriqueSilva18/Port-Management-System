@@ -201,6 +201,8 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Visualization (3D Layout)
 builder.Services.AddScoped<IVisualizationService, VisualizationService>();
+builder.Services.AddScoped<DataModel.Repository.Visualization.ITextureRepository, DataModel.Repository.Visualization.TextureRepository>();
+builder.Services.AddScoped<ITextureService, TextureService>();
 
 // Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();

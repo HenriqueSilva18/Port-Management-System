@@ -15,6 +15,7 @@ using DataModel.Configuration.VisitNotification;
 using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
 using DataModel.Model.HumanResource;
+using DataModel.Model.Visualization;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -50,6 +51,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<PhysicalResourceOperationalWindowDataModel> PhysicalResourceOperationalWindows { get; set; }
     public virtual DbSet<PhysicalResourceRequiredStaffDataModel> PhysicalResourceRequiredStaff { get; set; }
     public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
+    public virtual DbSet<TextureDataModel> Textures { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

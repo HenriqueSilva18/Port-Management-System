@@ -675,6 +675,62 @@ namespace DataModel.Migrations
                     b.ToTable("SafetyOfficers");
                 });
 
+            modelBuilder.Entity("DataModel.Model.Visualization.TextureDataModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BaseColor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("BumpMap")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("ColorMap")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<double?>("Metalness")
+                        .HasColumnType("double");
+
+                    b.Property<string>("NormalMap")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("ObjectId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("ObjectType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<double>("RepeatU")
+                        .HasColumnType("double");
+
+                    b.Property<double>("RepeatV")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("Roughness")
+                        .HasColumnType("double");
+
+                    b.Property<string>("RoughnessMap")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Texture");
+                });
+
             modelBuilder.Entity("DockDataModelVesselTypeDataModel", b =>
                 {
                     b.Property<string>("AllowedVesselTypesName")

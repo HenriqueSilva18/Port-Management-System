@@ -6,14 +6,16 @@
 import * as THREE from 'three';
 
 export interface TextureConfigDto {
-  objectType: 'dock' | 'vessel' | 'crane' | 'container_yard' | 'warehouse';
-  objectId?: string;       // Optional: specific object ID
-  colorMap: string;        // URL or base64
+  id: number;
+  objectType: string;
+  objectId?: string;
+  colorMap: string;
   roughnessMap?: string;
   bumpMap?: string;
   normalMap?: string;
-  repeat: { u: number; v: number };
-  baseColor: string;       // Hex color for base material
+  repeatU: number;
+  repeatV: number;
+  baseColor: string;
   metalness?: number;
   roughness?: number;
 }
