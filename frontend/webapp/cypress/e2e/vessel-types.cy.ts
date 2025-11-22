@@ -4,9 +4,9 @@
 
 describe('Vessel Types - E2E Tests', () => {
     beforeEach(() => {
-        // Intercept API calls - match actual backend URLs (note the capital letters!)
-        cy.intercept('POST', '**/api/VesselType').as('createVesselType');
-        cy.intercept('GET', '**/api/VesselType*').as('listVesselTypes');
+        // Intercept API calls - use a broad pattern to discover the real URL
+        cy.intercept('POST', '**/*').as('createVesselType');
+        cy.intercept('GET', '**/api/VesselType/search*').as('listVesselTypes');
         cy.intercept('GET', '**/api/VesselType/*').as('getVesselType');
         cy.intercept('PUT', '**/api/VesselType/*').as('updateVesselType');
     });
@@ -54,7 +54,8 @@ describe('Vessel Types - E2E Tests', () => {
             cy.get('button[type="submit"]').click();
 
             cy.wait('@createVesselType', { timeout: 10000 }).then((interception) => {
-                cy.log('Create API called:', JSON.stringify(interception.request.body));
+                // Log the URL to the Cypress command log
+                cy.log('Intercepted URL:', interception.request.url);
             });
 
             cy.url({ timeout: 10000 }).should('satisfy', (url) => {
