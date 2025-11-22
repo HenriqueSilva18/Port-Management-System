@@ -6,12 +6,12 @@ on:
   push:
     branches: [ main, develop, arqsi ]
     paths:
-      - 'frontend/**'
+      - 'frontend/'
       - '.github/workflows/frontend-pipeline.yml'
   pull_request:
     branches: [ main, develop, arqsi ]
     paths:
-      - 'frontend/**'
+      - 'frontend/'
       - '.github/workflows/frontend-pipeline.yml'
 
 jobs:
