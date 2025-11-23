@@ -161,6 +161,10 @@ jobs:
             fi
             
             echo ""
+            echo "Running test suite..."
+            ./test-ssh-alert.sh
+            
+            echo ""
             echo "Deployment complete on ${{ matrix.server.name }}"
           EOF
 

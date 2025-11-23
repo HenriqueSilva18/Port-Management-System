@@ -1,0 +1,119 @@
+name: Deploy Public Folder to DEI
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'security/setup-public-folder.sh'
+      - 'security/test-public-folder.sh'
+      - 'security/auditd-public-folder.rules'
+      - '.github/workflows/deploy-public-folder.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy-public-folder:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        server: 
+          - { name: 'vs926', port: 10926, path: '/root/PiraeusPort' }
+          - { name: 'vs479', port: 10479, path: '/opt/iarti' }
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate scripts
+        run: |
+          echo "Validating scripts..."
+          cd security
+          
+          # Check required files exist
+          for file in setup-public-folder.sh test-public-folder.sh auditd-public-folder.rules; do
+            if [ -f "$file" ]; then
+              echo "$file exists"
+            else
+              echo "$file missing"
+              exit 1
+            fi
+          done
+          
+          # Validate shell scripts
+          bash -n setup-public-folder.sh
+          bash -n test-public-folder.sh
+          
+          echo "All files validated"
+
+      - name: Deploy to ${{ matrix.server.name }}
+        env:
+          SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y sshpass
+          
+          echo "Deploying Public Folder to ${{ matrix.server.name }}..."
+          
+          # Create security directory on remote server
+          sshpass -p "$SSH_PASSWORD" ssh -p ${{ matrix.server.port }} -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+            mkdir -p ${{ matrix.server.path }}/security
+          EOF
+          
+          # Copy configuration files
+          echo "Copying configuration files..."
+          sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
+            security/setup-public-folder.sh \
+            security/test-public-folder.sh \
+            security/auditd-public-folder.rules \
+            security/PUBLIC_FOLDER_GUIDE.md \
+            root@vsgate-ssh.dei.isep.ipp.pt:${{ matrix.server.path }}/security/
+          
+          # Setup public folder
+          echo "Setting up public folder..."
+          sshpass -p "$SSH_PASSWORD" ssh -p ${{ matrix.server.port }} -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+            set -e
+            cd ${{ matrix.server.path }}/security
+            
+            # Make scripts executable
+            chmod +x setup-public-folder.sh test-public-folder.sh
+            
+            # Check if already setup
+            if [ -d "/srv/piraeusport/public" ]; then
+              echo "Public folder already exists. Updating configuration..."
+              
+              # Update audit rules
+              cp auditd-public-folder.rules /etc/audit/rules.d/public-folder.rules
+              augenrules --load
+              
+              # Update documentation
+              cp PUBLIC_FOLDER_GUIDE.md /srv/piraeusport/public/
+              
+              echo "Configuration updated"
+            else
+              echo "Setting up public folder for the first time..."
+              ./setup-public-folder.sh
+            fi
+            
+            # Run test suite
+            echo ""
+            echo "Running test suite..."
+            ./test-public-folder.sh
+            
+            echo ""
+            echo "Deployment complete on ${{ matrix.server.name }}"
+          EOF
+
+      - name: Archive deployment logs
+        if: always()
+        run: |
+          mkdir -p deployment-logs
+          echo "Public Folder Deployment to ${{ matrix.server.name }}" > deployment-logs/${{ matrix.server.name }}-deployment.log
+          echo "Timestamp: $(date)" >> deployment-logs/${{ matrix.server.name }}-deployment.log
+          echo "Status: ${{ job.status }}" >> deployment-logs/${{ matrix.server.name }}-deployment.log
+          
+      - name: Upload deployment artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-folder-deployment-${{ matrix.server.name }}-${{ github.sha }}
+          path: deployment-logs/
+          retention-days: 30
