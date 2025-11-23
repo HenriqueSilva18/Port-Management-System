@@ -152,27 +152,76 @@ if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
     sleep 2
 fi
 
-echo "Simulating 6 SSH login attempts in quick succession..."
+echo "Performing 6 rapid SSH logins to trigger alert..."
+echo "This will exceed the threshold of 5 logins in 20 seconds"
+echo ""
+
+# Perform 6 logins as fast as possible (no delays)
 for i in {1..6}; do
-    echo "Login attempt $i/6"
-    sshpass -p "TestPass123!" ssh -o ConnectTimeout=2 -o StrictHostKeyChecking=no testuser@127.0.0.1 "exit" 2>/dev/null || true
-    sleep 1
+    echo "Login $i/6..."
+    sshpass -p "TestPass123!" ssh -o ConnectTimeout=2 -o StrictHostKeyChecking=no testuser@127.0.0.1 "exit" 2>/dev/null &
 done
 
+# Wait for all background logins to complete
+wait
+
 echo ""
-echo "Waiting for aggregate monitor to detect (10 seconds)..."
-sleep 10
+echo "All logins completed. Waiting 15 seconds for aggregate monitor to detect and send alert..."
+sleep 15
 
 echo ""
 echo "Recent alerts:"
-tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
+tail -n 10 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts logged yet"
 
 echo ""
-echo "Expected: Alert triggered after 5th login"
+echo "Expected: Alert should be logged and email sent to emailappsenderservice@gmail.com"
 
 echo ""
 echo "=========================================="
-echo "  Test 10: Aggregate Monitor Status"
+echo "  Test 10: Monitor Logic Verification"
+echo "=========================================="
+echo ""
+
+# Test the monitor counting logic
+TIME_WINDOW=20
+current_time=$(date +%s)
+cutoff_time=$((current_time - TIME_WINDOW))
+
+echo "Testing login counting logic..."
+echo "Time window: $TIME_WINDOW seconds"
+echo ""
+
+login_count=0
+
+# Get recent successful logins
+while IFS= read -r line; do
+    log_month=$(echo "$line" | awk '{print $1}')
+    log_day=$(echo "$line" | awk '{print $2}')
+    log_time=$(echo "$line" | awk '{print $3}')
+    
+    current_year=$(date +%Y)
+    log_timestamp=$(date -d "$current_year-$log_month-$log_day $log_time" +%s 2>/dev/null)
+    
+    if [ -z "$log_timestamp" ]; then
+        continue
+    fi
+    
+    if [ "$log_timestamp" -ge "$cutoff_time" ]; then
+        ((login_count++))
+    fi
+done < <(grep -E "Accepted (password|publickey)" /var/log/auth.log 2>/dev/null | tail -n 50)
+
+echo "Logins counted in last $TIME_WINDOW seconds: $login_count"
+
+if [ "$login_count" -ge 5 ]; then
+    echo "[ALERT] Threshold exceeded ($login_count >= 5)"
+else
+    echo "[OK] Below threshold (threshold: 5)"
+fi
+
+echo ""
+echo "=========================================="
+echo "  Test 11: Aggregate Monitor Status"
 echo "=========================================="
 echo ""
 
