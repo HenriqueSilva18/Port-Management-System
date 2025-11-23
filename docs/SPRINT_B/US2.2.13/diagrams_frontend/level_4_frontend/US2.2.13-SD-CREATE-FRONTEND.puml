@@ -1,0 +1,117 @@
+@startuml US2.2.13-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Create Qualification (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "QualificationsCreate\n(/features/qualifications/create)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "CreateQualificationUseCase\n(/application/use-cases/qualification)" as UseCase
+participant "Qualification\n(/domain/models/qualification)" as Entity
+
+' 4. Define Infrastructure Layer
+participant "QualificationRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "QualificationMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiQualificationPost$Json\n(/api/fn/qualification)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : validates form data\n(code: alphanumeric max 15)\n(name: 2-150 chars, min 2 words)
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData
+deactivate FormBuilder
+
+Component -> UseCase : execute(formData)
+activate UseCase #BBDEFB
+
+UseCase -> Entity : create(formData)
+activate Entity #BBDEFB
+Entity -> Entity : validates business rules\n(code uniqueness, name format)
+Entity --> UseCase : qualification
+deactivate Entity
+
+UseCase -> RepoAdapter : create(qualification)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Mapper : toDTO(qualification)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : qualificationDTO
+deactivate Mapper
+
+RepoAdapter -> ApiFunction : apiQualificationPost$Json(qualificationDTO)
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : post('/api/Qualification', qualificationDTO)
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : POST /api/Qualification
+activate Backend #BBDEFB
+Backend --> HttpClient : 201 Created (QualificationDTO)
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<QualificationDTO>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<QualificationDTO>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomain(qualificationDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : qualification
+deactivate Mapper
+
+RepoAdapter --> UseCase : qualification
+deactivate RepoAdapter
+
+UseCase --> Component : qualification
+deactivate UseCase
+
+Component -> Component : displays success notification
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message
+
+deactivate Component
+
+@enduml

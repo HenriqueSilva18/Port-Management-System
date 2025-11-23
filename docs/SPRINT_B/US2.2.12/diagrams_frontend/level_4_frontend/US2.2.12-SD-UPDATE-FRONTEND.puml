@@ -1,0 +1,170 @@
+@startuml US2.2.12-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Update Physical Resource (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "ResourcesUpdate\n(/features/resources/update)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetResourceByCodeUseCase\n(/application/use-cases/physical-resource)" as GetUseCase
+participant "UpdateResourceUseCase\n(/application/use-cases/physical-resource)" as UpdateUseCase
+participant "PhysicalResource\n(/domain/models/physical-resource)" as Entity
+
+' 4. Define Infrastructure Layer
+participant "PhysicalResourceRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "PhysicalResourceMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiPhysicalResourceCodeGet$Json\n(/api/fn/physical-resource)" as GetApiFunction
+participant "apiPhysicalResourceCodePut$Json\n(/api/fn/physical-resource)" as PutApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS: LOAD RESOURCE ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : types resource code
+
+activate Component #BBDEFB
+
+Component -> GetUseCase : execute(code)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getByCode(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> GetApiFunction : apiPhysicalResourceCodeGet$Json(code)
+activate GetApiFunction #BBDEFB
+
+GetApiFunction -> HttpClient : get('/api/PhysicalResource/{code}')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (PhysicalResourceDTO)
+deactivate Backend
+
+HttpClient --> GetApiFunction : Observable<PhysicalResourceDTO>
+deactivate HttpClient
+
+GetApiFunction --> RepoAdapter : Observable<PhysicalResourceDTO>
+deactivate GetApiFunction
+
+RepoAdapter -> Mapper : toDomain(physicalResourceDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResource
+deactivate Mapper
+
+RepoAdapter --> GetUseCase : physicalResource
+deactivate RepoAdapter
+
+GetUseCase --> Component : physicalResource
+deactivate GetUseCase
+
+Component -> FormBuilder : patchValue(physicalResource)
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form updated
+deactivate FormBuilder
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays resource data
+
+deactivate Component
+
+' --- INTERACTIONS: UPDATE RESOURCE ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : validates form data\n(code is not editable)
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData
+deactivate FormBuilder
+
+Component -> UpdateUseCase : execute(code, formData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> Entity : update(formData)
+activate Entity #BBDEFB
+Entity -> Entity : validates business rules
+Entity --> UpdateUseCase : physicalResource
+deactivate Entity
+
+UpdateUseCase -> RepoAdapter : update(code, physicalResource)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Mapper : toDTO(physicalResource)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResourceDTO
+deactivate Mapper
+
+RepoAdapter -> PutApiFunction : apiPhysicalResourceCodePut$Json(code, physicalResourceDTO)
+activate PutApiFunction #BBDEFB
+
+PutApiFunction -> HttpClient : put('/api/PhysicalResource/{code}', physicalResourceDTO)
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : PUT /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (PhysicalResourceDTO)
+deactivate Backend
+
+HttpClient --> PutApiFunction : Observable<PhysicalResourceDTO>
+deactivate HttpClient
+
+PutApiFunction --> RepoAdapter : Observable<PhysicalResourceDTO>
+deactivate PutApiFunction
+
+RepoAdapter -> Mapper : toDomain(physicalResourceDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResource
+deactivate Mapper
+
+RepoAdapter --> UpdateUseCase : physicalResource
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : physicalResource
+deactivate UpdateUseCase
+
+Component -> Component : displays success notification
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message
+
+deactivate Component
+
+@enduml

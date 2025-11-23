@@ -1,0 +1,106 @@
+@startuml US2.2.4-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.4 - List/Search Storage Areas (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "StorageAreasSearch\n(/features/storage-areas/search)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "ListStorageAreasUseCase\n(/application/use-cases/storage-area)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "StorageAreaRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "StorageAreaMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiStorageAreaGet$Json\n(/api/fn/storage-area)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : gets filter criteria from form
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : filterCriteria
+deactivate FormBuilder
+
+Component -> UseCase : execute()
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : getAll()
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> ApiFunction : apiStorageAreaGet$Json()
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : get('/api/StorageArea')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/StorageArea
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (StorageAreaDTO[])
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<StorageAreaDTO[]>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<StorageAreaDTO[]>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomainArray(storageAreaDTOs)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : storageAreas[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : storageAreas[]
+deactivate RepoAdapter
+
+UseCase --> Component : storageAreas[]
+deactivate UseCase
+
+Component -> Component : applies client-side filters\n(by name, location, type)
+Component -> Component : updates table data
+
+' DOT KEPT: Response to Officer
+Component o-> Officer : displays filtered storage areas
+
+deactivate Component
+
+@enduml

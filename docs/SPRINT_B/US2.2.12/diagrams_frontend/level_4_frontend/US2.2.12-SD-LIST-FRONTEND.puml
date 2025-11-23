@@ -1,0 +1,106 @@
+@startuml US2.2.12-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - List/Search Physical Resources (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "ResourcesSearch\n(/features/resources/search)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "ListResourcesUseCase\n(/application/use-cases/physical-resource)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "PhysicalResourceRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "PhysicalResourceMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiPhysicalResourceGet$Json\n(/api/fn/physical-resource)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : gets filter criteria from form
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : filterCriteria
+deactivate FormBuilder
+
+Component -> UseCase : execute()
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : getAll()
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> ApiFunction : apiPhysicalResourceGet$Json()
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : get('/api/PhysicalResource')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/PhysicalResource
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (PhysicalResourceDTO[])
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<PhysicalResourceDTO[]>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<PhysicalResourceDTO[]>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomainArray(physicalResourceDTOs)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResources[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : physicalResources[]
+deactivate RepoAdapter
+
+UseCase --> Component : physicalResources[]
+deactivate UseCase
+
+Component -> Component : applies client-side filters\n(by code, description, type, status)
+Component -> Component : updates table data
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays filtered resources
+
+deactivate Component
+
+@enduml

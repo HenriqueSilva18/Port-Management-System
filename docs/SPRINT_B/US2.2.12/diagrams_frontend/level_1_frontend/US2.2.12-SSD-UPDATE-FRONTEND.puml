@@ -1,0 +1,42 @@
+@startuml US2.2.12-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - Update Physical Resource (Frontend)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to update resource page
+activate Frontend #BBDEFB
+Frontend --> Operator : shows update resource form
+deactivate Frontend
+
+Operator -> Frontend : types resource code to update
+activate Frontend #BBDEFB
+Frontend -> Frontend : fetches resource details from backend API
+Frontend --> Operator : shows all resource data\n(description, type, status, setupTime, assignedArea, capacity, qualifications)
+deactivate Frontend
+
+Operator -> Frontend : updates resource data\n(description, status, setupTime, assignedArea, capacity, qualifications)\n and submit form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data\n(code is not editable)
+Frontend -> Frontend : sends update request to backend API
+Frontend --> Operator : displays success message\n(or error message if failed)
+deactivate Frontend
+
+@enduml

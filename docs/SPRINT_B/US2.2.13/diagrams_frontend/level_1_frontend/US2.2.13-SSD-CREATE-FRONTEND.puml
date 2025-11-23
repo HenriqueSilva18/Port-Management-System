@@ -1,0 +1,36 @@
+@startuml US2.2.13-SSD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.13 - Create Qualification (Frontend)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to qualification creation page
+activate Frontend #BBDEFB
+Frontend --> Operator : displays qualification creation form\n(code, name)
+deactivate Frontend
+
+Operator -> Frontend : fills in qualification details\n(code, name)\n and submits form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data\n(code: alphanumeric max 15 chars)\n(name: 2-150 chars, at least 2 words)
+Frontend -> Frontend : sends creation request to backend API
+Frontend --> Operator : displays success message (or error message if failed)
+deactivate Frontend
+
+@enduml

@@ -1,0 +1,98 @@
+@startuml US2.2.13-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - Update Qualification (Frontend - Component Level)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nQualificationsUpdateComponent\n(Presentation)" as Component
+participant "<<component>>\nGetQualificationByCodeUseCase\n(Application)" as GetUseCase
+participant "<<component>>\nUpdateQualificationUseCase\n(Application)" as UpdateUseCase
+participant "<<component>>\nQualificationRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator - Load
+Operator o-> Component : types qualification code
+
+activate Component #BBDEFB
+
+Component -> GetUseCase : execute(code)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getByCode(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/Qualification/{code}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (QualificationDTO)
+deactivate Backend
+
+RepoAdapter --> GetUseCase : qualificationDTO
+deactivate RepoAdapter
+
+GetUseCase --> Component : qualificationDTO
+deactivate GetUseCase
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays qualification data
+
+deactivate Component
+
+' DOT KEPT: Interaction with Operator - Update
+Operator o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> UpdateUseCase : execute(code, updatedData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> RepoAdapter : update(code, updatedData)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : PUT /api/Qualification/{code}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (QualificationDTO)
+deactivate Backend
+
+RepoAdapter --> UpdateUseCase : qualificationDTO
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : qualificationDTO
+deactivate UpdateUseCase
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message
+
+deactivate Component
+
+@enduml

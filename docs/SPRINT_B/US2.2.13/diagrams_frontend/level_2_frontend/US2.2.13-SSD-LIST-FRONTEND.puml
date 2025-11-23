@@ -1,0 +1,40 @@
+@startuml US2.2.13-SSD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.13 - List/Search Qualifications (Frontend - Level 2)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to search qualifications page
+activate Frontend #BBDEFB
+Frontend --> Operator : shows search form with filter options
+deactivate Frontend
+
+Operator -> Frontend : types filter criteria (optional)\n(e.g., by code, name)\n and click search button
+activate Frontend #BBDEFB
+
+Frontend -> Backend : GET /api/Qualification
+activate Backend #BBDEFB
+Backend --> Frontend : returns list of qualifications\n(200 OK with qualification data)
+deactivate Backend
+Frontend -> Frontend : applies client-side filtering\n(by code, name)
+Frontend --> Operator : displays list of qualifications\n(code, name)
+deactivate Frontend
+
+@enduml

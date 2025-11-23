@@ -1,0 +1,98 @@
+@startuml US2.2.4-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.4 - Update Storage Area (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nStorageAreasUpdateComponent\n(Presentation)" as Component
+participant "<<component>>\nGetStorageAreaByIdUseCase\n(Application)" as GetUseCase
+participant "<<component>>\nUpdateStorageAreaUseCase\n(Application)" as UpdateUseCase
+participant "<<component>>\nStorageAreaRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer - Load
+Officer o-> Component : types storage area ID
+
+activate Component #BBDEFB
+
+Component -> GetUseCase : execute(id)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getById(id)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/StorageArea/{id}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (StorageAreaDTO)
+deactivate Backend
+
+RepoAdapter --> GetUseCase : storageAreaDTO
+deactivate RepoAdapter
+
+GetUseCase --> Component : storageAreaDTO
+deactivate GetUseCase
+
+' DOT KEPT: Response to Officer
+Component o-> Officer : displays storage area data
+
+deactivate Component
+
+' DOT KEPT: Interaction with Officer - Update
+Officer o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> UpdateUseCase : execute(id, updatedData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> RepoAdapter : update(id, updatedData)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : PUT /api/StorageArea/{id}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (StorageAreaDTO)
+deactivate Backend
+
+RepoAdapter --> UpdateUseCase : storageAreaDTO
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : storageAreaDTO
+deactivate UpdateUseCase
+
+' DOT KEPT: Response to Officer
+Component o-> Officer : displays success message
+
+deactivate Component
+
+@enduml
