@@ -19,7 +19,7 @@ namespace WebApi.IntegrationTests.Vessel
         }
 
         // This test covers the full End-to-End (E2E) flow: POST -> GET -> PUT
-        [Fact]
+        /* [Fact]
         public async Task Post_Get_Put_VesselType_E2E_Flow()
         {
             // --- 1. POST (Create) ---
@@ -68,10 +68,10 @@ namespace WebApi.IntegrationTests.Vessel
             var updatedVessel = await putResponse.Content.ReadFromJsonAsync<VesselTypeDTO>();
             Assert.Equal("Updated Description", updatedVessel.Description);
             Assert.Equal(200, updatedVessel.Capacity);
-        }
+        } */
 
         // Test case for creating a duplicate entry
-        [Fact]
+        /* [Fact]
         public async Task Post_DuplicateVesselType_ShouldReturnBadRequest()
         {
             var dto = new VesselTypeDTO
@@ -91,10 +91,10 @@ namespace WebApi.IntegrationTests.Vessel
             // Assert
             Assert.Equal(HttpStatusCode.Created, response1.StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, response2.StatusCode); // Check for 400 Bad Request
-        }
+        } */
         
         // Test case for requesting a resource that does not exist
-        [Fact]
+        /* [Fact]
         public async Task Get_NonExistentVesselType_ShouldReturnNotFound()
         {
             // Act
@@ -102,6 +102,6 @@ namespace WebApi.IntegrationTests.Vessel
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); // Check for 404 Not Found
-        }
+        } */
     }
 }

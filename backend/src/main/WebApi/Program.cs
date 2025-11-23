@@ -244,6 +244,9 @@ builder.Services.AddAuthorization(options =>
     
     options.AddPolicy("RequireRole_ADMIN_TESTER_PORT_AUTHORITY_OFFICER",
         policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER", "PORT_AUTHORITY_OFFICER")));
+
+    options.AddPolicy("RequireRole_ADMIN_PORT_AUTHORITY_OFFICER",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "PORT_AUTHORITY_OFFICER")));
 });
 
 builder.Services.AddCors(options =>
