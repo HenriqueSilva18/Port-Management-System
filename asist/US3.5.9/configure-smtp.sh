@@ -41,7 +41,7 @@ cat > /etc/ssmtp/ssmtp.conf << EOF
 # SSMTP Configuration for Gmail
 root=$FROM_EMAIL
 mailhub=$SMTP_HOST:$SMTP_PORT
-hostname=$(hostname -f)
+hostname=localhost
 AuthUser=$SMTP_USER
 AuthPass=$SMTP_PASSWORD
 UseSTARTTLS=YES

@@ -43,7 +43,7 @@ echo "[2/7] Configuring SMTP for email alerts..."
 cat > /etc/ssmtp/ssmtp.conf << 'EOF'
 root=emailappsenderservice@gmail.com
 mailhub=smtp.gmail.com:587
-hostname=$(hostname -f)
+hostname=localhost
 AuthUser=emailappsenderservice@gmail.com
 AuthPass=nsab fpzn cfue qhwq
 UseSTARTTLS=YES
