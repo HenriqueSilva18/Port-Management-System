@@ -1,0 +1,46 @@
+{
+    "validVesselRecord": {
+        "imo": "IMO1008803",
+        "name": "MSC Gulsun",
+        "owner": "Mediterranean Shipping Company",
+        "vesselTypeId": "2"
+    },
+    "anotherValidVesselRecord": {
+        "imo": "IMO1008853",
+        "name": "Ever Given",
+        "owner": "Evergreen Marine Corporation",
+        "vesselTypeId": "3"
+    },
+    "invalidVesselRecord": {
+        "imo": "",
+        "name": "",
+        "owner": "",
+        "vesselTypeId": ""
+    },
+    "vesselRecordWithNumbers": {
+        "imo": "IMO1008918",
+        "name": "Ship123",
+        "owner": "Owner456",
+        "vesselTypeId": "2"
+    },
+    "vesselRecordsList": [
+        {
+            "imo": "IMO1008803",
+            "name": "OOCL Hong Kong",
+            "owner": "Orient Overseas Container Line",
+            "vesselTypeId": "3"
+        },
+        {
+            "imo": "IMO1008853",
+            "name": "Madrid Maersk",
+            "owner": "Maersk Line",
+            "vesselTypeId": "2"
+        },
+        {
+            "imo": "IMO1008918",
+            "name": "CMA CGM Antoine de Saint Exupery",
+            "owner": "CMA CGM Group",
+            "vesselTypeId": "3"
+        }
+    ]
+}
