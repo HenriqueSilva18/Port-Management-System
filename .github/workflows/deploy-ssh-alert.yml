@@ -78,6 +78,7 @@ jobs:
           sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
             asist/US3.5.9/rsyslog-ssh.conf \
             asist/US3.5.9/fail2ban-ssh.conf \
+            asist/US3.5.9/fail2ban-sshd-all-filter.conf \
             asist/US3.5.9/fail2ban-email-action.conf \
             asist/US3.5.9/auditd-ssh.rules \
             asist/US3.5.9/pam-ssh-notify.sh \
@@ -103,6 +104,7 @@ jobs:
               # Update configurations
               cp rsyslog-ssh.conf /etc/rsyslog.d/10-ssh-monitor.conf
               cp fail2ban-ssh.conf /etc/fail2ban/jail.d/ssh-monitor.conf
+              cp fail2ban-sshd-all-filter.conf /etc/fail2ban/filter.d/sshd-all.conf
               cp fail2ban-email-action.conf /etc/fail2ban/action.d/email-alert.conf
               cp auditd-ssh.rules /etc/audit/rules.d/ssh-monitor.rules
               cp pam-ssh-notify.sh /usr/local/bin/
