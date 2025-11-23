@@ -4,12 +4,12 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'security/rsyslog-ssh.conf'
-      - 'security/fail2ban-*.conf'
-      - 'security/auditd-ssh.rules'
-      - 'security/pam-ssh-notify.sh'
-      - 'security/logrotate-ssh-monitor.conf'
-      - 'security/install-ssh-alert.sh'
+      - 'asist/US3.5.9/rsyslog-ssh.conf'
+      - 'asist/US3.5.9/fail2ban-*.conf'
+      - 'asist/US3.5.9/auditd-ssh.rules'
+      - 'asist/US3.5.9/pam-ssh-notify.sh'
+      - 'asist/US3.5.9/logrotate-ssh-monitor.conf'
+      - 'asist/US3.5.9/install-ssh-alert.sh'
       - '.github/workflows/deploy-ssh-alert.yml'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
       - name: Validate configuration files
         run: |
           echo "Validating configuration files..."
-          cd security
+          cd asist/US3.5.9
           
           # Check required files exist
           for file in rsyslog-ssh.conf fail2ban-ssh.conf fail2ban-email-action.conf auditd-ssh.rules pam-ssh-notify.sh logrotate-ssh-monitor.conf install-ssh-alert.sh; do
@@ -76,15 +76,15 @@ jobs:
           # Copy security configuration files
           echo "Copying configuration files..."
           sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
-            security/rsyslog-ssh.conf \
-            security/fail2ban-ssh.conf \
-            security/fail2ban-email-action.conf \
-            security/auditd-ssh.rules \
-            security/pam-ssh-notify.sh \
-            security/logrotate-ssh-monitor.conf \
-            security/configure-smtp.sh \
-            security/install-ssh-alert.sh \
-            security/test-ssh-alert.sh \
+            asist/US3.5.9/rsyslog-ssh.conf \
+            asist/US3.5.9/fail2ban-ssh.conf \
+            asist/US3.5.9/fail2ban-email-action.conf \
+            asist/US3.5.9/auditd-ssh.rules \
+            asist/US3.5.9/pam-ssh-notify.sh \
+            asist/US3.5.9/logrotate-ssh-monitor.conf \
+            asist/US3.5.9/configure-smtp.sh \
+            asist/US3.5.9/install-ssh-alert.sh \
+            asist/US3.5.9/test-ssh-alert.sh \
             root@vsgate-ssh.dei.isep.ipp.pt:${{ matrix.server.path }}/security/
           
           # Install and configure SSH Alert System

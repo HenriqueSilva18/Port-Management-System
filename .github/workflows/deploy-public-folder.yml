@@ -4,9 +4,9 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'security/setup-public-folder.sh'
-      - 'security/test-public-folder.sh'
-      - 'security/auditd-public-folder.rules'
+      - 'asist/US3.5.4/setup-public-folder.sh'
+      - 'asist/US3.5.4/test-public-folder.sh'
+      - 'asist/US3.5.4/auditd-public-folder.rules'
       - '.github/workflows/deploy-public-folder.yml'
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
       - name: Validate scripts
         run: |
           echo "Validating scripts..."
-          cd security
+          cd asist/US3.5.4
           
           # Check required files exist
           for file in setup-public-folder.sh test-public-folder.sh auditd-public-folder.rules; do
@@ -61,10 +61,10 @@ jobs:
           # Copy configuration files
           echo "Copying configuration files..."
           sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
-            security/setup-public-folder.sh \
-            security/test-public-folder.sh \
-            security/auditd-public-folder.rules \
-            security/PUBLIC_FOLDER_GUIDE.md \
+            asist/US3.5.4/setup-public-folder.sh \
+            asist/US3.5.4/test-public-folder.sh \
+            asist/US3.5.4/auditd-public-folder.rules \
+            asist/US3.5.4/PUBLIC_FOLDER_GUIDE.md \
             root@vsgate-ssh.dei.isep.ipp.pt:${{ matrix.server.path }}/security/
           
           # Setup public folder
