@@ -31,4 +31,4 @@ export function apiVesselTypeSearchGet$Json(http: HttpClient, rootUrl: string, p
   );
 }
 
-apiVesselTypeSearchGet$Json.PATH = '/api/VesselType/search';
+apiVesselTypeSearchGet$Json.PATH = '/api/VesselType';

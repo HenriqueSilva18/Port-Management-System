@@ -10,12 +10,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { DocksService } from '../../../core/services/docks.service';
-import { VesselTypesService } from '../../../core/services/vessel-types.service';
-import { TranslationService } from '../../../core/translation.service';
-import { DockInputDto } from '../../../api/models/dock-input-dto';
-import { DockDto } from '../../../api/models/dock-dto';
-import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { Dock } from '@app/domain/models/dock/dock.entity';
+import { VesselType } from '@app/domain/models/vessel/vessel-type.entity';
+import { Coordinates } from '@app/domain/models/shared/coordinates.value-object';
+import { Dimensions } from '@app/domain/models/shared/dimensions.value-object';
+import { GetDockByIdUseCase } from '@app/application/use-cases/dock/get-dock-by-id.use-case';
+import { UpdateDockUseCase } from '@app/application/use-cases/dock/update-dock.use-case';
+import { ListVesselTypesUseCase } from '@app/application/use-cases/vessel/list-vessel-types.use-case';
+import { ValidationError } from '@app/domain/errors/validation.error';
+import { NotFoundError } from '@app/domain/errors/not-found.error';
 
 @Component({
   selector: 'app-docks-update',
@@ -37,9 +41,10 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 })
 export class DocksUpdate implements OnInit {
   private fb = inject(FormBuilder);
-  private api = inject(DocksService);
-  private vesselTypesApi = inject(VesselTypesService);
-  t = inject(TranslationService);
+  private getDockByIdUseCase = inject(GetDockByIdUseCase);
+  private updateDockUseCase = inject(UpdateDockUseCase);
+  private listVesselTypesUseCase = inject(ListVesselTypesUseCase);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
 
   dockLoaded = signal(false);
   loadingFetch = signal(false);
@@ -47,30 +52,31 @@ export class DocksUpdate implements OnInit {
   errorMessage = signal<string | null>(null);
   successMessage = signal<string | null>(null);
 
-  vesselTypesList = signal<VesselTypeDto[]>([]);
+  vesselTypesList = signal<VesselType[]>([]);
   loadingVesselTypes = signal(false);
+  currentCoordinates: Coordinates | null = null;
 
   updateForm = this.fb.group({
     id: ['', [Validators.required]],
     name: ['', [Validators.required, Validators.maxLength(50)]],
     location: ['', [Validators.required]],
-    length: [0, [Validators.required, Validators.min(0.1)]],
+    width: [0, [Validators.required, Validators.min(0.1)]],
+    height: [0, [Validators.required, Validators.min(0.1)]],
     depth: [0, [Validators.required, Validators.min(0.1)]],
-    maxDraft: [0, [Validators.required, Validators.min(0.1)]],
     allowedVesselTypeNames: [[] as string[], [Validators.required, Validators.minLength(1)]]
   });
 
   ngOnInit(): void {
     this.loadingVesselTypes.set(true);
-    this.vesselTypesApi.searchVesselTypes({}).pipe(
+    this.listVesselTypesUseCase.execute().pipe(
       finalize(() => this.loadingVesselTypes.set(false))
     ).subscribe({
-      next: (data) => {
-        this.vesselTypesList.set(data);
+      next: (vesselTypes) => {
+        this.vesselTypesList.set(vesselTypes);
       },
       error: (err) => {
         console.error('Erro a carregar tipos de navio:', err);
-        this.errorMessage.set(this.t.t('error_fetching'));
+        this.errorMessage.set(this.t.translate('error_fetching'));
       }
     });
   }
@@ -86,19 +92,39 @@ export class DocksUpdate implements OnInit {
 
     const id = this.updateForm.value.id!;
 
-    this.api.getDockById({ id }).pipe(
+    this.getDockByIdUseCase.execute(id).pipe(
       finalize(() => this.loadingFetch.set(false))
     ).subscribe({
-      next: (data: DockDto) => {
-        this.updateForm.patchValue(data);
+      next: (dock: Dock | null) => {
+        if (!dock) {
+          this.errorMessage.set(this.t.translate('dock_not_found'));
+          this.dockLoaded.set(false);
+          return;
+        }
+
+        this.currentCoordinates = dock.coordinates;
+
+        // Populate form with dock entity data
+        this.updateForm.patchValue({
+          name: dock.name,
+          location: dock.location,
+          width: dock.dimensions.width,
+          height: dock.dimensions.height,
+          depth: dock.dimensions.depth
+        });
+
         this.updateForm.get('allowedVesselTypeNames')?.setValue(
-          (data.allowedVesselTypeNames ?? [])
+          dock.allowedVesselTypes.map(vt => vt.name)
         );
         this.updateForm.get('id')?.disable();
         this.dockLoaded.set(true);
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching_dock'));
+        if (err instanceof NotFoundError) {
+          this.errorMessage.set(err.message);
+        } else {
+          this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching_dock'));
+        }
         this.dockLoaded.set(false);
       }
     });
@@ -106,7 +132,7 @@ export class DocksUpdate implements OnInit {
 
   onSubmit(): void {
     if (this.updateForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.errorMessage.set(this.t.translate('form_invalid'));
       return;
     }
     this.loadingUpdate.set(true);
@@ -114,28 +140,54 @@ export class DocksUpdate implements OnInit {
     this.successMessage.set(null);
 
     const formValue = this.updateForm.getRawValue();
-    const id = formValue.id!;
 
-    const body: DockInputDto = {
-      name: formValue.name!,
-      location: formValue.location!,
-      length: formValue.length!,
-      depth: formValue.depth!,
-      maxDraft: formValue.maxDraft!,
-      allowedVesselTypeNames: formValue.allowedVesselTypeNames!
-    };
+    try {
+      // Use existing coordinates
+      const coordinates = this.currentCoordinates || new Coordinates(0, 0, 0);
 
-    this.api.updateDock({ id, body }).pipe(
-      finalize(() => this.loadingUpdate.set(false))
-    ).subscribe({
-      next: () => {
-        this.successMessage.set(this.t.t('success_updating_dock'));
-      },
-      error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating_dock'));
-        this.successMessage.set(null);
+      const dimensions = new Dimensions(
+        formValue.width!,
+        formValue.height!,
+        formValue.depth!
+      );
+
+      // Find selected vessel types
+      const selectedVesselTypes = this.vesselTypesList().filter(vt =>
+        formValue.allowedVesselTypeNames!.includes(vt.name)
+      );
+
+      // Execute use case
+      this.updateDockUseCase.execute({
+        id: formValue.id!,
+        name: formValue.name!,
+        location: formValue.location!,
+        coordinates,
+        dimensions,
+        allowedVesselTypes: selectedVesselTypes
+      }).pipe(
+        finalize(() => this.loadingUpdate.set(false))
+      ).subscribe({
+        next: () => {
+          this.successMessage.set(this.t.translate('success_updating_dock'));
+        },
+        error: (err: any) => {
+          if (err instanceof ValidationError) {
+            this.errorMessage.set(err.message);
+          } else {
+            this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating_dock'));
+          }
+          this.successMessage.set(null);
+        }
+      });
+    } catch (err: any) {
+      this.loadingUpdate.set(false);
+      if (err instanceof ValidationError || err instanceof Error) {
+        this.errorMessage.set(err.message);
+      } else {
+        this.errorMessage.set(this.t.translate('error_updating_dock'));
       }
-    });
+      this.successMessage.set(null);
+    }
   }
 
   onClear(): void {
@@ -147,9 +199,9 @@ export class DocksUpdate implements OnInit {
       id: '',
       name: '',
       location: '',
-      length: 0,
+      width: 0,
+      height: 0,
       depth: 0,
-      maxDraft: 0,
       allowedVesselTypeNames: []
     });
     this.updateForm.get('id')?.enable();
@@ -165,6 +217,6 @@ export class DocksUpdate implements OnInit {
     if (err.statusText) {
       return `${err.status} ${err.statusText}`;
     }
-    return this.t.t(defaultKey);
+    return this.t.translate(defaultKey);
   }
 }

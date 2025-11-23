@@ -1,0 +1,36 @@
+@startuml US2.2.3-SSD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.3 - List/Search Docks (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to search docks page
+activate Frontend #BBDEFB
+Frontend --> Officer : shows search form with filter options
+deactivate Frontend
+
+Officer -> Frontend : types filter criteria (optional)\n(e.g., by name, location, vessel type)\n and click search button
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : fetches docks from backend API\n(with or without filters)
+Frontend --> Officer : displays list of docks\n(id, name, location, dimensions, allowedVesselTypes)
+deactivate Frontend
+
+@enduml
+

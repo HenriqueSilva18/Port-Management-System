@@ -1,0 +1,117 @@
+@startuml US2.2.12-SD-REGISTER-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Register Physical Resource (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "ResourcesRegister\n(/features/resources/register)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "RegisterResourceUseCase\n(/application/use-cases/physical-resource)" as UseCase
+participant "PhysicalResource\n(/domain/models/physical-resource)" as Entity
+
+' 4. Define Infrastructure Layer
+participant "PhysicalResourceRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "PhysicalResourceMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiPhysicalResourcePost$Json\n(/api/fn/physical-resource)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : validates form data\n(code: alphanumeric max 20)\n(description: max 255)\n(status: active/inactive/maintenance)
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData
+deactivate FormBuilder
+
+Component -> UseCase : execute(formData)
+activate UseCase #BBDEFB
+
+UseCase -> Entity : create(formData)
+activate Entity #BBDEFB
+Entity -> Entity : validates business rules\n(code uniqueness, capacity validation)
+Entity --> UseCase : physicalResource
+deactivate Entity
+
+UseCase -> RepoAdapter : create(physicalResource)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Mapper : toDTO(physicalResource)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResourceDTO
+deactivate Mapper
+
+RepoAdapter -> ApiFunction : apiPhysicalResourcePost$Json(physicalResourceDTO)
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : post('/api/PhysicalResource', physicalResourceDTO)
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : POST /api/PhysicalResource
+activate Backend #BBDEFB
+Backend --> HttpClient : 201 Created (PhysicalResourceDTO)
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<PhysicalResourceDTO>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<PhysicalResourceDTO>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomain(physicalResourceDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResource
+deactivate Mapper
+
+RepoAdapter --> UseCase : physicalResource
+deactivate RepoAdapter
+
+UseCase --> Component : physicalResource
+deactivate UseCase
+
+Component -> Component : displays success notification
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message
+
+deactivate Component
+
+@enduml

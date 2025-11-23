@@ -1,0 +1,78 @@
+@startuml US2.2.2-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Create Vessel Record (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nVesselRecordCreateComponent\n(Presentation)" as Component
+participant "<<component>>\nCreateVesselRecordUseCase\n(Application)" as UseCase
+participant "<<component>>\nVesselRecordRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : vessel record creation form submitted
+activate Component #BBDEFB
+
+Component -> Component : validates IMO number format\n(seven digits with check digit)
+
+' NO DOTS: Internal System Logic
+Component -> UseCase : execute(vesselRecordData)
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : create(vesselRecord)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : POST /api/Vessel\n(vesselRecordDTO)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : save vessel record in database
+
+' ----------------------------
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : vessel record created success/error
+deactivate Backend
+
+RepoAdapter --> UseCase : vesselRecord
+deactivate RepoAdapter
+
+UseCase --> Component : result (success/error)
+deactivate UseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message\n(or error message if failed)
+deactivate Component
+
+@enduml

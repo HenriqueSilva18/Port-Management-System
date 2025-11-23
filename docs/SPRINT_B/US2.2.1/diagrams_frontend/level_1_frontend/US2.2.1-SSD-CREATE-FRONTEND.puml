@@ -1,0 +1,36 @@
+@startuml US2.2.1-SSD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.1 - Create Vessel Type (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to vessel type creation page
+activate Frontend #BBDEFB
+Frontend --> Officer : displays vessel type creation form\n(name, description, capacity, max rows, bays, tiers)
+deactivate Frontend
+
+Officer -> Frontend : fills in vessel type details\n(name, description, capacity, maxRows, maxBays, maxTier)\n and submits form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Frontend : sends creation request to backend API
+Frontend --> Officer : displays success message (or error message if failed)
+deactivate Frontend
+
+@enduml

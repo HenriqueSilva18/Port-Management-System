@@ -15,7 +15,7 @@ namespace Application.Services.HumanResource
         Task<List<StaffMemberDTO>> GetAllAsync();
 
       
-        Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status);
+        Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status, string qualification);
         
        
         Task<StaffMemberDTO?> UpdateStaffMemberAsync(string mecanographicNumber, StaffMemberDTO staffMemberDTO);

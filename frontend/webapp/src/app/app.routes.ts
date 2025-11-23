@@ -4,6 +4,8 @@ import { Home } from './features/home/home';
 import { canActivateRole } from './core/auth.guard';
 import { AutoLoginAllRoutesGuard } from 'angular-auth-oidc-client';
 import { AccessDeniedComponent } from './features/access-denied/access-denied.component';
+import { PortSceneComponent } from './features/visualization3d/port-scene/port-scene';
+
 
 // Application routes configuration
 export const routes: Routes = [
@@ -70,7 +72,7 @@ export const routes: Routes = [
 					import('./features/docks/docks-menu')
 						.then(m => m.DocksMenu),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER'] },
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
 				children: [
 					{
 						path: 'search',
@@ -288,13 +290,105 @@ export const routes: Routes = [
 							import('./features/notifications/create/notification-create')
 								.then(m => m.NotificationCreate),
 						canActivate: [canActivateRole],
-						data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE'] }
+						data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'ADMIN'] }
 					},
+					{
+						path: 'search',
+						loadComponent: () =>
+							import('./features/notifications/search/notifications-search')
+								.then(m => m.NotificationsSearch),
+						canActivate: [canActivateRole],
+						data: { roles: ['SHIPPING_AGENT_REPRESENTATIVE', 'ADMIN'] }
+					},
+					{
+						path: 'review',
+						loadComponent: () =>
+							import('./features/notifications/review/notifications-review')
+								.then(m => m.NotificationsReview),
+						canActivate: [canActivateRole],
+						data: { roles: ['PORT_AUTHORITY_OFFICER', 'ADMIN'] }
+					}
 				]
+			},
+
+			// --- SCHEDULING ---
+			{
+				path: 'scheduling',
+				loadComponent: () =>
+					import('./features/scheduling/scheduling')
+						.then(m => m.Scheduling),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+			},
+
+			// --- VISUALIZATION ---
+			{
+				path: 'visualization3d',
+				component: PortSceneComponent,
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'TESTER'] }
+			},
+
+			// --- ADMIN ---
+			{
+				path: 'admin',
+				loadComponent: () =>
+					import('./features/admin/admin-menu')
+						.then(m => m.AdminMenu),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'TESTER'] },
+				children: [
+					{
+						path: 'list-users',
+						loadComponent: () =>
+							import('./features/admin/list-users/list-users')
+								.then(m => m.ListUsers)
+					},
+					{
+						path: 'search-users',
+						loadComponent: () =>
+							import('./features/admin/search-users/search-users')
+								.then(m => m.SearchUsers)
+					},
+					{
+						path: 'create-user',
+						loadComponent: () =>
+							import('./features/admin/create-user/create-user')
+								.then(m => m.CreateUser)
+					},
+					{
+						path: 'change-role',
+						loadComponent: () =>
+							import('./features/admin/change-role/change-role')
+								.then(m => m.ChangeRole)
+					},
+					{
+						path: 'resend-activation',
+						loadComponent: () =>
+							import('./features/admin/resend-activation/resend-activation')
+								.then(m => m.ResendActivation)
+					}
+				]
+			},
+
+			// Complete activation (authenticated)
+			{
+				path: 'complete-activation',
+				loadComponent: () =>
+					import('./features/activate/complete-activation.component')
+						.then(m => m.CompleteActivationComponent)
 			},
 
 		]
 	},
 
-	{ path: '**', redirectTo: '' }
+	// Activation route (outside layout to validate token before auth)
+	{
+		path: 'activate',
+		loadComponent: () =>
+			import('./features/activate/activate.component')
+				.then(m => m.ActivateComponent)
+	},
+
+  { path: '**', redirectTo: '' }
 ];

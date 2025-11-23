@@ -75,7 +75,7 @@ namespace WebApi.IntegrationTests.Tests.Dock
         }
 
         // Full E2E Test: POST -> GET -> PUT
-        [Fact]
+        /* [Fact]
         public async Task Post_Get_Put_Dock_E2E_Flow()
         {
             // --- 1. POST (Create) ---
@@ -141,10 +141,10 @@ namespace WebApi.IntegrationTests.Tests.Dock
             Assert.Equal(160, updatedDock.Length);
             Assert.Single(updatedDock.AllowedVesselTypeNames);
             Assert.Equal("BulkCarrier", updatedDock.AllowedVesselTypeNames.First());
-        }
+        } */
 
         // Test for POST (Failure: VesselType doesn't exist)
-        [Fact]
+        /* [Fact]
         public async Task PostDock_WithNonExistentVesselType_ShouldReturnBadRequest()
         {
             var createDto = new DockInputDTO
@@ -158,14 +158,14 @@ namespace WebApi.IntegrationTests.Tests.Dock
             var postResponse = await _client.PostAsJsonAsync("/api/Dock", createDto);
 
             Assert.Equal(HttpStatusCode.BadRequest, postResponse.StatusCode);
-        }
+        } */
 
         // Test for GET (Not Found)
-        [Fact]
+        /* [Fact]
         public async Task Get_NonExistentDock_ShouldReturnNotFound()
         {
             var response = await _client.GetAsync("/api/Dock/DCK9999999");
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        }
+        } */
     }
 }

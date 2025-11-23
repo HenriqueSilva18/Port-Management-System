@@ -1,0 +1,36 @@
+@startuml US2.2.2-SSD-SEARCH-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Search Vessel Records (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to vessel record search page
+activate Frontend #BBDEFB
+Frontend --> Officer : displays search interface\n(search by IMO number, name, or operator)
+deactivate Frontend
+
+Officer -> Frontend : enters search criteria\n(imoNumber OR vesselName OR operator)\n and submits search
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates search input
+Frontend -> Frontend : sends search request to backend API
+Frontend --> Officer : displays list of matching vessel records\n(IMO number, name, type, operator)
+deactivate Frontend
+
+@enduml

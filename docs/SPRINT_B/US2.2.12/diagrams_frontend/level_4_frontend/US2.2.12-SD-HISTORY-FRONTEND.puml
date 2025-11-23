@@ -1,0 +1,106 @@
+@startuml US2.2.12-SD-HISTORY-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - View Resource Status History (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "ResourceHistory\n(/features/resources/history)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetResourceHistoryUseCase\n(/application/use-cases/physical-resource)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "PhysicalResourceRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "ResourceStatusHistoryMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiPhysicalResourceCodeHistoryGet$Json\n(/api/fn/physical-resource)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : view history button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : gets resource code from form
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData (code)
+deactivate FormBuilder
+
+Component -> UseCase : execute(code)
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : getHistory(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> ApiFunction : apiPhysicalResourceCodeHistoryGet$Json(code)
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : get('/api/PhysicalResource/{code}/history')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/PhysicalResource/{code}/history
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (ResourceStatusHistoryDTO[])
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<ResourceStatusHistoryDTO[]>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<ResourceStatusHistoryDTO[]>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomainArray(historyDTOs)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : historyRecords[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : historyRecords[]
+deactivate RepoAdapter
+
+UseCase --> Component : historyRecords[]
+deactivate UseCase
+
+Component -> Component : formats timeline display\n(timestamp, previousStatus → newStatus, reason, changedBy)
+Component -> Component : updates timeline component
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays status history timeline
+
+deactivate Component
+
+@enduml

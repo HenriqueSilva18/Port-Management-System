@@ -1,0 +1,82 @@
+@startuml US2.2.9-SD-UPDATE-FRONTEND-L4
+title US2.2.9 - Update/Complete In-Progress Notification - Level 4 Implementation View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationForm\nComponent" as Component
+participant ":UpdateNotification\nUseCase" as UseCase
+participant ":NotificationRepository\nAdapter" as Adapter
+participant ":NotificationMapper" as Mapper
+participant ":HttpClient" as Http
+participant ":Backend API" as API
+
+activate Rep
+Rep -> Component : updateForm(changes)
+activate Component
+Component -> Component : validateChanges()
+
+Rep -> Component : saveChanges()
+Component -> UseCase : execute(notificationId, changes)
+activate UseCase
+UseCase -> UseCase : validateBusinessRules()
+
+UseCase -> Adapter : update(notificationId, changes)
+activate Adapter
+Adapter -> Mapper : toUpdateDto(changes)
+activate Mapper
+Mapper --> Adapter : updateNotificationDto
+deactivate Mapper
+
+Adapter -> Http : put('/api/Notification/{id}', dto)
+activate Http
+Http -> API : PUT /api/Notification/{id}
+activate API
+API -> API : Get Notification aggregate
+API -> API : Validate status is IN_PROGRESS
+API -> API : notification.UpdateDetails(changes)
+API -> API : Persist changes
+API --> Http : 200 OK\n{id, status: "IN_PROGRESS", ...}
+deactivate API
+Http --> Adapter : HttpResponse
+deactivate Http
+
+Adapter -> Mapper : toDomain(responseDto)
+activate Mapper
+Mapper --> Adapter : notification
+deactivate Mapper
+Adapter --> UseCase : notification
+deactivate Adapter
+
+UseCase --> Component : notification
+deactivate UseCase
+Component --> Rep : showSuccess("Changes saved")
+
+opt Submit for Approval
+    Rep -> Component : submitForApproval()
+    Component -> UseCase : submit(notificationId)
+    activate UseCase
+    UseCase -> Adapter : submit(notificationId)
+    activate Adapter
+    Adapter -> Http : put('/api/Notification/{id}/submit')
+    activate Http
+    Http -> API : PUT /api/Notification/{id}/submit
+    activate API
+    API -> API : notification.Submit()
+    API -> API : Persist changes
+    API --> Http : 200 OK\n{id, status: "SUBMITTED"}
+    deactivate API
+    Http --> Adapter : HttpResponse
+    deactivate Http
+    Adapter --> UseCase : notification
+    deactivate Adapter
+    UseCase --> Component : notification
+    deactivate UseCase
+    Component --> Rep : showSuccess("Notification submitted")
+end
+
+deactivate Component
+deactivate Rep
+
+@enduml

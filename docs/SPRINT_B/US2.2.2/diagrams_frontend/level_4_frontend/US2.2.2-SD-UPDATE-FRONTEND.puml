@@ -1,0 +1,188 @@
+@startuml US2.2.2-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Update Vessel Record (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "VesselRecordsUpdate\n(/features/vessel-records/update)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetVesselRecordByImoUseCase\n(/application/use-cases/vessel-record)" as GetUseCase
+participant "UpdateVesselRecordUseCase\n(/application/use-cases/vessel-record)" as UpdateUseCase
+participant "VesselRecord\n(/domain/models/vessel-record)" as Entity
+participant "ImoNumber\n(/domain/models/shared)" as ImoNumberVO
+
+' 4. Define Infrastructure Layer
+participant "VesselRecordRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "VesselRecordMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiVesselImoNumberGet$Json\n(/api/fn/vessel)" as GetApiFunction
+participant "apiVesselImoNumberPut\n(/api/fn/vessel)" as PutApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' ========== PHASE 1: GET VESSEL RECORD ==========
+
+' DOT KEPT: Interaction with Officer (First GET)
+Officer o-> Component : IMO number was entered
+
+activate Component #BBDEFB
+
+' Call Get Use Case
+Component -> GetUseCase : execute(imoNumber)
+activate GetUseCase #BBDEFB
+
+' Call Repository
+GetUseCase -> RepoAdapter : findByImoNumber(imoNumber)
+activate RepoAdapter #BBDEFB
+
+' Call API Function
+RepoAdapter -> GetApiFunction : apiVesselImoNumberGet$Json(http, rootUrl, { imoNumber })
+activate GetApiFunction #BBDEFB
+
+' HTTP Request
+GetApiFunction -> HttpClient : get(url)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : GET /api/Vessel/{imoNumber}
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : SELECT vessel record WHERE imoNumber = ? in database
+DB o-> Backend : vessel record data
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (VesselRecordDto)
+deactivate Backend
+HttpClient --> GetApiFunction : HttpResponse<VesselRecordDto>
+deactivate HttpClient
+GetApiFunction --> RepoAdapter : StrictHttpResponse<VesselRecordDto>
+deactivate GetApiFunction
+
+' Map to Domain
+RepoAdapter -> Mapper : toDomain(dto)
+activate Mapper #BBDEFB
+Mapper -> ImoNumberVO : new ImoNumber(imoNumber)
+activate ImoNumberVO #BBDEFB
+ImoNumberVO --> Mapper : imoNumber
+deactivate ImoNumberVO
+Mapper --> RepoAdapter : VesselRecord entity
+deactivate Mapper
+
+RepoAdapter --> GetUseCase : Observable<VesselRecord | null>
+deactivate RepoAdapter
+
+GetUseCase --> Component : Observable<VesselRecord | null>
+deactivate GetUseCase
+
+' Populate Form
+Component -> FormBuilder : patchValue(vessel record data)
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form populated\n(IMO number field is read-only)
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : shows all vessel record data\n(IMO number [read-only], name, type, operator)
+deactivate Component
+
+' ========== PHASE 2: UPDATE VESSEL RECORD ==========
+
+' DOT KEPT: Interaction with Officer (UPDATE)
+Officer o-> Component : update form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Call Update Use Case
+Component -> UpdateUseCase : execute(UpdateVesselRecordInput)
+activate UpdateUseCase #BBDEFB
+
+' Create Domain Entity
+UpdateUseCase -> Entity : new VesselRecord(imoNumber, vesselName, vesselType, operator)
+activate Entity #BBDEFB
+Entity -> Entity : validate business rules\n(imoNumber [unchanged], vesselName, vesselType, operator)
+Entity --> UpdateUseCase : vesselRecord entity
+deactivate Entity
+
+' Call Repository
+UpdateUseCase -> RepoAdapter : update(vesselRecord)
+activate RepoAdapter #BBDEFB
+
+' Map to DTO
+RepoAdapter -> Mapper : toDto(vesselRecord)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : VesselRecordInputDto
+deactivate Mapper
+
+' Call API Function
+RepoAdapter -> PutApiFunction : apiVesselImoNumberPut(http, rootUrl, { imoNumber, body })
+activate PutApiFunction #BBDEFB
+
+' HTTP Request
+PutApiFunction -> HttpClient : put(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : PUT /api/Vessel/{imoNumber}\n(VesselRecordInputDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : UPDATE vessel record SET ... WHERE imoNumber = ? in database
+
+' Return from Backend
+Backend --> HttpClient : 200 OK
+deactivate Backend
+HttpClient --> PutApiFunction : HttpResponse<void>
+deactivate HttpClient
+PutApiFunction --> RepoAdapter : void
+deactivate PutApiFunction
+
+RepoAdapter --> UpdateUseCase : Observable<VesselRecord>
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : Observable<VesselRecord>
+deactivate UpdateUseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_updating_vessel_record')
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml

@@ -3,11 +3,13 @@ using System.Threading.Tasks;
 using Application.DTO.Resource;
 using Application.Services.Resource;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace WebApi.Controllers.Resource
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = "RequireRole_ADMIN_TESTER_LOGISTICS_OPERATOR")]
     public class PhysicalResourceController : ControllerBase
     {
         private readonly IPhysicalResourceService _service;

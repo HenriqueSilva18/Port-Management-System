@@ -66,6 +66,15 @@ public class OrganizationRepository : GenericRepository<Organization>, IOrganiza
 
         return _organizationMapper.ToDomain(entry.Entity);
     }
+    
+    public async Task<string> GetLastOrganizationIdAsync()
+    {
+        // Order by the Identifier string descending and get the first one (the "highest" ID)
+        return await _context.Set<OrganizationDataModel>()
+            .OrderByDescending(o => o.Identifier)
+            .Select(o => o.Identifier)
+            .FirstOrDefaultAsync();
+    }
 
     public async Task<Organization> Update(Organization organization, List<string> errorMessages)
     {

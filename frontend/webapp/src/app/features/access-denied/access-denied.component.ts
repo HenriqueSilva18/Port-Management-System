@@ -1,11 +1,11 @@
-﻿import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslationService } from '../../core/translation.service';
-import { AuthService } from '../../core/auth.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
 
 @Component({
   selector: 'app-access-denied',
@@ -16,15 +16,15 @@ import { AuthService } from '../../core/auth.service';
       <mat-card class="denied-card">
         <mat-card-header>
           <mat-icon mat-card-avatar color="warn">error</mat-icon>
-          <mat-card-title>{{ t.t('access_denied_title') }}</mat-card-title>
-          <mat-card-subtitle>{{ t.t('access_denied_subtitle') }}</mat-card-subtitle>
+          <mat-card-title>{{ t.translate('access_denied_title') }}</mat-card-title>
+          <mat-card-subtitle>{{ t.translate('access_denied_subtitle') }}</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <p>{{ getErrorMessage() }}</p>
 
           @if (isInvalidUser) {
             <p class="redirect-message">
-              {{ t.t('access_denied_redirecting') }} {{ countdown() }}s...
+              {{ t.translate('access_denied_redirecting') }} {{ countdown() }}s...
             </p>
           }
 
@@ -33,11 +33,11 @@ import { AuthService } from '../../core/auth.service';
 
           @if (isInvalidUser) {
             <button mat-flat-button color="primary" (click)="doLogin()">
-              {{ t.t('login_now') }}
+              {{ t.translate('login_now') }}
             </button>
           } @else {
             <button mat-stroked-button (click)="goHome()">
-              {{ t.t('back_to_home') }}
+              {{ t.translate('back_to_home') }}
             </button>
           }
 
@@ -53,8 +53,8 @@ import { AuthService } from '../../core/auth.service';
   `]
 })
 export class AccessDeniedComponent implements OnInit, OnDestroy {
-  t = inject(TranslationService);
-  auth = inject(AuthService);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
+  auth = inject(AUTH_SERVICE_TOKEN);
   private router = inject(Router);
 
   countdown = signal(5);
@@ -84,18 +84,18 @@ export class AccessDeniedComponent implements OnInit, OnDestroy {
     const role = this.auth.internalRole();
 
     if (role === 'DEACTIVATED') {
-      return this.t.t('access_denied_inactive');
+      return this.t.translate('access_denied_inactive');
     }
     // Se o papel carregou e é null, "" ou GUEST
     if (this.auth.internalRoleLoaded() && (role === null || role === '' || role === 'GUEST')) {
-      return this.t.t('access_denied_no_role');
+      return this.t.translate('access_denied_no_role');
     }
     // Se o papel é válido mas não tem permissão
     if (role) {
-      return this.t.t('access_denied_unauthorized');
+      return this.t.translate('access_denied_unauthorized');
     }
     // Se ainda está a carregar
-    return this.t.t('loading') + '...';
+    return this.t.translate('loading') + '...';
   }
 
   private startCountdown(): void {

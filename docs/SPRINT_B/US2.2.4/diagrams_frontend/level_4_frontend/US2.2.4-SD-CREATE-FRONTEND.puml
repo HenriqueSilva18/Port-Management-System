@@ -1,0 +1,117 @@
+@startuml US2.2.4-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.4 - Create Storage Area (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "StorageAreasCreate\n(/features/storage-areas/create)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "CreateStorageAreaUseCase\n(/application/use-cases/storage-area)" as UseCase
+participant "StorageArea\n(/domain/models/storage-area)" as Entity
+
+' 4. Define Infrastructure Layer
+participant "StorageAreaRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "StorageAreaMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiStorageAreaPost$Json\n(/api/fn/storage-area)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : validates form data
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData
+deactivate FormBuilder
+
+Component -> UseCase : execute(formData)
+activate UseCase #BBDEFB
+
+UseCase -> Entity : create(formData)
+activate Entity #BBDEFB
+Entity -> Entity : validates business rules
+Entity --> UseCase : storageArea
+deactivate Entity
+
+UseCase -> RepoAdapter : create(storageArea)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Mapper : toDTO(storageArea)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : storageAreaDTO
+deactivate Mapper
+
+RepoAdapter -> ApiFunction : apiStorageAreaPost$Json(storageAreaDTO)
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : post('/api/StorageArea', storageAreaDTO)
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : POST /api/StorageArea
+activate Backend #BBDEFB
+Backend --> HttpClient : 201 Created (StorageAreaDTO)
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<StorageAreaDTO>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<StorageAreaDTO>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomain(storageAreaDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : storageArea
+deactivate Mapper
+
+RepoAdapter --> UseCase : storageArea
+deactivate RepoAdapter
+
+UseCase --> Component : storageArea
+deactivate UseCase
+
+Component -> Component : displays success notification
+
+' DOT KEPT: Response to Officer
+Component o-> Officer : displays success message
+
+deactivate Component
+
+@enduml

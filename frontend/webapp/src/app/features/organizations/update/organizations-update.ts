@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { OrganizationsService } from '../../../core/services/organizations.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { OrganizationDto } from '../../../api/models/organization-dto';
 
 @Component({
@@ -33,7 +33,7 @@ import { OrganizationDto } from '../../../api/models/organization-dto';
 export class OrganizationsUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(OrganizationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	organizationLoaded = signal(false);
@@ -43,7 +43,7 @@ export class OrganizationsUpdate {
 	successMessage = signal<string | null>(null);
 
 	updateForm = this.fb.group({
-		id: ['', [Validators.required, Validators.pattern(/^ORG.*/)]],
+		id: ['', [Validators.required]],
 		legalName: ['', [Validators.required, Validators.maxLength(100)]],
 		alternativeName: ['', [Validators.required, Validators.maxLength(100)]],
 		taxNumber: ['', [Validators.required]],
@@ -91,7 +91,7 @@ export class OrganizationsUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 
@@ -117,7 +117,7 @@ export class OrganizationsUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_organization'));
+				this.successMessage.set(this.t.translate('success_updating_organization'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -155,7 +155,7 @@ export class OrganizationsUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }
 

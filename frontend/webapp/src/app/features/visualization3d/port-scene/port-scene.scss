@@ -1,0 +1,234 @@
+@use '../ui-controls.scss';
+
+:host {
+  display: block;
+  position: fixed;
+  top: 72px; // Header height
+  left: 250px; // Sidebar width
+  right: 0;
+  bottom: 0;
+  width: calc(100vw - 250px); // Full width minus sidebar
+  height: calc(100vh - 72px); // Full height minus header
+  overflow: hidden;
+}
+
+.scene-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, #002f2f 0%, #001f1f 100%);
+  overflow: hidden;
+  position: relative; // For absolute positioned UI elements
+  pointer-events: none; // Allow clicks to pass through to canvas
+  
+  canvas {
+    pointer-events: auto; // Re-enable pointer events on canvas
+  }
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.refresh-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: auto;
+  transition: all 0.2s ease;
+  z-index: 100;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.85);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.control-panel {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 400px;
+  max-height: calc(100vh - 140px);
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 16px;
+  color: #ffffff;
+  pointer-events: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+
+  h3 {
+    margin: 0 0 16px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #4fc3f7;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 8px;
+  }
+
+  .control-group {
+    margin-bottom: 0;
+  }
+
+  .visits-list {
+    max-height: 400px;
+    overflow-y: auto;
+    
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+    }
+
+    .no-visits {
+      text-align: center;
+      padding: 20px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 13px;
+    }
+
+    .visit-item {
+      padding: 12px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      &.selected {
+        background: rgba(79, 195, 247, 0.2);
+        border-color: #4fc3f7;
+      }
+
+      .visit-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 6px;
+        gap: 8px;
+        flex-wrap: wrap;
+
+        strong {
+          font-size: 14px;
+          color: #ffffff;
+          flex: 1;
+          min-width: 0;
+          word-break: break-word;
+        }
+
+        .visit-dock {
+          font-size: 12px;
+          color: #4fc3f7;
+          font-weight: 500;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+      }
+
+      .visit-details {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.7);
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+
+        span {
+          display: block;
+          white-space: normal;
+        }
+      }
+
+      .visit-actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+
+        .action-btn {
+          flex: 1;
+          padding: 6px 10px;
+          font-size: 11px;
+          font-weight: 500;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          border-radius: 4px;
+          background: rgba(255, 255, 255, 0.1);
+          color: #ffffff;
+          cursor: pointer;
+          transition: all 0.2s ease;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+          }
+
+          &.active {
+            background: rgba(79, 195, 247, 0.3);
+            border-color: #4fc3f7;
+            color: #4fc3f7;
+          }
+
+          &.arrival-btn.active {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4caf50;
+            color: #4caf50;
+          }
+
+          &.departure-btn.active {
+            background: rgba(255, 152, 0, 0.3);
+            border-color: #ff9800;
+            color: #ff9800;
+          }
+        }
+      }
+    }
+  }
+}

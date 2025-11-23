@@ -1,0 +1,42 @@
+@startuml scenario-us2210
+title US2.2.10 - View Vessel Visit Notification Status - Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Shipping Agent\nRepresentative" as Rep
+
+rectangle "Vessel Visit Notification Management" {
+  usecase "View All Organization\nNotifications" as UC1
+  usecase "Filter Notifications\n(status, vessel, rep, date)" as UC2
+  usecase "View Notification\nDetails" as UC3
+  usecase "View Dock Assignment\n(if approved)" as UC4
+  usecase "View Rejection Reason\n(if rejected)" as UC5
+  usecase "View Decision\nHistory" as UC6
+}
+
+Rep --> UC1
+UC1 ..> UC2 : <<includes>>
+UC1 ..> UC3 : <<includes>>
+UC3 ..> UC4 : <<extends>>
+UC3 ..> UC5 : <<extends>>
+UC3 ..> UC6 : <<includes>>
+
+note right of UC1
+  Representative can view
+  notifications from all
+  representatives in the
+  same organization.
+end note
+
+note right of UC4
+  Shows assigned dock
+  for approved notifications.
+end note
+
+note right of UC5
+  Shows rejection reason
+  for rejected notifications.
+end note
+
+@enduml

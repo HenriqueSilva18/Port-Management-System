@@ -1,0 +1,142 @@
+@startuml US2.2.2-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.2 - Create Vessel Record (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "VesselRecordsCreate\n(/features/vessel-records/create)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "CreateVesselRecordUseCase\n(/application/use-cases/vessel-record)" as UseCase
+participant "VesselRecord\n(/domain/models/vessel-record)" as Entity
+participant "ImoNumber\n(/domain/models/shared)" as ImoNumberVO
+
+' 4. Define Infrastructure Layer
+participant "VesselRecordRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "VesselRecordMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiVesselPost$Json\n(/api/fn/vessel)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : vessel record form was submitted
+
+activate Component #BBDEFB
+
+' Form Validation
+Component -> FormBuilder : validate form data
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : validation result
+deactivate FormBuilder
+
+' Create Value Objects
+Component -> ImoNumberVO : new ImoNumber(imoNumber)
+activate ImoNumberVO #BBDEFB
+ImoNumberVO -> ImoNumberVO : validate IMO format\n(seven digits with check digit)
+ImoNumberVO --> Component : imoNumber
+deactivate ImoNumberVO
+
+' Call Use Case
+Component -> UseCase : execute(CreateVesselRecordInput)
+activate UseCase #BBDEFB
+
+' Create Domain Entity
+UseCase -> Entity : new VesselRecord(imoNumber, vesselName, vesselType, operator)
+activate Entity #BBDEFB
+Entity -> Entity : validate business rules\n(imoNumber, vesselName, vesselType, operator)
+Entity --> UseCase : vesselRecord entity
+deactivate Entity
+
+' Call Repository
+UseCase -> RepoAdapter : create(vesselRecord)
+activate RepoAdapter #BBDEFB
+
+' Map to DTO
+RepoAdapter -> Mapper : toDto(vesselRecord)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : VesselRecordInputDto
+deactivate Mapper
+
+' Call API Function
+RepoAdapter -> ApiFunction : apiVesselPost$Json(http, rootUrl, params)
+activate ApiFunction #BBDEFB
+
+' HTTP Request
+ApiFunction -> HttpClient : post(url, body)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : POST /api/Vessel\n(VesselRecordInputDto)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : INSERT vessel record in database
+
+' Return from Backend
+Backend --> HttpClient : 201 Created (VesselRecordDto)
+deactivate Backend
+HttpClient --> ApiFunction : HttpResponse<VesselRecordDto>
+deactivate HttpClient
+ApiFunction --> RepoAdapter : StrictHttpResponse<VesselRecordDto>
+deactivate ApiFunction
+
+' Map back to Domain
+RepoAdapter -> Mapper : toDomain(dto)
+activate Mapper #BBDEFB
+Mapper -> ImoNumberVO : new ImoNumber(imoNumber)
+activate ImoNumberVO #BBDEFB
+ImoNumberVO --> Mapper : imoNumber
+deactivate ImoNumberVO
+Mapper --> RepoAdapter : VesselRecord entity
+deactivate Mapper
+
+RepoAdapter --> UseCase : Observable<VesselRecord>
+deactivate RepoAdapter
+
+UseCase --> Component : Observable<VesselRecord>
+deactivate UseCase
+
+' Update UI
+Component -> Component : successMessage.set('success_creating_vessel_record')
+Component -> FormBuilder : resetForm()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : form reset
+deactivate FormBuilder
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml

@@ -1,0 +1,173 @@
+@startuml US3.2.6-SD-ACTIVATION-IMPLEMENTATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.6 - Complete First Access Through Activation Link
+
+participant "<<component>>\nActivate\nComponent" as Activate
+participant "<<rxjs>>\nfirstValueFrom" as RxJS
+participant "<<angular>>\nHttpClient" as Http
+participant "<<browser>>\nSession\nStorage" as Session
+participant "<<controller>>\nUsers\nController" as Controller
+participant "<<service>>\nUser\nService" as UserService
+participant "<<dbcontext>>\nPiraeus\nPort\nContext" as DbContext
+participant "<<component>>\nComplete\nActivation" as Complete
+participant "<<library>>\nOAuth\nService" as OAuth
+
+== Activate Component Implementation ==
+Activate -> Activate : ngOnInit()
+activate Activate #BBDEFB
+Activate -> Activate : extract token from route
+Activate -> Activate : this.token = route.snapshot.queryParamMap.get('token')
+alt token from URL
+    Activate -> Session : sessionStorage.setItem('activationToken', token)
+    activate Session #BBDEFB
+    Session --> Activate : stored
+    deactivate Session
+else token from session
+    Activate -> Session : sessionStorage.getItem('activationToken')
+    activate Session #BBDEFB
+    Session --> Activate : token value
+    deactivate Session
+end
+
+Activate -> Activate : this.loading = true
+Activate -> Activate : validateToken()
+
+== Token Validation Implementation ==
+Activate -> RxJS : firstValueFrom(http.post(...))
+activate RxJS #BBDEFB
+RxJS -> Http : execute request
+activate Http #BBDEFB
+Http -> Http : construct request body\n{ token: this.token }
+Http -> Http : set content-type header
+Http -> Controller : submit validation request
+activate Controller #BBDEFB
+
+Controller -> Controller : extract token from body
+Controller -> Controller : validate token not empty
+Controller -> UserService : retrieve user by token
+activate UserService #BBDEFB
+UserService -> DbContext : query user with token
+activate DbContext #BBDEFB
+DbContext -> DbContext : construct query predicate
+DbContext -> DbContext : execute database query
+DbContext --> UserService : user entity
+deactivate DbContext
+
+UserService -> UserService : verify user exists
+UserService -> UserService : check token expiry\nActivationTokenExpiry > DateTime.UtcNow
+UserService -> UserService : check user status\nStatus != ACTIVE
+UserService -> UserService : log validation success
+UserService -> UserService : transform to DTO
+UserService --> Controller : user data
+deactivate UserService
+
+Controller -> UserService : activate user account
+activate UserService #BBDEFB
+UserService -> UserService : user.Status = UserStatus.ACTIVE
+UserService -> UserService : user.ActivationToken = null
+UserService -> UserService : user.ActivationTokenExpiry = null
+UserService -> DbContext : persist changes
+activate DbContext #BBDEFB
+DbContext -> DbContext : prepare update statement
+DbContext -> DbContext : commit transaction
+DbContext --> UserService : changes persisted
+deactivate DbContext
+UserService -> UserService : log activation complete
+UserService --> Controller : activation confirmed
+deactivate UserService
+
+Controller -> Controller : construct response\n{ valid: true, email, activated: true }
+Controller --> Http : validation successful
+deactivate Controller
+
+Http --> RxJS : response data
+deactivate Http
+RxJS --> Activate : resolved promise
+deactivate RxJS
+deactivate Activate
+
+== Complete Activation Implementation ==
+Complete -> Complete : ngOnInit()
+activate Complete #BBDEFB
+Complete -> Complete : this.loading = true
+Complete -> OAuth : checkAuth()
+activate OAuth #BBDEFB
+OAuth -> OAuth : retrieve stored tokens
+OAuth -> OAuth : validate token expiry
+alt not authenticated
+    OAuth -> OAuth : initiate authorization flow
+    OAuth -> OAuth : construct authorization URL
+    OAuth -> OAuth : redirect to Keycloak
+    note right: user authenticates externally
+    OAuth -> OAuth : handle callback
+    OAuth -> OAuth : exchange authorization code
+    OAuth -> OAuth : store access token
+end
+OAuth --> Complete : authentication verified
+deactivate OAuth
+
+Complete -> Session : sessionStorage.getItem('activationToken')
+activate Session #BBDEFB
+Session --> Complete : activation token
+deactivate Session
+
+alt token exists
+    Complete -> Complete : activateAccount(token)
+    Complete -> OAuth : getAccessToken()
+    activate OAuth #BBDEFB
+    OAuth -> OAuth : retrieve from storage
+    OAuth --> Complete : access token string
+    deactivate OAuth
+    
+    Complete -> Http : construct request
+    activate Http #BBDEFB
+    Http -> Http : create headers object\nAuthorization: Bearer {token}
+    Http -> Http : construct request body\n{ token }
+    Http -> Controller : submit confirmation
+    activate Controller #BBDEFB
+    
+    Controller -> Controller : extract JWT claims\nUser.FindFirstValue(ClaimTypes.Email)
+    Controller -> Controller : authenticatedEmail = claims.email
+    Controller -> Controller : log confirmation\n"User {Email} confirmed activation"
+    Controller -> Controller : construct response\n{ message, alreadyActivated: true }
+    Controller --> Http : confirmation successful
+    deactivate Controller
+    
+    Http --> Complete : response data
+    deactivate Http
+    
+    Complete -> Session : sessionStorage.removeItem('activationToken')
+    activate Session #BBDEFB
+    Session --> Complete : token removed
+    deactivate Session
+    
+    Complete -> Complete : this.loading = false
+    Complete -> Complete : this.success = true
+    Complete -> Complete : setTimeout(() => router.navigate(['/']))
+    deactivate Complete
+    
+else no token
+    Complete -> Complete : this.loading = false
+    Complete -> Complete : this.error = "No activation token found"
+    Complete -> Session : sessionStorage.removeItem('activationToken')
+    activate Session #BBDEFB
+    Session --> Complete : cleared
+    deactivate Session
+    deactivate Complete
+end
+
+@enduml

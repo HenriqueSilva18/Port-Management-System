@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { QualificationsService } from '../../../core/services/qualifications.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { QualificationDto } from '../../../api/models/qualification-dto';
 
 @Component({
@@ -33,7 +33,7 @@ import { QualificationDto } from '../../../api/models/qualification-dto';
 export class QualificationsUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(QualificationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	qualificationLoaded = signal(false);
@@ -72,7 +72,7 @@ export class QualificationsUpdate {
 					this.updateForm.get('code')?.disable();
 					this.qualificationLoaded.set(true);
 				} else {
-					this.errorMessage.set(this.t.t('error_fetching_qualification'));
+					this.errorMessage.set(this.t.translate('error_fetching_qualification'));
 					this.qualificationLoaded.set(false);
 				}
 			},
@@ -85,7 +85,7 @@ export class QualificationsUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 
@@ -101,7 +101,7 @@ export class QualificationsUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_qualification'));
+				this.successMessage.set(this.t.translate('success_updating_qualification'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -130,6 +130,6 @@ export class QualificationsUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }

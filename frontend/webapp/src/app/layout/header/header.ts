@@ -1,10 +1,10 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
 import { CommonModule } from '@angular/common';
-import { TranslationService } from '../../core/translation.service';
-import { AuthService } from '../../core/auth.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
 
 @Component({
   selector: 'app-header',
@@ -15,8 +15,8 @@ import { AuthService } from '../../core/auth.service';
 })
 export class Header {
 
-  auth = inject(AuthService);
-  t = inject(TranslationService);
+  auth = inject(AUTH_SERVICE_TOKEN);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
 
   get isEnglish(): boolean {
     return this.t.lang() === 'en';
@@ -24,7 +24,7 @@ export class Header {
 
   toggleLanguage(event: any) {
     const newLang = event.checked ? 'en' : 'pt';
-    this.t.setLang(newLang);
+    this.t.setLanguage(newLang);
   }
 
   /**
@@ -69,24 +69,24 @@ export class Header {
   get formattedRole(): string {
     // Espera que a chamada API /api/users/me termine
     if (!this.auth.internalRoleLoaded()) {
-      return this.t.t('loading').toUpperCase() + '...';
+      return this.t.translate('loading').toUpperCase() + '...';
     }
 
     const role = this.auth.internalRole();
 
     if (role === 'DEACTIVATED') {
-      return this.t.t('account_deactivated').toUpperCase();
+      return this.t.translate('account_deactivated').toUpperCase();
     }
 
     if (role === 'GUEST') {
-      return this.t.t('GUEST').toUpperCase();
+      return this.t.translate('GUEST').toUpperCase();
     }
 
     if (role) { // "ADMIN", "PORT_AUTHORITY_OFFICER", etc.
-      return this.t.t(role).toUpperCase();
+      return this.t.translate(role).toUpperCase();
     }
 
     // Se for "" (string vazia) ou null
-    return this.t.t('no_role_assigned').toUpperCase();
+    return this.t.translate('no_role_assigned').toUpperCase();
   }
 }

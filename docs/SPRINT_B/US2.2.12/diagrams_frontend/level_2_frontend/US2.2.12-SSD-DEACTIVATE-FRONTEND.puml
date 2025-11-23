@@ -1,0 +1,49 @@
+@startuml US2.2.12-SSD-DEACTIVATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - Deactivate Physical Resource (Frontend - Level 2)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to deactivate resource page
+activate Frontend #BBDEFB
+Frontend --> Operator : shows deactivation form
+deactivate Frontend
+
+Operator -> Frontend : types resource code to deactivate
+activate Frontend #BBDEFB
+Frontend -> Backend : GET /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> Frontend : returns resource details\n(200 OK with resource data)
+deactivate Backend
+Frontend --> Operator : displays current resource data\nand asks for deactivation reason
+deactivate Frontend
+
+Operator -> Frontend : types deactivation reason\nand confirms deactivation
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates reason (required)
+Frontend -> Backend : PATCH /api/PhysicalResource/{code}/deactivate\n(reason)
+activate Backend #BBDEFB
+Backend --> Frontend : returns response\n(200 OK or error)
+deactivate Backend
+Frontend --> Operator : displays success message\n(resource deactivated, reason logged)
+deactivate Frontend
+
+@enduml

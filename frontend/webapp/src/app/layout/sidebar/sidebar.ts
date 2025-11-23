@@ -1,9 +1,8 @@
-import { Component } from '@angular/core';
-import { AuthService } from '../../core/auth.service';
-import { TranslationService } from '../../core/translation.service';
+import { Component, inject } from '@angular/core';
+import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatListItem, MatNavList } from '@angular/material/list';
-import { NgFor, NgIf } from '@angular/common';
 import { MatExpansionPanel, MatExpansionPanelHeader } from '@angular/material/expansion';
 
 interface MenuItem {
@@ -22,8 +21,6 @@ interface MenuItem {
 		RouterLinkActive,
 		MatNavList,
 		MatListItem,
-		NgFor,
-		NgIf,
 		MatExpansionPanel,
 		MatExpansionPanelHeader
 	],
@@ -31,10 +28,8 @@ interface MenuItem {
 })
 export class Sidebar {
 
-	constructor(
-		public auth: AuthService,
-		public t: TranslationService
-	) { }
+	public auth = inject(AUTH_SERVICE_TOKEN);
+	public t = inject(TRANSLATION_SERVICE_TOKEN);
 
 
 
@@ -56,7 +51,7 @@ export class Sidebar {
 				{ label: 'resources', route: '/resources', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'qualifications', route: '/qualifications', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'staff', route: '/staff', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'TESTER'] }
+				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			]
 		},
 		{
@@ -68,10 +63,17 @@ export class Sidebar {
 				{ label: 'notifications', route: '/notifications', roles: ['ADMIN', 'SHIPPING_AGENT_REPRESENTATIVE', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			]
 		},
+    {
+      label: 'visualization3d',
+      route: '/visualization3d',
+      roles: ['ADMIN', 'TESTER']
+    },
 		{
 			label: 'administration',
-			route: '/admin',
-			roles: ['ADMIN', 'TESTER']
+			roles: ['ADMIN', 'TESTER'],
+			children: [
+				{ label: 'users', route: '/admin', roles: ['ADMIN', 'TESTER'] }
+			]
 		}
 	];
 

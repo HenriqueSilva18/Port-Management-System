@@ -1,0 +1,50 @@
+@startuml US2.2.3-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.3 - Update Dock (Frontend - Level 2)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to update dock page
+activate Frontend #BBDEFB
+Frontend --> Officer : shows update dock form
+deactivate Frontend
+
+Officer -> Frontend : types dock ID to update
+activate Frontend #BBDEFB
+Frontend -> Backend : GET /api/Dock/{id}
+activate Backend #BBDEFB
+Backend --> Frontend : returns dock details\n(200 OK with dock data)
+deactivate Backend
+Frontend --> Officer : shows all dock data\n(name, location, width, height, depth, allowedVesselTypeNames)
+deactivate Frontend
+
+Officer -> Frontend : updates dock data (name, location, width, height, depth, allowedVesselTypeNames) \n and submit form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Backend : PUT /api/Dock/{id}\n(updated dock data)
+activate Backend #BBDEFB
+Backend --> Frontend : returns updated dock\n(200 OK or error)
+deactivate Backend
+Frontend --> Officer : displays success message\n(or error message if failed)
+deactivate Frontend
+
+@enduml
+

@@ -1,0 +1,39 @@
+@startuml US2.2.12-SSD-HISTORY-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - View Resource Status History (Frontend - Level 2)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to resource history page
+activate Frontend #BBDEFB
+Frontend --> Operator : shows history search form
+deactivate Frontend
+
+Operator -> Frontend : types resource code\nand clicks view history button
+activate Frontend #BBDEFB
+
+Frontend -> Backend : GET /api/PhysicalResource/{code}/history
+activate Backend #BBDEFB
+Backend --> Frontend : returns status history\n(200 OK with history data)
+deactivate Backend
+Frontend --> Operator : displays status history timeline\n(timestamp, previousStatus, newStatus, reason, changedBy)
+deactivate Frontend
+
+@enduml

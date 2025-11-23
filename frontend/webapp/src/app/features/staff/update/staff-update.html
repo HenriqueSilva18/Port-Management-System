@@ -1,46 +1,46 @@
 <div class="header-action-bar">
 	<a mat-flat-button color="primary" [routerLink]="['../']">
 		<mat-icon>arrow_back</mat-icon>
-		<span>{{ t.t('back_to_menu') }}</span>
+		<span>{{ t.translate('back_to_menu') }}</span>
 	</a>
 </div>
 <mat-card class="form-card mat-elevation-z4">
 	<form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
 		<mat-card-header>
-			<mat-card-title>{{ t.t('staff_update') }}</mat-card-title>
-			<mat-card-subtitle>{{ t.t('staff_update_desc') }}</mat-card-subtitle>
+			<mat-card-title>{{ t.translate('staff_update') }}</mat-card-title>
+			<mat-card-subtitle>{{ t.translate('staff_update_desc') }}</mat-card-subtitle>
 		</mat-card-header>
 		<mat-card-content>
 			<mat-form-field appearance="outline" class="full-width">
-				<mat-label>{{ t.t('mecanographic_number_to_update') }}</mat-label>
+				<mat-label>{{ t.translate('mecanographic_number_to_update') }}</mat-label>
 				<input matInput formControlName="mecanographicNumber" required>
-				<mat-hint>{{ t.t('mecanographic_number_hint') }}</mat-hint>
-				<mat-error *ngIf="updateForm.get('mecanographicNumber')?.hasError('required')">{{ t.t('field_required')
+				<mat-hint>{{ t.translate('mecanographic_number_hint') }}</mat-hint>
+				<mat-error *ngIf="updateForm.get('mecanographicNumber')?.hasError('required')">{{ t.translate('field_required')
 					}}</mat-error>
 			</mat-form-field>
 			@if (staffLoaded()) {
 			<div class="form-grid">
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('name') }}</mat-label>
+					<mat-label>{{ t.translate('name') }}</mat-label>
 					<input matInput formControlName="name">
 					<mat-error *ngIf="updateForm.get('name')?.hasError('maxlength')">{{
-						t.t('field_max_150') }}</mat-error>
+						t.translate('field_max_150') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('email') }}</mat-label>
+					<mat-label>{{ t.translate('email') }}</mat-label>
 					<input matInput type="email" formControlName="email">
-					<mat-error *ngIf="updateForm.get('email')?.hasError('email')">{{ t.t('invalid_email') }}</mat-error>
+					<mat-error *ngIf="updateForm.get('email')?.hasError('email')">{{ t.translate('invalid_email') }}</mat-error>
 					<mat-error *ngIf="updateForm.get('email')?.hasError('maxlength')">{{
-						t.t('field_max_150') }}</mat-error>
+						t.translate('field_max_150') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('phone') }}</mat-label>
+					<mat-label>{{ t.translate('phone') }}</mat-label>
 					<input matInput formControlName="phone">
 					<mat-error *ngIf="updateForm.get('phone')?.hasError('maxlength')">{{
-						t.t('field_max_50') }}</mat-error>
+						t.translate('field_max_50') }}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
-					<mat-label>{{ t.t('status') }}</mat-label>
+					<mat-label>{{ t.translate('status') }}</mat-label>
 					<input matInput formControlName="currentStatus">
 				</mat-form-field>
 			</div>
@@ -56,7 +56,7 @@
 			<span class="spacer"></span>
 			<button mat-stroked-button type="button" (click)="onClear()">
 				<mat-icon>clear</mat-icon>
-				{{ t.t('clear') }}
+				{{ t.translate('clear') }}
 			</button>
 			@if (!staffLoaded()) {
 			<button mat-flat-button color="primary" type="button" (click)="onFetchData()"
@@ -64,7 +64,7 @@
 				@if (!loadingFetch()) {
 				<ng-container>
 					<mat-icon>search</mat-icon>
-					<span>{{ t.t('fetch_data') }}</span>
+					<span>{{ t.translate('fetch_data') }}</span>
 				</ng-container>
 				} @else {
 				<mat-spinner diameter="20"></mat-spinner>
@@ -75,7 +75,7 @@
 				@if (!loadingUpdate()) {
 				<ng-container>
 					<mat-icon>update</mat-icon>
-					<span>{{ t.t('update') }}</span>
+					<span>{{ t.translate('update') }}</span>
 				</ng-container>
 				} @else {
 				<mat-spinner diameter="20"></mat-spinner>

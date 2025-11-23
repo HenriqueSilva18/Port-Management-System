@@ -1,3 +1,5 @@
+using DataModel.Model.Qualification;
+
 namespace DataModel.Mapper.HumanResource
 {
     using System;
@@ -64,6 +66,9 @@ namespace DataModel.Mapper.HumanResource
                 Email = domain.Email,
                 Phone = domain.Phone,
                 CurrentStatus = domain.CurrentStatus.ToString(),
+
+                Qualifications = new List<QualificationDataModel>(),
+
                 OperationalWindows = domain.OperationalWindows
                     .Select(ow => new StaffMemberOperationalWindowDataModel
                     {
@@ -75,6 +80,8 @@ namespace DataModel.Mapper.HumanResource
                     .ToList()
             };
         }
+
+
 
         // ------------------ UPDATE  ------------------
         public bool UpdateDataModel(StaffMemberDataModel dataModel, StaffMember domain)
@@ -95,6 +102,8 @@ namespace DataModel.Mapper.HumanResource
                     EndMinutes = (int)ow.End.TotalMinutes
                 })
                 .ToList();
+            
+            
             
             return true;
         }

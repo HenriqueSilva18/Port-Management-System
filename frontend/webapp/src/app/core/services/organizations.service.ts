@@ -1,31 +1,32 @@
-import { inject, Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
 import { ApiConfiguration } from '../../api/api-configuration';
-import { OrganizationDto } from '../../api/models/organization-dto';
 
-@Injectable({ providedIn: 'root' })
+/**
+ * Legacy organizations service for backward compatibility
+ * Used by non-refactored features
+ */
+@Injectable({
+  providedIn: 'root'
+})
 export class OrganizationsService {
-	private readonly http = inject(HttpClient);
-	private readonly config = inject(ApiConfiguration);
+  private http = inject(HttpClient);
+  private config = inject(ApiConfiguration);
 
-	getAllOrganizations(): Observable<OrganizationDto[]> {
-		return this.http.get<OrganizationDto[]>(`${this.config.rootUrl}/api/Organization`);
-	}
+  // Stub - delegates to API functions
+  getAllOrganizations() {
+    return this.http.get<any[]>(`${this.config.rootUrl}/api/Organization`);
+  }
 
-	getOrganizationById(params: { id: string }): Observable<OrganizationDto> {
-		return this.http.get<OrganizationDto>(`${this.config.rootUrl}/api/Organization/${params.id}`);
-	}
+  getOrganizationById(params: { id: string }) {
+    return this.http.get<any>(`${this.config.rootUrl}/api/Organization/${params.id}`);
+  }
 
-	createOrganization(params: { body: OrganizationDto }): Observable<OrganizationDto> {
-		return this.http.post<OrganizationDto>(`${this.config.rootUrl}/api/Organization`, params.body);
-	}
+  createOrganization(params: { body: any }) {
+    return this.http.post<any>(`${this.config.rootUrl}/api/Organization`, params.body);
+  }
 
-	updateOrganization(params: { id: string; body: OrganizationDto }): Observable<void> {
-		return this.http.put<void>(`${this.config.rootUrl}/api/Organization/${params.id}`, params.body);
-	}
-
-	getOrganizationByTaxNumber(taxNumber: string): Observable<OrganizationDto> {
-		return this.http.get<OrganizationDto>(`${this.config.rootUrl}/api/Organization/tax/${taxNumber}`);
-	}
+  updateOrganization(params: { id: string; body: any }) {
+    return this.http.put<any>(`${this.config.rootUrl}/api/Organization/${params.id}`, params.body);
+  }
 }

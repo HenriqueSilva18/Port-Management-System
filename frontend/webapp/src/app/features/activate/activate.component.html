@@ -1,0 +1,33 @@
+<div class="activate-container">
+  <div class="activate-card">
+    <div class="activate-header">
+      <h1>Account Activation</h1>
+    </div>
+
+    <div class="activate-content">
+      <!-- Loading State -->
+      <div *ngIf="loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Activating your account...</p>
+      </div>
+
+      <!-- Success State -->
+      <div *ngIf="success && !loading" class="success-state">
+        <div class="success-icon">✓</div>
+        <h2>Token Validated!</h2>
+        <p>{{ info || 'Redirecting to sign in...' }}</p>
+        <p class="info-text">Please set your password in Keycloak to complete your account activation.</p>
+      </div>
+
+      <!-- Error State -->
+      <div *ngIf="error && !loading" class="error-state">
+        <div class="error-icon">✕</div>
+        <h2>Activation Failed</h2>
+        <p class="error-message">{{ error }}</p>
+        <div class="error-actions">
+          <button class="btn-secondary" (click)="goHome()">Go to Home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

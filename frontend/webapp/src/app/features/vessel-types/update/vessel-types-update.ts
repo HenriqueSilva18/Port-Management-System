@@ -9,10 +9,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { VesselTypesService } from '../../../core/services/vessel-types.service';
-import { TranslationService } from '../../../core/translation.service';
-import { UpdateVesselTypeDto } from '../../../api/models/update-vessel-type-dto';
-import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { GetVesselTypeByNameUseCase } from '@app/application/use-cases/vessel/get-vessel-type-by-name.use-case';
+import { UpdateVesselTypeUseCase } from '@app/application/use-cases/vessel/update-vessel-type.use-case';
+import { VesselType } from '@app/domain/models/vessel/vessel-type.entity';
+
+// Domain Errors
+import { DomainError } from '@app/domain/errors/domain.error';
+import { ValidationError } from '@app/domain/errors/validation.error';
+import { NotFoundError } from '@app/domain/errors/not-found.error';
+import { BusinessRuleViolationError } from '@app/domain/errors/business-rule-violation.error';
 
 @Component({
   selector: 'app-vessel-types-update',
@@ -33,8 +39,9 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
 })
 export class VesselTypesUpdate {
   private fb = inject(FormBuilder);
-  private api = inject(VesselTypesService);
-  t = inject(TranslationService);
+  private getVesselTypeByNameUseCase = inject(GetVesselTypeByNameUseCase);
+  private updateVesselTypeUseCase = inject(UpdateVesselTypeUseCase);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
   private router = inject(Router);
 
   vesselLoaded = signal(false);
@@ -64,17 +71,38 @@ export class VesselTypesUpdate {
 
     const name = this.updateForm.value.name!;
 
-    this.api.getVesselTypeByName({ name }).pipe(
+    this.getVesselTypeByNameUseCase.execute(name).pipe(
       finalize(() => this.loadingFetch.set(false))
     ).subscribe({
-      next: (data: VesselTypeDto) => {
-        this.updateForm.patchValue(data);
-        this.updateForm.get('name')?.disable();
-        this.vesselLoaded.set(true);
+      next: (vesselType: VesselType | null) => {
+        if (vesselType) {
+          this.updateForm.patchValue({
+            name: vesselType.name,
+            description: vesselType.description,
+            capacity: vesselType.capacity ?? 0,
+            maxBays: vesselType.maxBays ?? 0,
+            maxRows: vesselType.maxRows ?? 0,
+            maxTier: vesselType.maxTier ?? 0
+          });
+          this.updateForm.get('name')?.disable();
+          this.vesselLoaded.set(true);
+        } else {
+          this.errorMessage.set(this.t.translate('error_vessel_type_not_found'));
+          this.vesselLoaded.set(false);
+        }
       },
       error: (err: any) => {
-        if (err.status === 404) {
-          this.errorMessage.set(this.t.t('error_vessel_type_not_found'));
+        // Handle domain errors with user-friendly messages
+        if (err instanceof NotFoundError) {
+          this.errorMessage.set(`${this.t.translate('not_found_error')}: ${err.message}`);
+        } else if (err instanceof ValidationError) {
+          this.errorMessage.set(`${this.t.translate('validation_error')}: ${err.message}`);
+        } else if (err instanceof BusinessRuleViolationError) {
+          this.errorMessage.set(`${this.t.translate('business_rule_error')}: ${err.message}`);
+        } else if (err instanceof DomainError) {
+          this.errorMessage.set(err.message);
+        } else if (err.status === 404) {
+          this.errorMessage.set(this.t.translate('error_vessel_type_not_found'));
         } else {
           this.errorMessage.set(this.getApiErrorMessage(err, 'error_fetching'));
         }
@@ -85,7 +113,7 @@ export class VesselTypesUpdate {
 
   onSubmit(): void {
     if (this.updateForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.errorMessage.set(this.t.translate('form_invalid'));
       return;
     }
 
@@ -94,9 +122,9 @@ export class VesselTypesUpdate {
     this.successMessage.set(null);
 
     const formValue = this.updateForm.getRawValue();
-    const name = formValue.name!;
 
-    const body: UpdateVesselTypeDto = {
+    const input = {
+      name: formValue.name!,
       description: formValue.description ?? undefined,
       capacity: formValue.capacity ?? undefined,
       maxBays: formValue.maxBays ?? undefined,
@@ -104,14 +132,25 @@ export class VesselTypesUpdate {
       maxTier: formValue.maxTier ?? undefined
     };
 
-    this.api.updateVesselType({ name, body }).pipe(
+    this.updateVesselTypeUseCase.execute(input).pipe(
       finalize(() => this.loadingUpdate.set(false))
     ).subscribe({
       next: () => {
-        this.successMessage.set(this.t.t('success_updating'));
+        this.successMessage.set(this.t.translate('success_updating'));
       },
       error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
+        // Handle domain errors with user-friendly messages
+        if (err instanceof ValidationError) {
+          this.errorMessage.set(`${this.t.translate('validation_error')}: ${err.message}`);
+        } else if (err instanceof NotFoundError) {
+          this.errorMessage.set(`${this.t.translate('not_found_error')}: ${err.message}`);
+        } else if (err instanceof BusinessRuleViolationError) {
+          this.errorMessage.set(`${this.t.translate('business_rule_error')}: ${err.message}`);
+        } else if (err instanceof DomainError) {
+          this.errorMessage.set(err.message);
+        } else {
+          this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
+        }
         this.successMessage.set(null);
       }
     });
@@ -144,6 +183,6 @@ export class VesselTypesUpdate {
     if (err.statusText) {
       return `${err.status} ${err.statusText}`;
     }
-    return this.t.t(defaultKey);
+    return this.t.translate(defaultKey);
   }
 }

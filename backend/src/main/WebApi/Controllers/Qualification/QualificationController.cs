@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Application.Services.Qualification;
 using Application.DTO.Qualification;
+using Microsoft.AspNetCore.Authorization;
 using System;
 using System.Threading.Tasks;
 
@@ -8,6 +9,7 @@ namespace WebApi.Controllers.Qualification
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = "RequireRole_ADMIN_TESTER_LOGISTICS_OPERATOR")]
     public class QualificationController : ControllerBase
     {
         private readonly IQualificationService _qualificationService;
@@ -66,26 +68,6 @@ namespace WebApi.Controllers.Qualification
             var qualifications = await _qualificationService.GetQualificationsAsync(code, name);
             return Ok(qualifications);
         }
-
         
-        // DELETE /Qualification/{code}
-        [HttpDelete("{code}")]
-        public async Task<IActionResult> DeleteQualification(string code)
-        {
-            try
-            {
-                var result = await _qualificationService.DeleteQualificationAsync(code);
-                if (!result)
-                {
-                    return NotFound($"Qualification with code '{code}' not found.");
-                }
-                return NoContent(); // Standard 204 response for successful delete
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Catches business rule violations (e.g., "qualification in use")
-                return BadRequest(ex.Message);
-            }
-        }
     }
 }

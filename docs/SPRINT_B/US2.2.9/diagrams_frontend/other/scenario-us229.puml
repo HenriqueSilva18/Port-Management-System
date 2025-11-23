@@ -1,0 +1,29 @@
+@startuml scenario-us229
+title US2.2.9 - Update/Complete In-Progress Notification - Use Case Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Shipping Agent\nRepresentative" as Rep
+
+rectangle "Vessel Visit Notification Management" {
+  usecase "Select In-Progress or\nRejected Notification" as UC1
+  usecase "Update Notification\nDetails" as UC2
+  usecase "Save Changes\n(Keep IN_PROGRESS)" as UC3
+  usecase "Submit for\nApproval" as UC4
+}
+
+Rep --> UC1
+UC1 ..> UC2 : <<includes>>
+UC2 ..> UC3 : <<extends>>
+UC2 ..> UC4 : <<extends>>
+
+note right of UC2
+  Representative can update:
+  - Vessel information
+  - Cargo manifest
+  - Crew information
+  All validation rules apply.
+end note
+
+@enduml

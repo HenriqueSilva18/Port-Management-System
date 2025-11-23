@@ -54,19 +54,9 @@
 	.card-actions {
 		display: flex;
 		justify-content: flex-end;
-		align-items: center;
 		gap: 12px;
 		padding: 16px 24px !important;
 		border-top: 1px solid #eee;
-
-		.spacer {
-			flex: 1 1 auto;
-		}
-
-		.error-message {
-			color: var(--mat-warn-color, #f44336);
-			font-size: 14px;
-		}
 
 		button {
 			border-radius: 8px;

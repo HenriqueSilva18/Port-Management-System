@@ -40,4 +40,4 @@ export function apiNotificationSearchGet$Json(http: HttpClient, rootUrl: string,
   );
 }
 
-apiNotificationSearchGet$Json.PATH = '/api/Notification/search';
+apiNotificationSearchGet$Json.PATH = '/api/Notification';

@@ -23,4 +23,6 @@ public interface IOrganizationRepository : IGenericRepository<Organization>
 	Task<Organization> FindByRepresentativeIdAsync(CitizenId citizenId);
 	
 	Task<bool> OrganizationExists(Identifier id);
+	
+	Task<string> GetLastOrganizationIdAsync();
 }

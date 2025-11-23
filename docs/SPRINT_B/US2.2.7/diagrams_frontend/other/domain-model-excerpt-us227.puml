@@ -1,0 +1,78 @@
+@startuml domain-model-excerpt-us227
+title US2.2.7 - Domain Model Excerpt - Review and Approve/Reject Notifications
+
+skinparam classAttributeIconSize 0
+
+class Notification <<Aggregate Root>> {
+  - id: Identifier
+  - representativeId: CitizenId
+  - organizationId: Identifier
+  - vesselIMO: IMO
+  - status: NotificationStatus
+  - assignedDock: Identifier?
+  - rejectionReason: string?
+  - decisionLog: List<DecisionLogEntry>
+  --
+  + Approve(dockId, officerId)
+  + Reject(reason, officerId)
+}
+
+class DecisionLogEntry <<Value Object>> {
+  - timestamp: DateTime
+  - officerId: CitizenId
+  - decisionOutcome: NotificationStatus
+  - reasonOrDockInfo: string
+}
+
+enum NotificationStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+class Officer <<Entity>> {
+  - citizenId: CitizenId
+  - name: string
+  - role: Role
+}
+
+class Dock <<Aggregate Root>> {
+  - id: Identifier
+  - name: string
+  - allowedVesselTypes: List<VesselType>
+  --
+  + IsAvailable(): bool
+  + CanAccommodate(vesselType): bool
+}
+
+class VesselRecord <<Aggregate Root>> {
+  - imo: IMO
+  - name: string
+  - vesselType: VesselType
+}
+
+Notification "1" *-- "*" DecisionLogEntry : contains
+Notification --> NotificationStatus
+Notification --> Dock : assigned to (when approved)
+Notification --> VesselRecord : references
+DecisionLogEntry --> Officer : made by
+
+note right of Notification::Approve
+  Creates DecisionLogEntry with:
+  - timestamp
+  - officerId
+  - outcome: APPROVED
+  - dockInfo
+end note
+
+note right of Notification::Reject
+  Creates DecisionLogEntry with:
+  - timestamp
+  - officerId
+  - outcome: REJECTED
+  - reason
+end note
+
+@enduml

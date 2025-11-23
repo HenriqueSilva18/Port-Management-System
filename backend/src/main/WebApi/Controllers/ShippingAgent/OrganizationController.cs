@@ -43,10 +43,25 @@ public class OrganizationController : ControllerBase
 
    
     [HttpPost]
-    public async Task<ActionResult<OrganizationDTO>> PostOrganization(OrganizationDTO dto)
+    public async Task<ActionResult<OrganizationDTO>> PostOrganization(OrganizationRegistrationDTO inputDto)
     {
+        // --- This mapping logic is now correct, as 'inputDto' exists ---
+        var organizationDto = new OrganizationDTO
+        {
+            LegalName = inputDto.LegalName,
+            AlternativeName = inputDto.AlternativeName,
+            TaxNumber = inputDto.TaxNumber,
+            Street = inputDto.Street,
+            City = inputDto.City,
+            PostalCode = inputDto.PostalCode,
+            Country = inputDto.Country,
+            Representatives = inputDto.Representatives
+        };
+
         var errorMessages = new List<string>();
-        var resultDto = await _organizationService.Add(dto, errorMessages);
+        
+        // --- STEP 2: Pass the mapped 'organizationDto' to the service ---
+        var resultDto = await _organizationService.Add(organizationDto, errorMessages);
 
         if (resultDto != null)
         {

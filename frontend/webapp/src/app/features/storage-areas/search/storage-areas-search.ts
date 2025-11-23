@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { StorageAreasService } from '../../../core/services/storage-areas.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-storage-areas-search',
@@ -34,7 +34,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class StorageAreasSearch {
 	private fb = inject(FormBuilder);
 	private api = inject(StorageAreasService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 
 	searchForm = this.fb.group({
 		nameFilter: [''],

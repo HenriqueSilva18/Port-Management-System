@@ -1,0 +1,49 @@
+@startuml US2.2.13-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.13 - Update Qualification (Frontend - Level 2)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to update qualification page
+activate Frontend #BBDEFB
+Frontend --> Operator : shows update qualification form
+deactivate Frontend
+
+Operator -> Frontend : types qualification code to update
+activate Frontend #BBDEFB
+Frontend -> Backend : GET /api/Qualification/{code}
+activate Backend #BBDEFB
+Backend --> Frontend : returns qualification details\n(200 OK with qualification data)
+deactivate Backend
+Frontend --> Operator : shows all qualification data\n(code, name)
+deactivate Frontend
+
+Operator -> Frontend : updates qualification data\n(code, name)\n and submit form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Backend : PUT /api/Qualification/{code}\n(updated qualification data)
+activate Backend #BBDEFB
+Backend --> Frontend : returns updated qualification\n(200 OK or error)
+deactivate Backend
+Frontend --> Operator : displays success message\n(or error message if failed)
+deactivate Frontend
+
+@enduml

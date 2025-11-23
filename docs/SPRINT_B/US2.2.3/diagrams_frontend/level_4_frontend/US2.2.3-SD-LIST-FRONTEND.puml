@@ -1,0 +1,121 @@
+@startuml US2.2.3-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - List/Search Docks (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "DocksSearch\n(/features/docks/search)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "ListDocksUseCase\n(/application/use-cases/dock)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "DockRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "DockMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiDockGet$Json\n(/api/fn/dock)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+' Get Filter Criteria
+Component -> FormBuilder : get filter values
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : DockFilters\n(nameFilter, locationFilter, vesselTypeName)
+deactivate FormBuilder
+
+' Call Use Case
+Component -> UseCase : execute()
+activate UseCase #BBDEFB
+
+' Call Repository
+UseCase -> RepoAdapter : findAll()
+activate RepoAdapter #BBDEFB
+
+' Call API Function
+RepoAdapter -> ApiFunction : apiDockGet$Json(http, rootUrl)
+activate ApiFunction #BBDEFB
+
+' HTTP Request
+ApiFunction -> HttpClient : get(url)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : GET /api/Dock
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : SELECT docks from database
+DB o-> Backend : docks data
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (DockDto[])
+deactivate Backend
+HttpClient --> ApiFunction : HttpResponse<DockDto[]>
+deactivate HttpClient
+ApiFunction --> RepoAdapter : StrictHttpResponse<DockDto[]>
+deactivate ApiFunction
+
+' Map DTOs to Domain Entities
+RepoAdapter -> Mapper : dtos.map(dto => toDomain(dto))
+activate Mapper #BBDEFB
+loop for each DTO
+    Mapper -> Mapper : toDomain(dto)\n(create Dimensions, VesselTypes)
+end
+Mapper --> RepoAdapter : Dock[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : Observable<Dock[]>
+deactivate RepoAdapter
+
+UseCase --> Component : Observable<Dock[]>
+deactivate UseCase
+
+' Client-side Filtering
+Component -> Component : apply client-side filtering\n(by name, location, vessel type)
+Component -> Component : results.set(filteredDocks)
+
+' Update UI
+Component -> Component : update table data source
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays list of docks\n(id, name, location, dimensions, allowedVesselTypes)
+deactivate Component
+
+@enduml
+

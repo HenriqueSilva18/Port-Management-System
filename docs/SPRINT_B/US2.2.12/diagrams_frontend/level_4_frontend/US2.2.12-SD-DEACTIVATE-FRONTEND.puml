@@ -1,0 +1,148 @@
+@startuml US2.2.12-SD-DEACTIVATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Deactivate Physical Resource (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "ResourcesDeactivate\n(/features/resources/deactivate)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "GetResourceByCodeUseCase\n(/application/use-cases/physical-resource)" as GetUseCase
+participant "DeactivateResourceUseCase\n(/application/use-cases/physical-resource)" as DeactivateUseCase
+
+' 4. Define Infrastructure Layer
+participant "PhysicalResourceRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "PhysicalResourceMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiPhysicalResourceCodeGet$Json\n(/api/fn/physical-resource)" as GetApiFunction
+participant "apiPhysicalResourceCodeDeactivatePatch$Json\n(/api/fn/physical-resource)" as PatchApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS: LOAD RESOURCE ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : types resource code
+
+activate Component #BBDEFB
+
+Component -> GetUseCase : execute(code)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getByCode(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> GetApiFunction : apiPhysicalResourceCodeGet$Json(code)
+activate GetApiFunction #BBDEFB
+
+GetApiFunction -> HttpClient : get('/api/PhysicalResource/{code}')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (PhysicalResourceDTO)
+deactivate Backend
+
+HttpClient --> GetApiFunction : Observable<PhysicalResourceDTO>
+deactivate HttpClient
+
+GetApiFunction --> RepoAdapter : Observable<PhysicalResourceDTO>
+deactivate GetApiFunction
+
+RepoAdapter -> Mapper : toDomain(physicalResourceDTO)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : physicalResource
+deactivate Mapper
+
+RepoAdapter --> GetUseCase : physicalResource
+deactivate RepoAdapter
+
+GetUseCase --> Component : physicalResource
+deactivate GetUseCase
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays resource data
+
+deactivate Component
+
+' --- INTERACTIONS: DEACTIVATE RESOURCE ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : confirms deactivation with reason
+
+activate Component #BBDEFB
+
+Component -> Component : validates reason (required)
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : formData (reason)
+deactivate FormBuilder
+
+Component -> DeactivateUseCase : execute(code, reason)
+activate DeactivateUseCase #BBDEFB
+
+DeactivateUseCase -> RepoAdapter : deactivate(code, reason)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> PatchApiFunction : apiPhysicalResourceCodeDeactivatePatch$Json(code, reason)
+activate PatchApiFunction #BBDEFB
+
+PatchApiFunction -> HttpClient : patch('/api/PhysicalResource/{code}/deactivate', {reason})
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : PATCH /api/PhysicalResource/{code}/deactivate
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK
+deactivate Backend
+
+HttpClient --> PatchApiFunction : Observable<void>
+deactivate HttpClient
+
+PatchApiFunction --> RepoAdapter : Observable<void>
+deactivate PatchApiFunction
+
+RepoAdapter --> DeactivateUseCase : success
+deactivate RepoAdapter
+
+DeactivateUseCase --> Component : success
+deactivate DeactivateUseCase
+
+Component -> Component : displays success notification
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message\n(resource deactivated, reason logged)
+
+deactivate Component
+
+@enduml

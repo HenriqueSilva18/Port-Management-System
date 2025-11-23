@@ -1,0 +1,12 @@
+{
+	"validNotification": {
+		"vesselIMO": "IMO9876543",
+		"cargoVolume": 5000,
+		"expectedArrivalDate": "2024-12-15",
+		"expectedArrivalTime": "10:00",
+		"expectedDepartureDate": "2024-12-20",
+		"expectedDepartureTime": "16:00",
+		"captainName": "Captain John Smith",
+		"numCrewMembers": 25
+	}
+}

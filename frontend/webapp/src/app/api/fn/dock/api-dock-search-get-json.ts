@@ -33,4 +33,4 @@ export function apiDockSearchGet$Json(http: HttpClient, rootUrl: string, params?
   );
 }
 
-apiDockSearchGet$Json.PATH = '/api/Dock/search';
+apiDockSearchGet$Json.PATH = '/api/Dock';

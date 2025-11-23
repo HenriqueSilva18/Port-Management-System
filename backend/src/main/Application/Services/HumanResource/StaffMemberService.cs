@@ -99,7 +99,7 @@ namespace Application.Services.HumanResource
             Identifier id;
             try { id = new Identifier(mecanographicNumber); } catch { return null; }
 
-            var staff = await _staffMemberRepo.GetByNumberAsync(id);
+            var staff = await _staffMemberRepo.GetByNumberAsync(id, true);
             return staff == null ? null : ToDTO(staff);
         }
 
@@ -107,48 +107,75 @@ namespace Application.Services.HumanResource
         public async Task<List<StaffMemberDTO>> GetAllAsync()
         {
            
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(string.Empty, string.Empty, string.Empty, string.Empty, true);
             return ToDTO(staffMembers).ToList();
         }
 
         // ========== READ: Get ==========
-        public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status)
+        public async Task<IEnumerable<StaffMemberDTO>> GetStaffMembersAsync(string number, string name, string status, string qualification)
         {
-            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status);
+            var staffMembers = await _staffMemberRepo.GetFilteredAsync(number, name, status, qualification, true);
             return ToDTO(staffMembers);
         }
 
         // ========== UPDATE ==========
-        public async Task<StaffMemberDTO?> UpdateStaffMemberAsync(string number, StaffMemberDTO staffDTO)
+        public async Task<StaffMemberDTO?> UpdateStaffMemberAsync(string number, StaffMemberDTO dto)
         {
             Identifier numberIdentifier;
-            try
+            try { numberIdentifier = new Identifier(number); } catch { return null; }
+
+            var staff = await _staffMemberRepo.GetByNumberAsync(numberIdentifier);
+            if (staff == null) return null;
+
+            // 1. Atualizar scalars
+            var newStatus = ParseStatus(dto.CurrentStatus ?? staff.CurrentStatus.ToString());
+            var name = dto.Name ?? staff.Name;
+            var email = dto.Email ?? staff.Email;
+            var phone = dto.Phone ?? staff.Phone;
+
+            staff.UpdateDetails(name, email, phone, newStatus);
+
+            // 2. Atualizar QUALIFICATIONS
+            staff.ClearQualifications();
+
+            if (dto.Qualifications != null)
             {
-                numberIdentifier = new Identifier(number);
+                foreach (var q in dto.Qualifications)
+                {
+                    var qId = new Identifier(q.Code);
+                    var qualification = await _qualificationRepo.GetByCodeAsync(qId);
+
+                    if (qualification != null)
+                        staff.AddQualification(qualification);
+                }
             }
-            catch
+
+            // 3. Atualizar OPERATIONAL WINDOWS
+            staff.ClearOperationalWindows();
+
+            if (dto.OperationalWindows != null)
             {
-                
-                return null;
+                foreach (var ow in dto.OperationalWindows)
+                {
+                    if (!Enum.TryParse<DayOfWeek>(ow.Day, true, out var day))
+                        throw new ArgumentException("Invalid day");
+
+                    if (!TimeSpan.TryParse(ow.StartTime, out var start))
+                        throw new ArgumentException("Invalid start time");
+
+                    if (!TimeSpan.TryParse(ow.EndTime, out var end))
+                        throw new ArgumentException("Invalid end time");
+
+                    staff.AddOperationalWindow(new OperationalWindow(day, start, end));
+                }
             }
 
-            var existingStaff = await _staffMemberRepo.GetByNumberAsync(numberIdentifier);
-            if (existingStaff == null) return null;
-
-            var newStatus = ParseStatus(staffDTO.CurrentStatus ?? existingStaff.CurrentStatus.ToString());
-
-            
-            var name = staffDTO.Name ?? existingStaff.Name;
-            var email = staffDTO.Email ?? existingStaff.Email;
-            var phone = staffDTO.Phone ?? existingStaff.Phone;
-
-            var updatedStaff = _staffMemberFactory.Update(existingStaff, name, email, phone, newStatus);
-
-            await _staffMemberRepo.Update(updatedStaff);
+            await _staffMemberRepo.Update(staff);
             await _unitOfWork.CompleteAsync();
 
-            return ToDTO(updatedStaff);
+            return ToDTO(staff);
         }
+
 
         // ========== ADD QUALIFICATION ==========
         public async Task<StaffMemberDTO?> AddQualificationToStaffMemberAsync(string number, string qualificationCode)

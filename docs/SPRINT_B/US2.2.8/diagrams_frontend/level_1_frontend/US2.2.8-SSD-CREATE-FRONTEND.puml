@@ -1,0 +1,45 @@
+@startuml US2.2.8-SSD-CREATE-FRONTEND
+title US2.2.8 - Create/Submit Vessel Visit Notification - Level 1 System Sequence Diagram
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":System" as System
+
+activate Rep
+Rep -> System : 1. Navigate to Create Notification
+activate System
+System --> Rep : Display notification form
+deactivate System
+
+Rep -> System : 2. Enter vessel information (IMO, arrival, departure)
+activate System
+System --> Rep : Validate and show cargo section
+deactivate System
+
+Rep -> System : 3. Enter cargo manifest (volume, type, containers)
+activate System
+System --> Rep : Validate containers (ISO 6346:2022)
+deactivate System
+
+Rep -> System : 4. Enter crew information (captain, crew count)
+activate System
+System --> Rep : Show safety officer fields if HAZMAT
+deactivate System
+
+alt Save as In Progress
+    Rep -> System : 5a. Save as "In Progress"
+    activate System
+    System --> Rep : Notification saved (status: IN_PROGRESS)
+    deactivate System
+else Submit for Approval
+    Rep -> System : 5b. Submit for Approval
+    activate System
+    System --> Rep : Notification submitted (status: SUBMITTED)
+    deactivate System
+end
+
+deactivate Rep
+
+@enduml

@@ -1,0 +1,113 @@
+@startuml US2.2.3-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - Update Dock (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nDocksUpdateComponent\n(Presentation)" as Component
+participant "<<component>>\nGetDockByIdUseCase\n(Application)" as GetUseCase
+participant "<<component>>\nUpdateDockUseCase\n(Application)" as UpdateUseCase
+participant "<<component>>\nDockRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer (First GET)
+Officer o-> Component : dock ID was entered
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> GetUseCase : execute(dockId)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : findById(id)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/Dock/{id}
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : query dock from database
+Backend <-o DB : dock
+
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : dock data
+deactivate Backend
+
+RepoAdapter --> GetUseCase : dock
+deactivate RepoAdapter
+
+GetUseCase --> Component : dock
+deactivate GetUseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : shows all dock data\n(name, location, width, height, depth, allowedVesselTypeNames)
+deactivate Component
+
+' ----------------------------
+
+' DOT KEPT: Interaction with Officer (UPDATE)
+Officer o-> Component : update form was submitted
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> UpdateUseCase : execute(updatedDockData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> RepoAdapter : update(dock)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : PUT /api/Dock/{id}\n(dockDTO)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : update dock in database
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : dock updated success/error
+deactivate Backend
+
+RepoAdapter --> UpdateUseCase : dock
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : result (success/error)
+deactivate UpdateUseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays success message\n(or error message if failed)
+deactivate Component
+
+@enduml
+

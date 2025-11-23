@@ -1,0 +1,70 @@
+[
+  {
+    "mecanographicNumber": "SM0000001",
+    "name": "John Doe",
+    "email": "john.doe@portauthority.com",
+    "phone": "+351912345678",
+    "currentStatus": "ACTIVE",
+    "qualifications": [
+      {
+        "code": "CRANE_OPERATOR",
+        "name": "STS Crane Operator"
+      },
+      {
+        "code": "FORKLIFT_DRIVER",
+        "name": "Forklift Driver"
+      }
+    ]
+  },
+  {
+    "mecanographicNumber": "SM0000002",
+    "name": "Jane Smith",
+    "email": "jane.smith@portauthority.com",
+    "phone": "+351987654321",
+    "currentStatus": "ACTIVE",
+    "qualifications": [
+      {
+        "code": "TRUCK_DRIVER",
+        "name": "Truck Driver"
+      }
+    ]
+  },
+  {
+    "mecanographicNumber": "SM0000003",
+    "name": "Robert Johnson",
+    "email": "robert.johnson@portauthority.com",
+    "phone": "+351923456789",
+    "currentStatus": "INACTIVE",
+    "qualifications": []
+  },
+  {
+    "mecanographicNumber": "SM0000004",
+    "name": "Maria Silva",
+    "email": "maria.silva@portauthority.com",
+    "phone": "+351934567890",
+    "currentStatus": "ACTIVE",
+    "qualifications": [
+      {
+        "code": "CRANE_OPERATOR",
+        "name": "STS Crane Operator"
+      },
+      {
+        "code": "SAFETY_OFFICER",
+        "name": "Safety Officer"
+      }
+    ]
+  },
+  {
+    "mecanographicNumber": "SM0000005",
+    "name": "Carlos Santos",
+    "email": "carlos.santos@portauthority.com",
+    "phone": "+351945678901",
+    "currentStatus": "ON_LEAVE",
+    "qualifications": [
+      {
+        "code": "FORKLIFT_DRIVER",
+        "name": "Forklift Driver"
+      }
+    ]
+  }
+]

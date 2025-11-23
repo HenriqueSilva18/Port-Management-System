@@ -1,0 +1,17 @@
+{
+    "validDock": {
+        "name": "Dock Alpha",
+        "location": "North Terminal",
+        "width": 50,
+        "height": 20,
+        "depth": 15,
+        "allowedVesselTypeNames": [
+            "Panamax",
+            "Suezmax"
+        ]
+    },
+    "updateDock": {
+        "name": "Dock Alpha",
+        "newWidth": 60
+    }
+}

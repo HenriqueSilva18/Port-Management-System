@@ -1,0 +1,101 @@
+@startuml US3.1.4-SD-FEEDBACK-COMPONENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.1.4 - Feedback Component Level (Level 3)
+
+actor "System User" as User
+participant "<<component>>\nVesselsCreate\n(Component)" as Component
+participant "<<component>>\nReactiveForm" as Form
+participant "<<component>>\nVesselsService" as Service
+participant "<<component>>\nHttpClient" as Http
+participant "<<component>>\nTranslationService" as Translation
+
+activate User #BBDEFB
+
+== Form Validation ==
+User -> Component : fills form fields
+activate Component #BBDEFB
+Component -> Form : patchValue(data)
+activate Form #BBDEFB
+Form -> Form : run validators\n(required, pattern, maxLength)
+Form --> Component : validation state
+deactivate Form
+Component -> Component : form.invalid = true/false
+Component --> User : shows/hides mat-error\nbelow fields
+deactivate Component
+
+== Successful Submission ==
+User -> Component : clicks submit button
+activate Component #BBDEFB
+Component -> Component : errorMessage.set(null)
+Component -> Component : successMessage.set(null)
+Component -> Form : check form.invalid
+activate Form #BBDEFB
+Form --> Component : valid
+deactivate Form
+Component -> Component : loading.set(true)
+Component -> Service : createVesselRecord(body)
+activate Service #BBDEFB
+Service -> Http : post('/api/Vessel', body)
+activate Http #BBDEFB
+Http --> Service : Observable<VesselDTO>
+deactivate Http
+Service --> Component : Observable<VesselDTO>
+deactivate Service
+
+Component -> Component : subscribe to observable
+Component -> Component : finalize(() => loading.set(false))
+Component -> Component : next: success handler
+Component -> Translation : translate('success_creating_vessel')
+activate Translation #BBDEFB
+Translation --> Component : translated message
+deactivate Translation
+Component -> Component : successMessage.set(message)
+Component -> Form : reset()
+activate Form #BBDEFB
+Form --> Component : form cleared
+deactivate Form
+Component --> User : displays success message\n(green text in card actions)
+deactivate Component
+
+== Error Handling ==
+User -> Component : submits with API error
+activate Component #BBDEFB
+Component -> Component : loading.set(true)
+Component -> Service : createVesselRecord(body)
+activate Service #BBDEFB
+Service -> Http : post('/api/Vessel', body)
+activate Http #BBDEFB
+Http --> Service : throwError(400)
+deactivate Http
+Service --> Component : error observable
+deactivate Service
+
+Component -> Component : error: error handler
+Component -> Component : getApiErrorMessage(err, 'error_creating')
+Component -> Component : check err.error.Errors[]
+Component -> Component : check err.error.Message
+Component -> Component : check err.error (string)
+Component -> Translation : translate('error_creating')
+activate Translation #BBDEFB
+Translation --> Component : fallback message
+deactivate Translation
+Component -> Component : errorMessage.set(message)
+Component -> Component : successMessage.set(null)
+Component --> User : displays error message\n(red text in card actions)
+deactivate Component
+
+@enduml

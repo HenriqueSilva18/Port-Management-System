@@ -1,6 +1,6 @@
 ﻿import { Component, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormGroupDirective } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { MatCardModule } from '@angular/material/card';
@@ -9,9 +9,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { VesselTypesService } from '../../../core/services/vessel-types.service';
-import { TranslationService } from '../../../core/translation.service';
-import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { CreateVesselTypeUseCase } from '@app/application/use-cases/vessel/create-vessel-type.use-case';
+
+// Domain Errors
+import { DomainError } from '@app/domain/errors/domain.error';
+import { ValidationError } from '@app/domain/errors/validation.error';
+import { NotFoundError } from '@app/domain/errors/not-found.error';
+import { BusinessRuleViolationError } from '@app/domain/errors/business-rule-violation.error';
 
 @Component({
   selector: 'app-vessel-types-create',
@@ -31,10 +36,9 @@ import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
   styleUrls: ['./vessel-types-create.scss']
 })
 export class VesselTypesCreate {
-  // Injeção de dependências
   private fb = inject(FormBuilder);
-  private api = inject(VesselTypesService);
-  t = inject(TranslationService);
+  private createVesselTypeUseCase = inject(CreateVesselTypeUseCase);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
   private router = inject(Router);
 
   @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
@@ -57,13 +61,13 @@ export class VesselTypesCreate {
     this.successMessage.set(null);
 
     if (this.createForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
+      this.errorMessage.set(this.t.translate('form_invalid'));
       return;
     }
 
     this.loading.set(true);
 
-    const body: VesselTypeDto = {
+    const input = {
       name: this.createForm.value.name!,
       description: this.createForm.value.description!,
       capacity: this.createForm.value.capacity!,
@@ -72,11 +76,11 @@ export class VesselTypesCreate {
       maxTier: this.createForm.value.maxTier!
     };
 
-    this.api.createVesselType({ body }).pipe(
+    this.createVesselTypeUseCase.execute(input).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: () => {
-        this.successMessage.set(this.t.t('success_creating'));
+        this.successMessage.set(this.t.translate('success_creating'));
 
         if (this.formDirective) {
           this.formDirective.resetForm();
@@ -92,18 +96,26 @@ export class VesselTypesCreate {
         });
       },
       error: (err: any) => {
-        console.error('Erro ao criar vessel type:', err);
-
-        let processedMessage = this.t.t('error_creating');
+        let processedMessage = this.t.translate('error_creating');
         let isNameError = false;
 
-        if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+        // Handle domain errors with user-friendly messages
+        if (err instanceof ValidationError) {
+          processedMessage = `${this.t.translate('validation_error')}: ${err.message}`;
+          if (err.message.toLowerCase().includes('name')) {
+            isNameError = true;
+          }
+        } else if (err instanceof NotFoundError) {
+          processedMessage = `${this.t.translate('not_found_error')}: ${err.message}`;
+        } else if (err instanceof BusinessRuleViolationError) {
+          processedMessage = `${this.t.translate('business_rule_error')}: ${err.message}`;
+        } else if (err instanceof DomainError) {
+          processedMessage = err.message;
+        } else if (err.error && Array.isArray(err.error) && err.error.length > 0) {
           processedMessage = err.error[0];
-
           if (processedMessage.toLowerCase().includes('name')) {
             isNameError = true;
           }
-
         } else if (err.error && typeof err.error === 'string') {
           processedMessage = err.error;
         }

@@ -1,0 +1,106 @@
+@startuml US2.2.13-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.13 - List/Search Qualifications (Frontend - Level 4 Implementation)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Presentation Layer
+participant "QualificationsSearch\n(/features/qualifications/search)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "ListQualificationsUseCase\n(/application/use-cases/qualification)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "QualificationRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "QualificationMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiQualificationGet$Json\n(/api/fn/qualification)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+Component -> Component : gets filter criteria from form
+Component -> FormBuilder : getRawValue()
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : filterCriteria
+deactivate FormBuilder
+
+Component -> UseCase : execute()
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : getAll()
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> ApiFunction : apiQualificationGet$Json()
+activate ApiFunction #BBDEFB
+
+ApiFunction -> HttpClient : get('/api/Qualification')
+activate HttpClient #BBDEFB
+
+HttpClient -> Backend : GET /api/Qualification
+activate Backend #BBDEFB
+Backend --> HttpClient : 200 OK (QualificationDTO[])
+deactivate Backend
+
+HttpClient --> ApiFunction : Observable<QualificationDTO[]>
+deactivate HttpClient
+
+ApiFunction --> RepoAdapter : Observable<QualificationDTO[]>
+deactivate ApiFunction
+
+RepoAdapter -> Mapper : toDomainArray(qualificationDTOs)
+activate Mapper #BBDEFB
+Mapper --> RepoAdapter : qualifications[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : qualifications[]
+deactivate RepoAdapter
+
+UseCase --> Component : qualifications[]
+deactivate UseCase
+
+Component -> Component : applies client-side filters\n(by code, name)
+Component -> Component : updates table data
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays filtered qualifications
+
+deactivate Component
+
+@enduml

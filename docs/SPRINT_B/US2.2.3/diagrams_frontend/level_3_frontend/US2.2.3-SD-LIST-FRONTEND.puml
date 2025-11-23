@@ -1,0 +1,83 @@
+@startuml US2.2.3-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.3 - List/Search Docks (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nDocksSearchComponent\n(Presentation)" as Component
+participant "<<component>>\nListDocksUseCase\n(Application)" as UseCase
+participant "<<component>>\nDockRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> UseCase : execute()
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : findAll()
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/Dock
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : query docks from database
+DB o-> Backend : docks list
+
+
+' ----------------------------
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : docks list
+deactivate Backend
+
+RepoAdapter --> UseCase : docksList
+deactivate RepoAdapter
+
+UseCase --> Component : docksList
+deactivate UseCase
+
+' NO DOTS: Client-side filtering
+Component -> Component : applies client-side filtering\n(by name, location, vessel type)
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays list of docks\n(id, name, location, dimensions, allowedVesselTypes)
+deactivate Component
+
+@enduml
+

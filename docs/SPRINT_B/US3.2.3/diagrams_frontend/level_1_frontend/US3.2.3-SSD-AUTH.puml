@@ -1,0 +1,79 @@
+@startuml US3.2.3-SSD-AUTH
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US3.2.3 - Secure Session Management
+
+actor "System User" as User
+participant "<<system (C4)>>\nPort Management SPA" as SPA
+participant "<<system (C4)>>\nKeycloak (OIDC)" as Keycloak
+participant "<<system (C4)>>\nBackend API" as API
+
+activate User #BBDEFB
+
+== Initial Login ==
+User -> SPA : accesses application
+activate SPA #BBDEFB
+SPA -> Keycloak : redirects to login
+activate Keycloak #BBDEFB
+Keycloak --> User : shows login page
+deactivate SPA
+User -> Keycloak : enters credentials
+Keycloak -> Keycloak : validates credentials
+Keycloak --> User : redirects with auth code
+activate SPA #BBDEFB
+User -> SPA : callback with auth code
+SPA -> Keycloak : exchanges code for tokens
+Keycloak --> SPA : access token + refresh token
+deactivate Keycloak
+SPA -> SPA : stores tokens securely
+SPA --> User : shows application
+deactivate SPA
+
+== Authenticated API Request ==
+User -> SPA : performs action
+activate SPA #BBDEFB
+SPA -> API : API request + Bearer token
+activate API #BBDEFB
+API -> API : validates token\n(issuer, audience, lifetime)
+API --> SPA : response
+deactivate API
+SPA --> User : displays result
+deactivate SPA
+
+== Silent Token Refresh ==
+SPA -> SPA : detects token near expiry\n(60 seconds before)
+activate SPA #BBDEFB
+SPA -> Keycloak : silent refresh request\n(refresh token)
+activate Keycloak #BBDEFB
+Keycloak -> Keycloak : validates refresh token
+Keycloak --> SPA : new access token
+deactivate Keycloak
+SPA -> SPA : updates stored token
+SPA --> User : continues session\n(no interruption)
+deactivate SPA
+
+== Logout ==
+User -> SPA : clicks logout
+activate SPA #BBDEFB
+SPA -> Keycloak : revoke tokens
+activate Keycloak #BBDEFB
+Keycloak --> SPA : tokens revoked
+deactivate Keycloak
+SPA -> SPA : clears local state
+SPA --> User : redirects to login
+deactivate SPA
+
+@enduml

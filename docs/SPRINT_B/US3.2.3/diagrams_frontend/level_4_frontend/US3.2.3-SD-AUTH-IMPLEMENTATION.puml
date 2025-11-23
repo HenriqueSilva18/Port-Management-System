@@ -1,0 +1,211 @@
+@startuml US3.2.3-SD-AUTH-IMPLEMENTATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.3 - Implementation Details (Level 4)
+
+participant "<<config>>\nauth.config.ts" as Config
+participant "<<service>>\nAuthentication\nServiceAdapter" as AuthAdapter
+participant "<<library>>\nOidcSecurity\nService" as OIDC
+participant "<<rxjs>>\nObservable" as Observable
+participant "<<angular>>\nSignal" as Signal
+participant "<<interceptor>>\nauthInterceptor" as Interceptor
+participant "<<guard>>\ncanActivateRole" as Guard
+participant "<<backend>>\nJWT Middleware" as JWTMiddleware
+participant "<<backend>>\nRole\nAuthorization\nHandler" as RoleHandler
+participant "<<database>>\nPiraeusPort\nContext" as Database
+
+== Configuration Loading ==
+Config -> Config : load environment variables
+activate Config #BBDEFB
+Config -> Config : authority = KEYCLOAK_AUTHORITY
+Config -> Config : clientId = KEYCLOAK_CLIENT_ID
+Config -> Config : silentRenew = true
+Config -> Config : useRefreshToken = true
+Config -> Config : renewTimeBeforeTokenExpiresInSeconds = 60
+Config -> Config : secureRoutes = ['/api', apiBaseUrl]
+deactivate Config
+
+== Service Initialization ==
+AuthAdapter -> AuthAdapter : constructor()
+activate AuthAdapter #BBDEFB
+AuthAdapter -> Signal : _isAuthenticated = signal(false)
+activate Signal #BBDEFB
+Signal --> AuthAdapter : WritableSignal<boolean>
+deactivate Signal
+AuthAdapter -> Signal : _userName = signal<string | null>(null)
+activate Signal #BBDEFB
+Signal --> AuthAdapter : WritableSignal<string | null>
+deactivate Signal
+AuthAdapter -> Signal : _internalRole = signal<string | null>(null)
+activate Signal #BBDEFB
+Signal --> AuthAdapter : WritableSignal<string | null>
+deactivate Signal
+AuthAdapter -> Signal : _internalRoleLoaded = signal(false)
+activate Signal #BBDEFB
+Signal --> AuthAdapter : WritableSignal<boolean>
+deactivate Signal
+AuthAdapter -> AuthAdapter : initializeAuth()
+AuthAdapter -> OIDC : checkAuth()
+activate OIDC #BBDEFB
+OIDC -> OIDC : retrieve tokens from storage
+OIDC -> OIDC : validate token structure
+OIDC -> OIDC : check token expiration
+OIDC -> Observable : create observable
+activate Observable #BBDEFB
+Observable --> OIDC : Observable<LoginResponse>
+deactivate Observable
+OIDC --> AuthAdapter : Observable<LoginResponse>
+deactivate OIDC
+
+AuthAdapter -> Observable : subscribe()
+activate Observable #BBDEFB
+Observable -> AuthAdapter : { isAuthenticated, userData, accessToken }
+deactivate Observable
+
+alt isAuthenticated && accessToken
+    AuthAdapter -> Signal : _isAuthenticated.set(true)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : state updated
+    deactivate Signal
+    AuthAdapter -> Signal : _userName.set(userData?.name)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : state updated
+    deactivate Signal
+    AuthAdapter -> AuthAdapter : fetchInternalRole()
+    AuthAdapter -> OIDC : getAccessToken()
+    activate OIDC #BBDEFB
+    OIDC --> AuthAdapter : access token string
+    deactivate OIDC
+    AuthAdapter -> Observable : http.get<InternalUser>('/api/users/me')
+    activate Observable #BBDEFB
+    Observable -> Interceptor : intercept(request)
+    activate Interceptor #BBDEFB
+    Interceptor -> OIDC : getAccessToken()
+    activate OIDC #BBDEFB
+    OIDC --> Interceptor : token
+    deactivate OIDC
+    Interceptor -> Interceptor : clone request with\nAuthorization: Bearer <token>
+    Interceptor -> JWTMiddleware : HTTP GET with Bearer token
+    activate JWTMiddleware #BBDEFB
+    JWTMiddleware -> JWTMiddleware : extract token from header
+    JWTMiddleware -> JWTMiddleware : validate token signature\n(using Keycloak public key)
+    JWTMiddleware -> JWTMiddleware : validate issuer\n(matches Keycloak authority)
+    JWTMiddleware -> JWTMiddleware : validate audience\n(matches 'piraeus-spa')
+    JWTMiddleware -> JWTMiddleware : validate lifetime\n(not expired)
+    JWTMiddleware -> JWTMiddleware : extract claims\n(sub, name, email, roles)
+    JWTMiddleware -> JWTMiddleware : set User.Identity
+    JWTMiddleware -> RoleHandler : HandleRequirementAsync()
+    activate RoleHandler #BBDEFB
+    RoleHandler -> RoleHandler : extract Keycloak subject ID\nfrom claims
+    RoleHandler -> Database : query ApplicationUsers\nwhere KeycloakSubjectId = {id}
+    activate Database #BBDEFB
+    Database --> RoleHandler : ApplicationUser entity
+    deactivate Database
+    RoleHandler -> RoleHandler : check user.Role\nin allowedRoles
+    alt role authorized
+        RoleHandler -> RoleHandler : context.Succeed(requirement)
+    else not authorized
+        RoleHandler -> RoleHandler : context.Fail()
+    end
+    RoleHandler --> JWTMiddleware : authorization result
+    deactivate RoleHandler
+    JWTMiddleware --> Interceptor : 200 OK { id, email, name, role }
+    deactivate JWTMiddleware
+    Interceptor --> Observable : response
+    deactivate Interceptor
+    Observable -> AuthAdapter : InternalUser
+    AuthAdapter -> Signal : _internalRole.set(user.role)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : role updated
+    deactivate Signal
+    AuthAdapter -> Signal : _internalRoleLoaded.set(true)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : loaded flag set
+    deactivate Signal
+    deactivate Observable
+else not authenticated
+    AuthAdapter -> AuthAdapter : clearLocalState()
+    AuthAdapter -> Signal : _isAuthenticated.set(false)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : state cleared
+    deactivate Signal
+    AuthAdapter -> Signal : _internalRoleLoaded.set(true)
+    activate Signal #BBDEFB
+    Signal --> AuthAdapter : loaded flag set
+    deactivate Signal
+end
+deactivate AuthAdapter
+
+== Silent Refresh Implementation ==
+OIDC -> OIDC : setInterval timer
+activate OIDC #BBDEFB
+OIDC -> OIDC : calculate time until expiry
+OIDC -> OIDC : if (timeUntilExpiry <= 60s)
+OIDC -> OIDC : triggerRefresh()
+OIDC -> OIDC : create hidden iframe
+OIDC -> OIDC : navigate iframe to\n/authorize?prompt=none
+OIDC -> OIDC : wait for callback
+OIDC -> OIDC : extract new tokens
+OIDC -> OIDC : update stored tokens
+OIDC -> OIDC : emit new token event
+OIDC -> OIDC : reset expiry timer
+deactivate OIDC
+
+== Route Guard Implementation ==
+Guard -> Guard : canActivate(route)
+activate Guard #BBDEFB
+Guard -> AuthAdapter : toObservable(internalRoleLoaded)
+activate AuthAdapter #BBDEFB
+AuthAdapter -> Observable : convert signal to observable
+activate Observable #BBDEFB
+Observable --> AuthAdapter : Observable<boolean>
+deactivate Observable
+AuthAdapter --> Guard : Observable<boolean>
+deactivate AuthAdapter
+Guard -> Observable : pipe(filter(loaded => loaded === true))
+activate Observable #BBDEFB
+Observable -> Observable : wait for true value
+Observable -> Guard : emit true
+deactivate Observable
+Guard -> Observable : take(1)
+activate Observable #BBDEFB
+Observable -> Guard : complete after first emission
+deactivate Observable
+Guard -> Observable : switchMap(() => {...})
+activate Observable #BBDEFB
+Guard -> Guard : extract allowedRoles from route.data
+Guard -> AuthAdapter : hasAnyRole(allowedRoles)
+activate AuthAdapter #BBDEFB
+AuthAdapter -> Signal : _internalRole()
+activate Signal #BBDEFB
+Signal --> AuthAdapter : current role value
+deactivate Signal
+AuthAdapter -> AuthAdapter : check if role in allowedRoles
+AuthAdapter --> Guard : boolean result
+deactivate AuthAdapter
+alt authorized
+    Guard -> Observable : of(true)
+    Observable --> Guard : true
+else not authorized
+    Guard -> Guard : router.createUrlTree(['/access-denied'])
+    Guard -> Observable : of(UrlTree)
+    Observable --> Guard : UrlTree
+end
+deactivate Observable
+Guard --> Guard : return Observable<boolean | UrlTree>
+deactivate Guard
+
+@enduml

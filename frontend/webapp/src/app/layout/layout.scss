@@ -1,7 +1,10 @@
 .main-layout {
   display: flex;
-  height: calc(100vh - 72px);
+  margin-left: 250px; /* Largura da sidebar */
+  padding-top: 72px; /* Altura do header */
   background-color: #f5f7f8;
+  height: 100vh;
+  box-sizing: border-box;
 }
 
 .content {
@@ -9,4 +12,5 @@
   padding: 32px;
   color: #191c1c;
   overflow-y: auto;
+  height: 100%;
 }

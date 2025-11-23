@@ -1,0 +1,351 @@
+@startuml US3.2.5-SD-USER-MANAGEMENT-IMPLEMENTATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.5 - User Role Assignment and Activation Management
+
+participant "<<component>>\nCreateUser\nComponent" as CreateUser
+participant "<<rxjs>>\nSignal" as Signal
+participant "<<service>>\nUsersService" as UsersService
+participant "<<angular>>\nHttpClient" as Http
+participant "<<interceptor>>\nauthInterceptor" as Interceptor
+participant "<<controller>>\nUsersController" as Controller
+participant "<<attribute>>\n[Authorize]\nAttribute" as AuthAttribute
+participant "<<handler>>\nRole\nAuthorization\nHandler" as RoleHandler
+participant "<<service>>\nUserService" as UserService
+participant "<<dbcontext>>\nPiraeusPort\nContext" as DbContext
+participant "<<service>>\nEmailService" as EmailService
+participant "<<library>>\nRandomNumber\nGenerator" as RNG
+
+== Create User Implementation ==
+CreateUser -> CreateUser : onSubmit()
+activate CreateUser #BBDEFB
+CreateUser -> CreateUser : validate form
+CreateUser -> Signal : loading.set(true)
+activate Signal #BBDEFB
+Signal --> CreateUser : state updated
+deactivate Signal
+
+CreateUser -> UsersService : createUser(dto)
+activate UsersService #BBDEFB
+UsersService -> UsersService : construct API endpoint
+UsersService -> Http : submit user creation request
+activate Http #BBDEFB
+Http -> Interceptor : intercept outgoing request
+activate Interceptor #BBDEFB
+Interceptor -> Interceptor : verify secure route
+Interceptor -> Interceptor : retrieve access token
+Interceptor -> Interceptor : attach authorization credentials
+Interceptor -> Controller : forward creation request
+activate Controller #BBDEFB
+
+Controller -> AuthAttribute : verify authentication
+activate AuthAttribute #BBDEFB
+AuthAttribute -> AuthAttribute : extract authentication token
+AuthAttribute -> AuthAttribute : validate token signature
+AuthAttribute -> AuthAttribute : validate token issuer and audience
+AuthAttribute -> AuthAttribute : extract user claims
+AuthAttribute -> AuthAttribute : establish user context
+AuthAttribute --> Controller : authentication verified
+deactivate AuthAttribute
+
+Controller -> AuthAttribute : verify administrator authorization
+activate AuthAttribute #BBDEFB
+AuthAttribute -> RoleHandler : evaluate authorization requirement
+activate RoleHandler #BBDEFB
+RoleHandler -> RoleHandler : extract user identifier\nfrom claims
+RoleHandler -> RoleHandler : log required roles
+RoleHandler -> DbContext : retrieve user by identifier
+activate DbContext #BBDEFB
+DbContext -> DbContext : query user data
+DbContext --> RoleHandler : user entity
+deactivate DbContext
+RoleHandler -> RoleHandler : verify user role\nagainst requirements
+alt role authorized
+    RoleHandler -> RoleHandler : grant authorization
+    RoleHandler -> RoleHandler : log authorization success
+    RoleHandler --> AuthAttribute : authorized
+else role not authorized
+    RoleHandler -> RoleHandler : deny authorization
+    RoleHandler -> RoleHandler : log authorization failure
+    RoleHandler --> AuthAttribute : forbidden
+    AuthAttribute --> Controller : access denied
+    Controller --> Interceptor : forbidden response
+    Interceptor --> Http : error response
+    Http --> UsersService : authorization error
+    UsersService --> CreateUser : operation failed
+    CreateUser -> Signal : loading.set(false)
+    activate Signal #BBDEFB
+    Signal --> CreateUser : state updated
+    deactivate Signal
+    CreateUser -> CreateUser : display error message
+end
+deactivate RoleHandler
+deactivate AuthAttribute
+
+Controller -> Controller : validate request data
+Controller -> UserService : initiate user creation
+activate UserService #BBDEFB
+
+UserService -> DbContext : verify email uniqueness
+activate DbContext #BBDEFB
+DbContext --> UserService : email is unique
+deactivate DbContext
+
+UserService -> UserService : parse and validate role
+UserService -> UserService : confirm role validity
+
+UserService -> RNG : generate secure token
+activate RNG #BBDEFB
+RNG -> RNG : create random bytes
+RNG -> RNG : initialize generator
+RNG -> RNG : generate random data
+RNG -> RNG : encode to text format
+RNG -> RNG : make URL-safe
+RNG --> UserService : secure activation token
+deactivate RNG
+
+UserService -> UserService : construct user entity
+UserService -> UserService : assign unique identifier
+UserService -> UserService : set email address
+UserService -> UserService : set user name
+UserService -> UserService : assign role
+UserService -> UserService : set status as DEACTIVATED
+UserService -> UserService : initialize identity reference
+UserService -> UserService : store activation token
+UserService -> UserService : set token expiry (24 hours)
+
+UserService -> DbContext : add user to context
+activate DbContext #BBDEFB
+DbContext --> UserService : entity tracked
+deactivate DbContext
+
+UserService -> DbContext : persist changes
+activate DbContext #BBDEFB
+DbContext -> DbContext : prepare data persistence
+DbContext -> DbContext : commit transaction
+DbContext --> UserService : changes persisted
+deactivate DbContext
+
+UserService -> UserService : log user creation
+
+UserService -> EmailService : send activation email
+activate EmailService #BBDEFB
+EmailService -> EmailService : compose email content
+EmailService -> EmailService : construct activation URL
+EmailService -> EmailService : prepare email message
+EmailService -> EmailService : deliver email
+EmailService -> EmailService : log email delivery
+EmailService --> UserService : email delivered
+deactivate EmailService
+
+UserService -> UserService : transform to data transfer object
+UserService --> Controller : user data
+deactivate UserService
+
+Controller -> Controller : log operation success
+Controller --> Interceptor : creation successful\nwith user data
+deactivate Controller
+
+Interceptor --> Http : response
+deactivate Interceptor
+
+Http -> Http : transform response data
+Http --> UsersService : user observable
+deactivate Http
+
+UsersService -> UsersService : return observable stream
+UsersService --> CreateUser : user data stream
+deactivate UsersService
+
+CreateUser -> CreateUser : subscribe to data stream
+CreateUser -> Signal : loading.set(false)
+activate Signal #BBDEFB
+Signal --> CreateUser : state updated
+deactivate Signal
+
+CreateUser -> Signal : success.set(true)
+activate Signal #BBDEFB
+Signal --> CreateUser : state updated
+deactivate Signal
+
+CreateUser -> CreateUser : display success message:\n"User created successfully!\nActivation email sent."
+CreateUser -> CreateUser : reset form
+deactivate CreateUser
+
+== Activation Token Validation Implementation ==
+participant "<<component>>\nActivate\nComponent" as Activate
+
+Activate -> Activate : ngOnInit()
+activate Activate #BBDEFB
+Activate -> Activate : extract token from route params
+Activate -> Activate : activatedRoute.queryParams.subscribe()
+Activate -> Signal : loading.set(true)
+activate Signal #BBDEFB
+Signal --> Activate : state updated
+deactivate Signal
+
+Activate -> UsersService : activateUserWithToken(token)
+activate UsersService #BBDEFB
+UsersService -> Http : submit activation request
+activate Http #BBDEFB
+Http -> Controller : forward activation request
+activate Controller #BBDEFB
+
+note right: public endpoint - no authentication required
+
+Controller -> Controller : verify token provided
+Controller -> UserService : retrieve user by token
+activate UserService #BBDEFB
+UserService -> DbContext : locate user with token
+activate DbContext #BBDEFB
+DbContext --> UserService : user entity
+deactivate DbContext
+
+UserService -> UserService : verify user exists
+UserService -> UserService : verify token not expired
+UserService -> UserService : verify user not already active
+UserService -> UserService : log token validation
+UserService -> UserService : transform to data transfer object
+UserService --> Controller : user data
+deactivate UserService
+
+Controller -> UserService : activate user account
+activate UserService #BBDEFB
+UserService -> DbContext : locate user by token
+activate DbContext #BBDEFB
+DbContext --> UserService : user entity
+deactivate DbContext
+
+UserService -> UserService : verify token validity
+UserService -> UserService : verify activation eligibility
+UserService -> UserService : validate role for activation
+UserService -> UserService : log activation initiation
+
+UserService -> UserService : change status to ACTIVE
+UserService -> UserService : clear activation token
+UserService -> UserService : clear token expiry
+
+UserService -> DbContext : persist status changes
+activate DbContext #BBDEFB
+DbContext -> DbContext : prepare data update
+DbContext -> DbContext : commit transaction
+DbContext --> UserService : changes persisted
+deactivate DbContext
+
+UserService -> UserService : log activation completion
+UserService -> UserService : transform to data transfer object
+UserService --> Controller : activation confirmed
+deactivate UserService
+
+Controller --> Http : activation successful\nwith confirmation data
+deactivate Controller
+
+Http --> UsersService : activation response
+deactivate Http
+
+UsersService --> Activate : activation confirmed
+deactivate UsersService
+
+Activate -> Signal : loading.set(false)
+activate Signal #BBDEFB
+Signal --> Activate : state updated
+deactivate Signal
+
+Activate -> Signal : activated.set(true)
+activate Signal #BBDEFB
+Signal --> Activate : state updated
+deactivate Signal
+
+Activate -> Activate : display success message
+Activate -> Activate : schedule navigation to home
+deactivate Activate
+
+== Role Update Implementation ==
+participant "<<component>>\nChangeRole\nComponent" as ChangeRole
+
+ChangeRole -> ChangeRole : onUpdateRole()
+activate ChangeRole #BBDEFB
+ChangeRole -> Signal : updating.set(true)
+activate Signal #BBDEFB
+Signal --> ChangeRole : state updated
+deactivate Signal
+
+ChangeRole -> UsersService : updateUser(userId, { role: newRole })
+activate UsersService #BBDEFB
+UsersService -> Http : submit role update request
+activate Http #BBDEFB
+Http -> Interceptor : intercept
+activate Interceptor #BBDEFB
+Interceptor -> Controller : forward update request
+activate Controller #BBDEFB
+
+Controller -> AuthAttribute : verify authorization policy
+activate AuthAttribute #BBDEFB
+AuthAttribute -> RoleHandler : evaluate role requirements
+activate RoleHandler #BBDEFB
+RoleHandler -> DbContext : retrieve user by identifier
+activate DbContext #BBDEFB
+DbContext --> RoleHandler : user with role
+deactivate DbContext
+RoleHandler -> RoleHandler : verify role authorization
+RoleHandler --> AuthAttribute : authorized
+deactivate RoleHandler
+deactivate AuthAttribute
+
+Controller -> UserService : update user role
+activate UserService #BBDEFB
+UserService -> DbContext : locate user by identifier
+activate DbContext #BBDEFB
+DbContext --> UserService : user entity
+deactivate DbContext
+
+UserService -> UserService : parse and validate new role
+UserService -> UserService : assign new role
+UserService -> UserService : log role update
+
+UserService -> DbContext : persist role changes
+activate DbContext #BBDEFB
+DbContext -> DbContext : prepare role update
+DbContext --> UserService : changes persisted
+deactivate DbContext
+
+UserService -> UserService : transform to data transfer object
+UserService --> Controller : updated user data
+deactivate UserService
+
+Controller --> Interceptor : update successful
+deactivate Controller
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : updated user
+deactivate Http
+UsersService --> ChangeRole : role updated
+deactivate UsersService
+
+ChangeRole -> Signal : updating.set(false)
+activate Signal #BBDEFB
+Signal --> ChangeRole : state updated
+deactivate Signal
+
+ChangeRole -> Signal : success.set(true)
+activate Signal #BBDEFB
+Signal --> ChangeRole : state updated
+deactivate Signal
+
+ChangeRole -> ChangeRole : display success message:\n"Role updated successfully!"
+deactivate ChangeRole
+
+@enduml

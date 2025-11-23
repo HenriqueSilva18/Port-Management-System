@@ -1,0 +1,98 @@
+@startuml US2.2.12-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - Update Physical Resource (Frontend - Component Level)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nResourcesUpdateComponent\n(Presentation)" as Component
+participant "<<component>>\nGetResourceByCodeUseCase\n(Application)" as GetUseCase
+participant "<<component>>\nUpdateResourceUseCase\n(Application)" as UpdateUseCase
+participant "<<component>>\nPhysicalResourceRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator - Load
+Operator o-> Component : types resource code
+
+activate Component #BBDEFB
+
+Component -> GetUseCase : execute(code)
+activate GetUseCase #BBDEFB
+
+GetUseCase -> RepoAdapter : getByCode(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (PhysicalResourceDTO)
+deactivate Backend
+
+RepoAdapter --> GetUseCase : physicalResourceDTO
+deactivate RepoAdapter
+
+GetUseCase --> Component : physicalResourceDTO
+deactivate GetUseCase
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays resource data
+
+deactivate Component
+
+' DOT KEPT: Interaction with Operator - Update
+Operator o-> Component : submit button was clicked
+
+activate Component #BBDEFB
+
+Component -> UpdateUseCase : execute(code, updatedData)
+activate UpdateUseCase #BBDEFB
+
+UpdateUseCase -> RepoAdapter : update(code, updatedData)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : PUT /api/PhysicalResource/{code}
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (PhysicalResourceDTO)
+deactivate Backend
+
+RepoAdapter --> UpdateUseCase : physicalResourceDTO
+deactivate RepoAdapter
+
+UpdateUseCase --> Component : physicalResourceDTO
+deactivate UpdateUseCase
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays success message
+
+deactivate Component
+
+@enduml

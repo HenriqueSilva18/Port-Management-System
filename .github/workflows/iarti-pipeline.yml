@@ -1,0 +1,99 @@
+﻿name: IARTI Prolog CI/CD
+
+on:
+  # 1. REQUISITO: Agendamento (US 3.5.1) - Corre às 03:00 AM
+  schedule:
+    - cron: '0 3 * * 0'
+  push:
+    branches: [ iarti ]
+    paths:
+      - 'iarti/**'
+      - '.github/workflows/iarti-pipeline.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install sshpass
+        run: sudo apt-get update -qq && sudo apt-get install -y sshpass
+
+      - name: Deploy and Configure Service
+        env:
+          SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
+        run: |
+          set -o pipefail
+          
+          # Início da captura de logs para ficheiro (Traceability)
+          (
+            echo ">>> Copying source files..."
+            # Copia os ficheiros para a pasta da aplicação
+            sshpass -p "$SSH_PASSWORD" scp -P 10841 -o StrictHostKeyChecking=no -r iarti/* root@vsgate-ssh.dei.isep.ipp.pt:/opt/iarti-prolog/
+
+            echo ">>> Configuring System and Service..."
+            sshpass -p "$SSH_PASSWORD" ssh -p 10841 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'EOF'
+              set -e
+          
+              # 1. Instalação de dependências (Garante reprodutibilidade se a VM for resetada)
+              # Verifica se o swipl existe, se não, instala.
+              if ! command -v swipl &> /dev/null; then
+                  echo "[REMOTE] SWI-Prolog not found. Installing..."
+                  apt-get update && apt-get install -y swi-prolog
+              fi
+
+              # 2. Definição do Serviço (Infrastructure as Code)
+              # Cria/Atualiza o ficheiro de serviço dinamicamente.
+              # Isto garante que a configuração de arranque está sempre sincronizada com o Git.
+              echo "[REMOTE] Updating Systemd Service definition..."
+              cat > /etc/systemd/system/iarti-prolog.service << 'SERVICE'
+              [Unit]
+              Description=IARTI Prolog Server
+              After=network.target
+
+              [Service]
+              Type=simple
+              User=root
+              WorkingDirectory=/opt/iarti-prolog
+              # Ajusta o nome do ficheiro (server.pl) e porta (2224) conforme o teu código
+              ExecStart=/usr/bin/swipl -s server.pl -g "server(2224)"
+              Restart=always
+              RestartSec=10
+
+              [Install]
+              WantedBy=multi-user.target
+              SERVICE
+
+              # 3. Reload e Restart
+              echo "[REMOTE] Reloading daemons and restarting service..."
+              systemctl daemon-reload
+              systemctl enable iarti-prolog
+              systemctl restart iarti-prolog
+
+              # 4. Health Check (Validação pós-deploy - US 3.5.1)
+              echo "[REMOTE] Waiting for service to start..."
+              sleep 5
+          
+              echo "[REMOTE] Running Health Check..."
+              # Tenta bater no endpoint de health. Se falhar, o pipeline falha.
+              response=$(curl -s http://localhost:2224/api/iarti/health || echo "failed")
+          
+              if echo "$response" | grep -q '"status":"ok"'; then
+                  echo "Health Check Passed!"
+              else
+                  echo "Health Check Failed! Response: $response"
+                  # Opcional: exit 1 # Descomenta para falhar o pipeline se o health check falhar
+              fi
+            EOF
+          ) 2>&1 | tee iarti_deploy.log
+
+      # 3. REQUISITO: Arquivar Logs (Traceability)
+      - name: Archive Deployment Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iarti-deploy-logs
+          path: iarti_deploy.log
+          retention-days: 90

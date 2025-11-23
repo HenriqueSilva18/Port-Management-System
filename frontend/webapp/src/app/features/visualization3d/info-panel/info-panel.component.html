@@ -1,0 +1,20 @@
+<div class="info-panel" *ngIf="data">
+  <div class="info-panel-header">
+    <h3>{{ getTypeLabel() }}</h3>
+    <button class="close-btn" (click)="onClose()">&times;</button>
+  </div>
+  
+  <div class="info-panel-content">
+    <div class="info-row">
+      <span class="info-label">ID:</span>
+      <span class="info-value">{{ data.id }}</span>
+    </div>
+    
+    <div class="info-divider"></div>
+    
+    <div class="info-row" *ngFor="let entry of getDetailEntries()">
+      <span class="info-label">{{ entry.key }}:</span>
+      <span class="info-value">{{ entry.value }}</span>
+    </div>
+  </div>
+</div>

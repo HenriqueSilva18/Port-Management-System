@@ -1,0 +1,79 @@
+@startuml US2.2.1-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.1 - List/Search Vessel Types (Frontend - Component Level)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nVesselTypeListComponent\n(Presentation)" as Component
+participant "<<component>>\nSearchVesselTypesUseCase\n(Application)" as UseCase
+participant "<<component>>\nVesselTypeRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> UseCase : execute(filterCriteria)
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : search(filters)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/VesselType\n(with query parameters)
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : query vessel types from database
+DB o-> Backend : vessel types filtered
+
+
+' ----------------------------
+
+' NO DOTS: Internal System Return Logic
+Backend --> RepoAdapter : vessel types list
+deactivate Backend
+
+RepoAdapter --> UseCase : vesselTypesList
+deactivate RepoAdapter
+
+UseCase --> Component : vesselTypesList
+deactivate UseCase
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays list of vessel types\n(name, description, capacity, dimensions)
+deactivate Component
+
+@enduml

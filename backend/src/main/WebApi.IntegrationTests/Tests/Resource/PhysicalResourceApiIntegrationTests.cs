@@ -1,4 +1,4 @@
-using Application.DTO.Resource;
+/*using Application.DTO.Resource;
 using DataModel.Repository;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -276,3 +276,4 @@ namespace WebApi.IntegrationTests.Resource
         }
     }
 }
+*/

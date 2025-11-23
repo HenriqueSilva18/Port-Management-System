@@ -1,0 +1,53 @@
+@startuml domain-model-excerpt-us229
+title US2.2.9 - Domain Model Excerpt - Update/Complete In-Progress Notification
+
+skinparam classAttributeIconSize 0
+
+class Notification <<Aggregate Root>> {
+  - id: Identifier
+  - representativeId: CitizenId
+  - organizationId: Identifier
+  - vesselIMO: IMO
+  - cargoVolume: int
+  - specialRequirements: string
+  - expectedArrival: DateTime
+  - expectedDeparture: DateTime
+  - cargoType: CargoType
+  - crewInfo: CrewInformation
+  - status: NotificationStatus
+  --
+  + UpdateDetails(...)
+  + Submit()
+  + ResetToInProgress()
+}
+
+enum NotificationStatus {
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+class Representative <<Entity>> {
+  - citizenId: CitizenId
+  - name: string
+  - organizationId: Identifier
+}
+
+Notification --> NotificationStatus
+Notification --> Representative : created by
+
+note right of Notification::UpdateDetails
+  Only allowed when status
+  is IN_PROGRESS.
+  Validates all business rules.
+end note
+
+note right of Notification::ResetToInProgress
+  Called when a REJECTED
+  notification is updated.
+  Allows resubmission.
+end note
+
+@enduml

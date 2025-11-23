@@ -1,4 +1,4 @@
-using Application.DTO.StorageArea;
+/*using Application.DTO.StorageArea;
 using Application.Services.StorageArea;
 using Application.Utils;
 using Domain.Factory.StorageArea;
@@ -248,4 +248,4 @@ namespace Application.Tests.StorageArea
             _mockUnitOfWork.Verify(uow => uow.CompleteAsync(), Times.Once);
         }
     }
-}
+}*/

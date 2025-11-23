@@ -1,0 +1,73 @@
+@startuml US2.2.12-SD-HISTORY-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.12 - View Resource Status History (Frontend - Component Level)
+
+' 1. Define Operator First (Leftmost)
+actor Operator <<hidden>>
+
+' 2. Define Middle Components
+participant "<<component>>\nResourceHistoryComponent\n(Presentation)" as Component
+participant "<<component>>\nGetResourceHistoryUseCase\n(Application)" as UseCase
+participant "<<component>>\nPhysicalResourceRepositoryAdapter\n(Infrastructure)" as RepoAdapter
+participant "<<system>>\nBackend API\n(Master Data)" as Backend
+
+' 3. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Operator
+Operator o-> Component : view history button was clicked
+
+activate Component #BBDEFB
+
+' NO DOTS: Internal System Logic
+Component -> UseCase : execute(code)
+activate UseCase #BBDEFB
+
+UseCase -> RepoAdapter : getHistory(code)
+activate RepoAdapter #BBDEFB
+
+RepoAdapter -> Backend : GET /api/PhysicalResource/{code}/history
+activate Backend #BBDEFB
+Backend --> RepoAdapter : 200 OK (ResourceStatusHistoryDTO[])
+deactivate Backend
+
+RepoAdapter --> UseCase : historyDTOs
+deactivate RepoAdapter
+
+UseCase --> Component : historyDTOs
+deactivate UseCase
+
+Component -> Component : formats timeline display
+
+' DOT KEPT: Response to Operator
+Component o-> Operator : displays status history timeline
+
+deactivate Component
+
+@enduml

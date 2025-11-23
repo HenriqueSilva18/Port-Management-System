@@ -1,0 +1,42 @@
+@startuml US2.2.4-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.4 - Update Storage Area (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to update storage area page
+activate Frontend #BBDEFB
+Frontend --> Officer : shows update storage area form
+deactivate Frontend
+
+Officer -> Frontend : types storage area ID to update
+activate Frontend #BBDEFB
+Frontend -> Frontend : fetches storage area details from backend API
+Frontend --> Officer : shows all storage area data\n(name, location, type, maximumCapacityTEUs, currentOccupancyTEUs, servedDockIds, dockDistances)
+deactivate Frontend
+
+Officer -> Frontend : updates storage area data\n(name, location, type, maximumCapacityTEUs, currentOccupancyTEUs, servedDockIds, dockDistances)\n and submit form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Frontend : sends update request to backend API
+Frontend --> Officer : displays success message\n(or error message if failed)
+deactivate Frontend
+
+@enduml

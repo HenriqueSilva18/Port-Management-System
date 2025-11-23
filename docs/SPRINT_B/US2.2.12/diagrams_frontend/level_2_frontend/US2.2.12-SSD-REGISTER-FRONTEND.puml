@@ -1,0 +1,40 @@
+@startuml US2.2.12-SSD-REGISTER-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.12 - Register Physical Resource (Frontend - Level 2)
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+participant "<<system (C4)>>\nBackend (Master Data)" as Backend
+
+activate Operator #BBDEFB
+Operator -> Frontend : navigates to resource registration page
+activate Frontend #BBDEFB
+Frontend --> Operator : displays resource registration form\n(code, description, type, status, setupTime, assignedArea, capacity, qualifications)
+deactivate Frontend
+
+Operator -> Frontend : fills in resource details\n(code, description, type, status, setupTime, assignedArea, capacity, qualifications)\n and submits form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data
+Frontend -> Backend : POST /api/PhysicalResource\n(code, description, type, status, setupTime, assignedArea, capacity, qualifications)
+activate Backend #BBDEFB
+Backend --> Frontend : returns response (success or error)
+deactivate Backend
+Frontend --> Operator : displays success message (or error message if failed)
+deactivate Frontend
+
+@enduml

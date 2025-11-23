@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { QualificationsService } from '../../../core/services/qualifications.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { QualificationDto } from '../../../api/models/qualification-dto';
 
 @Component({
@@ -35,7 +35,7 @@ import { QualificationDto } from '../../../api/models/qualification-dto';
 export class QualificationsSearch {
 	private fb = inject(FormBuilder);
 	private api = inject(QualificationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 
 	searchForm = this.fb.group({
 		codeFilter: [''],
@@ -63,12 +63,12 @@ export class QualificationsSearch {
 			next: (data) => {
 				this.results.set(data as QualificationDto[]);
 				if (!data || (Array.isArray(data) && data.length === 0)) {
-					this.errorMessage.set(this.t.t('no_results_found'));
+					this.errorMessage.set(this.t.translate('no_results_found'));
 				}
 			},
 			error: (err: any) => {
 				console.error('Erro ao pesquisar qualificações:', err);
-				let processedMessage = this.t.t('error_searching');
+				let processedMessage = this.t.translate('error_searching');
 				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
 					processedMessage = err.error.Errors[0];
 				} else if (err.error?.Message) {

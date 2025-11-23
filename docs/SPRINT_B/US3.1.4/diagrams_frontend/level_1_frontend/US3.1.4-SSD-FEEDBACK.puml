@@ -1,0 +1,47 @@
+@startuml US3.1.4-SSD-FEEDBACK
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US3.1.4 - User Feedback and Error Handling
+
+actor "System User" as User
+participant "<<system (C4)>>\nPort Management SPA" as System
+
+activate User #BBDEFB
+
+== Successful Operation ==
+User -> System : performs action (save/update/delete)
+activate System #BBDEFB
+System -> System : shows loading indicator
+System -> System : processes request
+System --> User : displays success message
+deactivate System
+
+== Validation Error ==
+User -> System : submits form with invalid data
+activate System #BBDEFB
+System -> System : validates input
+System --> User : displays validation errors\nnear affected fields
+deactivate System
+
+== API Error ==
+User -> System : performs action
+activate System #BBDEFB
+System -> System : shows loading indicator
+System -> System : API call fails
+System --> User : displays user-friendly\nerror message
+deactivate System
+
+@enduml

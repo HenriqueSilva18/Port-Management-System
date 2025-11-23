@@ -1,0 +1,46 @@
+@startuml US2.2.2-SSD-SEARCH-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Search Vessel Records (Level 2)
+
+actor Officer <<hidden>>
+
+participant "<<container (C4)>>\nFrontend\n(Angular)" as Frontend
+participant "<<container (C4)>>\nBackend API\n(Master Data)" as Backend
+
+participant "Database" as DB <<hidden>>
+
+Officer o-> Frontend : search criteria submitted\n(imoNumber OR vesselName OR operator)
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates search input
+
+Frontend -> Backend : GET /api/Vessel?search={criteria}
+activate Backend #BBDEFB
+
+Backend ->o DB : query vessel records by criteria
+
+Backend --> Frontend : list of matching vessel records
+deactivate Backend
+
+Frontend -->o Officer : displays vessel record list\n(IMO number, name, type, operator)
+deactivate Frontend
+
+@enduml

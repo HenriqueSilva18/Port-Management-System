@@ -1,0 +1,43 @@
+import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+export interface InfoPanelData {
+  type: 'dock' | 'yard' | 'warehouse' | 'vessel' | 'crane' | 'container';
+  id: string;
+  name: string;
+  position: { x: number; y: number; z: number };
+  details: { [key: string]: any };
+}
+
+@Component({
+  selector: 'app-info-panel',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './info-panel.component.html',
+  styleUrls: ['./info-panel.component.scss']
+})
+export class InfoPanelComponent {
+  @Input() data: InfoPanelData | null = null;
+  @Output() close = new EventEmitter<void>();
+
+  onClose(): void {
+    this.close.emit();
+  }
+
+  getTypeLabel(): string {
+    switch (this.data?.type) {
+      case 'dock': return 'Dock';
+      case 'yard': return 'Container Yard';
+      case 'warehouse': return 'Warehouse';
+      case 'vessel': return 'Vessel';
+      case 'crane': return 'Crane';
+      case 'container': return 'Cargo Container';
+      default: return 'Unknown';
+    }
+  }
+
+  getDetailEntries(): Array<{ key: string; value: any }> {
+    if (!this.data?.details) return [];
+    return Object.entries(this.data.details).map(([key, value]) => ({ key, value }));
+  }
+}

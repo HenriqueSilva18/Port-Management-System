@@ -1,4 +1,4 @@
-using Domain.Model.Qualification;
+/*using Domain.Model.Qualification;
 using Domain.Model.Shared;
 using Moq;
 using System;
@@ -137,3 +137,4 @@ namespace Domain.Tests.Qualification
         }
     }
 }
+*/

@@ -1,0 +1,28 @@
+{
+  "validQualification": {
+    "code": "QUA0000001",
+    "name": "Crane Operator Certification"
+  },
+  "updateQualification": {
+    "code": "QUA0000001",
+    "name": "Advanced Crane Operator"
+  },
+  "invalidQualification": {
+    "code": "",
+    "name": ""
+  },
+  "existingQualifications": [
+    {
+      "code": "QUA0000001",
+      "name": "Crane Operator"
+    },
+    {
+      "code": "QUA0000002",
+      "name": "Truck Driver"
+    },
+    {
+      "code": "QUA0000003",
+      "name": "Forklift Operator"
+    }
+  ]
+}

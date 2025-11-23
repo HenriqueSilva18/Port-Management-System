@@ -1,0 +1,122 @@
+<div class="change-role-container">
+  <mat-card class="search-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>person_search</mat-icon>
+        {{ t.t('search_user') }}
+      </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="searchForm" (ngSubmit)="searchUser()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('email') }}</mat-label>
+          <input matInput formControlName="email" [placeholder]="t.t('enter_user_email')" type="email">
+          <mat-icon matPrefix>email</mat-icon>
+          <mat-error *ngIf="searchForm.get('email')?.hasError('required')">
+            {{ t.t('email_required') }}
+          </mat-error>
+          <mat-error *ngIf="searchForm.get('email')?.hasError('email')">
+            {{ t.t('invalid_email') }}
+          </mat-error>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button mat-raised-button color="primary" type="submit" [disabled]="searchForm.invalid || searchLoading()">
+            <mat-icon>search</mat-icon>
+            {{ t.t('search') }}
+          </button>
+          <button mat-button type="button" (click)="reset()">
+            <mat-icon>refresh</mat-icon>
+            {{ t.t('reset') }}
+          </button>
+        </div>
+
+        <div *ngIf="searchLoading()" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>{{ t.t('loading') }}</p>
+        </div>
+
+        <div *ngIf="searchError()" class="error-message">
+          <mat-icon>error</mat-icon>
+          <span>{{ searchError() }}</span>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card *ngIf="selectedUser()" class="user-details-card">
+    <mat-card-header>
+      <mat-card-title>
+        <mat-icon>person</mat-icon>
+        {{ t.t('user_details') }}
+      </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <div class="user-info">
+        <div class="info-row">
+          <span class="label">{{ t.t('id') }}:</span>
+          <span class="value">{{ selectedUser()?.id }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">{{ t.t('name') }}:</span>
+          <span class="value">{{ selectedUser()?.name }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">{{ t.t('email') }}:</span>
+          <span class="value">{{ selectedUser()?.email }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">{{ t.t('current_role') }}:</span>
+          <mat-chip [color]="getRoleColor(selectedUser()?.role || '')" selected>
+            {{ t.t(selectedUser()?.role || '') }}
+          </mat-chip>
+        </div>
+        <div class="info-row">
+          <span class="label">{{ t.t('status') }}:</span>
+          <mat-chip [color]="getStatusColor(selectedUser()?.status || '')" selected>
+            {{ t.t(selectedUser()?.status || '') }}
+          </mat-chip>
+        </div>
+      </div>
+
+      <form [formGroup]="updateForm" (ngSubmit)="updateRole()" class="update-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ t.t('new_role') }}</mat-label>
+          <mat-select formControlName="newRole">
+            <mat-option *ngFor="let role of availableRoles" [value]="role.value">
+              {{ t.t(role.label) }}
+            </mat-option>
+          </mat-select>
+          <mat-icon matPrefix>admin_panel_settings</mat-icon>
+          <mat-error *ngIf="updateForm.get('newRole')?.hasError('required')">
+            {{ t.t('role_required') }}
+          </mat-error>
+        </mat-form-field>
+
+        <div class="form-actions">
+          <button mat-raised-button color="accent" type="submit" [disabled]="updateForm.invalid || updateLoading()">
+            <mat-icon>save</mat-icon>
+            {{ t.t('update_role') }}
+          </button>
+        </div>
+
+        <div *ngIf="updateLoading()" class="loading-container">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>{{ t.t('loading') }}</p>
+        </div>
+
+        <div *ngIf="updateSuccess()" class="success-message">
+          <mat-icon>check_circle</mat-icon>
+          <span>{{ t.t('role_updated_successfully') }}</span>
+        </div>
+
+        <div *ngIf="updateError()" class="error-message">
+          <mat-icon>error</mat-icon>
+          <span>{{ updateError() }}</span>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

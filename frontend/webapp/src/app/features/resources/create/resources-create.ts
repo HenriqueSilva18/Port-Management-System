@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { ResourcesService } from '../../../core/services/resources.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-resources-create',
@@ -34,7 +34,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class ResourcesCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(ResourcesService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
@@ -75,7 +75,7 @@ export class ResourcesCreate {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loading.set(true);
@@ -96,7 +96,7 @@ export class ResourcesCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_resource'));
+				this.successMessage.set(this.t.translate('success_creating_resource'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -104,7 +104,7 @@ export class ResourcesCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar recurso físico:', err);
-				let processedMessage = this.t.t('error_creating');
+				let processedMessage = this.t.translate('error_creating');
 				if (err.error?.error) {
 					processedMessage = err.error.error;
 				} else if (err.error && typeof err.error === 'string') {

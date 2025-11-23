@@ -4,7 +4,7 @@ import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslationService } from '../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { AuthService } from '../../core/auth.service';
 import { filter } from 'rxjs/operators';
 
@@ -23,7 +23,7 @@ import { filter } from 'rxjs/operators';
   styleUrls: ['./notifications-menu.scss']
 })
 export class NotificationsMenu {
-  t = inject(TranslationService);
+  t = inject(TRANSLATION_SERVICE_TOKEN);
   auth = inject(AuthService);
   private router = inject(Router);
 

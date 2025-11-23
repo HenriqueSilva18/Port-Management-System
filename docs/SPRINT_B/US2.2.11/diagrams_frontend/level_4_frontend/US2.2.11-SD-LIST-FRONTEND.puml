@@ -1,0 +1,120 @@
+@startuml US2.2.11-SD-LIST-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US2.2.11 - List/Search Staff Members (Frontend - Level 4 Implementation)
+
+' 1. Define Officer First (Leftmost)
+actor Officer <<hidden>>
+
+' 2. Define Presentation Layer
+participant "StaffMembersSearch\n(/features/staff-members/search)" as Component
+participant "FormBuilder\n(Angular)" as FormBuilder
+
+' 3. Define Application Layer
+participant "ListStaffMembersUseCase\n(/application/use-cases/staff)" as UseCase
+
+' 4. Define Infrastructure Layer
+participant "StaffMemberRepositoryAdapter\n(/infrastructure/adapters/http)" as RepoAdapter
+participant "StaffMemberMapper\n(/infrastructure/mappers)" as Mapper
+participant "apiStaffMemberSearchGet$Json\n(/api/fn/staff-member)" as ApiFunction
+participant "HttpClient\n(Angular)" as HttpClient
+
+' 5. Define Backend
+participant "Backend API\n(Master Data)" as Backend
+
+' 6. Define DB Last (Rightmost)
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' DOT KEPT: Interaction with Officer
+Officer o-> Component : search button was clicked
+
+activate Component #BBDEFB
+
+' Get Filter Criteria
+Component -> FormBuilder : get filter values
+activate FormBuilder #BBDEFB
+FormBuilder --> Component : StaffMemberFilters
+deactivate FormBuilder
+
+' Call Use Case
+Component -> UseCase : execute(filters)
+activate UseCase #BBDEFB
+
+' Call Repository
+UseCase -> RepoAdapter : search(filters)
+activate RepoAdapter #BBDEFB
+
+' Build Query Parameters
+RepoAdapter -> RepoAdapter : build ApiStaffMemberSearchGet$Json$Params
+
+' Call API Function
+RepoAdapter -> ApiFunction : apiStaffMemberSearchGet$Json(http, rootUrl, params)
+activate ApiFunction #BBDEFB
+
+' HTTP Request
+ApiFunction -> HttpClient : get(url, params)
+activate HttpClient #BBDEFB
+HttpClient -> Backend : GET /api/StaffMember/search?mecanographicNumberFilter=...&nameFilter=...&statusFilter=...
+activate Backend #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Backend ->o DB : SELECT staff members WHERE filters in database
+DB o-> Backend : staff members data
+
+' Return from Backend
+Backend --> HttpClient : 200 OK (StaffMemberDto[])
+deactivate Backend
+HttpClient --> ApiFunction : HttpResponse<StaffMemberDto[]>
+deactivate HttpClient
+ApiFunction --> RepoAdapter : StrictHttpResponse<StaffMemberDto[]>
+deactivate ApiFunction
+
+' Map DTOs to Domain Entities
+RepoAdapter -> Mapper : dtos.map(dto => mapStaffMemberDtoToDomain(dto))
+activate Mapper #BBDEFB
+loop for each DTO
+    Mapper -> Mapper : mapStaffMemberDtoToDomain(dto)
+end
+Mapper --> RepoAdapter : StaffMember[]
+deactivate Mapper
+
+RepoAdapter --> UseCase : Observable<StaffMember[]>
+deactivate RepoAdapter
+
+UseCase --> Component : Observable<StaffMember[]>
+deactivate UseCase
+
+' Update UI
+Component -> Component : staffMembers.set(results)
+Component -> Component : update table data source
+
+' DOT KEPT: Return to Officer
+Component -->o Officer : displays list of staff members\n(mecanographic number, name, email, phone, status, qualifications)
+deactivate Component
+
+@enduml

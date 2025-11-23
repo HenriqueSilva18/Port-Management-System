@@ -1,0 +1,55 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US3.2.3 - Secure Session Management
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "System User" as User
+actor "Keycloak (OIDC)" as Keycloak
+
+rectangle "Port Management System" {
+
+    usecase UC1 as "Login with Credentials"
+    usecase UC2 as "Access Protected Resources"
+    usecase UC3 as "Silent Token Refresh"
+    usecase UC4 as "Validate Token on Each Request"
+    usecase UC5 as "Check User Authorization"
+    usecase UC6 as "Logout and Revoke Tokens"
+
+}
+
+User -- UC1
+User -- UC2
+User -- UC6
+
+UC1 ..> Keycloak : <<communicates>>
+UC3 ..> Keycloak : <<communicates>>
+UC4 ..> Keycloak : <<validates>>
+
+UC2 ..> UC3 : <<includes>>
+UC2 ..> UC4 : <<includes>>
+UC2 ..> UC5 : <<includes>>
+
+note right of UC3
+  Automatic refresh
+  60 seconds before
+  token expiry
+end note
+
+note right of UC4
+  Backend validates:
+  - Issuer
+  - Audience
+  - Lifetime
+  - Signature
+end note
+
+note right of UC5
+  Role-based
+  authorization
+  from database
+end note
+
+@enduml

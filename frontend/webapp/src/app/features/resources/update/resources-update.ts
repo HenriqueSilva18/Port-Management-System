@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { ResourcesService } from '../../../core/services/resources.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { PhysicalResourceDto } from '../../../api/models/physical-resource-dto';
 
 @Component({
@@ -35,7 +35,7 @@ import { PhysicalResourceDto } from '../../../api/models/physical-resource-dto';
 export class ResourcesUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(ResourcesService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	resourceLoaded = signal(false);
@@ -108,7 +108,7 @@ export class ResourcesUpdate {
 					this.updateForm.get('code')?.disable();
 					this.resourceLoaded.set(true);
 				} else {
-					this.errorMessage.set(this.t.t('resource_not_found'));
+					this.errorMessage.set(this.t.translate('resource_not_found'));
 				}
 			},
 			error: (err: any) => {
@@ -120,7 +120,7 @@ export class ResourcesUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loadingUpdate.set(true);
@@ -144,7 +144,7 @@ export class ResourcesUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_resource'));
+				this.successMessage.set(this.t.translate('success_updating_resource'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -183,7 +183,7 @@ export class ResourcesUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }
 

@@ -132,6 +132,15 @@ namespace Domain.Model.HumanResource
             catch { throw new ArgumentException("Email must be in a valid format (e.g., user@domain.com).", nameof(email)); }
         }
 
+        public void ClearQualifications() => _qualifications.Clear();
+        public void ClearOperationalWindows() => _operationalWindows.Clear();
+
+        public void AddOperationalWindow(OperationalWindow ow)
+        {
+            if (ow != null) _operationalWindows.Add(ow);
+        }
+
+        
         public override bool Equals(object? obj)
             => obj is StaffMember other &&
                MecanographicNumber.Equals(other.MecanographicNumber, StringComparison.OrdinalIgnoreCase);

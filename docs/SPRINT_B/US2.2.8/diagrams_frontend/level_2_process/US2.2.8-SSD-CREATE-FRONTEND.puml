@@ -1,0 +1,51 @@
+@startuml US2.2.8-SSD-CREATE-FRONTEND-L2
+title US2.2.8 - Create/Submit Vessel Visit Notification - Level 2 Process View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":Angular\nFrontend" as Frontend
+participant ":Backend\nAPI" as Backend
+
+activate Rep
+Rep -> Frontend : 1. Navigate to Create Notification
+activate Frontend
+Frontend --> Rep : Display notification form
+deactivate Frontend
+
+Rep -> Frontend : 2. Fill notification form\n(vessel, cargo, crew)
+activate Frontend
+Frontend -> Frontend : Validate container IDs\n(ISO 6346:2022)
+Frontend --> Rep : Show validation feedback
+deactivate Frontend
+
+alt Save as In Progress
+    Rep -> Frontend : 3a. Save as "In Progress"
+    activate Frontend
+    Frontend -> Backend : POST /api/Notification\n{status: "IN_PROGRESS", ...}
+    activate Backend
+    Backend --> Frontend : 201 Created\n{id, status: "IN_PROGRESS"}
+    deactivate Backend
+    Frontend --> Rep : Success: Notification saved
+    deactivate Frontend
+
+else Submit for Approval
+    Rep -> Frontend : 3b. Submit for Approval
+    activate Frontend
+    Frontend -> Backend : POST /api/Notification\n{status: "IN_PROGRESS", ...}
+    activate Backend
+    Backend --> Frontend : 201 Created\n{id, status: "IN_PROGRESS"}
+    deactivate Backend
+
+    Frontend -> Backend : PUT /api/Notification/{id}/submit
+    activate Backend
+    Backend --> Frontend : 200 OK\n{id, status: "SUBMITTED"}
+    deactivate Backend
+    Frontend --> Rep : Success: Notification submitted
+    deactivate Frontend
+end
+
+deactivate Rep
+
+@enduml

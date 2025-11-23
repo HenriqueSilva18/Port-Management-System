@@ -1,0 +1,62 @@
+@startuml US2.2.10-SD-LIST-FRONTEND-L3
+title US2.2.10 - View Vessel Visit Notification Status - Level 3 Component View
+
+autonumber
+skinparam style strictuml
+
+actor "Shipping Agent\nRepresentative" as Rep
+participant ":NotificationDashboard\nComponent" as Dashboard
+participant ":NotificationList\nComponent" as ListComponent
+participant ":NotificationDetails\nComponent" as DetailsComponent
+participant ":GetNotificationsByOrganization\nUseCase" as GetUseCase
+participant ":SearchNotifications\nUseCase" as SearchUseCase
+participant ":INotification\nRepository" as Repo
+
+activate Rep
+Rep -> Dashboard : ngOnInit()
+activate Dashboard
+Dashboard -> GetUseCase : execute(organizationId)
+activate GetUseCase
+GetUseCase -> Repo : getByOrganization(organizationId)
+activate Repo
+Repo --> GetUseCase : notifications[]
+deactivate Repo
+GetUseCase --> Dashboard : notifications[]
+deactivate GetUseCase
+Dashboard -> ListComponent : displayNotifications(notifications)
+activate ListComponent
+ListComponent --> Rep : showList(notifications with status badges)
+deactivate ListComponent
+deactivate Dashboard
+
+Rep -> ListComponent : applyFilters(status, vessel, representative, date)
+activate ListComponent
+ListComponent -> SearchUseCase : execute(searchCriteria)
+activate SearchUseCase
+SearchUseCase -> Repo : search(criteria)
+activate Repo
+Repo --> SearchUseCase : filteredNotifications[]
+deactivate Repo
+SearchUseCase --> ListComponent : filteredNotifications[]
+deactivate SearchUseCase
+ListComponent --> Rep : showFilteredList(notifications)
+deactivate ListComponent
+
+Rep -> ListComponent : selectNotification(id)
+activate ListComponent
+ListComponent -> GetUseCase : getById(id)
+activate GetUseCase
+GetUseCase -> Repo : getById(id)
+activate Repo
+Repo --> GetUseCase : notification
+deactivate Repo
+GetUseCase --> ListComponent : notification
+deactivate GetUseCase
+ListComponent -> DetailsComponent : displayDetails(notification)
+activate DetailsComponent
+DetailsComponent --> Rep : showDetails(\n  status,\n  assignedDock if approved,\n  rejectionReason if rejected,\n  decisionLog\n)
+deactivate DetailsComponent
+deactivate ListComponent
+deactivate Rep
+
+@enduml

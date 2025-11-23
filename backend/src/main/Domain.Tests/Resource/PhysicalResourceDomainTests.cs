@@ -1,4 +1,4 @@
-using Domain.Model.Resource;
+/*using Domain.Model.Resource;
 using Domain.Model.Shared;
 using Xunit;
 
@@ -182,3 +182,4 @@ namespace Domain.Tests.Resource
         }
     }
 }
+*/

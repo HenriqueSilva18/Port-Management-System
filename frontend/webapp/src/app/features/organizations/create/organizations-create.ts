@@ -10,9 +10,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { OrganizationsService } from '../../../core/services/organizations.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { OrganizationDto } from '../../../api/models/organization-dto';
 import { RepresentativeDto } from '../../../api/models/representative-dto';
+import { OrganizationInputDTO } from '../../../api/models/organization-input-dto';
 
 @Component({
 	selector: 'app-organizations-create',
@@ -34,7 +35,7 @@ import { RepresentativeDto } from '../../../api/models/representative-dto';
 export class OrganizationsCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(OrganizationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
@@ -44,7 +45,6 @@ export class OrganizationsCreate {
 	successMessage = signal<string | null>(null);
 
 	createForm = this.fb.group({
-		id: ['', [Validators.required, Validators.pattern(/^ORG.*/)]],
 		legalName: ['', [Validators.required, Validators.maxLength(100)]],
 		alternativeName: ['', [Validators.required, Validators.maxLength(100)]],
 		taxNumber: ['', [Validators.required]],
@@ -86,7 +86,7 @@ export class OrganizationsCreate {
 		this.successMessage.set(null);
 
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 
@@ -102,7 +102,6 @@ export class OrganizationsCreate {
 		}));
 
 		const body: OrganizationDto = {
-			id: formValue.id!,
 			legalName: formValue.legalName!,
 			alternativeName: formValue.alternativeName!,
 			taxNumber: formValue.taxNumber!,
@@ -117,7 +116,7 @@ export class OrganizationsCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_organization'));
+				this.successMessage.set(this.t.translate('success_creating_organization'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -125,7 +124,7 @@ export class OrganizationsCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar organização:', err);
-				let processedMessage = this.t.t('error_creating');
+				let processedMessage = this.t.translate('error_creating');
 				if (err.error && Array.isArray(err.error) && err.error.length > 0) {
 					processedMessage = err.error[0];
 				} else if (err.error && typeof err.error === 'string') {
@@ -153,7 +152,6 @@ export class OrganizationsCreate {
 
 	private resetForm(): void {
 		this.createForm.reset({
-			id: '',
 			legalName: '',
 			alternativeName: '',
 			taxNumber: '',

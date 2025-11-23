@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { OrganizationsService } from '../../../core/services/organizations.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { OrganizationDto } from '../../../api/models/organization-dto';
 
 @Component({
@@ -35,7 +35,7 @@ import { OrganizationDto } from '../../../api/models/organization-dto';
 export class OrganizationsSearch {
 	private fb = inject(FormBuilder);
 	private api = inject(OrganizationsService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 
 	searchForm = this.fb.group({
 		legalNameFilter: [''],
@@ -45,7 +45,7 @@ export class OrganizationsSearch {
 	loading = signal(false);
 	results = signal<OrganizationDto[]>([]);
 
-	displayedColumns: string[] = ['id', 'legalName', 'alternativeName', 'taxNumber', 'city', 'country'];
+	displayedColumns: string[] = ['id', 'legalName', 'alternativeName', 'taxNumber', 'city', 'country', 'representatives'];
 
 	onSearch(): void {
 		this.loading.set(true);

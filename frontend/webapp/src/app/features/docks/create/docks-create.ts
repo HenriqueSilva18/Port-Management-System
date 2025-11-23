@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators, FormGroupDirective, FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -10,154 +11,189 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { DocksService } from '../../../core/services/docks.service';
-import { VesselTypesService } from '../../../core/services/vessel-types.service';
-import { TranslationService } from '../../../core/translation.service';
-import { DockInputDto } from '../../../api/models/dock-input-dto';
-import { VesselTypeDto } from '../../../api/models/vessel-type-dto';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { Coordinates } from '@app/domain/models/shared/coordinates.value-object';
+import { Dimensions } from '@app/domain/models/shared/dimensions.value-object';
+import { CreateDockUseCase } from '@app/application/use-cases/dock/create-dock.use-case';
+import { ValidationError } from '@app/domain/errors/validation.error';
+import { ApiConfiguration } from '../../../api/api-configuration';
 
 @Component({
-  selector: 'app-docks-create',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    MatSelectModule
-  ],
-  templateUrl: './docks-create.html',
-  styleUrls: ['./docks-create.scss']
+	selector: 'app-docks-create',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		RouterLink,
+		MatCardModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatButtonModule,
+		MatIconModule,
+		MatProgressSpinnerModule,
+		MatSelectModule
+	],
+	templateUrl: './docks-create.html',
+	styleUrls: ['./docks-create.scss']
 })
 export class DocksCreate implements OnInit {
-  private fb = inject(FormBuilder);
-  private api = inject(DocksService);
-  private vesselTypesApi = inject(VesselTypesService);
-  t = inject(TranslationService);
+	private fb = inject(FormBuilder);
+	private createDockUseCase = inject(CreateDockUseCase);
+	private http = inject(HttpClient);
+	private config = inject(ApiConfiguration);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 
-  @ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
+	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
-  loading = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
+	loading = signal(false);
+	errorMessage = signal<string | null>(null);
+	successMessage = signal<string | null>(null);
 
-  vesselTypesList = signal<VesselTypeDto[]>([]);
-  loadingVesselTypes = signal(false);
+	vesselTypesList = signal<any[]>([]);
+	loadingVesselTypes = signal(false);
 
-  createForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(50)]],
-    location: ['', [Validators.required]],
-    length: [0, [Validators.required, Validators.min(0.1)]],
-    depth: [0, [Validators.required, Validators.min(0.1)]],
-    maxDraft: [0, [Validators.required, Validators.min(0.1)]],
-    allowedVesselTypeNames: [[] as string[], [Validators.required, Validators.minLength(1)]]
-  });
+	createForm = this.fb.group({
+		name: ['', [Validators.required, Validators.maxLength(50)]],
+		location: ['', [Validators.required]],
+		width: [0, [Validators.required, Validators.min(0.1)]],
+		height: [0, [Validators.required, Validators.min(0.1)]],
+		depth: [0, [Validators.required, Validators.min(0.1)]],
+		allowedVesselTypeNames: [[] as string[], [Validators.required, Validators.minLength(1)]]
+	});
 
-  ngOnInit(): void {
-    this.loadingVesselTypes.set(true);
-    this.vesselTypesApi.searchVesselTypes({}).pipe(
-      finalize(() => this.loadingVesselTypes.set(false))
-    ).subscribe({
-      next: (data) => {
-        this.vesselTypesList.set(data);
-      },
-      error: (err) => {
-        console.error('Erro a carregar tipos de navio:', err);
-        this.errorMessage.set(this.t.t('error_fetching'));
-      }
-    });
-  }
+	ngOnInit(): void {
+		this.loadingVesselTypes.set(true);
+		this.http.get<any[]>(`${this.config.rootUrl}/api/VesselType`).pipe(
+			finalize(() => this.loadingVesselTypes.set(false))
+		).subscribe({
+			next: (vesselTypes) => {
+				this.vesselTypesList.set(vesselTypes);
+			},
+			error: (err) => {
+				console.error('Error loading vessel types:', err);
+				this.errorMessage.set(this.t.translate('error_fetching'));
+			}
+		});
+	}
 
-  onSubmit(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
+	onSubmit(): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
 
-    if (this.createForm.invalid) {
-      this.errorMessage.set(this.t.t('form_invalid'));
-      return;
-    }
+		if (this.createForm.invalid) {
+			this.errorMessage.set(this.t.translate('form_invalid'));
+			return;
+		}
 
-    this.loading.set(true);
-    const formValue = this.createForm.value;
+		this.loading.set(true);
+		const formValue = this.createForm.value;
 
-    const body: DockInputDto = {
-      name: formValue.name!,
-      location: formValue.location!,
-      length: formValue.length!,
-      depth: formValue.depth!,
-      maxDraft: formValue.maxDraft!,
-      allowedVesselTypeNames: formValue.allowedVesselTypeNames!
-    };
+		try {
+			// Create value objects with default coordinates (0,0,0)
+			const coordinates = new Coordinates(0, 0, 0);
 
-    this.api.createDock({ body }).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: () => {
-        this.successMessage.set(this.t.t('success_creating_dock'));
-        if (this.formDirective) {
-          this.formDirective.resetForm();
-        }
-        this.resetForm();
-      },
-      error: (err: any) => {
-        this.errorMessage.set(this.getApiErrorMessage(err, 'error_creating_dock'));
-        this.successMessage.set(null);
-      }
-    });
-  }
+			const dimensions = new Dimensions(
+				formValue.width!,
+				formValue.height!,
+				formValue.depth!
+			);
 
-  private resetForm(): void {
-    this.createForm.reset({
-      name: '',
-      location: '',
-      length: 0,
-      depth: 0,
-      maxDraft: 0,
-      allowedVesselTypeNames: []
-    });
-  }
+			// Find selected vessel types - create VesselType objects from the loaded list
+			const selectedVesselTypes = this.vesselTypesList()
+				.filter(vt => formValue.allowedVesselTypeNames!.includes(vt.name))
+				.map(vt => ({
+					name: vt.name,
+					description: vt.description,
+					capacityTEUs: vt.capacityTEUs,
+					maxBays: vt.maxBays,
+					maxRows: vt.maxRows,
+					maxTier: vt.maxTier
+				}));
 
-  onFieldFocus(controlName: string): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
+			// Execute use case (backend will generate the ID)
+			this.createDockUseCase.execute({
+				name: formValue.name!,
+				location: formValue.location!,
+				coordinates,
+				dimensions,
+				allowedVesselTypes: selectedVesselTypes as any
+			}).pipe(
+				finalize(() => this.loading.set(false))
+			).subscribe({
+				next: () => {
+					this.successMessage.set(this.t.translate('success_creating_dock'));
+					if (this.formDirective) {
+						this.formDirective.resetForm();
+					}
+					this.resetForm();
+				},
+				error: (err: any) => {
+					if (err instanceof ValidationError) {
+						this.errorMessage.set(err.message);
+					} else {
+						this.errorMessage.set(this.getApiErrorMessage(err, 'error_creating_dock'));
+					}
+					this.successMessage.set(null);
+				}
+			});
+		} catch (err: any) {
+			this.loading.set(false);
+			if (err instanceof ValidationError || err instanceof Error) {
+				this.errorMessage.set(err.message);
+			} else {
+				this.errorMessage.set(this.t.translate('error_creating_dock'));
+			}
+			this.successMessage.set(null);
+		}
+	}
 
-    const numericFields = ['length', 'depth', 'maxDraft'];
-    if (numericFields.includes(controlName)) {
-      const control = this.createForm.get(controlName);
-      if (control && control.value === 0) {
-        control.setValue(null);
-      }
-    }
-  }
+	private resetForm(): void {
+		this.createForm.reset({
+			name: '',
+			location: '',
+			width: 0,
+			height: 0,
+			depth: 0,
+			allowedVesselTypeNames: []
+		});
+	}
 
-  onBlur(controlName: 'length' | 'depth' | 'maxDraft'): void {
-    const control = this.createForm.get(controlName);
-    if (control && control.value === null) {
-      control.setValue(0);
-    }
-  }
+	onFieldFocus(controlName: string): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
 
-  onClear(): void {
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-    if (this.formDirective) {
-      this.formDirective.resetForm();
-    }
-    this.resetForm();
-  }
+		const numericFields = ['width', 'height', 'depth'];
+		if (numericFields.includes(controlName)) {
+			const control = this.createForm.get(controlName);
+			if (control && control.value === 0) {
+				control.setValue(null);
+			}
+		}
+	}
 
-  private getApiErrorMessage(err: any, defaultKey: string): string {
-    if (err.error && Array.isArray(err.error) && err.error.length > 0) {
-      return err.error.join(', ');
-    }
-    if (err.error && typeof err.error === 'string') {
-      return err.error;
-    }
-    return this.t.t(defaultKey);
-  }
+	onBlur(controlName: 'width' | 'height' | 'depth'): void {
+		const control = this.createForm.get(controlName);
+		if (control && control.value === null) {
+			control.setValue(0);
+		}
+	}
+
+	onClear(): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		if (this.formDirective) {
+			this.formDirective.resetForm();
+		}
+		this.resetForm();
+	}
+
+	private getApiErrorMessage(err: any, defaultKey: string): string {
+		if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+			return err.error.join(', ');
+		}
+		if (err.error && typeof err.error === 'string') {
+			return err.error;
+		}
+		return this.t.translate(defaultKey);
+	}
 }

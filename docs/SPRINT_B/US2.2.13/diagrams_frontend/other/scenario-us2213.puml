@@ -1,0 +1,23 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US2.2.13
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Logistics Operator" as LO
+
+rectangle "Port Management System" {
+   
+    usecase UC1 as "Register Qualifications"
+    usecase UC2 as "Update Qualifications"
+    usecase UC3 as "List/Search Qualifications"
+
+}
+
+LO -- UC1
+LO -- UC2
+LO -- UC3
+
+@enduml

@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { StaffService } from '../../../core/services/staff.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-staff-create',
@@ -34,7 +34,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class StaffCreate {
 	private fb = inject(FormBuilder);
 	private api = inject(StaffService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 	@ViewChild(FormGroupDirective) formDirective!: FormGroupDirective;
 
@@ -45,9 +45,9 @@ export class StaffCreate {
 
 	createForm = this.fb.group({
 		mecanographicNumber: ['', [Validators.required, Validators.maxLength(50)]],
-		name: ['', [Validators.required, Validators.maxLength(150)]],
-		email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-		phone: ['', [Validators.required, Validators.maxLength(50)]],
+		name: ['', [Validators.required, Validators.maxLength(100)]],
+		email: ['', [Validators.required, Validators.email]],
+		phone: ['', [Validators.required]],
 		currentStatus: ['', [Validators.required]],
 		qualifications: this.fb.array<string>([])
 	});
@@ -72,7 +72,7 @@ export class StaffCreate {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		if (this.createForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loading.set(true);
@@ -90,7 +90,7 @@ export class StaffCreate {
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_creating_staff'));
+				this.successMessage.set(this.t.translate('success_creating_staff'));
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
@@ -98,15 +98,13 @@ export class StaffCreate {
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar membro do staff:', err);
-				let processedMessage = this.t.t('error_creating');
+				let processedMessage = this.t.translate('error_creating');
 				if (err.error?.Errors && Array.isArray(err.error.Errors) && err.error.Errors.length > 0) {
 					processedMessage = err.error.Errors[0];
 				} else if (err.error?.Message) {
 					processedMessage = err.error.Message;
 				} else if (err.error && typeof err.error === 'string') {
 					processedMessage = err.error;
-				} else if (err.message) {
-					processedMessage = err.message;
 				}
 				this.errorMessage.set(processedMessage);
 				this.successMessage.set(null);

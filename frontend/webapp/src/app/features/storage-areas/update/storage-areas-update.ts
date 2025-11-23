@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { StorageAreasService } from '../../../core/services/storage-areas.service';
-import { TranslationService } from '../../../core/translation.service';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
 	selector: 'app-storage-areas-update',
@@ -32,7 +32,7 @@ import { TranslationService } from '../../../core/translation.service';
 export class StorageAreasUpdate {
 	private fb = inject(FormBuilder);
 	private api = inject(StorageAreasService);
-	t = inject(TranslationService);
+	t = inject(TRANSLATION_SERVICE_TOKEN);
 	private router = inject(Router);
 
 	storageAreaLoaded = signal(false);
@@ -82,7 +82,7 @@ export class StorageAreasUpdate {
 
 	onSubmit(): void {
 		if (this.updateForm.invalid) {
-			this.errorMessage.set(this.t.t('form_invalid'));
+			this.errorMessage.set(this.t.translate('form_invalid'));
 			return;
 		}
 		this.loadingUpdate.set(true);
@@ -101,7 +101,7 @@ export class StorageAreasUpdate {
 			finalize(() => this.loadingUpdate.set(false))
 		).subscribe({
 			next: () => {
-				this.successMessage.set(this.t.t('success_updating_storage_area'));
+				this.successMessage.set(this.t.translate('success_updating_storage_area'));
 			},
 			error: (err: any) => {
 				this.errorMessage.set(this.getApiErrorMessage(err, 'error_updating'));
@@ -132,7 +132,7 @@ export class StorageAreasUpdate {
 		if (err.statusText) {
 			return `${err.status} ${err.statusText}`;
 		}
-		return this.t.t(defaultKey);
+		return this.t.translate(defaultKey);
 	}
 }
 

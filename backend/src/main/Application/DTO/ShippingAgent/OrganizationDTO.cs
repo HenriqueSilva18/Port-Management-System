@@ -78,14 +78,14 @@ public class OrganizationDTO
     }
 
     
-    public static Organization ToDomain(OrganizationDTO dto, ICollection<Representative> representatives)
+    public static Organization ToDomain(OrganizationDTO dto, ICollection<Representative> representatives, string idValue)
     {
        
         var address = new Address(dto.Street, dto.City, dto.PostalCode, dto.Country);
 
         
         return new Organization(
-            dto.Id,
+            idValue,
             dto.LegalName,
             dto.AlternativeName,
             dto.TaxNumber,
