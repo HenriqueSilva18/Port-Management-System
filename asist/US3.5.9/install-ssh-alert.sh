@@ -104,8 +104,30 @@ systemctl restart fail2ban
 echo "[6/9] Configuring auditd..."
 cp auditd-ssh.rules /etc/audit/rules.d/ssh-monitor.rules
 chmod 640 /etc/audit/rules.d/ssh-monitor.rules
-augenrules --load
-systemctl enable auditd
+
+# Try to load audit rules
+if augenrules --load 2>/dev/null; then
+    echo "Audit rules loaded successfully"
+else
+    echo "Attempting to restart auditd service..."
+    # Try different restart methods
+    if service auditd restart 2>/dev/null; then
+        echo "Auditd restarted successfully"
+        sleep 2
+        augenrules --load 2>/dev/null && echo "Audit rules loaded"
+    elif systemctl restart auditd 2>/dev/null; then
+        echo "Auditd restarted successfully"
+        sleep 2
+        augenrules --load 2>/dev/null && echo "Audit rules loaded"
+    else
+        echo "Audit rules configured (will load on next system reboot)"
+        echo ""
+        echo "NOTE: Auditd requires a system reboot to start on some systems."
+        echo "To enable audit logging immediately, run: sudo reboot"
+    fi
+fi
+
+systemctl enable auditd 2>/dev/null || true
 
 # Step 7: Configure PAM
 echo "[7/9] Configuring PAM..."
@@ -146,7 +168,7 @@ if systemctl is-active --quiet auditd; then
     echo "auditd is running"
 else
     echo "auditd is NOT running, attempting to start..."
-    systemctl start auditd && echo "✓ auditd started" || echo "⚠ auditd requires reboot (rules loaded)"
+    systemctl start auditd && echo "auditd started" || echo "auditd not started"
 fi
 
 # Check log files
