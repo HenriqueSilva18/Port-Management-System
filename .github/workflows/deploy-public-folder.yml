@@ -64,7 +64,6 @@ jobs:
             asist/US3.5.4/setup-public-folder.sh \
             asist/US3.5.4/test-public-folder.sh \
             asist/US3.5.4/auditd-public-folder.rules \
-            asist/US3.5.4/PUBLIC_FOLDER_GUIDE.md \
             root@vsgate-ssh.dei.isep.ipp.pt:${{ matrix.server.path }}/security/
           
           # Setup public folder
@@ -83,9 +82,6 @@ jobs:
               # Update audit rules
               cp auditd-public-folder.rules /etc/audit/rules.d/public-folder.rules
               augenrules --load
-              
-              # Update documentation
-              cp PUBLIC_FOLDER_GUIDE.md /srv/piraeusport/public/
               
               echo "Configuration updated"
             else
