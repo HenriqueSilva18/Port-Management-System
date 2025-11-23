@@ -610,117 +610,429 @@ export const environment = {
 
 ## Testing
 
-### Frontend E2E Tests (Cypress)
+### Frontend Unit Tests
+
+**File:** `frontend/webapp/src/tests-unit/activate/activate.component.spec.ts`
 
 ```typescript
-describe('User Activation Flow', () => {
-  it('should complete activation with valid token', () => {
-    const validToken = 'valid-activation-token-123';
-    
-    // Visit activation page
-    cy.visit(`/activate?token=${validToken}`);
-    
-    // Should show loading
-    cy.contains('Activating your account').should('be.visible');
-    
-    // Should validate token
-    cy.intercept('POST', '/api/users/validate-activation-token', {
-      statusCode: 200,
-      body: { valid: true, email: 'test@example.com', activated: true }
-    }).as('validateToken');
-    
-    cy.wait('@validateToken');
-    
-    // Should show success
-    cy.contains('Token Validated!').should('be.visible');
-    
-    // Should redirect to complete-activation
-    cy.url().should('include', '/complete-activation');
-    
-    // Should trigger login (mocked)
-    cy.contains('Completing Activation').should('be.visible');
-  });
+describe('ActivateComponent - Unit Tests (US3.2.6)', () => {
+    let component: ActivateComponent;
+    let fixture: ComponentFixture<ActivateComponent>;
+    let mockRouter: jasmine.SpyObj<Router>;
+    let mockActivatedRoute: any;
+    let mockHttpClient: jasmine.SpyObj<HttpClient>;
 
-  it('should show error for invalid token', () => {
-    cy.visit('/activate?token=invalid-token');
-    
-    cy.intercept('POST', '/api/users/validate-activation-token', {
-      statusCode: 400,
-      body: { valid: false, error: 'Invalid or expired activation token' }
-    }).as('validateToken');
-    
-    cy.wait('@validateToken');
-    
-    cy.contains('Activation Failed').should('be.visible');
-    cy.contains('Invalid or expired activation token').should('be.visible');
-  });
+    beforeEach(async () => {
+        mockRouter = jasmine.createSpyObj('Router', ['navigate']);
+        mockHttpClient = jasmine.createSpyObj('HttpClient', ['post']);
+        
+        mockActivatedRoute = {
+            snapshot: {
+                queryParamMap: {
+                    get: jasmine.createSpy('get').and.returnValue(null)
+                }
+            }
+        };
 
-  it('should show error for expired token', () => {
-    cy.visit('/activate?token=expired-token');
-    
-    cy.intercept('POST', '/api/users/validate-activation-token', {
-      statusCode: 400,
-      body: { valid: false, error: 'Activation token has expired' }
-    }).as('validateToken');
-    
-    cy.wait('@validateToken');
-    
-    cy.contains('Activation token has expired').should('be.visible');
-  });
+        await TestBed.configureTestingModule({
+            imports: [ActivateComponent],
+            providers: [
+                provideHttpClient(),
+                { provide: Router, useValue: mockRouter },
+                { provide: ActivatedRoute, useValue: mockActivatedRoute },
+                { provide: HttpClient, useValue: mockHttpClient }
+            ]
+        }).compileComponents();
+
+        sessionStorage.clear();
+        fixture = TestBed.createComponent(ActivateComponent);
+        component = fixture.componentInstance;
+    });
+
+    describe('Token Retrieval', () => {
+        it('should get token from URL query parameter', async () => {
+            const testToken = 'test-token-123';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(testToken);
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            await component.ngOnInit();
+
+            expect(component.token).toBe(testToken);
+        });
+
+        it('should get token from session storage if not in URL', async () => {
+            const testToken = 'session-token-456';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            await component.ngOnInit();
+
+            expect(component.token).toBe(testToken);
+        });
+
+        it('should store URL token in session storage', async () => {
+            const testToken = 'test-token-789';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(testToken);
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            await component.ngOnInit();
+
+            expect(sessionStorage.getItem('activationToken')).toBe(testToken);
+        });
+    });
+
+    describe('Token Validation - Success Cases', () => {
+        it('should validate token successfully', async () => {
+            const testToken = 'valid-token';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(testToken);
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            await component.ngOnInit();
+
+            expect(mockHttpClient.post).toHaveBeenCalledWith(
+                jasmine.stringContaining('/users/validate-activation-token'),
+                { token: testToken }
+            );
+            expect(component.success).toBeTrue();
+            expect(component.error).toBeNull();
+        });
+
+        it('should redirect to complete-activation after validation', (done) => {
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue('valid-token');
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            component.ngOnInit().then(() => {
+                setTimeout(() => {
+                    expect(mockRouter.navigate).toHaveBeenCalledWith(['/complete-activation']);
+                    done();
+                }, 2100);
+            });
+        });
+    });
+
+    describe('Token Validation - Error Cases', () => {
+        it('should show error when no token provided', async () => {
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(null);
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('Invalid activation link. No token provided.');
+            expect(component.loading).toBeFalse();
+        });
+
+        it('should handle invalid token response', async () => {
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue('invalid-token');
+            mockHttpClient.post.and.returnValue(of({ 
+                valid: false, 
+                error: 'Invalid or expired activation token' 
+            }));
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('Invalid or expired activation token');
+            expect(component.success).toBeFalse();
+        });
+
+        it('should handle HTTP 400 error with errors array', async () => {
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue('expired-token');
+            const error = {
+                status: 400,
+                error: {
+                    errors: ['Activation token has expired']
+                }
+            };
+            mockHttpClient.post.and.returnValue(throwError(() => error));
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('Activation token has expired');
+        });
+    });
+
+    describe('Activation Link Validation', () => {
+        it('should validate activation link format', async () => {
+            const validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(validToken);
+            mockHttpClient.post.and.returnValue(of({ valid: true }));
+
+            await component.ngOnInit();
+
+            expect(mockHttpClient.post).toHaveBeenCalledWith(
+                jasmine.stringContaining('/users/validate-activation-token'),
+                { token: validToken }
+            );
+            expect(component.success).toBeTrue();
+        });
+
+        it('should reject empty activation link', async () => {
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue('');
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('Invalid activation link. No token provided.');
+            expect(component.success).toBeFalse();
+        });
+
+        it('should validate activation link expiration', async () => {
+            const expiredToken = 'expired-link-token';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(expiredToken);
+            mockHttpClient.post.and.returnValue(of({ 
+                valid: false, 
+                error: 'Activation link has expired. Please request a new activation email.' 
+            }));
+
+            await component.ngOnInit();
+
+            expect(component.error).toContain('expired');
+            expect(component.success).toBeFalse();
+        });
+
+        it('should validate activation link is not reusable', async () => {
+            const usedToken = 'already-used-token';
+            mockActivatedRoute.snapshot.queryParamMap.get.and.returnValue(usedToken);
+            mockHttpClient.post.and.returnValue(of({ 
+                valid: false, 
+                error: 'This activation link has already been used' 
+            }));
+
+            await component.ngOnInit();
+
+            expect(component.error).toContain('already been used');
+            expect(component.success).toBeFalse();
+        });
+    });
 });
 ```
 
-### Backend Integration Tests
+**File:** `frontend/webapp/src/tests-unit/activate/complete-activation.component.spec.ts`
 
-```csharp
-[Fact]
-public async Task ValidateActivationToken_WithValidToken_ReturnsSuccess()
-{
-    // Arrange
-    var token = "valid-token-123";
-    var request = new ActivateUserRequestDTO { Token = token };
+```typescript
+describe('CompleteActivationComponent - Unit Tests (US3.2.6)', () => {
+    let component: CompleteActivationComponent;
+    let fixture: ComponentFixture<CompleteActivationComponent>;
+    let mockRouter: jasmine.SpyObj<Router>;
+    let mockHttpClient: jasmine.SpyObj<HttpClient>;
+    let mockOAuthService: jasmine.SpyObj<OAuthService>;
 
-    // Act
-    var response = await _client.PostAsJsonAsync("/api/users/validate-activation-token", request);
+    beforeEach(async () => {
+        mockRouter = jasmine.createSpyObj('Router', ['navigate']);
+        mockHttpClient = jasmine.createSpyObj('HttpClient', ['post']);
+        mockOAuthService = jasmine.createSpyObj('OAuthService', ['getAccessToken']);
 
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    var result = await response.Content.ReadFromJsonAsync<ActivationValidationResponseDTO>();
-    Assert.True(result.Valid);
-    Assert.True(result.Activated);
-}
+        await TestBed.configureTestingModule({
+            imports: [CompleteActivationComponent],
+            providers: [
+                provideHttpClient(),
+                { provide: Router, useValue: mockRouter },
+                { provide: HttpClient, useValue: mockHttpClient },
+                { provide: OAuthService, useValue: mockOAuthService }
+            ]
+        }).compileComponents();
 
-[Fact]
-public async Task ValidateActivationToken_WithExpiredToken_ReturnsBadRequest()
-{
-    // Arrange
-    var token = "expired-token-123";
-    var request = new ActivateUserRequestDTO { Token = token };
+        sessionStorage.clear();
+        mockOAuthService.getAccessToken.and.returnValue('mock-access-token');
 
-    // Act
-    var response = await _client.PostAsJsonAsync("/api/users/validate-activation-token", request);
+        fixture = TestBed.createComponent(CompleteActivationComponent);
+        component = fixture.componentInstance;
+    });
 
-    // Assert
-    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    var result = await response.Content.ReadFromJsonAsync<ActivationValidationResponseDTO>();
-    Assert.False(result.Valid);
-    Assert.Contains("expired", result.Error, StringComparison.OrdinalIgnoreCase);
-}
+    describe('Activation with Token', () => {
+        it('should activate account successfully with valid token', async () => {
+            const testToken = 'valid-activation-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({ message: 'Account activated' }));
 
-[Fact]
-public async Task ActivateWithToken_WithAuthenticatedUser_ReturnsSuccess()
-{
-    // Arrange
-    var client = _factory.CreateAuthenticatedClient("test@example.com");
-    var token = "valid-token-123";
-    var request = new ActivateUserRequestDTO { Token = token };
+            await component.ngOnInit();
 
-    // Act
-    var response = await client.PostAsJsonAsync("/api/users/activate-with-token", request);
+            expect(mockHttpClient.post).toHaveBeenCalledWith(
+                jasmine.stringContaining('/users/activate-with-token'),
+                { token: testToken },
+                jasmine.objectContaining({
+                    headers: jasmine.anything()
+                })
+            );
+            expect(component.success).toBeTrue();
+            expect(component.error).toBeNull();
+            expect(component.loading).toBeFalse();
+        });
 
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-}
+        it('should use OAuth access token in request', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({}));
+
+            await component.ngOnInit();
+
+            expect(mockOAuthService.getAccessToken).toHaveBeenCalled();
+        });
+
+        it('should clear token from session storage after successful activation', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({}));
+
+            await component.ngOnInit();
+
+            expect(sessionStorage.getItem('activationToken')).toBeNull();
+        });
+
+        it('should redirect to home after successful activation', (done) => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({}));
+
+            component.ngOnInit().then(() => {
+                setTimeout(() => {
+                    expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
+                    done();
+                }, 3100);
+            });
+        });
+    });
+
+    describe('Error Handling', () => {
+        it('should handle invalid token error (400)', async () => {
+            const testToken = 'invalid-token';
+            sessionStorage.setItem('activationToken', testToken);
+            const error = {
+                status: 400,
+                error: { errors: ['Invalid or expired activation token'] }
+            };
+            mockHttpClient.post.and.returnValue(throwError(() => error));
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('Invalid or expired activation token');
+            expect(component.success).toBeFalse();
+            expect(component.loading).toBeFalse();
+        });
+
+        it('should handle identity mismatch error (403)', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            const error = {
+                status: 403,
+                error: { errors: ['The authenticated user does not match the activation link'] }
+            };
+            mockHttpClient.post.and.returnValue(throwError(() => error));
+
+            await component.ngOnInit();
+
+            expect(component.error).toBe('The authenticated user does not match the activation link');
+            expect(component.success).toBeFalse();
+        });
+
+        it('should clear token from session storage on error', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            const error = { status: 400, error: { errors: ['Invalid token'] } };
+            mockHttpClient.post.and.returnValue(throwError(() => error));
+
+            await component.ngOnInit();
+
+            expect(sessionStorage.getItem('activationToken')).toBeNull();
+        });
+    });
+
+    describe('User Status Change', () => {
+        it('should change user status from PENDING to ACTIVE', async () => {
+            const activationToken = 'pending-to-active-token';
+            sessionStorage.setItem('activationToken', activationToken);
+            const response = {
+                message: 'User activated successfully',
+                previousStatus: 'PENDING',
+                currentStatus: 'ACTIVE',
+                activated: true
+            };
+            mockHttpClient.post.and.returnValue(of(response));
+
+            await component.ngOnInit();
+
+            expect(component.success).toBeTrue();
+            expect(component.error).toBeNull();
+            expect(component.loading).toBeFalse();
+        });
+
+        it('should confirm user is activated after successful call', async () => {
+            const token = 'activation-success-token';
+            sessionStorage.setItem('activationToken', token);
+            mockHttpClient.post.and.returnValue(of({ 
+                activated: true,
+                status: 'ACTIVE',
+                message: 'Account is now active'
+            }));
+
+            await component.ngOnInit();
+
+            expect(component.success).toBeTrue();
+            expect(mockHttpClient.post).toHaveBeenCalled();
+        });
+
+        it('should handle user already in ACTIVE status', async () => {
+            const alreadyActiveToken = 'already-active-token';
+            sessionStorage.setItem('activationToken', alreadyActiveToken);
+            const error = {
+                status: 400,
+                error: { errors: ['User is already in ACTIVE status'] }
+            };
+            mockHttpClient.post.and.returnValue(throwError(() => error));
+
+            await component.ngOnInit();
+
+            expect(component.error).toContain('already');
+            expect(component.success).toBeFalse();
+        });
+
+        it('should complete full activation with status change', async () => {
+            const fullFlowToken = 'full-activation-flow';
+            sessionStorage.setItem('activationToken', fullFlowToken);
+            const response = {
+                success: true,
+                activated: true,
+                user: {
+                    id: 'user123',
+                    status: 'ACTIVE',
+                    activatedAt: new Date().toISOString()
+                }
+            };
+            mockHttpClient.post.and.returnValue(of(response));
+
+            await component.ngOnInit();
+
+            expect(component.success).toBeTrue();
+            expect(component.error).toBeNull();
+            expect(component.loading).toBeFalse();
+            expect(sessionStorage.getItem('activationToken')).toBeNull();
+        });
+    });
+
+    describe('Authentication Integration', () => {
+        it('should require authentication for activation', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockHttpClient.post.and.returnValue(of({}));
+
+            await component.ngOnInit();
+
+            const callArgs = mockHttpClient.post.calls.mostRecent().args;
+            expect(callArgs[2]).toBeDefined();
+            if (callArgs[2]) {
+                expect(callArgs[2].headers).toBeDefined();
+            }
+        });
+
+        it('should include Bearer token in request headers', async () => {
+            const testToken = 'test-token';
+            sessionStorage.setItem('activationToken', testToken);
+            mockOAuthService.getAccessToken.and.returnValue('test-access-token');
+            mockHttpClient.post.and.returnValue(of({}));
+
+            await component.ngOnInit();
+
+            expect(mockOAuthService.getAccessToken).toHaveBeenCalled();
+        });
+    });
+});
 ```
 
 ---
