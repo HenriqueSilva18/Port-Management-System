@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Test script for Linux-native SSH monitoring
-# Validates rsyslog, fail2ban, auditd, and PAM configuration
+# Validates rsyslog, auditd, PAM, and aggregate monitor configuration
 #
 
 echo "=========================================="
@@ -33,14 +33,6 @@ else
     echo "Mail command: NOT installed"
 fi
 
-# Check email action configuration
-if [ -f /etc/fail2ban/action.d/email-alert.conf ]; then
-    echo "Email action: Configured"
-    echo "Destination: $(grep "^dest = " /etc/fail2ban/action.d/email-alert.conf | cut -d= -f2 | xargs)"
-else
-    echo "Email action: NOT configured"
-fi
-
 # Check SMTP configuration
 if [ -f /etc/ssmtp/ssmtp.conf ] || [ -f /etc/postfix/main.cf ]; then
     echo "SMTP: Configured"
@@ -51,7 +43,7 @@ fi
 
 # Test 1: Check services
 echo "[Test 1] Checking services..."
-for service in rsyslog fail2ban auditd; do
+for service in rsyslog auditd ssh-aggregate-monitor; do
     if systemctl is-active --quiet $service; then
         echo "$service is running"
     else
@@ -82,18 +74,8 @@ else
 fi
 echo ""
 
-# Test 4: Check fail2ban configuration
-echo "[Test 4] Checking fail2ban configuration..."
-if fail2ban-client status sshd &> /dev/null; then
-    echo "Fail2ban SSH jail active"
-    fail2ban-client status sshd
-else
-    echo "Fail2ban SSH jail not active"
-fi
-echo ""
-
-# Test 5: Check auditd rules
-echo "[Test 5] Checking auditd rules..."
+# Test 4: Check auditd rules
+echo "[Test 4] Checking auditd rules..."
 if auditctl -l | grep -q ssh; then
     echo "Auditd SSH rules loaded"
     auditctl -l | grep ssh
@@ -102,8 +84,8 @@ else
 fi
 echo ""
 
-# Test 6: Check PAM configuration
-echo "[Test 6] Checking PAM configuration..."
+# Test 5: Check PAM configuration
+echo "[Test 5] Checking PAM configuration..."
 if grep -q "pam-ssh-notify.sh" /etc/pam.d/sshd; then
     echo "PAM SSH notification configured"
 else
@@ -117,8 +99,8 @@ else
 fi
 echo ""
 
-# Test 7: View recent SSH connections
-echo "[Test 7] Recent SSH connections (last 10):"
+# Test 6: View recent SSH connections
+echo "[Test 6] Recent SSH connections (last 10):"
 if [ -f /var/log/ssh-monitor/ssh-connections.log ]; then
     tail -n 10 /var/log/ssh-monitor/ssh-connections.log || echo "No connections logged yet"
 else
@@ -126,8 +108,8 @@ else
 fi
 echo ""
 
-# Test 8: View recent alerts
-echo "[Test 8] Recent alerts:"
+# Test 7: View recent alerts
+echo "[Test 7] Recent alerts:"
 if [ -f /var/log/ssh-monitor/alerts.log ]; then
     tail -n 5 /var/log/ssh-monitor/alerts.log || echo "No alerts yet"
 else
@@ -135,8 +117,8 @@ else
 fi
 echo ""
 
-# Test 9: Audit log search
-echo "[Test 9] Recent SSH audit events:"
+# Test 8: Audit log search
+echo "[Test 8] Recent SSH audit events:"
 if command -v ausearch &> /dev/null; then
     ausearch -k ssh_daemon -ts recent 2>/dev/null | head -n 20 || echo "No recent audit events"
 else
@@ -144,88 +126,66 @@ else
 fi
 echo ""
 
-# Test 10: Simulate brute force
+# Test 9: Simulate SSH logins
+echo "[Test 9] Simulating SSH login activity..."
+echo "Threshold: 5 logins in 20 seconds triggers alert"
+echo ""
 
-# Ensure sshpass is installed
+# Check if sshpass is installed
 if ! command -v sshpass &> /dev/null; then
-    echo "Installing sshpass for testing..."
+    echo "Installing sshpass..."
     apt-get update -qq && apt-get install -y sshpass 2>/dev/null || echo "Failed to install sshpass"
 fi
 
-# Ensure testuser exists with a password
+# Create test user if needed
 if ! id testuser &>/dev/null; then
     useradd -m testuser 2>/dev/null || true
     echo "testuser:TestPass123!" | chpasswd 2>/dev/null || true
     echo "Created testuser"
 fi
 
-# Reset any existing locks on testuser
-faillock --user testuser --reset 2>/dev/null || true
-
-# Check if password authentication is enabled
+# Enable password authentication if needed
 if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
-    echo "WARNING: Password authentication is disabled in SSH config"
-    echo "Enabling password authentication temporarily..."
+    echo "Enabling password authentication..."
     sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
     systemctl reload sshd 2>/dev/null || service ssh reload 2>/dev/null
     sleep 2
 fi
 
-echo "Testing SSH connection monitoring..."
-echo "Threshold: 5 connections in 20 seconds triggers alert"
-echo ""
-
-# Ensure testuser exists
-if ! id testuser &>/dev/null; then
-    useradd -m testuser 2>/dev/null || true
-    echo "testuser:TestPass123!" | chpasswd 2>/dev/null || true
-fi
-faillock --user testuser --reset 2>/dev/null || true
-
-echo "Simulating 10 failed connection attempts from same IP (127.0.0.1)..."
-echo "With small delays to ensure fail2ban processes each attempt"
-echo ""
-
-# Record start time
-start_time=$(date +%s)
-
-# 10 failed attempts with small delays
-for i in {1..10}; do
-    echo "Attempt $i/10..."
-    timeout 3 sshpass -p "WrongPass" ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 testuser@127.0.0.1 "echo test" 2>&1 | head -n 1 || true
-    sleep 0.5  # Small delay to ensure log is written
+echo "Simulating 6 SSH login attempts in quick succession..."
+for i in {1..6}; do
+    echo "Login attempt $i/6"
+    sshpass -p "TestPass123!" ssh -o ConnectTimeout=2 -o StrictHostKeyChecking=no testuser@127.0.0.1 "exit" 2>/dev/null || true
+    sleep 1
 done
 
-# Record end time
-end_time=$(date +%s)
-elapsed=$((end_time - start_time))
-
 echo ""
-echo "All 10 attempts completed in $elapsed seconds"
-echo ""
-echo "Waiting for fail2ban to process (15 seconds)..."
-sleep 15
-
-echo ""
-echo "Checking fail2ban status:"
-fail2ban-client status sshd 2>/dev/null || echo "Jail not active"
-
-echo ""
-echo "Recent failed attempts from auth log:"
-grep "Failed password.*testuser" /var/log/auth.log 2>/dev/null | tail -n 10 || echo "No failures logged"
-
-echo ""
-echo "Recent SSH connection logs:"
-tail -n 10 /var/log/ssh-monitor/ssh-connections.log 2>/dev/null || echo "No logs"
+echo "Waiting for aggregate monitor to detect (10 seconds)..."
+sleep 10
 
 echo ""
 echo "Recent alerts:"
 tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
 
 echo ""
-echo "- Expected: Alert sent to users and admin email"
+echo "Expected: Alert triggered after 5th login"
 
+echo ""
+echo "=========================================="
+echo "  Test 10: Aggregate Monitor Status"
+echo "=========================================="
+echo ""
 
+# Check if aggregate monitor is running
+if systemctl is-active --quiet ssh-aggregate-monitor 2>/dev/null; then
+    echo "Aggregate monitor: RUNNING"
+    echo ""
+    echo "Recent monitor logs:"
+    journalctl -u ssh-aggregate-monitor -n 15 --no-pager
+else
+    echo "Aggregate monitor: NOT RUNNING"
+    echo "Install with: sudo ./install-ssh-alert.sh"
+fi
 
 echo ""
 echo "=========================================="
@@ -235,10 +195,7 @@ echo ""
 echo "Monitor logs in real-time:"
 echo "  sudo tail -f /var/log/ssh-monitor/ssh-connections.log"
 echo "  sudo tail -f /var/log/ssh-monitor/alerts.log"
-echo ""
-echo "Fail2ban commands:"
-echo "  sudo fail2ban-client status sshd"
-echo "  sudo fail2ban-client set sshd unbanip <IP>"
+echo "  sudo journalctl -u ssh-aggregate-monitor -f"
 echo ""
 echo "Audit commands:"
 echo "  sudo ausearch -k ssh_daemon"

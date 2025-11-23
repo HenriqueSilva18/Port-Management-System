@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Configure system SMTP to use Gmail
-# This allows fail2ban and other tools to send emails
+# This allows the aggregate monitor and other tools to send emails
 #
 
 if [ "$EUID" -ne 0 ]; then 

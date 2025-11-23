@@ -5,10 +5,11 @@ on:
     branches: [ main ]
     paths:
       - 'asist/US3.5.9/rsyslog-ssh.conf'
-      - 'asist/US3.5.9/fail2ban-*.conf'
       - 'asist/US3.5.9/auditd-ssh.rules'
       - 'asist/US3.5.9/pam-ssh-notify.sh'
       - 'asist/US3.5.9/logrotate-ssh-monitor.conf'
+      - 'asist/US3.5.9/ssh-aggregate-monitor.sh'
+      - 'asist/US3.5.9/ssh-aggregate-monitor.service'
       - 'asist/US3.5.9/install-ssh-alert.sh'
       - '.github/workflows/deploy-ssh-alert.yml'
   workflow_dispatch:
@@ -33,7 +34,7 @@ jobs:
           cd asist/US3.5.9
           
           # Check required files exist
-          for file in rsyslog-ssh.conf fail2ban-ssh.conf fail2ban-sshd-all-filter.conf fail2ban-email-action.conf auditd-ssh.rules pam-ssh-notify.sh logrotate-ssh-monitor.conf install-ssh-alert.sh; do
+          for file in rsyslog-ssh.conf auditd-ssh.rules pam-ssh-notify.sh logrotate-ssh-monitor.conf ssh-aggregate-monitor.sh ssh-aggregate-monitor.service install-ssh-alert.sh; do
             if [ -f "$file" ]; then
               echo "$file exists"
             else
@@ -46,6 +47,7 @@ jobs:
           bash -n install-ssh-alert.sh
           bash -n test-ssh-alert.sh
           bash -n pam-ssh-notify.sh
+          bash -n ssh-aggregate-monitor.sh
           
           echo "All files validated"
 
@@ -77,12 +79,11 @@ jobs:
           echo "Copying configuration files..."
           sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
             asist/US3.5.9/rsyslog-ssh.conf \
-            asist/US3.5.9/fail2ban-ssh.conf \
-            asist/US3.5.9/fail2ban-sshd-all-filter.conf \
-            asist/US3.5.9/fail2ban-email-action.conf \
             asist/US3.5.9/auditd-ssh.rules \
             asist/US3.5.9/pam-ssh-notify.sh \
             asist/US3.5.9/logrotate-ssh-monitor.conf \
+            asist/US3.5.9/ssh-aggregate-monitor.sh \
+            asist/US3.5.9/ssh-aggregate-monitor.service \
             asist/US3.5.9/configure-smtp.sh \
             asist/US3.5.9/install-ssh-alert.sh \
             asist/US3.5.9/test-ssh-alert.sh \
@@ -95,24 +96,24 @@ jobs:
             cd ${{ matrix.server.path }}/security
             
             # Make scripts executable
-            chmod +x install-ssh-alert.sh test-ssh-alert.sh pam-ssh-notify.sh
+            chmod +x install-ssh-alert.sh test-ssh-alert.sh pam-ssh-notify.sh ssh-aggregate-monitor.sh
             
             # Check if already installed
-            if systemctl is-active --quiet fail2ban && [ -f /etc/rsyslog.d/10-ssh-monitor.conf ]; then
+            if systemctl is-active --quiet ssh-aggregate-monitor && [ -f /etc/rsyslog.d/10-ssh-monitor.conf ]; then
               echo "SSH Alert System already installed. Updating configuration..."
               
               # Update configurations
               cp rsyslog-ssh.conf /etc/rsyslog.d/10-ssh-monitor.conf
-              cp fail2ban-ssh.conf /etc/fail2ban/jail.d/ssh-monitor.conf
-              cp fail2ban-sshd-all-filter.conf /etc/fail2ban/filter.d/sshd-all.conf
-              cp fail2ban-email-action.conf /etc/fail2ban/action.d/email-alert.conf
               cp auditd-ssh.rules /etc/audit/rules.d/ssh-monitor.rules
               cp pam-ssh-notify.sh /usr/local/bin/
               cp logrotate-ssh-monitor.conf /etc/logrotate.d/ssh-monitor
+              cp ssh-aggregate-monitor.sh /usr/local/bin/
+              cp ssh-aggregate-monitor.service /etc/systemd/system/
               
               # Restart services
               systemctl restart rsyslog
-              systemctl restart fail2ban
+              systemctl daemon-reload
+              systemctl restart ssh-aggregate-monitor
               
               # Try to load audit rules
               if augenrules --load 2>/dev/null; then
@@ -150,14 +151,13 @@ jobs:
               exit 1
             fi
             
-            # Check fail2ban
-            if systemctl is-active --quiet fail2ban; then
-              echo "Fail2ban running"
-              # Wait for socket to be ready
+            # Check aggregate monitor
+            if systemctl is-active --quiet ssh-aggregate-monitor; then
+              echo "SSH Aggregate Monitor running"
               sleep 2
-              fail2ban-client status sshd 2>/dev/null || echo "⚠ SSH jail initializing (will be active shortly)"
+              journalctl -u ssh-aggregate-monitor -n 5 --no-pager || echo "⚠ Monitor initializing"
             else
-              echo "Fail2ban not running"
+              echo "SSH Aggregate Monitor not running"
               exit 1
             fi
             
@@ -231,12 +231,12 @@ jobs:
               exit 1
             fi
             
-            # Check fail2ban jail
-            if fail2ban-client status sshd &> /dev/null; then
-              echo "Fail2ban SSH jail active"
-              fail2ban-client status sshd | head -n 10
+            # Check aggregate monitor
+            if systemctl is-active --quiet ssh-aggregate-monitor; then
+              echo "SSH Aggregate Monitor active"
+              journalctl -u ssh-aggregate-monitor -n 10 --no-pager
             else
-              echo "Fail2ban SSH jail not active"
+              echo "SSH Aggregate Monitor not active"
               exit 1
             fi
             
@@ -256,8 +256,8 @@ jobs:
               exit 1
             fi
             
-            # Check critical services (rsyslog, fail2ban)
-            for service in rsyslog fail2ban; do
+            # Check critical services (rsyslog, ssh-aggregate-monitor)
+            for service in rsyslog ssh-aggregate-monitor; do
               if systemctl is-active --quiet $service; then
                 echo "$service is running"
               else
