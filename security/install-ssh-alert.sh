@@ -191,9 +191,9 @@ echo "  - Unban IP: fail2ban-client set sshd unbanip <IP>"
 echo ""
 
 if [ "$services_ok" = true ]; then
-    echo "✓ All critical services running correctly"
+    echo "All critical services running correctly"
     exit 0
 else
-    echo "✗ Some critical services need attention"
+    echo "Some critical services need attention"
     exit 1
 fi
