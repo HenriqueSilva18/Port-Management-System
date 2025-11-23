@@ -112,17 +112,7 @@ jobs:
               
               # Update SMTP configuration
               echo "Updating SMTP configuration..."
-              cat > /etc/ssmtp/ssmtp.conf << 'SMTPEOF'
-root=emailappsenderservice@gmail.com
-mailhub=smtp.gmail.com:587
-hostname=localhost
-AuthUser=emailappsenderservice@gmail.com
-AuthPass=nsab fpzn cfue qhwq
-UseSTARTTLS=YES
-UseTLS=YES
-FromLineOverride=YES
-SMTPEOF
-              chmod 640 /etc/ssmtp/ssmtp.conf
+              ./configure-smtp.sh
               
               # Restart services
               systemctl restart rsyslog
