@@ -75,6 +75,7 @@ systemctl restart rsyslog
 # Step 5: Configure fail2ban
 echo "[5/9] Configuring fail2ban..."
 cp fail2ban-ssh.conf /etc/fail2ban/jail.d/ssh-monitor.conf
+cp fail2ban-sshd-all-filter.conf /etc/fail2ban/filter.d/sshd-all.conf
 cp fail2ban-email-action.conf /etc/fail2ban/action.d/email-alert.conf
 
 # Update admin email in fail2ban config
