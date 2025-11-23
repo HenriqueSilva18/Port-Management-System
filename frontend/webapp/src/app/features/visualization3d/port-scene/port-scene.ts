@@ -181,21 +181,21 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Ground box: we want bottom at oceanLevel and top at dockTopWorldY
     const portGroundHeight = dockTopWorldY + 0.5 - oceanLevel;
     const groundGeometry = new THREE.BoxGeometry(portGroundSize, portGroundHeight, portGroundSize);
-    
+
     // Create textured ground material
     const textureLoader = new THREE.TextureLoader();
     const groundTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
     groundTexture.wrapS = THREE.RepeatWrapping;
     groundTexture.wrapT = THREE.RepeatWrapping;
     groundTexture.repeat.set(20, 20);
-    
+
     const groundMaterial = new THREE.MeshStandardMaterial({
       map: groundTexture,
       color: 0xa0a0a0,
       roughness: 0.9,
       metalness: 0.0
     });
-    
+
     this.groundMesh = new THREE.Mesh(groundGeometry, groundMaterial);
     // BoxGeometry is centered, so position at midpoint: bottom + height/2
     this.groundMesh.position.y = oceanLevel + portGroundHeight / 2; // -2 + 1.25 = -0.75
@@ -1232,21 +1232,21 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.selectedVisit = visit;
     this.selectedPhase = phase;
     console.log('Selected visit:', visit, 'Phase:', phase);
-    
+
     // Clear previous animations
     this.clearCargoAnimations();
-    
+
     // Update lighting based on time of day
     const dateTime = phase === 'arrival' ? visit.expectedArrival : visit.expectedDeparture;
     this.updateSceneLighting(dateTime);
-    
+
     // Focus camera on the dock
     this.focusOnDock(visit.assignedDock);
-    
+
     if (phase === 'arrival') {
       // Show vessel arriving and docking
       this.showVesselAtDock(visit);
-      
+
       // Start cargo operations after vessel docks (12 seconds + 2 second delay)
       setTimeout(() => {
         this.startCargoUnloading(visit);
@@ -1254,10 +1254,10 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     } else {
       // Show vessel already docked (instantaneous)
       this.showVesselDocked(visit);
-      
+
       // Start cargo loading before vessel departs
       this.startCargoLoading(visit);
-      
+
       // Show vessel departing after cargo is loaded
       // Wait for all trucks to complete: 5 trucks * 2s stagger + 6s travel + 2s buffer = 18s
       setTimeout(() => {
@@ -1305,7 +1305,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Hull (main body)
     const hullGeometry = new THREE.BoxGeometry(18, 6, 50);
-    const hullMaterial = new THREE.MeshStandardMaterial({ 
+    const hullMaterial = new THREE.MeshStandardMaterial({
       color: 0xc0392b, // Red hull
       metalness: 0.4,
       roughness: 0.6
@@ -1317,7 +1317,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Deck (top part)
     const deckGeometry = new THREE.BoxGeometry(16, 2, 48);
-    const deckMaterial = new THREE.MeshStandardMaterial({ 
+    const deckMaterial = new THREE.MeshStandardMaterial({
       color: 0xecf0f1, // Light gray deck
       metalness: 0.2,
       roughness: 0.8
@@ -1329,7 +1329,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Bridge/Superstructure
     const bridgeGeometry = new THREE.BoxGeometry(10, 8, 12);
-    const bridgeMaterial = new THREE.MeshStandardMaterial({ 
+    const bridgeMaterial = new THREE.MeshStandardMaterial({
       color: 0xffffff, // White bridge
       metalness: 0.1,
       roughness: 0.7
@@ -1341,7 +1341,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Funnel/Chimney
     const funnelGeometry = new THREE.CylinderGeometry(2, 2.5, 6, 8);
-    const funnelMaterial = new THREE.MeshStandardMaterial({ 
+    const funnelMaterial = new THREE.MeshStandardMaterial({
       color: 0xe74c3c, // Red funnel
       metalness: 0.3,
       roughness: 0.6
@@ -1353,7 +1353,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Bow (front pointed part)
     const bowGeometry = new THREE.ConeGeometry(9, 15, 4);
-    const bowMaterial = new THREE.MeshStandardMaterial({ 
+    const bowMaterial = new THREE.MeshStandardMaterial({
       color: 0xc0392b,
       metalness: 0.4,
       roughness: 0.6
@@ -1366,41 +1366,41 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Calculate positions and rotations for realistic docking maneuver
     const dockPos = dock.position.clone();
-    
+
     // Get dock's length direction (X-axis - the long side where vessels berth)
     const dockLength = new THREE.Vector3(1, 0, 0);
     dockLength.applyEuler(dock.rotation);
-    
+
     // Get dock's width direction (Z-axis - perpendicular to berth, pointing to sea)
     const dockWidth = new THREE.Vector3(0, 0, 1);
     dockWidth.applyEuler(dock.rotation);
-    
+
     // Start position - far away from dock, approaching from the sea at an angle
     const startPosition = dockPos.clone()
       .add(dockWidth.clone().multiplyScalar(200)) // 200 units away from dock
       .add(dockLength.clone().multiplyScalar(-50)); // Offset along length for angled approach
-    
+
     // Final position - vessel berthed alongside the dock (close, parallel to long side)
     // Position vessel 25 units away from dock center (well berthed with safe distance)
     const finalPosition = dockPos.clone()
       .add(dockWidth.clone().multiplyScalar(25)); // 25 units from dock - well berthed
-    
+
     // Initial rotation - vessel pointing towards the dock (bow facing dock)
     const directionToDock = new THREE.Vector3()
       .subVectors(dockPos, startPosition)
       .normalize();
     const startRotation = Math.atan2(directionToDock.x, directionToDock.z);
-    
+
     // Final rotation - parallel to dock's length (the long side)
     const finalRotation = Math.atan2(dockLength.x, dockLength.z);
-    
+
     // Set initial position and rotation
     vesselGroup.position.copy(startPosition);
     vesselGroup.rotation.y = startRotation; // Initially pointing at dock
 
     // Add to scene
     this.sceneManager.scene.add(vesselGroup);
-    
+
     // Add label
     this.addVesselLabel(vesselGroup, visit.vesselName || visit.vesselIMO);
 
@@ -1420,7 +1420,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const animateApproach = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       // Ease in-out for smooth movement
       const eased = progress < 0.5
         ? 2 * progress * progress
@@ -1428,7 +1428,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
       // Update vessel position
       vesselGroup.position.lerpVectors(startPosition, finalPosition, eased);
-      
+
       // Update vessel rotation - gradually turn to be parallel to dock
       // Start turning more aggressively in the second half of the approach
       const rotationProgress = progress < 0.5 ? progress * 0.3 : 0.15 + (progress - 0.5) * 1.7;
@@ -1458,7 +1458,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Hull (main body)
     const hullGeometry = new THREE.BoxGeometry(18, 6, 50);
-    const hullMaterial = new THREE.MeshStandardMaterial({ 
+    const hullMaterial = new THREE.MeshStandardMaterial({
       color: 0xc0392b,
       metalness: 0.4,
       roughness: 0.6
@@ -1470,7 +1470,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Deck (top part)
     const deckGeometry = new THREE.BoxGeometry(16, 2, 48);
-    const deckMaterial = new THREE.MeshStandardMaterial({ 
+    const deckMaterial = new THREE.MeshStandardMaterial({
       color: 0xecf0f1,
       metalness: 0.2,
       roughness: 0.8
@@ -1482,7 +1482,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Bridge/Superstructure
     const bridgeGeometry = new THREE.BoxGeometry(10, 8, 12);
-    const bridgeMaterial = new THREE.MeshStandardMaterial({ 
+    const bridgeMaterial = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       metalness: 0.1,
       roughness: 0.7
@@ -1494,7 +1494,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Funnel/Chimney
     const funnelGeometry = new THREE.CylinderGeometry(2, 2.5, 6, 8);
-    const funnelMaterial = new THREE.MeshStandardMaterial({ 
+    const funnelMaterial = new THREE.MeshStandardMaterial({
       color: 0xe74c3c,
       metalness: 0.3,
       roughness: 0.6
@@ -1506,7 +1506,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Bow (front pointed part)
     const bowGeometry = new THREE.ConeGeometry(9, 15, 4);
-    const bowMaterial = new THREE.MeshStandardMaterial({ 
+    const bowMaterial = new THREE.MeshStandardMaterial({
       color: 0xc0392b,
       metalness: 0.4,
       roughness: 0.6
@@ -1559,17 +1559,17 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     dockLength.applyEuler(dock.rotation);
     const dockWidth = new THREE.Vector3(0, 0, 1);
     dockWidth.applyEuler(dock.rotation);
-    
+
     // Position vessel already berthed
     const dockedPosition = dockPos.clone().add(dockWidth.clone().multiplyScalar(25));
     const dockedRotation = Math.atan2(dockLength.x, dockLength.z);
-    
+
     vesselGroup.position.copy(dockedPosition);
     vesselGroup.rotation.y = dockedRotation;
 
     // Add to scene
     this.sceneManager.scene.add(vesselGroup);
-    
+
     // Add label
     this.addVesselLabel(vesselGroup, visit.vesselName || visit.vesselIMO);
 
@@ -1609,23 +1609,23 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Calculate departure positions
     const dockPos = dock.position.clone();
-    
+
     // Get dock's width direction (Z-axis - perpendicular to berth, pointing to sea)
     const dockWidth = new THREE.Vector3(0, 0, 1);
     dockWidth.applyEuler(dock.rotation);
-    
+
     // Get dock's length direction for rotation
     const dockLength = new THREE.Vector3(1, 0, 0);
     dockLength.applyEuler(dock.rotation);
-    
+
     // Start position - current vessel position (already docked)
     const startPosition = vesselGroup.position.clone();
     const startRotation = vesselGroup.rotation.y;
-    
+
     // End position - vessel far away at sea (perpendicular to dock)
     const endPosition = dockPos.clone()
       .add(dockWidth.clone().multiplyScalar(500)); // 500 units away - far at sea
-    
+
     // Final rotation - pointing away from dock (perpendicular departure)
     const finalRotation = Math.atan2(dockWidth.x, dockWidth.z);
 
@@ -1642,13 +1642,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const animateDeparture = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       // Ease in for smooth departure
       const eased = progress * progress;
 
       // Update vessel position - moving away from dock perpendicularly
       vesselGroup.position.lerpVectors(startPosition, endPosition, eased);
-      
+
       // Update vessel rotation - turn to face away from dock
       // Rotate more in the first 30% of the journey
       const rotationProgress = progress < 0.3 ? progress * 3 : 0.9 + (progress - 0.3) * 0.14;
@@ -1661,7 +1661,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log('✓ Vessel departed from:', visit.assignedDock);
         console.log('  Final position:', vesselGroup.position);
         console.log('  Final rotation:', vesselGroup.rotation.y);
-        
+
         // Remove vessel after departure
         setTimeout(() => {
           this.sceneManager.scene.remove(vesselGroup);
@@ -1723,7 +1723,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Try to find dock in the docks map first
     let dockObject: THREE.Object3D | null = null;
-    
+
     if (this.portInfrastructure.docks.has(dockId)) {
       dockObject = this.portInfrastructure.docks.get(dockId)!;
       console.log('Found dock in docks map:', dockId);
@@ -1740,9 +1740,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (dockObject !== null) {
       const obj = dockObject as THREE.Object3D;
       console.log('Focusing on dock:', dockId, 'at position:', obj.position);
-      
+
       const dockPosition = obj.position.clone();
-      
+
       // Calculate camera position relative to dock
       // Position camera to have a good view of the docking area
       const cameraOffset = new THREE.Vector3(100, 80, 100);
@@ -1799,7 +1799,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       next: (configs) => {
         this.textureConfigs = configs;
         console.log('Loaded texture configurations:', configs.size);
-        
+
         // Apply textures to existing objects if they're already loaded
         if (this.portInfrastructure) {
           this.applyTexturesToScene();
@@ -1894,7 +1894,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     vesselGroup.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const meshName = child.name.toLowerCase();
-        
+
         // Apply textures based on mesh name
         if (meshName.includes('hull') || meshName.includes('bow')) {
           // Hull and bow get metal/painted texture
@@ -1954,7 +1954,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Find nearest container yard (simplified - use first available)
     const yardId = Array.from(this.portInfrastructure.containerYards.keys())[0];
     const yard = this.portInfrastructure.getContainerYard(yardId);
-    
+
     if (!yard) {
       console.warn('No container yard available');
       return;
@@ -1962,7 +1962,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Create and animate trucks carrying cargo
     const numTrucks = Math.min(5, Math.ceil((visit.cargoVolume || 100) / 20)); // 1 truck per 20 TEU
-    
+
     for (let i = 0; i < numTrucks; i++) {
       setTimeout(() => {
         this.animateTruck(vessel.position, yard.position, yardId, i);
@@ -1992,14 +1992,14 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Find nearest warehouse (use first available)
     const warehouseId = Array.from(this.portInfrastructure.warehouses.keys())[0];
     const warehouse = this.portInfrastructure.getWarehouse(warehouseId);
-    
+
     if (!warehouse) {
       console.warn('No warehouse available, falling back to container yard');
-      
+
       // Fallback to container yard if no warehouse
       const yardId = Array.from(this.portInfrastructure.containerYards.keys())[0];
       const yard = this.portInfrastructure.getContainerYard(yardId);
-      
+
       if (!yard) {
         console.warn('No storage area available');
         return;
@@ -2023,9 +2023,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Create and animate trucks carrying cargo from warehouse to vessel
     // No need to spawn visible containers - they're inside the warehouse
     const numTrucks = Math.min(5, Math.ceil((visit.cargoVolume || 100) / 20)); // 1 truck per 20 TEU
-    
+
     console.log(`🚛 Dispatching ${numTrucks} trucks from warehouse: ${warehouseId}`);
-    
+
     for (let i = 0; i < numTrucks; i++) {
       setTimeout(() => {
         this.animateTruckLoading(warehouse.position, vesselPosition, warehouseId, i, true);
@@ -2052,7 +2052,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const animateTruckMovement = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       // Ease in-out
       const eased = progress < 0.5
         ? 2 * progress * progress
@@ -2072,7 +2072,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         if (!isWarehouse) {
           this.removeContainerFromYard(storageId, truckIndex);
         }
-        
+
         // Remove truck after a short delay
         setTimeout(() => {
           this.sceneManager.scene.remove(truck);
@@ -2100,7 +2100,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       const container = containers[containerIndex];
       this.sceneManager.scene.remove(container);
       containers.splice(containerIndex, 1);
-      
+
       console.log('✓ Container removed from yard:', yardId);
     }
   }
@@ -2124,7 +2124,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const animateTruckMovement = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       // Ease in-out
       const eased = progress < 0.5
         ? 2 * progress * progress
@@ -2141,7 +2141,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       } else {
         // Truck arrived - spawn container at yard
         this.spawnContainerAtYard(yardId, truckIndex);
-        
+
         // Remove truck after a short delay
         setTimeout(() => {
           this.sceneManager.scene.remove(truck);
@@ -2165,7 +2165,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Truck body
     const bodyGeometry = new THREE.BoxGeometry(4, 3, 8);
-    const bodyMaterial = new THREE.MeshStandardMaterial({ 
+    const bodyMaterial = new THREE.MeshStandardMaterial({
       color: 0xff6600,
       metalness: 0.3,
       roughness: 0.7
@@ -2176,7 +2176,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Cargo container on truck
     const cargoGeometry = new THREE.BoxGeometry(3.5, 2.5, 7);
-    const cargoMaterial = new THREE.MeshStandardMaterial({ 
+    const cargoMaterial = new THREE.MeshStandardMaterial({
       color: 0x2196f3,
       metalness: 0.4,
       roughness: 0.6
@@ -2197,7 +2197,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Create container
     const container = this.createContainer(index);
-    
+
     // Position container in yard (grid layout)
     const row = Math.floor(index / 5);
     const col = index % 5;
@@ -2244,8 +2244,8 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const geometry = new THREE.BoxGeometry(6, 6, 12);
     const colors = [0x2196f3, 0xf44336, 0x4caf50, 0xffc107, 0x9c27b0];
     const color = colors[index % colors.length];
-    
-    const material = new THREE.MeshStandardMaterial({ 
+
+    const material = new THREE.MeshStandardMaterial({
       color: color,
       metalness: 0.5,
       roughness: 0.5
@@ -2317,7 +2317,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       const ambientLightObj = this.lights.object.children.find(
         child => child instanceof THREE.AmbientLight
       ) as THREE.AmbientLight;
-      
+
       if (ambientLightObj) {
         ambientLightObj.intensity = ambientIntensity;
         console.log(`  Ambient intensity: ${ambientIntensity.toFixed(2)}`);
@@ -2329,22 +2329,22 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       const directionalLightObj = this.lights.object.children.find(
         child => child instanceof THREE.DirectionalLight
       ) as THREE.DirectionalLight;
-      
+
       if (directionalLightObj) {
         directionalLightObj.intensity = directionalIntensity;
-        
+
         // Adjust sun position based on time
         const sunAngle = ((timeInHours - 6) / 12) * Math.PI; // 6am = 0, 6pm = PI
         const sunHeight = Math.sin(sunAngle) * 100;
         const sunDistance = Math.cos(sunAngle) * 100;
-        
+
         if (timeInHours >= 6 && timeInHours < 18) {
           directionalLightObj.position.set(sunDistance, Math.max(sunHeight, 20), 50);
         } else {
           // Moon position at night
           directionalLightObj.position.set(-50, 50, 50);
         }
-        
+
         console.log(`  Directional intensity: ${directionalIntensity.toFixed(2)}`);
       }
     }
@@ -2372,7 +2372,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         // Night - very dark
         waterColor = 0x000a0f;
       }
-      
+
       // Update ocean material color
       if (this.ocean.object && this.ocean.object instanceof THREE.Mesh) {
         const material = this.ocean.object.material as any;
@@ -2402,25 +2402,25 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     console.log('🌲 Creating forest landscape behind port...');
 
     const textureLoader = new THREE.TextureLoader();
-    
+
     // Create terrain same width as ocean (3000)
     const terrainWidth = 3000; // Same as ocean width
     const terrainDepth = 1200; // Deep
     const terrainGeometry = new THREE.PlaneGeometry(terrainWidth, terrainDepth, 40, 30);
-    
+
     // Load grass texture
     const grassTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
     grassTexture.repeat.set(90, 40);
-    
+
     const terrainMaterial = new THREE.MeshStandardMaterial({
       map: grassTexture,
       color: 0x4a7c3a, // Forest green
       roughness: 0.9,
       metalness: 0.0
     });
-    
+
     const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
     terrain.rotation.x = -Math.PI / 2;
     terrain.position.set(0, -2, -850); // Behind port
@@ -2451,20 +2451,20 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Calculate number of trees
     const areaWidth = forestArea.xMax - forestArea.xMin;
     const areaDepth = forestArea.zMax - forestArea.zMin;
-    const numTrees = Math.floor((areaWidth * areaDepth) / 2500); // Sparse for performance
+    const numTrees = Math.floor((areaWidth * areaDepth) / 10000); // Sparse for performance
 
     let treeCount = 0;
 
     for (let i = 0; i < numTrees; i++) {
       const x = forestArea.xMin + Math.random() * areaWidth;
       const z = forestArea.zMin + Math.random() * areaDepth;
-      
+
       const tree = this.createTree();
       tree.position.set(x, -2, z);
       tree.rotation.y = Math.random() * Math.PI * 2;
       const scale = 0.8 + Math.random() * 0.4;
       tree.scale.set(scale, scale, scale);
-      
+
       treeGroup.add(tree);
       treeCount++;
     }
