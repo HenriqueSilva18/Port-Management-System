@@ -135,22 +135,8 @@ else
 fi
 echo ""
 
-# Test 9: Check fail2ban banned IPs
-echo "[Test 9] Currently banned IPs:"
-if command -v fail2ban-client &> /dev/null; then
-    banned=$(fail2ban-client status sshd | grep "Banned IP list:" | cut -d: -f2)
-    if [ -z "$banned" ]; then
-        echo "No IPs currently banned"
-    else
-        echo "Banned IPs: $banned"
-    fi
-else
-    echo "Fail2ban not available"
-fi
-echo ""
-
-# Test 10: Audit log search
-echo "[Test 10] Recent SSH audit events:"
+# Test 9: Audit log search
+echo "[Test 9] Recent SSH audit events:"
 if command -v ausearch &> /dev/null; then
     ausearch -k ssh_daemon -ts recent 2>/dev/null | head -n 20 || echo "No recent audit events"
 else
@@ -158,10 +144,7 @@ else
 fi
 echo ""
 
-# Test 11: Simulate brute force
-echo ""
-echo "Simulating 6 failed SSH attempts..."
-echo ""
+# Test 10: Simulate brute force
 
 # Ensure sshpass is installed
 if ! command -v sshpass &> /dev/null; then
@@ -189,7 +172,7 @@ if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
 fi
 
 echo "Testing SSH connection monitoring..."
-echo "Threshold: 5 connections in 20 seconds triggers alert and ban"
+echo "Threshold: 5 connections in 20 seconds triggers alert"
 echo ""
 
 # Ensure testuser exists
