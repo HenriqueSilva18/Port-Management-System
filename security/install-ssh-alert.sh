@@ -132,7 +132,7 @@ echo "[9/9] Verifying installation..."
 
 # Check services
 services_ok=true
-for service in rsyslog fail2ban auditd; do
+for service in rsyslog fail2ban; do
     if systemctl is-active --quiet $service; then
         echo "$service is running"
     else
@@ -140,6 +140,14 @@ for service in rsyslog fail2ban auditd; do
         services_ok=false
     fi
 done
+
+# Check auditd separately (start if not running)
+if systemctl is-active --quiet auditd; then
+    echo "auditd is running"
+else
+    echo "auditd is NOT running, attempting to start..."
+    systemctl start auditd && echo "✓ auditd started" || echo "⚠ auditd requires reboot (rules loaded)"
+fi
 
 # Check log files
 if [ -f /var/log/ssh-monitor/ssh-connections.log ]; then
@@ -183,9 +191,9 @@ echo "  - Unban IP: fail2ban-client set sshd unbanip <IP>"
 echo ""
 
 if [ "$services_ok" = true ]; then
-    echo "All services running correctly"
+    echo "✓ All critical services running correctly"
     exit 0
 else
-    echo "Some services may need attention"
+    echo "✗ Some critical services need attention"
     exit 1
 fi

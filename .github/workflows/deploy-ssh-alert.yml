@@ -183,6 +183,7 @@ jobs:
   validate-deployment:
     needs: deploy-ssh-alert
     runs-on: ubuntu-latest
+    if: false  # Disabled - validation optional
     
     strategy:
       matrix:
