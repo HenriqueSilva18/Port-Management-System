@@ -266,7 +266,7 @@ jobs:
               fi
             done
             
-            # Check auditd (non-fatal)
+            # Check auditd
             if systemctl is-active --quiet auditd; then
               echo "auditd is running"
             else

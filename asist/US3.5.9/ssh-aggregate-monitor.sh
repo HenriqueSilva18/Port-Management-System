@@ -41,9 +41,9 @@ while true; do
         log_day=$(echo "$line" | awk '{print $2}')
         log_time=$(echo "$line" | awk '{print $3}')
         
-        # Convert to epoch time
+        # Convert to epoch time using proper date format
         current_year=$(date +%Y)
-        log_timestamp=$(date -d "$current_year-$log_month-$log_day $log_time" +%s 2>/dev/null)
+        log_timestamp=$(date -d "$log_month $log_day $current_year $log_time" +%s 2>/dev/null)
         
         # If conversion failed, skip this line
         if [ -z "$log_timestamp" ]; then
