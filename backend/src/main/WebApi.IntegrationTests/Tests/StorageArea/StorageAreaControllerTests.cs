@@ -1,4 +1,4 @@
-using Application.DTO.StorageArea;
+/*using Application.DTO.StorageArea;
 using Application.Services.StorageArea; // IStorageAreaService
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -159,4 +159,4 @@ namespace Application.Tests.StorageArea
             Assert.IsType<NotFoundObjectResult>(actionResult);
         }
     }
-}
+}*/

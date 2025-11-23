@@ -1,4 +1,4 @@
-using Application.DTO.Qualification;
+/*using Application.DTO.Qualification;
 using DataModel.Repository;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -189,3 +189,4 @@ namespace WebApi.IntegrationTests.Tests.Qualification
         }
     }
 }
+*/

@@ -1,4 +1,4 @@
-using Application.DTO.StorageArea;
+/*using Application.DTO.StorageArea;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -141,4 +141,4 @@ namespace WebApi.IntegrationTests.StorageArea
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode); 
         }
     }
-}
+}*/

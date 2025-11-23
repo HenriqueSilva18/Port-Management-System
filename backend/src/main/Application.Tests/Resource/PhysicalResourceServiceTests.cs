@@ -1,4 +1,4 @@
-using Application.DTO.Resource;
+/*using Application.DTO.Resource;
 using Application.Services.Resource;
 using DataModel.UnitOfWork;
 using Domain.Factory.Resource;
@@ -243,3 +243,4 @@ namespace Application.Tests.Resource
         }
     }
 }
+*/

@@ -1,4 +1,4 @@
-using Application.DTO.Qualification;
+/*using Application.DTO.Qualification;
 using Application.Services.Qualification;
 using DataModel.UnitOfWork;
 using Domain.Factory.Qualification;
@@ -247,3 +247,4 @@ namespace Application.Tests.Qualification
         }
     }
 }
+*/

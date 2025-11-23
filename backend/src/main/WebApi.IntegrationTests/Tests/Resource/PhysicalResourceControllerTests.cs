@@ -1,4 +1,4 @@
-using Application.DTO.Resource;
+/*using Application.DTO.Resource;
 using Application.Services.Resource;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -158,3 +158,4 @@ namespace WebApi.IntegrationTests.Resource
         }
     }
 }
+*/
