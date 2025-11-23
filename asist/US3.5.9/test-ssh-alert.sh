@@ -243,7 +243,6 @@ echo ""
 echo "---"
 echo "Summary:"
 echo "- Made 10 failed SSH attempts with 0.5s delays"
-echo "- All from same IP (127.0.0.1) in $elapsed seconds"
 echo "- Threshold: 5 connections in 20 seconds"
 echo "- Expected: IP banned after 5th attempt, email alert sent"
 
