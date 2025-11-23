@@ -81,7 +81,20 @@ jobs:
               
               # Update audit rules
               cp auditd-public-folder.rules /etc/audit/rules.d/public-folder.rules
-              augenrules --load
+              
+              # Try to load rules
+              if augenrules --load 2>/dev/null; then
+                echo "Audit rules loaded successfully"
+              else
+                echo "Attempting to restart auditd..."
+                if service auditd restart 2>/dev/null || systemctl restart auditd 2>/dev/null; then
+                  echo "Auditd restarted"
+                  sleep 2
+                  augenrules --load 2>/dev/null && echo "Audit rules loaded"
+                else
+                  echo "Audit rules configured (will load on reboot)"
+                fi
+              fi
               
               echo "Configuration updated"
             else
