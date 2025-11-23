@@ -3,11 +3,13 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Application.Services.StorageArea;
 using Application.DTO.StorageArea;
+using Microsoft.AspNetCore.Authorization;
 
 namespace WebApi.Controllers.StorageArea
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = "RequireRole_ADMIN_TESTER_PORT_AUTHORITY_OFFICER")]
     public class StorageAreaController : ControllerBase
     {
         private readonly IStorageAreaService _storageAreaService;
@@ -75,22 +77,5 @@ namespace WebApi.Controllers.StorageArea
             return Ok(storageArea);
         }
 
-        // DELETE /api/StorageArea/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteStorageArea(string id)
-        {
-            try
-            {
-                var result = await _storageAreaService.DeleteStorageAreaAsync(id);
-                if (!result)
-                    return NotFound($"StorageArea with id '{id}' not found.");
-
-                return NoContent(); // 204 – sucesso sem conteúdo
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-        }
     }
 }

@@ -63,7 +63,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 
+using Serilog;
+
+
 var builder = WebApplication.CreateBuilder(args);
+
+// ============================================
+// 2. CONFIGURAR SERILOG
+// ============================================
+builder.Host.UseSerilog((context, configuration) =>
+    configuration.ReadFrom.Configuration(context.Configuration));
 
 // ============================================
 // MVC + Swagger
@@ -229,6 +238,12 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("RequireRole_ADMIN",
         policy => policy.Requirements.Add(new RoleRequirement("ADMIN")));
+    
+    options.AddPolicy("RequireRole_ADMIN_TESTER_LOGISTICS_OPERATOR",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER", "LOGISTICS_OPERATOR")));
+    
+    options.AddPolicy("RequireRole_ADMIN_TESTER_PORT_AUTHORITY_OFFICER",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "TESTER", "PORT_AUTHORITY_OFFICER")));
 });
 
 builder.Services.AddCors(options =>
@@ -264,6 +279,31 @@ app.UseExceptionHandler(appErr =>
         ctx.Response.StatusCode = statusCode;
         await ctx.Response.WriteAsJsonAsync(new { error = ex?.Message });
     });
+});
+
+app.Use(async (context, next) =>
+{
+    await next(); // Deixa o pedido ir aos controllers e voltar
+
+    // Verifica o resultado final
+    if (context.Response.StatusCode == StatusCodes.Status401Unauthorized)
+    {
+        Log.Warning("SECURITY AUDIT: Tentativa de acesso 401 (Não Autenticado) em: {Method} {Path}", 
+            context.Request.Method, 
+            context.Request.Path);
+    }
+    else if (context.Response.StatusCode == StatusCodes.Status403Forbidden)
+    {
+        // Tenta apanhar o user do token (se existir)
+        var user = context.User.Identity?.Name ?? "User Desconhecido";
+        var role = context.User.Claims.FirstOrDefault(c => c.Type == "realm_access" || c.Type == "role")?.Value ?? "N/A";
+        
+        Log.Warning("SECURITY AUDIT: Tentativa de acesso 403 (Proibido/Role Insuficiente). User: {User} | RoleInfo: {Role} | Target: {Method} {Path}",
+            user,
+            role,
+            context.Request.Method,
+            context.Request.Path);
+    }
 });
 
 app.UseSwagger();

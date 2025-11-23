@@ -158,42 +158,5 @@ namespace Application.Tests.StorageArea
             // Assert
             Assert.IsType<NotFoundObjectResult>(actionResult);
         }
-
-        // --- 4. DELETE (Delete) ---
-
-        [Fact]
-        public async Task DeleteStorageArea_WhenSuccessful_ShouldReturnNoContent()
-        {
-            // Arrange
-            string testId = "STO0000003";
-            
-            // Setup: Simula o serviço a retornar true (Sucesso)
-            _mockService.Setup(s => s.DeleteStorageAreaAsync(testId))
-                .ReturnsAsync(true);
-
-            // Act
-            var actionResult = await _controller.DeleteStorageArea(testId);
-
-            // Assert
-            // Verifica se a resposta HTTP é 204 NoContent
-            Assert.IsType<NoContentResult>(actionResult);
-        }
-        
-        [Fact]
-        public async Task DeleteStorageArea_WhenNotFound_ShouldReturnNotFound()
-        {
-            // Arrange
-            string nonExistentId = "STO9999998";
-            
-            // Setup: Simula o serviço a retornar false (ID não existe)
-            _mockService.Setup(s => s.DeleteStorageAreaAsync(nonExistentId))
-                .ReturnsAsync(false);
-
-            // Act
-            var actionResult = await _controller.DeleteStorageArea(nonExistentId);
-
-            // Assert
-            Assert.IsType<NotFoundObjectResult>(actionResult);
-        }
     }
 }
