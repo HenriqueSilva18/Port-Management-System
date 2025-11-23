@@ -311,6 +311,16 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- SCHEDULING ---
+			{
+				path: 'scheduling',
+				loadComponent: () =>
+					import('./features/scheduling/scheduling')
+						.then(m => m.Scheduling),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+			},
+
 			// --- VISUALIZATION ---
 			{
 				path: 'visualization3d',

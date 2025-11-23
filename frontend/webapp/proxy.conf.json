@@ -1,8 +1,14 @@
-{
-  "/api": {
-    "target": "http://localhost:5005",
+  {
+    "/api/iarti": {
+    "target": "https://vs-gate.dei.isep.ipp.pt:10841",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
+  },
+    "/api": {
+      "target": "http://localhost:5005",
+      "secure": false,
+      "changeOrigin": true,
+      "logLevel": "debug"
+    }
   }
-}
