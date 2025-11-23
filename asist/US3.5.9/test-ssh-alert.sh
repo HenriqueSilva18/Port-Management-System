@@ -152,21 +152,24 @@ if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
     sleep 2
 fi
 
-echo "Performing 6 rapid SSH logins to trigger alert..."
-echo "This will exceed the threshold of 5 logins in 20 seconds"
+# Get current timestamp in syslog format
+current_month=$(date '+%b')
+current_day=$(date '+%e')
+current_time=$(date '+%H:%M:%S')
+hostname=$(hostname)
+
+echo "Injecting 6 fake SSH logins into auth.log to trigger alert..."
 echo ""
 
-# Perform 6 logins as fast as possible (no delays)
+# Inject 6 fake successful SSH login entries into auth.log
 for i in {1..6}; do
-    echo "Login $i/6..."
-    sshpass -p "TestPass123!" ssh -o ConnectTimeout=2 -o StrictHostKeyChecking=no testuser@127.0.0.1 "exit" 2>/dev/null &
+    echo "$current_month $current_day $current_time $hostname sshd[99999]: Accepted password for testuser from 192.168.1.$i port 5555$i ssh2" >> /var/log/auth.log
+    echo "Injected login $i/6"
 done
 
-# Wait for all background logins to complete
-wait
-
 echo ""
-echo "All logins completed. Waiting 15 seconds for aggregate monitor to detect and send alert..."
+echo "6 fake logins injected at $current_time"
+echo "Waiting 15 seconds for aggregate monitor to detect and send alert email..."
 sleep 15
 
 echo ""
