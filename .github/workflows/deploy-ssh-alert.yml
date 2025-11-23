@@ -159,7 +159,7 @@ jobs:
             if systemctl is-active --quiet ssh-aggregate-monitor; then
               echo "SSH Aggregate Monitor running"
               sleep 2
-              journalctl -u ssh-aggregate-monitor -n 5 --no-pager || echo "⚠ Monitor initializing"
+              journalctl -u ssh-aggregate-monitor -n 5 --no-pager || echo "[INFO] Monitor initializing"
             else
               echo "SSH Aggregate Monitor not running"
               exit 1
@@ -170,7 +170,7 @@ jobs:
               echo "Auditd running"
             else
               echo "Auditd not running, starting..."
-              systemctl start auditd || echo "⚠ Auditd requires reboot to start"
+              systemctl start auditd || echo "[WARNING] Auditd requires reboot to start"
             fi
             
             # Check log directory

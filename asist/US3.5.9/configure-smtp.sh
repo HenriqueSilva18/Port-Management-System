@@ -18,7 +18,7 @@ echo ""
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT="587"
 SMTP_USER="emailappsenderservice@gmail.com"
-SMTP_PASSWORD="nsab fpzn cfue qhwq"
+SMTP_PASSWORD="nsabfpzncfueqhwq"
 FROM_EMAIL="emailappsenderservice@gmail.com"
 
 echo "Installing required packages..."
@@ -61,10 +61,10 @@ echo "Testing email configuration..."
 echo "Test email from $(hostname)" | mail -s "SMTP Configuration Test" "$FROM_EMAIL"
 
 if [ $? -eq 0 ]; then
-    echo "✓ Email sent successfully!"
-    echo "✓ Check $FROM_EMAIL for test message"
+    echo "Email sent successfully!"
+    echo "Check $FROM_EMAIL for test message"
 else
-    echo "✗ Email sending failed"
+    echo "Email sending failed"
     echo "Check configuration and Gmail app password"
 fi
 
