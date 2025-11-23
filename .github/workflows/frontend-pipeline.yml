@@ -2,16 +2,16 @@
 
 on:
   schedule:
-    - cron: '30 2 * * 0' # Corre às 02:30 AM de Domingo
+    - cron: '30 2 * * 0' # Corre aos domingos às 02:30 AM
   push:
     branches: [ main, develop, arqsi ]
     paths:
-      - 'frontend/'
+      - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
   pull_request:
     branches: [ main, develop, arqsi ]
     paths:
-      - 'frontend/'
+      - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22' # Atualizado para compatibilidade com Angular v20
+          node-version: '22' # Versão estável e compatível com Angular
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -36,12 +36,16 @@ jobs:
       - name: Build Angular App
         run: npm run build -- --configuration=production
         working-directory: frontend/webapp
+        # 1. FIX: INJEÇÃO DE SECRETS (resolve o erro 'NG_APP_KEYCLOAK_AUTHORITY' undefined)
         env:
           NG_APP_KEYCLOAK_AUTHORITY: ${{ secrets.NG_APP_KEYCLOAK_AUTHORITY }}
           NG_APP_KEYCLOAK_CLIENT_ID: ${{ secrets.NG_APP_KEYCLOAK_CLIENT_ID }}
           NG_APP_KEYCLOAK_SCOPE: ${{ secrets.NG_APP_KEYCLOAK_SCOPE }}
-
-      # Guarda o código compilado (Traceability)
+          
+      - name: Run Unit Tests
+        run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
+        working-directory: frontend/webapp
+          
       - name: Archive Build Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -49,8 +53,9 @@ jobs:
           path: frontend/webapp/dist/webapp
           retention-days: 5
 
-      - name: Deploy to DEI Cloud (vs479)
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi') && success()
+      - name: Deploy and Configure Nginx (vs479)
+        # 2. FIX: Condição ajustada para aceitar develop/arqsi
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/arqsi') && success()
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
         run: |
@@ -58,35 +63,45 @@ jobs:
           
           sudo apt-get update -qq && sudo apt-get install -y sshpass
           
-          # Bloco de execução com redirecionamento para log
+          # Bloco de execução na VM
           {
             echo ">>> Starting Deployment..."
           
+            # 3. TRANSFERÊNCIA DE FICHEIROS
             echo ">>> Sending build files..."
-            sshpass -p "$SSH_PASSWORD" scp -P 10479 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
+            sshpass -p "$SSH_PASSWORD" scp -P 11044 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
           
-            echo ">>> Rebuilding Container..."
-            sshpass -p "$SSH_PASSWORD" ssh -p 10479 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
+            echo ">>> Executing remote service updates..."
+            sshpass -p "$SSH_PASSWORD" ssh -p 11044 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
               set -e
-              cd /opt/frontend/docker
           
-              echo "[REMOTE] Building Docker Image..."
-              docker build --no-cache -t angular-app -f Dockerfile ..
+              # --- SOLUÇÃO DO ERRO 403: MOVER E CORRIGIR PERMISSÕES ---
           
-              echo "[REMOTE] Restarting Container..."
-              docker rm -f site-angular || true
-              # Portas: 80 (interna) e 2229 (HTTPS externo)
-              docker run -d --name site-angular --restart always -p 80:80 -p 2229:80 angular-app
+              # 1. Limpar a pasta web para a nova cópia
+              echo "[REMOTE] Cleaning web root..."
+              rm -rf /var/www/html/*
           
+              # 2. Mover CONTEÚDO (index.html, etc.) da pasta de destino para a raiz web
+              # Isto resolve o problema da subpasta 'browser' que causa o 403
+              cp -r /opt/frontend/dist/webapp/* /var/www/html/
+          
+              # 3. APLICAR PERMISSÕES FINAIS (Resolve o 403 Forbidden)
+              echo "[REMOTE] Setting Nginx ownership and permissions (755)..."
+              chown -R www-data:www-data /var/www/html
+              chmod -R 755 /var/www/html
+
+              # 4. RECARREGAR O SERVIÇO
+              echo "[REMOTE] Reloading Nginx service..."
+              systemctl daemon-reload
+              systemctl reload nginx
           ENDSSH
           
             echo ">>> Deployment Complete!"
           } > frontend_deploy.log 2>&1
           
-          # Mostrar o log na consola também
+          # Mostrar o log na consola
           cat frontend_deploy.log
 
-      # Arquiva os logs do deploy (Requisito US 3.5.1)
       - name: Archive Deployment Logs
         if: always()
         uses: actions/upload-artifact@v4
