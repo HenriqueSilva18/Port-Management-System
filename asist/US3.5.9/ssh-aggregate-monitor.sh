@@ -31,38 +31,30 @@ while true; do
     cutoff_time=$((current_time - TIME_WINDOW))
     
     # Count successful SSH logins in the last TIME_WINDOW seconds
-    # Parse auth.log for successful logins
-    login_count=$(grep "Accepted password\|Accepted publickey" /var/log/auth.log 2>/dev/null | \
-        awk -v cutoff="$cutoff_time" '
-        {
-            # Parse timestamp from log line
-            month_map["Jan"]=1; month_map["Feb"]=2; month_map["Mar"]=3;
-            month_map["Apr"]=4; month_map["May"]=5; month_map["Jun"]=6;
-            month_map["Jul"]=7; month_map["Aug"]=8; month_map["Sep"]=9;
-            month_map["Oct"]=10; month_map["Nov"]=11; month_map["Dec"]=12;
-            
-            month = month_map[$1]
-            day = $2
-            split($3, time_parts, ":")
-            hour = time_parts[1]
-            minute = time_parts[2]
-            second = time_parts[3]
-            
-            # Get current year
-            cmd = "date +%Y"
-            cmd | getline year
-            close(cmd)
-            
-            # Convert to epoch
-            timestamp_str = sprintf("%04d-%02d-%02d %02d:%02d:%02d", year, month, day, hour, minute, second)
-            cmd2 = "date -d \"" timestamp_str "\" +%s 2>/dev/null"
-            cmd2 | getline log_time
-            close(cmd2)
-            
-            if (log_time >= cutoff) {
-                print $0
-            }
-        }' | wc -l)
+    # Use a simpler approach: count lines from auth.log with timestamps in range
+    login_count=0
+    
+    # Get recent successful logins
+    while IFS= read -r line; do
+        # Extract timestamp from log line (format: Nov 23 15:44:03)
+        log_month=$(echo "$line" | awk '{print $1}')
+        log_day=$(echo "$line" | awk '{print $2}')
+        log_time=$(echo "$line" | awk '{print $3}')
+        
+        # Convert to epoch time
+        current_year=$(date +%Y)
+        log_timestamp=$(date -d "$current_year-$log_month-$log_day $log_time" +%s 2>/dev/null)
+        
+        # If conversion failed, skip this line
+        if [ -z "$log_timestamp" ]; then
+            continue
+        fi
+        
+        # Check if within time window
+        if [ "$log_timestamp" -ge "$cutoff_time" ]; then
+            ((login_count++))
+        fi
+    done < <(grep -E "Accepted (password|publickey)" /var/log/auth.log 2>/dev/null | tail -n 100)
     
     # Log current count
     timestamp=$(date '+%Y-%m-%d %H:%M:%S')
