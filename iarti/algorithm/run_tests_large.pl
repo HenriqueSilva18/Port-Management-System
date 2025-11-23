@@ -27,13 +27,18 @@ run_heuristic_tests :-
 run_and_report(AlgorithmName, Predicate) :-
     write('--- '), write(AlgorithmName), write(' ---'), nl,
     get_time(Ti),
-    (   call(Predicate, Seq, Delay)
-    ->  get_time(Tf),
-        T is Tf - Ti,
-        length(Seq, NumVessels),
-        format('Sequence Length: ~w~n', [NumVessels]),
-        format('Total Delay: ~w~n', [Delay]),
-        format('Execution Time: ~fs~n', [T])
-    ;   write('Execution failed or produced no result.'), nl
-    ),
+    run_and_report_dispatch(Predicate, Ti).
+
+run_and_report_dispatch(Predicate, Ti) :-
+    call(Predicate, Seq, Delay),
+    !,
+    get_time(Tf),
+    T is Tf - Ti,
+    length(Seq, NumVessels),
+    format('Sequence Length: ~w~n', [NumVessels]),
+    format('Total Delay: ~w~n', [Delay]),
+    format('Execution Time: ~fs~n', [T]),
     nl.
+
+run_and_report_dispatch(_, _) :-
+    write('Execution failed or produced no result.'), nl, nl.

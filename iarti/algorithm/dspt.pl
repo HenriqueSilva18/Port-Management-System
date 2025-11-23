@@ -20,15 +20,7 @@ dspt_schedule([], _, FinalSchedule, FinalSchedule).     % Caso base: todos os na
 
 dspt_schedule(Unscheduled, CurrentTime, AccSchedule, FinalSchedule) :-
     find_available_vessels(Unscheduled, CurrentTime, AvailableVessels), % Encontrar todos os navios que já chegaram.
-
-    (   AvailableVessels \= []
-    ->  % Se há navios à espera, escolher aquele com o menor tempo de processamento.
-        find_best_spt_vessel(AvailableVessels, BestVessel),
-        NewTime is CurrentTime
-    ;
-        % Se não há navios à espera, avançar o tempo para a chegada do próximo navio.
-        find_earliest_arrival(Unscheduled, BestVessel, NewTime)
-    ),
+    choose_next_vessel(AvailableVessels, Unscheduled, CurrentTime, BestVessel, NewTime),
 
     append(AccSchedule, [BestVessel], NewAccSchedule),      % Adicionar o navio escolhido ao agendamento.
     select(BestVessel, Unscheduled, RemainingUnscheduled),  % Removê-lo da lista de não agendados.
@@ -41,6 +33,21 @@ dspt_schedule(Unscheduled, CurrentTime, AccSchedule, FinalSchedule) :-
 
 
 % --- Predicados Auxiliares ---
+
+% choose_next_vessel(+Available, +Unscheduled, +CurrentTime, -BestVessel, -NewTime)
+% Predicado para escolher o próximo navio a ser agendado.
+
+% Caso 1: Existem navios disponíveis (a lista `Available` não está vazia).
+% Seleciona o melhor navio com base no tempo de processamento (SPT).
+choose_next_vessel([H|T], _, CurrentTime, BestVessel, CurrentTime) :-
+    !,
+    find_best_spt_vessel([H|T], BestVessel).
+
+% Caso 2: Não existem navios disponíveis (a lista `Available` está vazia).
+% Avança o tempo para a chegada do próximo navio.
+choose_next_vessel([], Unscheduled, _, BestVessel, NewTime) :-
+    find_earliest_arrival(Unscheduled, BestVessel, NewTime).
+
 
 % Encontra navios cuja hora de chegada é <= TempoAtual
 find_available_vessels(Unscheduled, CurrentTime, Available) :-
