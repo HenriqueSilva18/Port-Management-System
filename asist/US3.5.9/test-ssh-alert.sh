@@ -240,11 +240,7 @@ echo "Recent alerts:"
 tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
 
 echo ""
-echo "---"
-echo "Summary:"
-echo "- Made 10 failed SSH attempts with 0.5s delays"
-echo "- Threshold: 5 connections in 20 seconds"
-echo "- Expected: IP banned after 5th attempt, email alert sent"
+echo "- Expected: Alert sent to users and admin email"
 
 
 
