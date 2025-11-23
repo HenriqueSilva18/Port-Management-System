@@ -1,0 +1,35 @@
+{
+  "validResource": {
+    "description": "STS Crane 1",
+    "type": "STS_CRANE",
+    "containersPerHour": 40,
+    "assignedArea": "AREA_A",
+    "status": "ACTIVE",
+    "setupTimeMinutes": 30,
+    "requiredQualifications": ["QUA0000001"]
+  },
+  "updateResource": {
+    "code": "RES0000001",
+    "description": "Updated STS Crane 1",
+    "type": "STS_CRANE",
+    "containersPerHour": 45,
+    "setupTimeMinutes": 25
+  },
+  "invalidResource": {
+    "description": "",
+    "type": "",
+    "setupTimeMinutes": -1
+  },
+  "resourceTypes": [
+    "STS_CRANE",
+    "RTG_CRANE",
+    "REACH_STACKER",
+    "FORKLIFT",
+    "TRUCK"
+  ],
+  "resourceStatuses": [
+    "ACTIVE",
+    "INACTIVE",
+    "MAINTENANCE"
+  ]
+}

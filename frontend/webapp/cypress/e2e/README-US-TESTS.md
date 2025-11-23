@@ -170,6 +170,62 @@ These tests can be integrated into CI/CD pipelines:
   run: npx cypress run --spec "cypress/e2e/us323-authentication.cy.ts"
 ```
 
+---
+
+## Feature E2E Tests
+
+### Storage Areas
+
+**Location:** `storage-areas.cy.ts`
+
+**Test Coverage:**
+- Create storage area with valid data
+- Search and filter storage areas
+- Update existing storage area
+- Form validation
+
+**Run Tests:**
+```bash
+npx cypress run --spec "cypress/e2e/storage-areas.cy.ts"
+```
+
+---
+
+### Qualifications
+
+**Location:** `qualifications.cy.ts`
+
+**Test Coverage:**
+- Create qualification with valid data
+- Search and filter qualifications
+- Update existing qualification
+- Form validation (code and name max length)
+
+**Run Tests:**
+```bash
+npx cypress run --spec "cypress/e2e/qualifications.cy.ts"
+```
+
+---
+
+### Physical Resources
+
+**Location:** `physical-resources.cy.ts`
+
+**Test Coverage:**
+- Create physical resource with valid data
+- Manage qualifications (add/remove)
+- Search and filter resources by multiple criteria
+- Update existing resource
+- Form validation
+
+**Run Tests:**
+```bash
+npx cypress run --spec "cypress/e2e/physical-resources.cy.ts"
+```
+
+---
+
 ## Notes
 
 - Tests use real authentication (not mocked)

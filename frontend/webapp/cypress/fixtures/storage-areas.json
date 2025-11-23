@@ -1,0 +1,24 @@
+{
+  "validStorageArea": {
+    "name": "Test Yard",
+    "location": "North Area",
+    "type": "Yard",
+    "maximumCapacityTEUs": 1000,
+    "currentOccupancyTEUs": 0
+  },
+  "updateStorageArea": {
+    "id": "STO0000001",
+    "name": "Updated Yard",
+    "location": "North Area Updated",
+    "type": "Yard",
+    "maximumCapacityTEUs": 1200,
+    "currentOccupancyTEUs": 500
+  },
+  "invalidStorageArea": {
+    "name": "",
+    "location": "",
+    "type": "",
+    "maximumCapacityTEUs": 0,
+    "currentOccupancyTEUs": 0
+  }
+}
