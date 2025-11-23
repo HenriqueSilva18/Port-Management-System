@@ -1,0 +1,131 @@
+@startuml US3.2.5-SSD-USER-MANAGEMENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US3.2.5 - User Role Assignment and Activation Management
+
+actor "Administrator" as Admin
+actor "New User" as NewUser
+participant "<<system (C4)>>\nPort Management SPA" as SPA
+participant "<<system (C4)>>\nBackend API" as API
+participant "<<system (C4)>>\nEmail Service" as Email
+participant "<<system (C4)>>\nKeycloak (OIDC)" as Keycloak
+
+activate Admin #BBDEFB
+
+== User Creation ==
+Admin -> SPA : navigates to Create User
+activate SPA #BBDEFB
+SPA --> Admin : shows user creation form
+Admin -> SPA : enters user details\n(email, name, role)
+SPA -> API : request user creation\nwith provided details
+activate API #BBDEFB
+API -> API : validates data
+API -> API : checks email uniqueness
+API -> API : generates activation token
+API -> API : creates user with\nstatus = DEACTIVATED
+API -> Email : send activation email\n(email, name, token)
+activate Email #BBDEFB
+Email -> NewUser : activation email with link
+deactivate Email
+API --> SPA : user created successfully
+deactivate API
+SPA --> Admin : shows success message
+deactivate SPA
+
+== User Activation ==
+NewUser -> NewUser : receives email
+activate NewUser #BBDEFB
+NewUser -> SPA : clicks activation link\n(with token)
+activate SPA #BBDEFB
+SPA -> API : request account activation\nwith token
+activate API #BBDEFB
+API -> API : validates token
+API -> API : checks token expiry
+API -> API : updates user status\nto ACTIVE
+API -> API : clears activation token
+API --> SPA : activation successful
+deactivate API
+SPA --> NewUser : shows activation success
+SPA --> NewUser : redirects to login
+deactivate SPA
+NewUser -> Keycloak : logs in with credentials
+activate Keycloak #BBDEFB
+Keycloak --> NewUser : authentication successful
+deactivate Keycloak
+NewUser -> SPA : accesses application
+activate SPA #BBDEFB
+SPA --> NewUser : shows application\n(based on assigned role)
+deactivate SPA
+deactivate NewUser
+
+== Role Update ==
+Admin -> SPA : navigates to Change Role
+activate SPA #BBDEFB
+SPA --> Admin : shows role change form
+Admin -> SPA : enters user email
+SPA -> API : search for user\nby email
+activate API #BBDEFB
+API --> SPA : user details
+deactivate API
+SPA --> Admin : displays current user info
+Admin -> SPA : selects new role
+SPA -> API : request role update\nfor user
+activate API #BBDEFB
+API -> API : validates role
+API -> API : updates user role
+API --> SPA : role updated successfully
+deactivate API
+SPA --> Admin : shows success message
+deactivate SPA
+
+== Resend Activation ==
+Admin -> SPA : navigates to Resend Activation
+activate SPA #BBDEFB
+SPA --> Admin : shows resend form
+Admin -> SPA : enters user email
+SPA -> API : request resend\nactivation email
+activate API #BBDEFB
+API -> API : finds user by email
+API -> API : checks if already active
+API -> API : generates new token
+API -> Email : send activation email
+activate Email #BBDEFB
+Email -> NewUser : new activation email
+deactivate Email
+API --> SPA : email sent successfully
+deactivate API
+SPA --> Admin : shows success message
+deactivate SPA
+
+== User Deactivation ==
+Admin -> SPA : navigates to List Users
+activate SPA #BBDEFB
+SPA -> API : request all users
+activate API #BBDEFB
+API --> SPA : list of all users
+deactivate API
+SPA --> Admin : displays user list
+Admin -> SPA : selects user to deactivate
+SPA -> API : request user deactivation
+activate API #BBDEFB
+API -> API : validates not self-deactivation
+API -> API : updates status to DEACTIVATED
+API --> SPA : user deactivated
+deactivate API
+SPA --> Admin : shows success message
+deactivate SPA
+
+@enduml

@@ -1,0 +1,127 @@
+@startuml US3.2.6-SSD-ACTIVATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US3.2.6 - Complete First Access Through Activation Link
+
+actor "New User" as User
+participant "<<system (C4)>>\nPort Management SPA" as SPA
+participant "<<system (C4)>>\nKeycloak (IAM)" as Keycloak
+participant "<<system (C4)>>\nBackend API" as API
+
+activate User #BBDEFB
+
+== Activation Link Access ==
+User -> User : receives activation email\nwith unique link
+User -> SPA : clicks activation link\n(with token parameter)
+activate SPA #BBDEFB
+SPA -> SPA : extract token from URL
+SPA -> SPA : store token in session
+SPA -> API : validate activation token\n(public endpoint)
+activate API #BBDEFB
+API -> API : verify token exists
+API -> API : check token expiry
+API -> API : verify user not active
+API -> API : activate user account
+API --> SPA : token valid and\nuser activated
+deactivate API
+SPA --> User : shows success message\n"Token validated!"
+SPA -> SPA : schedule redirect
+deactivate SPA
+
+== IAM Authentication ==
+SPA -> SPA : redirect to protected route
+activate SPA #BBDEFB
+SPA -> Keycloak : initiate authentication
+activate Keycloak #BBDEFB
+Keycloak --> User : redirect to login page
+deactivate SPA
+User -> Keycloak : enters credentials
+Keycloak -> Keycloak : validates credentials
+Keycloak --> User : redirect with auth code
+activate SPA #BBDEFB
+User -> SPA : callback with auth code
+SPA -> Keycloak : exchange code for tokens
+Keycloak --> SPA : access token + refresh token
+deactivate Keycloak
+SPA -> SPA : store tokens securely
+deactivate SPA
+
+== Activation Confirmation ==
+SPA -> SPA : retrieve activation token\nfrom session
+activate SPA #BBDEFB
+SPA -> API : confirm activation\n(with auth token)
+activate API #BBDEFB
+API -> API : extract authenticated\nuser email from JWT
+API -> API : verify identity match\n(optional check)
+API -> API : log activation completion
+API --> SPA : activation confirmed
+deactivate API
+SPA -> SPA : clear activation token
+SPA --> User : shows success message\n"Account activated!"
+SPA -> SPA : redirect to home
+deactivate SPA
+
+== Access System ==
+User -> SPA : navigates application
+activate SPA #BBDEFB
+SPA -> API : request user data\n(with auth token)
+activate API #BBDEFB
+API -> API : validate JWT token
+API -> API : verify user active
+API -> API : check user role
+API --> SPA : user data with role
+deactivate API
+SPA --> User : shows application\n(role-based access)
+deactivate SPA
+
+== Error Scenarios ==
+
+alt Invalid Token
+    User -> SPA : clicks link with\ninvalid token
+    activate SPA #BBDEFB
+    SPA -> API : validate token
+    activate API #BBDEFB
+    API --> SPA : token invalid
+    deactivate API
+    SPA --> User : shows error\n"Invalid activation token"
+    deactivate SPA
+end
+
+alt Expired Token
+    User -> SPA : clicks link with\nexpired token
+    activate SPA #BBDEFB
+    SPA -> API : validate token
+    activate API #BBDEFB
+    API -> API : check expiry
+    API --> SPA : token expired
+    deactivate API
+    SPA --> User : shows error\n"Token has expired"
+    deactivate SPA
+end
+
+alt Already Active
+    User -> SPA : clicks link for\nactive account
+    activate SPA #BBDEFB
+    SPA -> API : validate token
+    activate API #BBDEFB
+    API -> API : check user status
+    API --> SPA : already active
+    deactivate API
+    SPA --> User : shows message\n"Account already active"
+    deactivate SPA
+end
+
+@enduml

@@ -1,0 +1,237 @@
+@startuml US3.2.5-SD-USER-MANAGEMENT-COMPONENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.5 - User Role Assignment and Activation Management
+
+actor "Administrator" as Admin
+participant "<<component>>\nCreateUser\nComponent" as CreateUser
+participant "<<component>>\nChangeRole\nComponent" as ChangeRole
+participant "<<component>>\nListUsers\nComponent" as ListUsers
+participant "<<component>>\nSearchUsers\nComponent" as SearchUsers
+participant "<<component>>\nUsersService" as UsersService
+participant "<<component>>\nTranslation\nService" as Translation
+participant "<<component>>\nFormBuilder" as FormBuilder
+participant "<<component>>\nHttpClient" as Http
+participant "<<component>>\nAuth Interceptor" as Interceptor
+participant "<<component>>\nBackend API" as API
+
+activate Admin #BBDEFB
+
+== Create User Component ==
+Admin -> CreateUser : navigates to /admin/create-user
+activate CreateUser #BBDEFB
+CreateUser -> FormBuilder : create form group
+activate FormBuilder #BBDEFB
+FormBuilder --> CreateUser : FormGroup with validators
+deactivate FormBuilder
+CreateUser -> Translation : load translations
+activate Translation #BBDEFB
+Translation --> CreateUser : translated strings
+deactivate Translation
+CreateUser --> Admin : shows form\n(email, name, role)
+
+Admin -> CreateUser : fills form and submits
+CreateUser -> CreateUser : validate form
+CreateUser -> CreateUser : loading.set(true)
+CreateUser -> UsersService : createUser({ email, name, role })
+activate UsersService #BBDEFB
+UsersService -> Http : submit user creation
+activate Http #BBDEFB
+Http -> Interceptor : intercept request
+activate Interceptor #BBDEFB
+Interceptor -> Interceptor : attach authorization
+Interceptor -> API : forward creation request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify administrator role
+API -> API : create user with DEACTIVATED status
+API -> API : generate activation token
+API -> API : send activation email
+API --> Interceptor : user created successfully
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : user data
+deactivate Http
+UsersService --> CreateUser : created user
+deactivate UsersService
+CreateUser -> CreateUser : loading.set(false)
+CreateUser -> CreateUser : show success message
+CreateUser -> CreateUser : reset form
+CreateUser --> Admin : "User created successfully!\nActivation email sent."
+deactivate CreateUser
+
+== Search Users Component ==
+Admin -> SearchUsers : navigates to /admin/search-users
+activate SearchUsers #BBDEFB
+SearchUsers -> FormBuilder : create search form
+activate FormBuilder #BBDEFB
+FormBuilder --> SearchUsers : FormGroup\n(nameFilter, emailFilter, roleFilter)
+deactivate FormBuilder
+SearchUsers -> SearchUsers : results.set([])
+SearchUsers -> SearchUsers : searched.set(false)
+SearchUsers --> Admin : shows search form
+
+Admin -> SearchUsers : enters search criteria
+Admin -> SearchUsers : clicks search button
+SearchUsers -> SearchUsers : loading.set(true)
+SearchUsers -> SearchUsers : searched.set(true)
+SearchUsers -> UsersService : getAllUsers()
+activate UsersService #BBDEFB
+UsersService -> Http : request all users
+activate Http #BBDEFB
+Http -> Interceptor : intercept request
+activate Interceptor #BBDEFB
+Interceptor -> API : forward user list request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify authorized role
+API -> API : retrieve all users
+API --> Interceptor : user list
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : user array
+deactivate Http
+UsersService --> SearchUsers : all users
+deactivate UsersService
+SearchUsers -> SearchUsers : apply client-side filters\n(name, email, role)
+SearchUsers -> SearchUsers : results.set(filteredUsers)
+SearchUsers -> SearchUsers : loading.set(false)
+SearchUsers --> Admin : displays filtered results\nin Material table
+deactivate SearchUsers
+
+== Change Role Component ==
+Admin -> ChangeRole : navigates to /admin/change-role
+activate ChangeRole #BBDEFB
+ChangeRole -> FormBuilder : create form
+activate FormBuilder #BBDEFB
+FormBuilder --> ChangeRole : FormGroup\n(email, newRole)
+deactivate FormBuilder
+ChangeRole --> Admin : shows form
+
+Admin -> ChangeRole : enters user email
+Admin -> ChangeRole : clicks search
+ChangeRole -> ChangeRole : loading.set(true)
+ChangeRole -> UsersService : searchUsers({ email })
+activate UsersService #BBDEFB
+UsersService -> Http : submit search request
+activate Http #BBDEFB
+Http -> Interceptor : intercept
+activate Interceptor #BBDEFB
+Interceptor -> API : forward search request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify authorized role
+API -> API : search users by email
+API --> Interceptor : matching users
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : user array
+deactivate Http
+UsersService --> ChangeRole : found users
+deactivate UsersService
+ChangeRole -> ChangeRole : loading.set(false)
+ChangeRole -> ChangeRole : userFound.set(users[0])
+ChangeRole --> Admin : displays user details\n(current role: {role})
+
+Admin -> ChangeRole : selects new role
+Admin -> ChangeRole : clicks update
+ChangeRole -> ChangeRole : updating.set(true)
+ChangeRole -> UsersService : updateUser(userId, { role: newRole })
+activate UsersService #BBDEFB
+UsersService -> Http : submit role update
+activate Http #BBDEFB
+Http -> Interceptor : intercept
+activate Interceptor #BBDEFB
+Interceptor -> API : forward update request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify authorized role
+API -> API : update user role
+API --> Interceptor : update successful
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : updated user
+deactivate Http
+UsersService --> ChangeRole : role updated
+deactivate UsersService
+ChangeRole -> ChangeRole : updating.set(false)
+ChangeRole -> ChangeRole : show success message
+ChangeRole --> Admin : "Role updated successfully!"
+deactivate ChangeRole
+
+== List Users Component ==
+Admin -> ListUsers : navigates to /admin/list-users
+activate ListUsers #BBDEFB
+ListUsers -> ListUsers : ngOnInit()
+ListUsers -> ListUsers : loadUsers()
+ListUsers -> ListUsers : loading.set(true)
+ListUsers -> UsersService : getAllUsers()
+activate UsersService #BBDEFB
+UsersService -> Http : request all users
+activate Http #BBDEFB
+Http -> Interceptor : intercept
+activate Interceptor #BBDEFB
+Interceptor -> API : forward user list request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify authorized role
+API -> API : retrieve all users
+API --> Interceptor : user list
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : user array
+deactivate Http
+UsersService --> ListUsers : all users
+deactivate UsersService
+ListUsers -> ListUsers : users.set(data)
+ListUsers -> ListUsers : loading.set(false)
+ListUsers --> Admin : displays users in table\n(id, name, email, role, status)
+
+Admin -> ListUsers : clicks delete on user
+ListUsers -> ListUsers : show confirmation dialog
+Admin -> ListUsers : confirms deletion
+ListUsers -> ListUsers : deletingUserId.set(userId)
+ListUsers -> UsersService : deleteUser(userId)
+activate UsersService #BBDEFB
+UsersService -> Http : request user deletion
+activate Http #BBDEFB
+Http -> Interceptor : intercept
+activate Interceptor #BBDEFB
+Interceptor -> API : forward deletion request
+activate API #BBDEFB
+API -> API : validate authentication
+API -> API : verify administrator role
+API -> API : verify not self-deletion
+API -> API : remove user
+API --> Interceptor : deletion successful
+deactivate API
+Interceptor --> Http : response
+deactivate Interceptor
+Http --> UsersService : confirmation
+deactivate Http
+UsersService --> ListUsers : user deleted
+deactivate UsersService
+ListUsers -> ListUsers : remove user from list
+ListUsers -> ListUsers : deletingUserId.set(null)
+ListUsers --> Admin : user removed from table
+deactivate ListUsers
+
+@enduml
