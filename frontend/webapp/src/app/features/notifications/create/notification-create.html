@@ -156,18 +156,18 @@
 				<legend>{{ t.translate('cargo_manifests') }}</legend>
 				<div class="manifest-actions">
 					<button mat-stroked-button color="primary" type="button"
-						(click)="addManifest(operationTypes.UNLOADING)" [disabled]="!canAddUnloading()">
+						(click)="addManifest(operationTypes.UNLOADING)">
 						<mat-icon>file_download</mat-icon>
 						{{ t.translate('add_unloading_manifest') }}
 					</button>
 					<button mat-stroked-button color="primary" type="button"
-						(click)="addManifest(operationTypes.LOADING)" [disabled]="!canAddLoading()">
+						(click)="addManifest(operationTypes.LOADING)">
 						<mat-icon>file_upload</mat-icon>
 						{{ t.translate('add_loading_manifest') }}
 					</button>
 				</div>
 				@if (manifests.controls.length > 0) {
-				<mat-tab-group class="manifest-tabs">
+				<mat-tab-group class="manifest-tabs" [(selectedIndex)]="selectedManifestTabIndex">
 					@for (manifestGroup of manifests.controls; let manifestIndex = $index; track manifestIndex) {
 					<mat-tab [formGroupName]="manifestIndex">
 						<ng-template mat-tab-label>

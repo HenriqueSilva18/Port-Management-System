@@ -93,6 +93,9 @@ export class NotificationCreate implements OnInit, OnDestroy {
 	canAddUnloading = computed(() => !this.manifests.value.some((m: any) => m.operationType === this.operationTypes.UNLOADING));
 	canAddLoading = computed(() => !this.manifests.value.some((m: any) => m.operationType === this.operationTypes.LOADING));
 
+	// --- Tab Selection ---
+	selectedManifestTabIndex: number = 0;
+
 	constructor() {
 		this.createForm = this.fb.group({
 			vesselIMO: ['', [Validators.required, Validators.pattern(/^IMO\d{7}$/)]],
@@ -164,11 +167,17 @@ export class NotificationCreate implements OnInit, OnDestroy {
 		});
 	}
 	addManifest(opType: OperationType): void {
-		if (opType === this.operationTypes.UNLOADING && this.canAddUnloading()) {
+		// Check if manifest of this type already exists
+		const existingIndex = this.manifests.value.findIndex((m: any) => m.operationType === opType);
+
+		if (existingIndex !== -1) {
+			// Manifest exists, switch to that tab
+			this.selectedManifestTabIndex = existingIndex;
+		} else {
+			// Manifest doesn't exist, create new one
 			this.manifests.push(this.newManifest(opType));
-		}
-		if (opType === this.operationTypes.LOADING && this.canAddLoading()) {
-			this.manifests.push(this.newManifest(opType));
+			// Switch to the newly created tab
+			this.selectedManifestTabIndex = this.manifests.length - 1;
 		}
 	}
 	removeManifest(manifestIndex: number): void {
