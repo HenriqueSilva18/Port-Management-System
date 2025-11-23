@@ -1,0 +1,22 @@
+# Auditd rules for public folder monitoring
+# Place in: /etc/audit/rules.d/public-folder.rules
+#
+# Monitors all access to the public shared folder
+# for compliance and security auditing
+
+# Monitor read access to public folder
+-w /srv/piraeusport/public -p r -k public_folder_read
+
+# Monitor write access to public folder
+-w /srv/piraeusport/public -p w -k public_folder_write
+
+# Monitor attribute changes (permissions, ownership)
+-w /srv/piraeusport/public -p a -k public_folder_attr
+
+# Monitor file creation and deletion
+-w /srv/piraeusport/public -p x -k public_folder_exec
+
+# Monitor specific subdirectories
+-w /srv/piraeusport/public/regulations -p rwa -k public_regulations
+-w /srv/piraeusport/public/reports -p rwa -k public_reports
+-w /srv/piraeusport/public/statistics -p rwa -k public_statistics

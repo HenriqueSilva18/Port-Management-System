@@ -1,0 +1,29 @@
+# Auditd rules for SSH monitoring
+# Place in: /etc/audit/rules.d/ssh-monitor.rules
+#
+# These rules use the Linux Audit framework to track SSH-related events
+# providing an additional layer of security monitoring
+
+# Monitor SSH daemon execution
+-w /usr/sbin/sshd -p x -k ssh_daemon
+
+# Monitor SSH configuration changes
+-w /etc/ssh/sshd_config -p wa -k ssh_config
+-w /etc/ssh/ssh_config -p wa -k ssh_config
+
+# Monitor authorized_keys changes
+-w /root/.ssh/authorized_keys -p wa -k ssh_keys
+-w /home/ -p wa -k ssh_keys
+
+# Monitor PAM SSH authentication
+-w /etc/pam.d/sshd -p wa -k ssh_pam
+
+# Track all executions by SSH users (optional, can be verbose)
+# -a always,exit -F arch=b64 -S execve -F key=ssh_exec
+
+# Monitor SSH port binding
+-a always,exit -F arch=b64 -S bind -F a1=22 -k ssh_bind
+
+# Log all authentication attempts
+-w /var/log/auth.log -p wa -k auth_log
+-w /var/log/secure -p wa -k auth_log
