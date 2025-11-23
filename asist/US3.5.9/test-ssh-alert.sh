@@ -199,32 +199,29 @@ if ! id testuser &>/dev/null; then
 fi
 faillock --user testuser --reset 2>/dev/null || true
 
-echo "Simulating 6 rapid connection attempts from same IP (127.0.0.1)..."
-echo "Using FAILED attempts to avoid password policy delays"
+echo "Simulating 10 failed connection attempts from same IP (127.0.0.1)..."
+echo "With small delays to ensure fail2ban processes each attempt"
 echo ""
 
 # Record start time
 start_time=$(date +%s)
 
-# 6 rapid failed attempts (no password policy delays on failures)
-for i in {1..6}; do
-    echo "Attempt $i/6..."
-    # Fast failed attempt - no delay
-    timeout 3 sshpass -p "WrongPass" ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 testuser@127.0.0.1 "echo test" 2>&1 | head -n 1 || true &
+# 10 failed attempts with small delays
+for i in {1..10}; do
+    echo "Attempt $i/10..."
+    timeout 3 sshpass -p "WrongPass" ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 testuser@127.0.0.1 "echo test" 2>&1 | head -n 1 || true
+    sleep 0.5  # Small delay to ensure log is written
 done
-
-# Wait for all background attempts to complete
-wait
 
 # Record end time
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))
 
 echo ""
-echo "All 6 attempts completed in $elapsed seconds"
+echo "All 10 attempts completed in $elapsed seconds"
 echo ""
-echo "Waiting for fail2ban to process (10 seconds)..."
-sleep 10
+echo "Waiting for fail2ban to process (15 seconds)..."
+sleep 15
 
 echo ""
 echo "Checking fail2ban status:"
@@ -232,7 +229,7 @@ fail2ban-client status sshd 2>/dev/null || echo "Jail not active"
 
 echo ""
 echo "Recent failed attempts from auth log:"
-grep "Failed password.*testuser" /var/log/auth.log 2>/dev/null | tail -n 6 || echo "No failures logged"
+grep "Failed password.*testuser" /var/log/auth.log 2>/dev/null | tail -n 10 || echo "No failures logged"
 
 echo ""
 echo "Recent SSH connection logs:"
@@ -245,7 +242,7 @@ tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
 echo ""
 echo "---"
 echo "Summary:"
-echo "- Made 6 rapid failed SSH attempts"
+echo "- Made 10 failed SSH attempts with 0.5s delays"
 echo "- All from same IP (127.0.0.1) in $elapsed seconds"
 echo "- Threshold: 5 connections in 20 seconds"
 echo "- Expected: IP banned after 5th attempt, email alert sent"
