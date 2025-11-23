@@ -23,12 +23,18 @@ run_all_tests :-
 run_and_report(AlgorithmName, Predicate) :-
     write('--- '), write(AlgorithmName), write(' ---'), nl,
     get_time(Ti),
-    (   call(Predicate, Seq, Delay)
-    ->  get_time(Tf),
-        T is Tf - Ti,
-        write('Sequence: '), write(Seq), nl,
-        write('Total Delay: '), write(Delay), nl,
-        write('Execution Time: '), write(T), write('s'), nl
-    ;   write('Execution failed or produced no result.'), nl
-    ),
+    run_and_report_dispatch(Predicate, Ti).
+
+run_and_report_dispatch(Predicate, Ti) :-
+    call(Predicate, Seq, Delay),
+    !,
+    get_time(Tf),
+    T is Tf - Ti,
+    write('Sequence: '), write(Seq), nl,
+    write('Total Delay: '), write(Delay), nl,
+    write('Execution Time: '), write(T), write('s'), nl,
+    nl.
+
+run_and_report_dispatch(_, _) :-
+    write('Execution failed or produced no result.'), nl,
     nl.
