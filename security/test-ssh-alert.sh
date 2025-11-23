@@ -18,9 +18,9 @@ fi
 echo "[Test 1] Checking services..."
 for service in rsyslog fail2ban auditd; do
     if systemctl is-active --quiet $service; then
-        echo "✓ $service is running"
+        echo "$service is running"
     else
-        echo "✗ $service is NOT running"
+        echo "$service is NOT running"
     fi
 done
 echo ""
@@ -29,10 +29,10 @@ echo ""
 echo "[Test 2] Checking log files..."
 for log in ssh-connections.log ssh-sessions.log alerts.log; do
     if [ -f /var/log/ssh-monitor/$log ]; then
-        echo "✓ $log exists"
+        echo "$log exists"
         ls -lh /var/log/ssh-monitor/$log
     else
-        echo "✗ $log missing"
+        echo "$log missing"
     fi
 done
 echo ""
@@ -40,45 +40,45 @@ echo ""
 # Test 3: Check rsyslog configuration
 echo "[Test 3] Checking rsyslog configuration..."
 if [ -f /etc/rsyslog.d/10-ssh-monitor.conf ]; then
-    echo "✓ RSyslog SSH config exists"
+    echo "RSyslog SSH config exists"
     rsyslogd -N1 &> /dev/null && echo "✓ RSyslog config valid" || echo "✗ RSyslog config invalid"
 else
-    echo "✗ RSyslog SSH config missing"
+    echo "RSyslog SSH config missing"
 fi
 echo ""
 
 # Test 4: Check fail2ban configuration
 echo "[Test 4] Checking fail2ban configuration..."
 if fail2ban-client status sshd &> /dev/null; then
-    echo "✓ Fail2ban SSH jail active"
+    echo "Fail2ban SSH jail active"
     fail2ban-client status sshd
 else
-    echo "✗ Fail2ban SSH jail not active"
+    echo "Fail2ban SSH jail not active"
 fi
 echo ""
 
 # Test 5: Check auditd rules
 echo "[Test 5] Checking auditd rules..."
 if auditctl -l | grep -q ssh; then
-    echo "✓ Auditd SSH rules loaded"
+    echo "Auditd SSH rules loaded"
     auditctl -l | grep ssh
 else
-    echo "✗ Auditd SSH rules not loaded"
+    echo "Auditd SSH rules not loaded"
 fi
 echo ""
 
 # Test 6: Check PAM configuration
 echo "[Test 6] Checking PAM configuration..."
 if grep -q "pam-ssh-notify.sh" /etc/pam.d/sshd; then
-    echo "✓ PAM SSH notification configured"
+    echo "PAM SSH notification configured"
 else
-    echo "✗ PAM SSH notification not configured"
+    echo "PAM SSH notification not configured"
 fi
 
 if [ -x /usr/local/bin/pam-ssh-notify.sh ]; then
-    echo "✓ PAM notification script executable"
+    echo "PAM notification script executable"
 else
-    echo "✗ PAM notification script missing or not executable"
+    echo "PAM notification script missing or not executable"
 fi
 echo ""
 
@@ -123,31 +123,28 @@ else
 fi
 echo ""
 
-# Test 11: Simulate brute force (optional)
-read -p "Do you want to simulate a brute force attack? (y/N): " simulate
-if [ "$simulate" = "y" ] || [ "$simulate" = "Y" ]; then
-    echo ""
-    echo "Simulating 6 failed SSH attempts..."
-    echo "This will trigger fail2ban and send alerts"
-    echo ""
-    
-    for i in {1..6}; do
-        echo "Attempt $i/6..."
-        timeout 2 ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost 2>/dev/null || true
-        sleep 4
-    done
-    
-    echo ""
-    echo "Waiting for fail2ban to process..."
-    sleep 5
-    
-    echo "Checking fail2ban status:"
-    fail2ban-client status sshd
-    
-    echo ""
-    echo "Recent alerts:"
-    tail -n 5 /var/log/ssh-monitor/alerts.log
-fi
+# Test 11: Simulate brute force
+echo ""
+echo "Simulating 6 failed SSH attempts..."
+echo "This will trigger fail2ban and send alerts"
+echo ""
+
+for i in {1..6}; do
+    echo "Attempt $i/6..."
+    timeout 2 ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost 2>/dev/null || true
+    sleep 4
+done
+
+echo ""
+echo "Waiting for fail2ban to process..."
+sleep 5
+
+echo "Checking fail2ban status:"
+fail2ban-client status sshd
+
+echo ""
+echo "Recent alerts:"
+tail -n 5 /var/log/ssh-monitor/alerts.log
 
 echo ""
 echo "=========================================="
