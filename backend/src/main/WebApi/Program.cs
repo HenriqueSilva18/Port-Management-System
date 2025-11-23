@@ -249,11 +249,19 @@ builder.Services.AddAuthorization(options =>
         policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "PORT_AUTHORITY_OFFICER")));
 });
 
+// ============================================
+// CONFIGURAÇÃO CORS CORRIGIDA
+// Permite o acesso específico do frontend e credenciais (necessário para o Token JWT)
+// ============================================
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+    options.AddPolicy("AllowSpecificOrigin", policy => // Novo nome de política
+        policy.WithOrigins("https://vs1044.dei.isep.ipp.pt:2227")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials()); // <--- NECESSÁRIO PARA PEDIDOS AUTENTICADOS (JWT)
 });
+
 
 var app = builder.Build();
 
@@ -313,7 +321,9 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
-app.UseCors("AllowAll");
+
+// APLICAR A NOVA POLÍTICA DE CORS AQUI (antes de UseAuthentication)
+app.UseCors("AllowSpecificOrigin"); 
 
 app.UseAuthentication();
 app.UseAuthorization();
