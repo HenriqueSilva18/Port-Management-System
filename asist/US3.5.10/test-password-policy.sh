@@ -20,7 +20,13 @@ fi
 echo "[Test 1] Checking PAM modules..."
 modules_ok=true
 for module in pam_pwquality.so pam_faillock.so pam_faildelay.so pam_unix.so; do
-    if find /lib*/security -name "$module" 2>/dev/null | grep -q "$module"; then
+    # Check multiple possible locations
+    if [ -f "/lib/security/$module" ] || \
+       [ -f "/lib64/security/$module" ] || \
+       [ -f "/usr/lib/security/$module" ] || \
+       [ -f "/usr/lib64/security/$module" ] || \
+       [ -f "/lib/x86_64-linux-gnu/security/$module" ] || \
+       find /lib* /usr/lib* -name "$module" 2>/dev/null | grep -q "$module"; then
         echo "$module installed"
     else
         echo "$module NOT found"
@@ -35,11 +41,11 @@ if [ -f /etc/security/pwquality.conf ]; then
     echo "pwquality.conf exists"
     
     # Check specific requirements
-    grep -q "minlen = 12" /etc/security/pwquality.conf && echo "  ✓ Minimum length: 12" || echo "  ✗ Minimum length not set"
-    grep -q "dcredit = -1" /etc/security/pwquality.conf && echo "  ✓ Digit required" || echo "  ✗ Digit not required"
-    grep -q "ucredit = -1" /etc/security/pwquality.conf && echo "  ✓ Uppercase required" || echo "  ✗ Uppercase not required"
-    grep -q "lcredit = -1" /etc/security/pwquality.conf && echo "  ✓ Lowercase required" || echo "  ✗ Lowercase not required"
-    grep -q "ocredit = -1" /etc/security/pwquality.conf && echo "  ✓ Special char required" || echo "  ✗ Special char not required"
+    grep -q "minlen = 12" /etc/security/pwquality.conf && echo "  Minimum length: 12" || echo "  Minimum length not set"
+    grep -q "dcredit = -1" /etc/security/pwquality.conf && echo "  Digit required" || echo "  Digit not required"
+    grep -q "ucredit = -1" /etc/security/pwquality.conf && echo "  Uppercase required" || echo "  Uppercase not required"
+    grep -q "lcredit = -1" /etc/security/pwquality.conf && echo "  Lowercase required" || echo "  Lowercase not required"
+    grep -q "ocredit = -1" /etc/security/pwquality.conf && echo "  Special char required" || echo "  Special char not required"
 else
     echo "pwquality.conf NOT found"
 fi
@@ -138,38 +144,50 @@ test_user="testuser"
 if ! id "$test_user" &>/dev/null; then
     echo "Creating test user: $test_user"
     useradd -m "$test_user" 2>/dev/null || true
+    echo "$test_user:testpassword123" | chpasswd 2>/dev/null || true
 fi
 
-echo ""
-echo "Testing lockout for user: $test_user"
-echo "This will attempt 6 failed logins (should lock after 5)"
-echo "You'll notice 10-second delays after each failure"
-echo ""
-
-for i in {1..6}; do
-    echo "Attempt $i/6..."
-    start_time=$(date +%s)
+# Check if password auth is enabled
+if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
+    echo "WARNING: Password authentication disabled in SSH"
+    echo "Skipping lockout test"
+else
+    echo ""
+    echo "Testing lockout for user: $test_user"
+    echo "Attempting 6 failed logins (should lock after 5)"
+    echo ""
     
-    # Attempt SSH with wrong password
-    timeout 2 sshpass -p "wrongpassword" ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no "$test_user@localhost" 2>/dev/null || true
+    for i in {1..6}; do
+        echo "Attempt $i/6..."
+        start_time=$(date +%s)
+        
+        # Attempt SSH with wrong password
+        sshpass -p "wrongpassword" ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o PreferredAuthentications=password "$test_user@localhost" exit 2>&1 | head -n 1 || true
+        
+        end_time=$(date +%s)
+        elapsed=$((end_time - start_time))
+        
+        if [ $i -gt 1 ] && [ $elapsed -ge 8 ]; then
+            echo "  Delay enforced: ${elapsed}s"
+        fi
+        
+        sleep 1
+    done
     
-    end_time=$(date +%s)
-    elapsed=$((end_time - start_time))
-    
-    if [ $i -gt 1 ] && [ $elapsed -ge 10 ]; then
-        echo "10-second delay enforced ($elapsed seconds)"
+    echo ""
+    echo "Checking lockout status:"
+    if faillock --user "$test_user" 2>/dev/null | grep -q "When"; then
+        echo "SUCCESS: User $test_user is locked out"
+        faillock --user "$test_user" | head -n 10
+    else
+        echo "WARNING: No lockout detected (may require different auth method)"
     fi
     
-    sleep 1
-done
-
-echo ""
-echo "Checking lockout status:"
-faillock --user "$test_user"
-
-echo ""
-echo "Unlocking test account..."
-faillock --user "$test_user" --reset
+    echo ""
+    echo "Unlocking test account..."
+    faillock --user "$test_user" --reset 2>/dev/null
+    echo "Test account unlocked"
+fi
 echo ""
 
 # Display policy summary

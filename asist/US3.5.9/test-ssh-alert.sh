@@ -126,31 +126,79 @@ echo ""
 # Test 11: Simulate brute force
 echo ""
 echo "Simulating 6 failed SSH attempts..."
-echo "This will trigger fail2ban and send alerts"
 echo ""
 
 # Ensure testuser exists
 if ! id testuser &>/dev/null; then
     useradd -m testuser 2>/dev/null || true
+    echo "Created testuser"
 fi
 
-for i in {1..6}; do
-    echo "Attempt $i/6..."
-    # Use sshpass to actually send wrong password
-    sshpass -p "wrongpassword123" ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost exit 2>/dev/null || true
-    sleep 2
-done
+# Check if password authentication is enabled
+if grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config 2>/dev/null; then
+    echo "WARNING: Password authentication is disabled in SSH config"
+    echo "Brute force test requires PasswordAuthentication yes"
+    echo "Skipping brute force simulation"
+else
+    echo "Attempting 6 failed logins..."
+    
+    for i in {1..6}; do
+        echo "Attempt $i/6..."
+        # Use sshpass to send wrong password
+        sshpass -p "wrongpassword123" ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost exit 2>&1 | head -n 1 || true
+        sleep 2
+    done
+    
+    echo ""
+    echo "Waiting for fail2ban to process..."
+    sleep 10
+    
+    echo "Checking fail2ban status:"
+    fail2ban-client status sshd
+    
+    echo ""
+    echo "Recent SSH connection logs:"
+    tail -n 10 /var/log/ssh-monitor/ssh-connections.log 2>/dev/null || echo "No logs"
+    
+    echo ""
+    echo "Recent auth failures from system log:"
+    grep "Failed password" /var/log/auth.log 2>/dev/null | tail -n 5 || journalctl -u sshd | grep "Failed password" | tail -n 5 || echo "No failures logged"
+fi
 
 echo ""
-echo "Waiting for fail2ban to process..."
-sleep 10
-
-echo "Checking fail2ban status:"
-fail2ban-client status sshd
-
+echo "=========================================="
+echo "  Email Alert Configuration"
+echo "=========================================="
 echo ""
-echo "Recent alerts:"
-tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
+
+# Check if sendmail/mail is installed
+if command -v sendmail &> /dev/null; then
+    echo "Sendmail: Installed"
+else
+    echo "Sendmail: NOT installed (required for email alerts)"
+fi
+
+if command -v mail &> /dev/null; then
+    echo "Mail command: Installed"
+else
+    echo "Mail command: NOT installed"
+fi
+
+# Check email action configuration
+if [ -f /etc/fail2ban/action.d/email-alert.conf ]; then
+    echo "Email action: Configured"
+    echo "Destination: $(grep "^dest = " /etc/fail2ban/action.d/email-alert.conf | cut -d= -f2 | xargs)"
+else
+    echo "Email action: NOT configured"
+fi
+
+# Check SMTP configuration
+if [ -f /etc/ssmtp/ssmtp.conf ] || [ -f /etc/postfix/main.cf ]; then
+    echo "SMTP: Configured"
+else
+    echo "SMTP: NOT configured (emails will not be sent)"
+    echo "Run configure-smtp.sh to set up email delivery"
+fi
 
 echo ""
 echo "=========================================="
