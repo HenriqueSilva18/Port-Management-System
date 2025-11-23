@@ -192,51 +192,47 @@ echo "Testing SSH connection monitoring..."
 echo "Threshold: 5 connections in 20 seconds triggers alert and ban"
 echo ""
 
-# Create 6 test users
-echo "Creating 6 test users..."
-for i in {1..6}; do
-    username="testuser$i"
-    if ! id "$username" &>/dev/null; then
-        useradd -m "$username" 2>/dev/null || true
-        echo "$username:TestPass$i!" | chpasswd 2>/dev/null || true
-    fi
-    # Reset any locks
-    faillock --user "$username" --reset 2>/dev/null || true
-done
-echo ""
+# Ensure testuser exists
+if ! id testuser &>/dev/null; then
+    useradd -m testuser 2>/dev/null || true
+    echo "testuser:TestPass123!" | chpasswd 2>/dev/null || true
+fi
+faillock --user testuser --reset 2>/dev/null || true
 
-echo "Simulating 6 successful logins from 6 different users in 20 seconds..."
-echo "All connections from same IP (127.0.0.1)"
+echo "Simulating 6 rapid connection attempts from same IP (127.0.0.1)..."
+echo "Using FAILED attempts to avoid password policy delays"
 echo ""
 
 # Record start time
 start_time=$(date +%s)
 
-# 6 successful logins from different users
+# 6 rapid failed attempts (no password policy delays on failures)
 for i in {1..6}; do
-    username="testuser$i"
-    password="TestPass$i!"
-    echo "Connection $i/6: Login as $username..."
-    timeout 5 sshpass -p "$password" ssh -o ConnectTimeout=2 -o StrictHostKeyChecking=no "$username@127.0.0.1" "echo test" 2>/dev/null || true
+    echo "Attempt $i/6..."
+    # Fast failed attempt - no delay
+    timeout 3 sshpass -p "WrongPass" ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1 testuser@127.0.0.1 "echo test" 2>&1 | head -n 1 || true &
 done
+
+# Wait for all background attempts to complete
+wait
 
 # Record end time
 end_time=$(date +%s)
 elapsed=$((end_time - start_time))
 
 echo ""
-echo "All 6 connections completed in $elapsed seconds"
+echo "All 6 attempts completed in $elapsed seconds"
 echo ""
-echo "Waiting for fail2ban to process (15 seconds)..."
-sleep 15
+echo "Waiting for fail2ban to process (10 seconds)..."
+sleep 10
 
 echo ""
 echo "Checking fail2ban status:"
 fail2ban-client status sshd 2>/dev/null || echo "Jail not active"
 
 echo ""
-echo "Recent SSH attempts from auth log:"
-grep -E "Accepted (password|publickey)" /var/log/auth.log 2>/dev/null | grep "testuser" | tail -n 6 || echo "No attempts logged"
+echo "Recent failed attempts from auth log:"
+grep "Failed password.*testuser" /var/log/auth.log 2>/dev/null | tail -n 6 || echo "No failures logged"
 
 echo ""
 echo "Recent SSH connection logs:"
@@ -249,10 +245,10 @@ tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
 echo ""
 echo "---"
 echo "Summary:"
-echo "- Made 6 successful SSH logins from 6 different users"
+echo "- Made 6 rapid failed SSH attempts"
 echo "- All from same IP (127.0.0.1) in $elapsed seconds"
 echo "- Threshold: 5 connections in 20 seconds"
-echo "- Expected: IP banned after 5th connection, email alert sent"
+echo "- Expected: IP banned after 5th attempt, email alert sent"
 
 
 
