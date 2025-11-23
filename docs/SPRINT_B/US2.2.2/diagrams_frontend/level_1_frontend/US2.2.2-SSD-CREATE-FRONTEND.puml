@@ -1,0 +1,37 @@
+@startuml US2.2.2-SSD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Create Vessel Record (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : navigates to vessel record creation page
+activate Frontend #BBDEFB
+Frontend --> Officer : displays vessel record creation form\n(IMO number, vessel name, vessel type, operator/owner)
+deactivate Frontend
+
+Officer -> Frontend : fills in vessel record details\n(imoNumber, vesselName, vesselType, operator)\n and submits form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates IMO number format\n(seven digits with check digit)
+Frontend -> Frontend : validates all form data
+Frontend -> Frontend : sends creation request to backend API
+Frontend --> Officer : displays success message (or error message if failed)
+deactivate Frontend
+
+@enduml

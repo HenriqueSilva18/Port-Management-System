@@ -1,0 +1,22 @@
+@startuml
+' Título do Diagrama
+title Use Cases for US2.2.2
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Port Authority Officer" as PAO
+
+rectangle "Port Management System" {
+   
+    usecase UC1 as "Create Vessel Record"
+    usecase UC2 as "Update Vessel Record"
+    usecase UC3 as "Search Vessel Records"
+}
+
+PAO -- UC1
+PAO -- UC2
+PAO -- UC3
+
+@enduml
