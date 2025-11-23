@@ -82,6 +82,7 @@ cp fail2ban-email-action.conf /etc/fail2ban/action.d/email-alert.conf
 sed -i "s/admin@piraeusport.local/$admin_email/g" /etc/fail2ban/action.d/email-alert.conf
 
 chmod 644 /etc/fail2ban/jail.d/ssh-monitor.conf
+chmod 644 /etc/fail2ban/filter.d/sshd-all.conf
 chmod 644 /etc/fail2ban/action.d/email-alert.conf
 
 # Create wall-alert action
@@ -99,7 +100,16 @@ name = wall-alert
 EOF
 
 systemctl enable fail2ban
-systemctl restart fail2ban
+
+# Test fail2ban configuration before restarting
+if fail2ban-client -t &> /dev/null; then
+    echo "Fail2ban configuration valid"
+    systemctl restart fail2ban
+    sleep 2
+else
+    echo "Fail2ban configuration error, checking..."
+    fail2ban-client -t
+fi
 
 # Step 6: Configure auditd
 echo "[6/9] Configuring auditd..."
