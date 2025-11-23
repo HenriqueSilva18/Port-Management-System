@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Application.DTO.Visualization;
 using Application.Services.Dock;
 using Application.Services.StorageArea;
+using Microsoft.Extensions.Logging;
 
 /// <summary>
 /// Service for providing 3D visualization layout data
@@ -16,11 +17,13 @@ public class VisualizationService : IVisualizationService
 {
     private readonly IDockService _dockService;
     private readonly IStorageAreaService _storageAreaService;
+    private readonly Microsoft.Extensions.Logging.ILogger<VisualizationService> _logger;
 
-    public VisualizationService(IDockService dockService, IStorageAreaService storageAreaService)
+    public VisualizationService(IDockService dockService, IStorageAreaService storageAreaService, Microsoft.Extensions.Logging.ILogger<VisualizationService> logger)
     {
         _dockService = dockService;
         _storageAreaService = storageAreaService;
+        _logger = logger;
     }
 
     public async Task<PortLayout3DDTO> GetPortLayout3DAsync()
@@ -63,7 +66,7 @@ public class VisualizationService : IVisualizationService
         // Define valid locations and their 3D positions
         // Note: Positions are calculated so docks are flush against the port ground edges
         // For docks, we use the actual depth from the database to calculate proper positioning
-        var locationMappings = new Dictionary<string, (double X, double Z, double Rotation, double Scale)>
+        var locationMappings = new Dictionary<string, (double X, double Z, double Rotation, double Scale)>(StringComparer.OrdinalIgnoreCase)
         {
             // West wall docks (perpendicular) - dock extends outward from west edge
             // X position: -portEdge (at the edge), dock extends in -X direction
@@ -83,14 +86,20 @@ public class VisualizationService : IVisualizationService
         };
 
         // Track which locations have been used (to avoid duplicates)
-        var usedLocations = new HashSet<string>();
+        var usedLocations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Filter and map docks by location
         foreach (var dock in docks)
         {
             // Skip if location is not in our valid list
-            if (!locationMappings.ContainsKey(dock.Location))
+            if (string.IsNullOrWhiteSpace(dock.Location))
                 continue;
+
+            if (!locationMappings.ContainsKey(dock.Location))
+            {
+                _logger.LogWarning("Dock {DockId} has unknown location: '{Location}'. It will not be visualized.", dock.Id, dock.Location);
+                continue;
+            }
 
             // Skip if we already have a dock for this location
             if (usedLocations.Contains(dock.Location))
@@ -159,7 +168,7 @@ public class VisualizationService : IVisualizationService
         const double yardZ = 80.0;
 
         // Define valid locations and their 3D X positions
-        var locationMappings = new Dictionary<string, double>
+        var locationMappings = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
             { "West Storage", -165.0 },
             { "West Central Storage", -110.0 },
@@ -171,14 +180,20 @@ public class VisualizationService : IVisualizationService
         };
 
         // Track which locations have been used (to avoid duplicates)
-        var usedLocations = new HashSet<string>();
+        var usedLocations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Filter and map yards by location
         foreach (var area in storageAreas)
         {
             // Skip if location is not in our valid list
-            if (!locationMappings.ContainsKey(area.Location))
+            if (string.IsNullOrWhiteSpace(area.Location))
                 continue;
+
+            if (!locationMappings.ContainsKey(area.Location))
+            {
+                _logger.LogWarning("Storage Area {AreaId} has unknown location: '{Location}'. It will not be visualized.", area.Id, area.Location);
+                continue;
+            }
 
             // Skip if we already have a yard for this location
             if (usedLocations.Contains(area.Location))
@@ -228,7 +243,7 @@ public class VisualizationService : IVisualizationService
         const double warehouseZ = 0.0; // Behind the yards (yards are at Z=80)
 
         // Define valid locations and their 3D positions
-        var locationMappings = new Dictionary<string, double>
+        var locationMappings = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
             { "West Section", -200.0 },
             { "Northwest Section", -90.0 },
@@ -237,14 +252,20 @@ public class VisualizationService : IVisualizationService
         };
 
         // Track which locations have been used (to avoid duplicates)
-        var usedLocations = new HashSet<string>();
+        var usedLocations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Filter and map warehouses by location
         foreach (var warehouse in warehouses)
         {
             // Skip if location is not in our valid list
-            if (!locationMappings.ContainsKey(warehouse.Location))
+            if (string.IsNullOrWhiteSpace(warehouse.Location))
                 continue;
+
+            if (!locationMappings.ContainsKey(warehouse.Location))
+            {
+                _logger.LogWarning("Warehouse {WarehouseId} has unknown location: '{Location}'. It will not be visualized.", warehouse.Id, warehouse.Location);
+                continue;
+            }
 
             // Skip if we already have a warehouse for this location
             if (usedLocations.Contains(warehouse.Location))
