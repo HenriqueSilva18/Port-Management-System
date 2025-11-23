@@ -33,7 +33,7 @@ jobs:
           cd asist/US3.5.9
           
           # Check required files exist
-          for file in rsyslog-ssh.conf fail2ban-ssh.conf fail2ban-email-action.conf auditd-ssh.rules pam-ssh-notify.sh logrotate-ssh-monitor.conf install-ssh-alert.sh; do
+          for file in rsyslog-ssh.conf fail2ban-ssh.conf fail2ban-sshd-all-filter.conf fail2ban-email-action.conf auditd-ssh.rules pam-ssh-notify.sh logrotate-ssh-monitor.conf install-ssh-alert.sh; do
             if [ -f "$file" ]; then
               echo "$file exists"
             else
