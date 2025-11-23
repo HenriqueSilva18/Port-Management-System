@@ -1,0 +1,58 @@
+<div class="scheduling-container">
+	<mat-card>
+		<mat-card-header>
+			<mat-card-title>{{ t.translate('scheduling') }}</mat-card-title>
+		</mat-card-header>
+
+		<mat-card-content>
+			<form [formGroup]="form">
+				<mat-form-field appearance="outline" class="full-width">
+					<mat-label>{{ t.translate('date') }}</mat-label>
+					<input matInput [matDatepicker]="picker" formControlName="date" required>
+					<mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+					<mat-datepicker #picker></mat-datepicker>
+					@if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
+						<mat-error>{{ t.translate('field_required') }}</mat-error>
+					}
+				</mat-form-field>
+
+				<div class="button-group">
+					<button mat-raised-button color="primary"
+							(click)="computeSchedule()"
+							[disabled]="form.invalid || isLoading()">
+						@if (isLoading()) {
+							<mat-spinner diameter="20"></mat-spinner>
+						}
+						{{ t.translate('compute_schedule') }}
+					</button>
+
+					<button mat-raised-button color="accent"
+							(click)="computeOptimalSchedule()"
+							[disabled]="form.invalid || isLoading()">
+						@if (isLoading()) {
+							<mat-spinner diameter="20"></mat-spinner>
+						}
+						{{ t.translate('compute_optimal_schedule') }}
+					</button>
+
+					<button mat-button (click)="clearForm()" [disabled]="isLoading()">
+						{{ t.translate('clear') }}
+					</button>
+				</div>
+			</form>
+
+			@if (errorMessage()) {
+				<div class="error-message">
+					{{ errorMessage() }}
+				</div>
+			}
+
+			@if (result()) {
+				<div class="result-container">
+					<h3>{{ t.translate('results') }}</h3>
+					<pre>{{ result() | json }}</pre>
+				</div>
+			}
+		</mat-card-content>
+	</mat-card>
+</div>

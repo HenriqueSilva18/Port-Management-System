@@ -1126,106 +1126,345 @@ export class AccessDeniedComponent {
 
 ### Frontend Unit Tests
 
-**File:** `frontend/webapp/src/app/core/auth.guard.spec.ts`
+**File:** `frontend/webapp/src/tests-unit/admin/change-role.spec.ts`
 
 ```typescript
-describe('canActivateRole', () => {
-  let authService: jasmine.SpyObj<IAuthenticationService>;
-  let router: Router;
-  
-  beforeEach(() => {
-    authService = jasmine.createSpyObj('AuthService', ['hasAnyRole'], {
-      internalRoleLoaded: signal(true)
+describe('ChangeRole Component - Unit Tests (US3.2.5)', () => {
+    let component: ChangeRole;
+    let fixture: ComponentFixture<ChangeRole>;
+    let mockUsersService: jasmine.SpyObj<UsersService>;
+    let mockTranslationService: jasmine.SpyObj<TranslationService>;
+
+    beforeEach(async () => {
+        mockUsersService = jasmine.createSpyObj('UsersService', ['searchUsers', 'updateUser']);
+        mockTranslationService = jasmine.createSpyObj('TranslationService', ['t']);
+        mockTranslationService.t.and.callFake((key: string) => key);
+
+        await TestBed.configureTestingModule({
+            imports: [ChangeRole, ReactiveFormsModule],
+            providers: [
+                provideHttpClient(),
+                FormBuilder,
+                { provide: UsersService, useValue: mockUsersService },
+                { provide: TranslationService, useValue: mockTranslationService },
+                { provide: ActivatedRoute, useValue: {} }
+            ]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(ChangeRole);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
     });
-    
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: AUTH_SERVICE_TOKEN, useValue: authService },
-        provideRouter([])
-      ]
+
+    describe('Component Initialization', () => {
+        it('should create the component', () => {
+            expect(component).toBeTruthy();
+        });
+
+        it('should initialize form with empty values', () => {
+            expect(component.searchForm.value.email).toBe('');
+        });
+
+        it('should have all required roles available', () => {
+            expect(component.availableRoles.length).toBeGreaterThan(0);
+            expect(component.availableRoles).toContain('ADMIN');
+            expect(component.availableRoles).toContain('PORT_AUTHORITY_OFFICER');
+        });
     });
-    
-    router = TestBed.inject(Router);
-  });
-  
-  it('should allow access when user has required role', (done) => {
-    authService.hasAnyRole.and.returnValue(true);
-    
-    const route = new ActivatedRouteSnapshot();
-    route.data = { roles: ['ADMIN'] };
-    
-    const result$ = TestBed.runInInjectionContext(() => canActivateRole(route, {} as any));
-    
-    result$.subscribe(result => {
-      expect(result).toBe(true);
-      done();
+
+    describe('User Search', () => {
+        it('should search user by email', (done) => {
+            const mockUser = {
+                id: '1',
+                email: 'test@example.com',
+                name: 'Test User',
+                role: 'ADMIN',
+                status: 'ACTIVE'
+            };
+
+            mockUsersService.searchUsers.and.returnValue(of([mockUser]));
+            component.searchForm.patchValue({ email: 'test@example.com' });
+            component.onSearch();
+
+            setTimeout(() => {
+                expect(component.selectedUser()).toEqual(mockUser);
+                expect(component.roleForm.value.role).toBe('ADMIN');
+                done();
+            }, 100);
+        });
+
+        it('should handle user not found', (done) => {
+            mockUsersService.searchUsers.and.returnValue(of([]));
+            component.searchForm.patchValue({ email: 'notfound@example.com' });
+            component.onSearch();
+
+            setTimeout(() => {
+                expect(component.error()).toBe('user_not_found');
+                expect(component.selectedUser()).toBeNull();
+                done();
+            }, 100);
+        });
     });
-  });
-  
-  it('should deny access when user lacks required role', (done) => {
-    authService.hasAnyRole.and.returnValue(false);
-    
-    const route = new ActivatedRouteSnapshot();
-    route.data = { roles: ['ADMIN'] };
-    
-    const result$ = TestBed.runInInjectionContext(() => canActivateRole(route, {} as any));
-    
-    result$.subscribe(result => {
-      expect(result).toBeInstanceOf(UrlTree);
-      done();
+
+    describe('Role Update', () => {
+        it('should update user role successfully', (done) => {
+            const mockUser = {
+                id: '1',
+                email: 'test@example.com',
+                name: 'Test User',
+                role: 'ADMIN',
+                status: 'ACTIVE'
+            };
+
+            component.selectedUser.set(mockUser);
+            component.roleForm.patchValue({ role: 'TESTER' });
+
+            const updatedUser = { ...mockUser, role: 'TESTER' };
+            mockUsersService.updateUser.and.returnValue(of(updatedUser));
+
+            component.onUpdateRole();
+
+            setTimeout(() => {
+                expect(mockUsersService.updateUser).toHaveBeenCalledWith('1', { role: 'TESTER' });
+                expect(component.success()).toBe('role_updated_successfully');
+                done();
+            }, 100);
+        });
+
+        it('should handle role update error', (done) => {
+            const mockUser = {
+                id: '1',
+                email: 'test@example.com',
+                name: 'Test User',
+                role: 'ADMIN',
+                status: 'ACTIVE'
+            };
+
+            component.selectedUser.set(mockUser);
+            component.roleForm.patchValue({ role: 'TESTER' });
+
+            const error = {
+                error: { errors: ['Failed to update role'] }
+            };
+            mockUsersService.updateUser.and.returnValue(throwError(() => error));
+
+            component.onUpdateRole();
+
+            setTimeout(() => {
+                expect(component.error()).toBe('Failed to update role');
+                done();
+            }, 100);
+        });
     });
-  });
 });
 ```
 
-### Backend Integration Tests
+**File:** `frontend/webapp/src/tests-unit/admin/resend-activation.spec.ts`
 
-**File:** `backend/tests/WebApi.Tests/Controllers/VesselTypesControllerTests.cs`
+```typescript
+describe('ResendActivation Component - Unit Tests (US3.2.5)', () => {
+    let component: ResendActivation;
+    let fixture: ComponentFixture<ResendActivation>;
+    let mockUsersService: jasmine.SpyObj<UsersService>;
+    let mockTranslationService: jasmine.SpyObj<TranslationService>;
 
-```csharp
-public class VesselTypesControllerTests : IClassFixture<WebApplicationFactory<Program>>
-{
-    [Fact]
-    public async Task CreateVesselType_WithAdminRole_ReturnsCreated()
-    {
-        // Arrange
-        var client = _factory.CreateClientWithRole("ADMIN");
-        var dto = new CreateVesselTypeDto { /* ... */ };
-        
-        // Act
-        var response = await client.PostAsJsonAsync("/api/vesseltypes", dto);
-        
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-    
-    [Fact]
-    public async Task CreateVesselType_WithUserRole_ReturnsForbidden()
-    {
-        // Arrange
-        var client = _factory.CreateClientWithRole("USER");
-        var dto = new CreateVesselTypeDto { /* ... */ };
-        
-        // Act
-        var response = await client.PostAsJsonAsync("/api/vesseltypes", dto);
-        
-        // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-    
-    [Fact]
-    public async Task DeleteVesselType_WithTesterRole_ReturnsForbidden()
-    {
-        // Arrange
-        var client = _factory.CreateClientWithRole("TESTER");
-        
-        // Act
-        var response = await client.DeleteAsync("/api/vesseltypes/123");
-        
-        // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-}
+    beforeEach(async () => {
+        mockUsersService = jasmine.createSpyObj('UsersService', ['resendActivationEmail']);
+        mockTranslationService = jasmine.createSpyObj('TranslationService', ['t']);
+        mockTranslationService.t.and.callFake((key: string) => key);
+
+        await TestBed.configureTestingModule({
+            imports: [ResendActivation, ReactiveFormsModule],
+            providers: [
+                provideHttpClient(),
+                FormBuilder,
+                { provide: UsersService, useValue: mockUsersService },
+                { provide: TranslationService, useValue: mockTranslationService },
+                { provide: ActivatedRoute, useValue: {} }
+            ]
+        }).compileComponents();
+
+        fixture = TestBed.createComponent(ResendActivation);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
+
+    describe('Email Validation', () => {
+        it('should require email field', () => {
+            const emailControl = component.resendForm.get('email');
+            emailControl?.setValue('');
+            expect(emailControl?.hasError('required')).toBeTrue();
+        });
+
+        it('should validate email format', () => {
+            const emailControl = component.resendForm.get('email');
+            emailControl?.setValue('invalid-email');
+            expect(emailControl?.hasError('email')).toBeTrue();
+        });
+
+        it('should accept valid email', () => {
+            const emailControl = component.resendForm.get('email');
+            emailControl?.setValue('valid@example.com');
+            expect(emailControl?.valid).toBeTrue();
+        });
+    });
+
+    describe('Resend Activation', () => {
+        it('should resend activation email successfully', async () => {
+            mockUsersService.resendActivationEmail.and.returnValue(Promise.resolve());
+            component.resendForm.patchValue({ email: 'test@example.com' });
+
+            await component.onResend();
+
+            expect(mockUsersService.resendActivationEmail).toHaveBeenCalledWith('test@example.com');
+            expect(component.success()).toBe('activation_email_sent');
+        });
+
+        it('should handle resend error', async () => {
+            const error = { error: { errors: ['User not found'] } };
+            mockUsersService.resendActivationEmail.and.returnValue(Promise.reject(error));
+            component.resendForm.patchValue({ email: 'notfound@example.com' });
+
+            await component.onResend();
+
+            expect(component.error()).toBe('User not found');
+        });
+
+        it('should not submit with invalid form', async () => {
+            component.resendForm.patchValue({ email: '' });
+
+            await component.onResend();
+
+            expect(mockUsersService.resendActivationEmail).not.toHaveBeenCalled();
+        });
+    });
+});
+```
+
+**File:** `frontend/webapp/src/tests-unit/admin/search-users.spec.ts`
+
+```typescript
+describe('SearchUsers Component - Unit Tests (US3.2.5)', () => {
+    let component: SearchUsers;
+    let fixture: ComponentFixture<SearchUsers>;
+    let mockUsersService: jasmine.SpyObj<UsersService>;
+    let mockTranslationService: jasmine.SpyObj<TranslationService>;
+
+    const mockUsers = [
+        { id: '1', email: 'admin@example.com', name: 'Admin User', role: 'ADMIN', status: 'ACTIVE' },
+        { id: '2', email: 'tester@example.com', name: 'Tester User', role: 'TESTER', status: 'ACTIVE' },
+        { id: '3', email: 'officer@example.com', name: 'Officer User', role: 'PORT_AUTHORITY_OFFICER', status: 'ACTIVE' }
+    ];
+
+    beforeEach(async () => {
+        mockUsersService = jasmine.createSpyObj('UsersService', ['getAllUsers']);
+        mockTranslationService = jasmine.createSpyObj('TranslationService', ['t']);
+        mockTranslationService.t.and.callFake((key: string) => key);
+
+        await TestBed.configureTestingModule({
+            imports: [SearchUsers, ReactiveFormsModule],
+            providers: [
+                provideHttpClient(),
+                FormBuilder,
+                { provide: UsersService, useValue: mockUsersService },
+                { provide: TranslationService, useValue: mockTranslationService },
+                { provide: ActivatedRoute, useValue: {} }
+            ]
+        }).compileComponents();
+
+        mockUsersService.getAllUsers.and.returnValue(of(mockUsers));
+
+        fixture = TestBed.createComponent(SearchUsers);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+    });
+
+    describe('Search Functionality', () => {
+        it('should search and return all users when no filters applied', (done) => {
+            component.onSearch();
+
+            setTimeout(() => {
+                const results = component.results();
+                expect(results.length).toBe(3);
+                done();
+            }, 100);
+        });
+
+        it('should filter users by name', (done) => {
+            component.searchForm.patchValue({ nameFilter: 'Admin' });
+            component.onSearch();
+
+            setTimeout(() => {
+                const results = component.results();
+                expect(results.length).toBe(1);
+                expect(results[0].name).toBe('Admin User');
+                done();
+            }, 100);
+        });
+
+        it('should filter users by email', (done) => {
+            component.searchForm.patchValue({ emailFilter: 'tester' });
+            component.onSearch();
+
+            setTimeout(() => {
+                const results = component.results();
+                expect(results.length).toBe(1);
+                expect(results[0].email).toBe('tester@example.com');
+                done();
+            }, 100);
+        });
+
+        it('should filter users by role', (done) => {
+            component.searchForm.patchValue({ roleFilter: 'PORT_AUTHORITY_OFFICER' });
+            component.onSearch();
+
+            setTimeout(() => {
+                const results = component.results();
+                expect(results.length).toBe(1);
+                expect(results[0].role).toBe('PORT_AUTHORITY_OFFICER');
+                done();
+            }, 100);
+        });
+
+        it('should handle multiple filters', (done) => {
+            component.searchForm.patchValue({
+                nameFilter: 'User',
+                roleFilter: 'ADMIN'
+            });
+            component.onSearch();
+
+            setTimeout(() => {
+                const results = component.results();
+                expect(results.length).toBe(1);
+                expect(results[0].role).toBe('ADMIN');
+                done();
+            }, 100);
+        });
+    });
+
+    describe('Clear Functionality', () => {
+        it('should clear search form', () => {
+            component.searchForm.patchValue({
+                nameFilter: 'test',
+                emailFilter: 'test@example.com',
+                roleFilter: 'ADMIN'
+            });
+
+            component.onClear();
+
+            expect(component.searchForm.value.nameFilter).toBeNull();
+            expect(component.searchForm.value.emailFilter).toBeNull();
+            expect(component.searchForm.value.roleFilter).toBeNull();
+        });
+
+        it('should clear results', () => {
+            component.results.set(mockUsers);
+            component.onClear();
+
+            expect(component.results().length).toBe(0);
+        });
+    });
+});
 ```
 
 

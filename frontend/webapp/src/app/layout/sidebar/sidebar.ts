@@ -51,7 +51,7 @@ export class Sidebar {
 				{ label: 'resources', route: '/resources', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'qualifications', route: '/qualifications', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'staff', route: '/staff', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'TESTER'] }
+				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			]
 		},
 		{
