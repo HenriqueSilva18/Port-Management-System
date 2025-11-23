@@ -258,7 +258,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigin", policy => // Novo nome de política
-        policy.WithOrigins("https://vs1044.dei.isep.ipp.pt:2227")
+        policy.WithOrigins("https://vs1044.dei.isep.ipp.pt:2227", "http://localhost:4200")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials()); // <--- NECESSÁRIO PARA PEDIDOS AUTENTICADOS (JWT)
