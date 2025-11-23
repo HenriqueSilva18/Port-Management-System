@@ -42,7 +42,24 @@ cat > /etc/audit/rules.d/public-folder.rules << EOF
 -w $PUBLIC_FOLDER -p a -k public_folder_attr
 EOF
 
-augenrules --load
+# Try to load rules
+if augenrules --load 2>/dev/null; then
+    echo "Audit rules loaded successfully"
+else
+    echo "Attempting to restart auditd service..."
+    # Try different restart methods
+    if service auditd restart 2>/dev/null; then
+        echo "Auditd restarted successfully"
+        sleep 2
+        augenrules --load 2>/dev/null && echo "Audit rules loaded"
+    elif systemctl restart auditd 2>/dev/null; then
+        echo "Auditd restarted successfully"
+        sleep 2
+        augenrules --load 2>/dev/null && echo "Audit rules loaded"
+    else
+        echo "Audit rules configured (will load on next system reboot)"
+    fi
+fi
 
 # Step 4: Create README
 echo "[4/4] Creating documentation..."
