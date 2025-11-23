@@ -41,7 +41,7 @@ echo ""
 echo "[Test 3] Checking rsyslog configuration..."
 if [ -f /etc/rsyslog.d/10-ssh-monitor.conf ]; then
     echo "RSyslog SSH config exists"
-    rsyslogd -N1 &> /dev/null && echo "✓ RSyslog config valid" || echo "✗ RSyslog config invalid"
+    rsyslogd -N1 &> /dev/null && echo "RSyslog config valid" || echo "RSyslog config invalid"
 else
     echo "RSyslog SSH config missing"
 fi
@@ -129,22 +129,28 @@ echo "Simulating 6 failed SSH attempts..."
 echo "This will trigger fail2ban and send alerts"
 echo ""
 
+# Ensure testuser exists
+if ! id testuser &>/dev/null; then
+    useradd -m testuser 2>/dev/null || true
+fi
+
 for i in {1..6}; do
     echo "Attempt $i/6..."
-    timeout 2 ssh -o ConnectTimeout=1 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost 2>/dev/null || true
-    sleep 4
+    # Use sshpass to actually send wrong password
+    sshpass -p "wrongpassword123" ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o PreferredAuthentications=password testuser@localhost exit 2>/dev/null || true
+    sleep 2
 done
 
 echo ""
 echo "Waiting for fail2ban to process..."
-sleep 5
+sleep 10
 
 echo "Checking fail2ban status:"
 fail2ban-client status sshd
 
 echo ""
 echo "Recent alerts:"
-tail -n 5 /var/log/ssh-monitor/alerts.log
+tail -n 5 /var/log/ssh-monitor/alerts.log 2>/dev/null || echo "No alerts yet"
 
 echo ""
 echo "=========================================="
