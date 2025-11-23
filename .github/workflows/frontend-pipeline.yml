@@ -36,6 +36,7 @@ jobs:
       - name: Build Angular App
         run: npm run build -- --configuration=production
         working-directory: frontend/webapp
+        
         # 1. FIX: INJEÇÃO DE SECRETS (resolve o erro 'NG_APP_KEYCLOAK_AUTHORITY' undefined)
         env:
           NG_APP_KEYCLOAK_AUTHORITY: ${{ secrets.NG_APP_KEYCLOAK_AUTHORITY }}
@@ -53,7 +54,7 @@ jobs:
           path: frontend/webapp/dist/webapp
           retention-days: 5
 
-      - name: Deploy and Configure Nginx (vs479)
+      - name: Deploy and Configure Nginx (vs1044)
         # 2. FIX: Condição ajustada para aceitar develop/arqsi
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/arqsi') && success()
         env:
