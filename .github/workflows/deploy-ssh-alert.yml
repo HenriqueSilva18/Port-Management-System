@@ -96,7 +96,7 @@ jobs:
             cd ${{ matrix.server.path }}/security
             
             # Make scripts executable
-            chmod +x install-ssh-alert.sh test-ssh-alert.sh pam-ssh-notify.sh ssh-aggregate-monitor.sh
+            chmod +x install-ssh-alert.sh test-ssh-alert.sh pam-ssh-notify.sh ssh-aggregate-monitor.sh configure-smtp.sh
             
             # Check if already installed
             if systemctl is-active --quiet ssh-aggregate-monitor && [ -f /etc/rsyslog.d/10-ssh-monitor.conf ]; then
