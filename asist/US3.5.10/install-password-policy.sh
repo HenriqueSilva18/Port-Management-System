@@ -21,7 +21,7 @@ fi
 # Step 1: Install required packages
 echo "[1/7] Installing required packages..."
 apt-get update -qq
-apt-get install -y libpam-pwquality libpam-modules cracklib-runtime
+apt-get install -y libpam-pwquality libpam-modules cracklib-runtime sshpass libpwquality-tools
 
 # Step 2: Backup existing PAM configuration
 echo "[2/7] Backing up existing PAM configuration..."

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Configure system SMTP to use Gmail
-# This allows fail2ban and other tools to send emails
+# This allows the aggregate monitor and other tools to send emails
 #
 
 if [ "$EUID" -ne 0 ]; then 
@@ -18,7 +18,7 @@ echo ""
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT="587"
 SMTP_USER="emailappsenderservice@gmail.com"
-SMTP_PASSWORD="nsab fpzn cfue qhwq"
+SMTP_PASSWORD="nsabfpzncfueqhwq"
 FROM_EMAIL="emailappsenderservice@gmail.com"
 
 echo "Installing required packages..."
@@ -41,7 +41,7 @@ cat > /etc/ssmtp/ssmtp.conf << EOF
 # SSMTP Configuration for Gmail
 root=$FROM_EMAIL
 mailhub=$SMTP_HOST:$SMTP_PORT
-hostname=$(hostname -f)
+hostname=localhost
 AuthUser=$SMTP_USER
 AuthPass=$SMTP_PASSWORD
 UseSTARTTLS=YES
@@ -61,10 +61,10 @@ echo "Testing email configuration..."
 echo "Test email from $(hostname)" | mail -s "SMTP Configuration Test" "$FROM_EMAIL"
 
 if [ $? -eq 0 ]; then
-    echo "✓ Email sent successfully!"
-    echo "✓ Check $FROM_EMAIL for test message"
+    echo "Email sent successfully!"
+    echo "Check $FROM_EMAIL for test message"
 else
-    echo "✗ Email sending failed"
+    echo "Email sending failed"
     echo "Check configuration and Gmail app password"
 fi
 
