@@ -1,0 +1,158 @@
+@startuml US3.2.6-SD-ACTIVATION
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.6 - Complete First Access Through Activation Link
+
+actor "New User" as User
+participant "<<component>>\nActivate\nComponent" as Activate
+participant "<<component>>\nHTTP Client" as Http
+participant "<<component>>\nSession Storage" as Session
+participant "<<component>>\nOIDC Library" as OIDC
+participant "<<component>>\nComplete\nActivation\nComponent" as Complete
+participant "<<component>>\nUsers Controller" as Controller
+participant "<<component>>\nUser Service" as UserService
+participant "<<component>>\nDatabase" as DB
+
+activate User #BBDEFB
+
+== Token Validation (Public) ==
+User -> Activate : clicks activation link\nwith token
+activate Activate #BBDEFB
+Activate -> Activate : extract token from URL
+Activate -> Session : store activation token
+activate Session #BBDEFB
+Session --> Activate : token stored
+deactivate Session
+Activate -> Http : validate activation token
+activate Http #BBDEFB
+Http -> Controller : submit token validation\n(public endpoint)
+activate Controller #BBDEFB
+note right: no authentication required
+Controller -> UserService : retrieve user by token
+activate UserService #BBDEFB
+UserService -> DB : locate user with token
+activate DB #BBDEFB
+DB --> UserService : user found
+deactivate DB
+UserService -> UserService : verify token not expired
+UserService -> UserService : verify user not active
+UserService --> Controller : user data
+deactivate UserService
+Controller -> UserService : activate user account
+activate UserService #BBDEFB
+UserService -> UserService : change status to ACTIVE
+UserService -> UserService : clear activation token
+UserService -> DB : persist status change
+activate DB #BBDEFB
+DB --> UserService : changes persisted
+deactivate DB
+UserService --> Controller : activation complete
+deactivate UserService
+Controller --> Http : validation successful
+deactivate Controller
+Http --> Activate : token valid
+deactivate Http
+Activate --> User : shows success message
+Activate -> Activate : schedule redirect
+deactivate Activate
+
+== Authentication Flow ==
+Activate -> Activate : redirect to protected route
+activate Activate #BBDEFB
+Activate -> Complete : navigate to complete-activation
+deactivate Activate
+activate Complete #BBDEFB
+Complete -> OIDC : check authentication
+activate OIDC #BBDEFB
+OIDC -> OIDC : no valid tokens found
+OIDC -> Keycloak : redirect to login
+activate Keycloak #BBDEFB
+Keycloak --> User : show login page
+deactivate Complete
+User -> Keycloak : enter credentials
+Keycloak -> Keycloak : validate credentials
+Keycloak --> User : redirect with auth code
+activate Complete #BBDEFB
+User -> Complete : callback with code
+Complete -> OIDC : handle callback
+OIDC -> Keycloak : exchange code for tokens
+Keycloak --> OIDC : access + refresh tokens
+deactivate Keycloak
+OIDC -> OIDC : store tokens securely
+OIDC --> Complete : authentication complete
+deactivate OIDC
+deactivate Complete
+
+== Activation Confirmation (Authenticated) ==
+Complete -> Complete : component initialization
+activate Complete #BBDEFB
+Complete -> Session : retrieve activation token
+activate Session #BBDEFB
+Session --> Complete : activation token
+deactivate Session
+Complete -> OIDC : retrieve access token
+activate OIDC #BBDEFB
+OIDC --> Complete : access token
+deactivate OIDC
+Complete -> Http : confirm activation\nwith auth token
+activate Http #BBDEFB
+Http -> Http : attach authorization header
+Http -> Controller : submit confirmation request
+activate Controller #BBDEFB
+note right: authentication required
+Controller -> Controller : extract user email\nfrom JWT claims
+Controller -> Controller : log confirmation
+Controller --> Http : confirmation successful
+deactivate Controller
+Http --> Complete : activation confirmed
+deactivate Http
+Complete -> Session : clear activation token
+activate Session #BBDEFB
+Session --> Complete : token cleared
+deactivate Session
+Complete --> User : shows success message\n"Account activated!"
+Complete -> Complete : schedule redirect
+Complete -> Complete : navigate to home
+deactivate Complete
+
+== Access Application ==
+User -> SPA : navigates to home
+activate SPA #BBDEFB
+SPA -> OIDC : retrieve access token
+activate OIDC #BBDEFB
+OIDC --> SPA : access token
+deactivate OIDC
+SPA -> Http : request user data
+activate Http #BBDEFB
+Http -> Controller : forward request\nwith auth token
+activate Controller #BBDEFB
+Controller -> Controller : validate JWT token
+Controller -> UserService : retrieve current user
+activate UserService #BBDEFB
+UserService -> DB : query user by\nKeycloak subject ID
+activate DB #BBDEFB
+DB --> UserService : user with role
+deactivate DB
+UserService --> Controller : user data
+deactivate UserService
+Controller --> Http : user information
+deactivate Controller
+Http --> SPA : user data with role
+deactivate Http
+SPA --> User : display application\n(role-based features)
+deactivate SPA
+
+@enduml

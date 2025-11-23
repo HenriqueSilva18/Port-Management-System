@@ -75,7 +75,7 @@ export class VisualizationApiService {
    * Returns a map of object identifiers to texture configurations
    */
   getTextureConfigurations(): Observable<Map<string, TextureConfigDto>> {
-    const url = `${this.config.rootUrl}/api/Visualization/TextureConfigurations`;
+    const url = `${this.config.rootUrl}/api/Visualization/textures`;
     
     return this.http.get<TextureConfigDto[]>(url).pipe(
       map(configs => {

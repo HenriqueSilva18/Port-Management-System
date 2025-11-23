@@ -1,0 +1,183 @@
+@startuml US3.2.6-SD-ACTIVATION-COMPONENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.6 - Complete First Access Through Activation Link
+
+actor "New User" as User
+participant "<<component>>\nActivate\nComponent" as Activate
+participant "<<service>>\nActivatedRoute" as Route
+participant "<<service>>\nRouter" as Router
+participant "<<service>>\nHttpClient" as Http
+participant "<<storage>>\nSession\nStorage" as Session
+participant "<<component>>\nComplete\nActivation" as Complete
+participant "<<service>>\nOAuth\nService" as OAuth
+participant "<<controller>>\nUsers\nController" as Controller
+
+activate User #BBDEFB
+
+== Activate Component Initialization ==
+User -> Activate : navigates to /activate?token={token}
+activate Activate #BBDEFB
+Activate -> Activate : ngOnInit()
+Activate -> Route : snapshot.queryParamMap.get('token')
+activate Route #BBDEFB
+Route --> Activate : token value
+deactivate Route
+alt token from URL
+    Activate -> Session : setItem('activationToken', token)
+    activate Session #BBDEFB
+    Session --> Activate : token stored
+    deactivate Session
+else token from session
+    Activate -> Session : getItem('activationToken')
+    activate Session #BBDEFB
+    Session --> Activate : stored token
+    deactivate Session
+end
+Activate -> Activate : loading = true
+Activate --> User : shows loading spinner
+
+== Token Validation ==
+Activate -> Activate : validateToken()
+Activate -> Http : submit validation request
+activate Http #BBDEFB
+Http -> Http : construct request URL
+Http -> Controller : forward validation request
+activate Controller #BBDEFB
+note right: public endpoint
+Controller -> Controller : validate token format
+Controller -> Controller : check token in database
+Controller -> Controller : verify expiry
+Controller -> Controller : activate user
+Controller --> Http : validation response
+deactivate Controller
+Http --> Activate : response data
+deactivate Http
+
+alt validation successful
+    Activate -> Activate : loading = false
+    Activate -> Activate : success = true
+    Activate -> Activate : info = "Token validated!"
+    Activate --> User : shows success message
+    Activate -> Activate : setTimeout(redirect, 2000)
+    Activate -> Router : navigate(['/complete-activation'])
+    activate Router #BBDEFB
+    Router --> Activate : navigation initiated
+    deactivate Router
+    deactivate Activate
+else validation failed
+    Activate -> Activate : loading = false
+    Activate -> Activate : error = error message
+    Activate --> User : shows error message
+    deactivate Activate
+end
+
+== Complete Activation Component ==
+Router -> Complete : route to /complete-activation
+activate Complete #BBDEFB
+Complete -> Complete : ngOnInit()
+Complete -> OAuth : checkAuth()
+activate OAuth #BBDEFB
+OAuth -> OAuth : check stored tokens
+alt not authenticated
+    OAuth -> OAuth : initiate login flow
+    OAuth -> Keycloak : redirect to authentication
+    activate Keycloak #BBDEFB
+    Keycloak --> User : show login page
+    deactivate Complete
+    User -> Keycloak : enter credentials
+    Keycloak -> Keycloak : validate credentials
+    Keycloak --> User : redirect with auth code
+    activate Complete #BBDEFB
+    User -> Complete : callback with code
+    Complete -> OAuth : handleCallback()
+    OAuth -> Keycloak : exchange code for tokens
+    Keycloak --> OAuth : access + refresh tokens
+    deactivate Keycloak
+    OAuth -> OAuth : store tokens
+end
+OAuth --> Complete : authentication complete
+deactivate OAuth
+
+== Activation Confirmation ==
+Complete -> Complete : loading = true
+Complete --> User : shows loading spinner
+Complete -> Session : getItem('activationToken')
+activate Session #BBDEFB
+Session --> Complete : activation token
+deactivate Session
+
+alt token exists
+    Complete -> Complete : activateAccount(token)
+    Complete -> OAuth : getAccessToken()
+    activate OAuth #BBDEFB
+    OAuth --> Complete : access token
+    deactivate OAuth
+    Complete -> Http : submit confirmation request
+    activate Http #BBDEFB
+    Http -> Http : attach authorization header
+    Http -> Controller : forward confirmation
+    activate Controller #BBDEFB
+    note right: authenticated endpoint
+    Controller -> Controller : extract user email\nfrom JWT claims
+    Controller -> Controller : log confirmation
+    Controller --> Http : confirmation successful
+    deactivate Controller
+    Http --> Complete : response
+    deactivate Http
+    Complete -> Session : removeItem('activationToken')
+    activate Session #BBDEFB
+    Session --> Complete : token removed
+    deactivate Session
+    Complete -> Complete : loading = false
+    Complete -> Complete : success = true
+    Complete --> User : shows success message\n"Account activated!"
+    Complete -> Complete : setTimeout(redirect, 3000)
+    Complete -> Router : navigate(['/'])
+    activate Router #BBDEFB
+    Router --> Complete : navigation initiated
+    deactivate Router
+    deactivate Complete
+else no token
+    Complete -> Complete : loading = false
+    Complete -> Complete : error = "No activation token found"
+    Complete --> User : shows error message
+    deactivate Complete
+end
+
+== Access Application ==
+User -> SPA : navigates to home
+activate SPA #BBDEFB
+SPA -> OAuth : getAccessToken()
+activate OAuth #BBDEFB
+OAuth --> SPA : access token
+deactivate OAuth
+SPA -> Http : request user data
+activate Http #BBDEFB
+Http -> Http : attach authorization
+Http -> Controller : forward request
+activate Controller #BBDEFB
+Controller -> Controller : validate token
+Controller -> Controller : retrieve user
+Controller --> Http : user data with role
+deactivate Controller
+Http --> SPA : user information
+deactivate Http
+SPA -> SPA : update UI based on role
+SPA --> User : display application features
+deactivate SPA
+
+@enduml

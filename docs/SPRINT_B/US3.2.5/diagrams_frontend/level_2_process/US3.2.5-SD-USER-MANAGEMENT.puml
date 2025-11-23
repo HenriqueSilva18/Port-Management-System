@@ -1,0 +1,215 @@
+@startuml US3.2.5-SD-USER-MANAGEMENT
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US3.2.5 - User Role Assignment and Activation Management
+
+actor "Administrator" as Admin
+actor "New User" as NewUser
+participant "<<component>>\nAngular SPA" as SPA
+participant "<<component>>\nUsers Service" as UsersService
+participant "<<component>>\nHTTP Interceptor" as Interceptor
+participant "<<component>>\nUsers Controller" as Controller
+participant "<<component>>\nUser Service" as UserService
+participant "<<component>>\nEmail Service" as EmailService
+participant "<<component>>\nDatabase" as DB
+
+activate Admin #BBDEFB
+
+== Create User with Role Assignment ==
+Admin -> SPA : navigates to /admin/create-user
+activate SPA #BBDEFB
+SPA --> Admin : CreateUser component
+Admin -> SPA : fills form\n(email, name, role)
+SPA -> SPA : validates form
+SPA -> UsersService : createUser(dto)
+activate UsersService #BBDEFB
+UsersService -> Interceptor : request user creation
+activate Interceptor #BBDEFB
+Interceptor -> Interceptor : add Authorization header
+Interceptor -> Controller : submit user creation request\nwith email, name, role
+activate Controller #BBDEFB
+Controller -> Controller : verify administrator authorization
+Controller -> UserService : create new user
+activate UserService #BBDEFB
+UserService -> DB : verify email uniqueness
+activate DB #BBDEFB
+DB --> UserService : email is unique
+deactivate DB
+UserService -> UserService : validate role
+UserService -> UserService : generate secure\nactivation token
+UserService -> UserService : create user entity\nwith DEACTIVATED status\nand 24-hour token expiry
+UserService -> DB : persist new user
+activate DB #BBDEFB
+DB --> UserService : user persisted
+deactivate DB
+UserService -> EmailService : send activation email
+activate EmailService #BBDEFB
+EmailService -> EmailService : compose email with\nactivation link
+EmailService -> NewUser : deliver email
+EmailService --> UserService : email delivered
+deactivate EmailService
+UserService --> Controller : user data
+deactivate UserService
+Controller --> Interceptor : creation successful
+deactivate Controller
+Interceptor --> UsersService : user data
+deactivate Interceptor
+UsersService --> SPA : user created
+deactivate UsersService
+SPA --> Admin : "User created successfully!\nActivation email sent."
+deactivate SPA
+
+== User Activation via Email ==
+NewUser -> NewUser : receives email
+activate NewUser #BBDEFB
+NewUser -> SPA : clicks activation link\nwith token
+activate SPA #BBDEFB
+SPA -> SPA : load activation component
+SPA -> UsersService : request account activation
+activate UsersService #BBDEFB
+UsersService -> Controller : submit activation request\nwith token
+activate Controller #BBDEFB
+note right: public endpoint - no authentication required
+Controller -> UserService : retrieve user by token
+activate UserService #BBDEFB
+UserService -> DB : locate user with token
+activate DB #BBDEFB
+DB --> UserService : user found
+deactivate DB
+UserService -> UserService : verify token validity
+UserService -> UserService : verify user status
+UserService --> Controller : user data
+deactivate UserService
+Controller -> UserService : activate user account
+activate UserService #BBDEFB
+UserService -> UserService : validate identity
+UserService -> UserService : change status to ACTIVE
+UserService -> UserService : remove activation token
+UserService -> DB : persist changes
+activate DB #BBDEFB
+DB --> UserService : changes persisted
+deactivate DB
+UserService --> Controller : activation complete
+deactivate UserService
+Controller --> UsersService : activation successful
+deactivate Controller
+UsersService --> SPA : activation confirmed
+deactivate UsersService
+SPA --> NewUser : "Account activated!\nPlease login."
+SPA -> SPA : redirect to login
+deactivate SPA
+deactivate NewUser
+
+== Update User Role ==
+Admin -> SPA : navigates to change role
+activate SPA #BBDEFB
+SPA --> Admin : show role change form
+Admin -> SPA : enters user email
+SPA -> UsersService : search for user
+activate UsersService #BBDEFB
+UsersService -> Interceptor : submit search request
+activate Interceptor #BBDEFB
+Interceptor -> Controller : forward search request
+activate Controller #BBDEFB
+Controller -> Controller : verify authorization
+Controller -> UserService : search users by email
+activate UserService #BBDEFB
+UserService -> DB : query users matching email
+activate DB #BBDEFB
+DB --> UserService : matching users
+deactivate DB
+UserService --> Controller : user list
+deactivate UserService
+Controller --> Interceptor : search results
+deactivate Controller
+Interceptor --> UsersService : user data
+deactivate Interceptor
+UsersService --> SPA : found users
+deactivate UsersService
+SPA --> Admin : displays user details\n(current role)
+Admin -> SPA : selects new role
+SPA -> UsersService : request role update
+activate UsersService #BBDEFB
+UsersService -> Interceptor : submit update request
+activate Interceptor #BBDEFB
+Interceptor -> Controller : forward update request
+activate Controller #BBDEFB
+Controller -> Controller : verify authorization
+Controller -> UserService : update user role
+activate UserService #BBDEFB
+UserService -> DB : locate user
+activate DB #BBDEFB
+DB --> UserService : user found
+deactivate DB
+UserService -> UserService : validate new role
+UserService -> UserService : assign new role
+UserService -> DB : persist changes
+activate DB #BBDEFB
+DB --> UserService : changes persisted
+deactivate DB
+UserService --> Controller : updated user
+deactivate UserService
+Controller --> Interceptor : update successful
+deactivate Controller
+Interceptor --> UsersService : user data
+deactivate Interceptor
+UsersService --> SPA : role updated
+deactivate UsersService
+SPA --> Admin : "Role updated successfully!"
+deactivate SPA
+
+== Resend Activation Email ==
+Admin -> SPA : navigates to resend activation
+activate SPA #BBDEFB
+SPA --> Admin : show resend form
+Admin -> SPA : enters user email
+SPA -> UsersService : request resend activation
+activate UsersService #BBDEFB
+UsersService -> Interceptor : submit resend request
+activate Interceptor #BBDEFB
+Interceptor -> Controller : forward resend request
+activate Controller #BBDEFB
+Controller -> Controller : verify administrator authorization
+Controller -> UserService : resend activation email
+activate UserService #BBDEFB
+UserService -> DB : locate user by email
+activate DB #BBDEFB
+DB --> UserService : user found
+deactivate DB
+UserService -> UserService : verify user not active
+UserService -> UserService : generate new token
+UserService -> UserService : update token and expiry
+UserService -> DB : persist changes
+activate DB #BBDEFB
+DB --> UserService : changes persisted
+deactivate DB
+UserService -> EmailService : send activation email
+activate EmailService #BBDEFB
+EmailService -> NewUser : deliver new activation email
+EmailService --> UserService : email delivered
+deactivate EmailService
+UserService --> Controller : email sent
+deactivate UserService
+Controller --> Interceptor : operation successful
+deactivate Controller
+Interceptor --> UsersService : confirmation
+deactivate Interceptor
+UsersService --> SPA : email sent
+deactivate UsersService
+SPA --> Admin : "Activation email sent!"
+deactivate SPA
+
+@enduml

@@ -1,0 +1,37 @@
+@startuml US2.2.2-SSD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US2.2.2 - Update Vessel Record (Frontend)
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nFrontend (UI)" as Frontend
+
+activate Officer #BBDEFB
+Officer -> Frontend : selects vessel record to update
+activate Frontend #BBDEFB
+Frontend -> Frontend : retrieves vessel record data from backend API
+Frontend --> Officer : displays vessel record update form\n(pre-filled with current data)
+deactivate Frontend
+
+Officer -> Frontend : modifies vessel record details\n(vesselName, vesselType, operator)\n and submits form
+activate Frontend #BBDEFB
+
+Frontend -> Frontend : validates all form data\n(IMO number cannot be changed)
+Frontend -> Frontend : sends update request to backend API
+Frontend --> Officer : displays success message (or error message if failed)
+deactivate Frontend
+
+@enduml
