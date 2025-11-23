@@ -2451,7 +2451,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Calculate number of trees
     const areaWidth = forestArea.xMax - forestArea.xMin;
     const areaDepth = forestArea.zMax - forestArea.zMin;
-    const numTrees = Math.floor((areaWidth * areaDepth) / 100500); // Sparse for performance
+    const numTrees = Math.floor((areaWidth * areaDepth) / 100700); // Sparse for performance
 
     let treeCount = 0;
 
