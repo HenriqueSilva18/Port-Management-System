@@ -18,6 +18,10 @@
 :- use_module('data/data_transformation').
 :- use_module('scheduling/optimal_scheduler').
 :- use_module('scheduling/alternative_endpoint').
+:- use_module('lapr5/multi_crane_lapr').
+:- use_module('lapr5/heuristic_dspt_lapr').
+:- use_module('lapr5/brute_force_lapr').
+:- use_module('lapr5/data/planning_data').
 
 :- dynamic vessel/6.
 
@@ -35,6 +39,8 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 % ============================================
 
 :- http_handler('/api/iarti/schedule-optimal', handle_daily_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-multi-crane', handle_multi_crane_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-heuristic-dspt', handle_heuristic_dspt_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
@@ -52,7 +58,6 @@ handle_health(_Request) :-
         version: "1.0.0",
         stateless: true
     }).
-
 % ============================================
 % Daily Schedule Endpoint (US 3.4.2)
 % ============================================
@@ -72,14 +77,11 @@ handle_daily_schedule(Request) :-
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
 
-            % 2. Orchestrate the scheduling process
-            aggregate_daily_data(Date, AggregatedData),
-            (   generate_schedule(AggregatedData, Schedule),
-                % 3. On success, reply with the schedule
-                reply_json_dict(_{status: "ok", schedule: Schedule})
-            ;   % 3b. Handle infeasibility
-                throw(error(infeasible_schedule, 'Could not generate a valid schedule.'))
-            )
+            % 2. Orchestrate the scheduling process using Brute Force
+            solve_brute_force(Date, Schedule, TotalDelay, ComputationTime),
+            
+            % 3. On success, reply with the schedule
+            reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
         ),
         Error,
         % 4. Handle all other errors
@@ -88,6 +90,72 @@ handle_daily_schedule(Request) :-
             (   Error = error(infeasible_schedule, Msg),
                 reply_json_dict(_{status:"error", message:Msg}, [status(409)])
             ;   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Multi-Crane Schedule Endpoint (LAPR5)
+% ============================================
+
+handle_multi_crane_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_multi_crane_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            solve_multi_crane_lapr(Date, Schedule, TotalDelay, ComputationTime),
+            
+            reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Heuristic DSPT Schedule Endpoint (LAPR5)
+% ============================================
+
+handle_heuristic_dspt_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_heuristic_dspt_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            solve_heuristic_dspt(Date, Schedule, TotalDelay, ComputationTime),
+            
+            reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
                 reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
             ;   message_to_string(Error, Msg),
                 reply_json_dict(_{status:"error", message:Msg}, [status(500)])
@@ -179,6 +247,31 @@ serve_openapi_spec(_Request) :-
                         '200': _{ description: "Schedule computed successfully" },
                         '400': _{ description: "Bad Request (e.g., missing date)" },
                         '409': _{ description: "Conflict (e.g., schedule is infeasible)"},
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/schedule-multi-crane': _{
+                post: _{
+                    summary: "Generate Multi-Crane Schedule (LAPR5)",
+                    description: "Computes a schedule using the Multi-Crane DSPT heuristic, fetching real-time data from the backend.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2024-12-01"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{ description: "Schedule computed successfully" },
+                        '400': _{ description: "Bad Request" },
                         '500': _{ description: "Internal server error" }
                     }
                 }

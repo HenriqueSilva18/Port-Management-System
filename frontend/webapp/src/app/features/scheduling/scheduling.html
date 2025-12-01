@@ -6,33 +6,34 @@
 
 		<mat-card-content>
 			<form [formGroup]="form">
-				<mat-form-field appearance="outline" class="full-width">
-					<mat-label>{{ t.translate('date') }}</mat-label>
-					<input matInput [matDatepicker]="picker" formControlName="date" required>
-					<mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-					<mat-datepicker #picker></mat-datepicker>
-					@if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
+				<div class="form-row">
+					<mat-form-field appearance="outline">
+						<mat-label>{{ t.translate('date') }}</mat-label>
+						<input matInput [matDatepicker]="picker" formControlName="date" required>
+						<mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+						<mat-datepicker #picker></mat-datepicker>
+						@if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
 						<mat-error>{{ t.translate('field_required') }}</mat-error>
-					}
-				</mat-form-field>
+						}
+					</mat-form-field>
+
+					<mat-form-field appearance="outline">
+						<mat-label>{{ t.translate('algorithm') }}</mat-label>
+						<mat-select formControlName="algorithm" required>
+							@for (algo of algorithms; track algo.value) {
+							<mat-option [value]="algo.value">{{ algo.label }}</mat-option>
+							}
+						</mat-select>
+					</mat-form-field>
+				</div>
 
 				<div class="button-group">
-					<button mat-raised-button color="primary"
-							(click)="computeSchedule()"
-							[disabled]="form.invalid || isLoading()">
+					<button mat-raised-button color="primary" (click)="computeSchedule()"
+						[disabled]="form.invalid || isLoading()">
 						@if (isLoading()) {
-							<mat-spinner diameter="20"></mat-spinner>
+						<mat-spinner diameter="20"></mat-spinner>
 						}
 						{{ t.translate('compute_schedule') }}
-					</button>
-
-					<button mat-raised-button color="accent"
-							(click)="computeOptimalSchedule()"
-							[disabled]="form.invalid || isLoading()">
-						@if (isLoading()) {
-							<mat-spinner diameter="20"></mat-spinner>
-						}
-						{{ t.translate('compute_optimal_schedule') }}
 					</button>
 
 					<button mat-button (click)="clearForm()" [disabled]="isLoading()">
@@ -42,16 +43,60 @@
 			</form>
 
 			@if (errorMessage()) {
-				<div class="error-message">
-					{{ errorMessage() }}
-				</div>
+			<div class="error-message">
+				{{ errorMessage() }}
+			</div>
 			}
 
 			@if (result()) {
-				<div class="result-container">
-					<h3>{{ t.translate('results') }}</h3>
-					<pre>{{ result() | json }}</pre>
+			<div class="result-container">
+				<h3>{{ t.translate('results') }}</h3>
+
+				@if (result().totalDelay !== undefined) {
+				<div class="summary-box">
+					<strong>{{ t.translate('total_delay') }}:</strong> {{ formatDelayToHours(result().totalDelay) }}
+					<span class="separator">|</span>
+					<strong>{{ t.translate('computation_time') }}:</strong> {{
+					formatComputationTime(result().computationTime) }}
 				</div>
+				}
+
+				<table mat-table [dataSource]="result().schedule" class="mat-elevation-z8">
+
+					<!-- Vessel Column -->
+					<ng-container matColumnDef="vesselIMO">
+						<th mat-header-cell *matHeaderCellDef> {{ t.translate('vessel_imo') }} </th>
+						<td mat-cell *matCellDef="let element"> {{element.vesselIMO}} </td>
+					</ng-container>
+
+					<!-- Dock Column -->
+					<ng-container matColumnDef="dock">
+						<th mat-header-cell *matHeaderCellDef> {{ t.translate('docks') }} </th>
+						<td mat-cell *matCellDef="let element"> {{element.dock}} </td>
+					</ng-container>
+
+					<!-- Start Time Column -->
+					<ng-container matColumnDef="startTime">
+						<th mat-header-cell *matHeaderCellDef> {{ t.translate('start_time') }} </th>
+						<td mat-cell *matCellDef="let element"> {{ formatDateTime(element.startTime) }} </td>
+					</ng-container>
+
+					<!-- End Time Column -->
+					<ng-container matColumnDef="endTime">
+						<th mat-header-cell *matHeaderCellDef> {{ t.translate('end_time') }} </th>
+						<td mat-cell *matCellDef="let element"> {{ formatDateTime(element.endTime) }} </td>
+					</ng-container>
+
+					<!-- Cranes Column -->
+					<ng-container matColumnDef="cranesAllocated">
+						<th mat-header-cell *matHeaderCellDef> {{ t.translate('cranes') }} </th>
+						<td mat-cell *matCellDef="let element"> {{element.cranesAllocated}} </td>
+					</ng-container>
+
+					<tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+					<tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+				</table>
+			</div>
 			}
 		</mat-card-content>
 	</mat-card>
