@@ -1,6 +1,6 @@
   {
     "/api/iarti": {
-    "target": "https://vs-gate.dei.isep.ipp.pt:10841",
+    "target": "http://vsgate-http.dei.isep.ipp.pt:10841",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
