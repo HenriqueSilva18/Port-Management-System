@@ -18,6 +18,15 @@
 					width: 100%;
 				}
 
+				.form-row {
+					display: flex;
+					gap: 1rem;
+
+					mat-form-field {
+						flex: 1;
+					}
+				}
+
 				.button-group {
 					display: flex;
 					gap: 1rem;
@@ -77,13 +86,28 @@
 					color: #424242;
 				}
 
-				pre {
-					background-color: #fff;
+				.summary-box {
+					background-color: #e3f2fd;
 					padding: 1rem;
 					border-radius: 4px;
-					overflow-x: auto;
-					max-height: 500px;
-					overflow-y: auto;
+					margin-bottom: 1rem;
+					border-left: 4px solid #2196f3;
+					color: #0d47a1;
+
+					.separator {
+						margin: 0 1rem;
+						color: #90caf9;
+					}
+				}
+
+				table {
+					width: 100%;
+
+					th.mat-header-cell {
+						background-color: #e0e0e0;
+						font-weight: bold;
+						color: #000;
+					}
 				}
 			}
 		}

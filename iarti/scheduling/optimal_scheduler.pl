@@ -85,50 +85,30 @@ format_schedule_item(RawItem, FormattedItem) :-
 % Converts the raw aggregated data into a list of tasks.
 % Each task represents a single loading/unloading operation for a vessel.
 prepare_tasks(AggregatedData, Tasks) :-
-    Notifications = AggregatedData.notifications,
-    OperationsByNotification = AggregatedData.operations,
+    Vessels = AggregatedData.approvedVessels,
     
-    % Debug: Print the number of notifications and operations
-    length(Notifications, NumNotifs),
-    length(OperationsByNotification, NumOps),
-    format(user_error, '[DEBUG] prepare_tasks: ~w notifications, ~w operation lists~n', [NumNotifs, NumOps]),
+    % Debug: Print the number of vessels
+    length(Vessels, NumVessels),
+    format(user_error, '[DEBUG] prepare_tasks: ~w vessels~n', [NumVessels]),
     
-    % Combine notifications with their respective operations
-    maplist(pair_notification_with_operations, Notifications, OperationsByNotification, NotifOpPairs),
-    
-    % Debug: Print each notification-operation pair
-    forall(member(N-O, NotifOpPairs), 
-           (length(O, OpCount), 
-            format(user_error, '[DEBUG] Notification ~w has ~w operations~n', [N.id, OpCount]))),
-    
-    % Create tasks from each notification-operation pair
     findall(Task, 
-            (   member(Notif-Ops, NotifOpPairs),
-                member(ManifestId-ContainerCount-OperationType, Ops),
+            (   member(Vessel, Vessels),
                 
-                % Estimate duration: 2 minutes per container (can be refined later)
-                DurationMinutes is ContainerCount * 2,
-                
-                % Parse date/time strings into a comparable format (e.g., seconds since epoch)
-                (   (get_dict(expectedArrival, Notif, ArrivalStr), parse_iso_datetime(ArrivalStr, ArrivalTime))
-                ->  true
-                ;   ArrivalTime = 0
-                ),
-                (   (get_dict(expectedDeparture, Notif, DepartureStr), parse_iso_datetime(DepartureStr, DepartureTime))
-                ->  true
-                ;   DepartureTime = 0
-                ),
-
-                Task = _{
-                    vesselIMO: Notif.vesselIMO,
-                    notificationId: Notif.id,
-                    manifestId: ManifestId,
-                    operationType: OperationType, % 1 for Unloading, 2 for Loading
-                    duration: DurationMinutes,
-                    expectedArrival: ArrivalTime,
-                    desiredDeparture: DepartureTime,
-                    preferredDock: Notif.assignedDock % This is the dock the vessel is assigned to, not necessarily the one it will use for the operation
-                }
+                % Create Unload Task if needed
+                (   Vessel.containersUnload > 0
+                ->  OperationType = 1, % Unload
+                    ContainerCount = Vessel.containersUnload,
+                    create_task(Vessel, OperationType, ContainerCount, Task)
+                ;   fail
+                )
+            ;   member(Vessel, Vessels),
+                % Create Load Task if needed
+                (   Vessel.containersLoad > 0
+                ->  OperationType = 2, % Load
+                    ContainerCount = Vessel.containersLoad,
+                    create_task(Vessel, OperationType, ContainerCount, Task)
+                ;   fail
+                )
             ),
             Tasks),
     
@@ -136,7 +116,34 @@ prepare_tasks(AggregatedData, Tasks) :-
     length(Tasks, NumTasks),
     format(user_error, '[DEBUG] prepare_tasks: Created ~w tasks~n', [NumTasks]).
 
-pair_notification_with_operations(Notification, Operations, Notification-Operations).
+create_task(Vessel, OperationType, ContainerCount, Task) :-
+    % Estimate duration: 30 containers per hour, rounded to nearest hour
+    RoundedHours is round(ContainerCount / 30),
+    (RoundedHours < 1, ContainerCount > 0 -> DurationMinutes = 60 ; DurationMinutes is RoundedHours * 60),
+    
+    % Parse date/time strings
+    (   (get_dict(hoursArrival, Vessel, ArrivalStr), parse_iso_datetime(ArrivalStr, ArrivalTime))
+    ->  true
+    ;   ArrivalTime = 0
+    ),
+    (   (get_dict(expectedDeparture, Vessel, DepartureStr), parse_iso_datetime(DepartureStr, DepartureTime))
+    ->  true
+    ;   DepartureTime = 0
+    ),
+
+    % Generate a pseudo-manifest ID since we don't have one
+    format(atom(ManifestId), '~w-~w', [Vessel.vesselIMO, OperationType]),
+
+    Task = _{
+        vesselIMO: Vessel.vesselIMO,
+        notificationId: Vessel.vesselIMO, % Use IMO as notification ID proxy
+        manifestId: ManifestId,
+        operationType: OperationType,
+        duration: DurationMinutes,
+        expectedArrival: ArrivalTime,
+        desiredDeparture: DepartureTime,
+        preferredDock: Vessel.assignedDock
+    }.
 
 % ============================================
 % Scheduling Heuristic - Task Sorting
@@ -170,8 +177,8 @@ compare_tasks_by_departure(Result, Task1, Task2) :-
 % Initializes the resource availability state.
 % This will include docks, cranes, and staff, with their operational windows.
 prepare_resources(AggregatedData, Resources) :-
-    Cranes = AggregatedData.cranes,
-    Staff = AggregatedData.staff,
+    Cranes = AggregatedData.availableCranes,
+    Staff = AggregatedData.availableStaff,
     
     % For now, assume all docks are available. We'll need to extract actual dock IDs.
     % This is a placeholder for a more sophisticated dock management.
@@ -179,8 +186,8 @@ prepare_resources(AggregatedData, Resources) :-
     
     Resources = _{
         docks: Docks,
-        cranes: Cranes, % Cranes already contain operationalWindows and requiredStaff
-        staff: Staff   % Staff already contain operationalWindows and qualifications
+        cranes: Cranes, 
+        staff: Staff   
     }.
 
 % ============================================
@@ -216,49 +223,25 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     
     % Get the target date from the task's expected arrival
     get_day_of_week(Task.expectedArrival, DayOfWeek),
-    format(user_error, '[DEBUG] find_best_slot: Day of week is ~w~n', [DayOfWeek]),
     
-    % Find all cranes that are available on this day
+    % Find all cranes that are available (simplified: all cranes in list are available for the day)
     Cranes = CurrentResources.cranes,
     length(Cranes, TotalCranes),
     format(user_error, '[DEBUG] find_best_slot: Total cranes: ~w~n', [TotalCranes]),
     
-    findall(Crane, 
-            (member(Crane, Cranes), 
-             crane_available_on_day(Crane, DayOfWeek)),
-            AvailableCranes),
-    length(AvailableCranes, NumAvailCranes),
-    format(user_error, '[DEBUG] find_best_slot: Available cranes on ~w: ~w~n', [DayOfWeek, NumAvailCranes]),
-    
-    % If no cranes available on this specific day, use any crane (fallback)
-    (   AvailableCranes = []
-    ->  format(user_error, '[WARNING] No cranes available on ~w, using any available crane~n', [DayOfWeek]),
-        CranesToUse = Cranes
-    ;   CranesToUse = AvailableCranes
-    ),
+    % In the new data model, cranes are already filtered by date/availability for the day
+    AvailableCranes = Cranes,
     
     % Try to find a valid crane and staff assignment
-    member(SelectedCrane, CranesToUse),
-    format(user_error, '[DEBUG] find_best_slot: Selected crane ~w~n', [SelectedCrane.code]),
+    member(SelectedCrane, AvailableCranes),
+    format(user_error, '[DEBUG] find_best_slot: Selected crane ~w~n', [SelectedCrane.id]),
     
     % Get staff that work on this day
     Staff = CurrentResources.staff,
-    length(Staff, TotalStaff),
-    format(user_error, '[DEBUG] find_best_slot: Total staff: ~w~n', [TotalStaff]),
+    length(Staff, _TotalStaff),
     
-    findall(StaffMember,
-            (member(StaffMember, Staff),
-             staff_available_on_day(StaffMember, DayOfWeek)),
-            AvailableStaff),
-    length(AvailableStaff, NumAvailStaff),
-    format(user_error, '[DEBUG] find_best_slot: Available staff on ~w: ~w~n', [DayOfWeek, NumAvailStaff]),
-    
-    % If no staff available on this specific day, use any staff (fallback)
-    (   AvailableStaff = []
-    ->  format(user_error, '[WARNING] No staff available on ~w, using any available staff~n', [DayOfWeek]),
-        StaffToUse = Staff
-    ;   StaffToUse = AvailableStaff
-    ),
+    % In the new data model, staff are already filtered by date/availability for the day
+    AvailableStaff = Staff,
     
     % Find the earliest valid start time considering:
     % 1. Task can't start before vessel arrival
@@ -266,7 +249,7 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     % 3. Staff must be available
     % 4. Must be within operational windows
     format(user_error, '[DEBUG] find_best_slot: Calling find_earliest_start_time~n', []),
-    find_earliest_start_time(Task, SelectedCrane, StaffToUse, CurrentResources, 
+    find_earliest_start_time(Task, SelectedCrane, AvailableStaff, CurrentResources, 
                              DayOfWeek, StartTime, AssignedStaffList),
     format(user_error, '[DEBUG] find_best_slot: Found start time, assigned staff: ~w~n', [AssignedStaffList]),
     
@@ -281,14 +264,14 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     
     % Create the scheduled task with assigned resources
     ScheduledTask = Task.put(_{
-        assignedCrane: SelectedCrane.code,
+        assignedCrane: SelectedCrane.id,
         assignedStaff: AssignedStaffList,
         scheduledStart: StartTime,
         scheduledEnd: EndTime
     }),
     
     % Update resources to mark crane and staff as busy during this time slot
-    update_resource_availability(CurrentResources, SelectedCrane.code, AssignedStaffList,
+    update_resource_availability(CurrentResources, SelectedCrane.id, AssignedStaffList,
                                  StartTime, EndTime, UpdatedResources).
 
 % ============================================
@@ -297,17 +280,13 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
 
 % crane_available_on_day(+Crane, +DayOfWeek)
 % Checks if a crane has operational windows on the given day
-crane_available_on_day(Crane, DayOfWeek) :-
-    OperationalWindows = Crane.operationalWindows,
-    member(Window, OperationalWindows),
-    Window.day = DayOfWeek.
+% In the new model, cranes are already filtered for the day, so this is always true or simplified.
+crane_available_on_day(_, _).
 
 % staff_available_on_day(+StaffMember, +DayOfWeek)
 % Checks if a staff member has operational windows on the given day
-staff_available_on_day(StaffMember, DayOfWeek) :-
-    OperationalWindows = StaffMember.operationalWindows,
-    member(Window, OperationalWindows),
-    Window.day = DayOfWeek.
+% In the new model, staff are already filtered for the day.
+staff_available_on_day(_, _).
 
 % get_day_of_week(+SecondsSinceEpoch, -DayOfWeek)
 % Converts seconds since epoch to day of week name
@@ -336,12 +315,12 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
     % Start with the vessel's expected arrival as the earliest possible time
     EarliestPossible = Task.expectedArrival,
     
-    % Try to get crane's operational window for this day, or use 24/7 if not available
-    (   member(CraneWindow, Crane.operationalWindows)
-    ->  % Convert window times to seconds since epoch
-        parse_time_on_date(CraneWindow.startTime, EarliestPossible, WindowStart),
-        parse_time_on_date(CraneWindow.endTime, EarliestPossible, WindowEnd)
-    ;   % No operational window found, assume 24/7 availability
+    % Get crane's operational window from hoursArrival/hoursDeparture
+    (   get_dict(hoursArrival, Crane, StartStr),
+        get_dict(hoursDeparture, Crane, EndStr)
+    ->  parse_time_on_date(StartStr, EarliestPossible, WindowStart),
+        parse_time_on_date(EndStr, EarliestPossible, WindowEnd)
+    ;   % Fallback if missing
         DayStart is (EarliestPossible // (24 * 60 * 60)) * (24 * 60 * 60),
         WindowStart = DayStart,
         WindowEnd is DayStart + (24 * 60 * 60)
@@ -355,7 +334,7 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
     
     % Check if crane is available at this time (not busy with another task)
     (   get_dict(busySlots, Resources, BusySlots)
-    ->  crane_free_at_time(Crane.code, CandidateStart, Task.duration, BusySlots, ActualStart)
+    ->  crane_free_at_time(Crane.id, CandidateStart, Task.duration, BusySlots, ActualStart)
     ;   ActualStart = CandidateStart
     ),
     
@@ -367,9 +346,8 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
     ),
     
     % Assign staff (simplified - just take first available)
-    % In full implementation, check staff operational windows and qualifications
     (   AvailableStaff = [FirstStaff | _]
-    ->  AssignedStaffList = [FirstStaff.mecanographicNumber]
+    ->  AssignedStaffList = [FirstStaff.id]
     ;   AssignedStaffList = []
     ).
 
@@ -475,17 +453,23 @@ total_days_since_1970_01_01(Year, Month, Day, TotalDays) :-
 
 % parse_iso_datetime(+ISOString, -SecondsSinceEpoch)
 % Converts an ISO 8601 datetime string to seconds since 1970-01-01 00:00:00 UTC.
+% Handles "Z" suffix and fractional seconds.
 parse_iso_datetime(ISOString, SecondsSinceEpoch) :-
-    split_string(ISOString, "T", "", [DatePart, TimePart]),
+    % Remove 'Z' if present
+    split_string(ISOString, "Z", "", [CleanISO|_]),
+    
+    split_string(CleanISO, "T", "", [DatePart, TimePart]),
     split_string(DatePart, "-", "", [YearStr, MonthStr, DayStr]),
-    split_string(TimePart, ":", "", [HourStr, MinuteStr, SecondStr|_]), % _ to handle potential milliseconds
+    split_string(TimePart, ":", "", [HourStr, MinuteStr, SecondStr]),
     
     atom_number(YearStr, Year),
     atom_number(MonthStr, Month),
     atom_number(DayStr, Day),
     atom_number(HourStr, Hour),
     atom_number(MinuteStr, Minute),
-    atom_number(SecondStr, Second),
+    atom_number(SecondStr, SecondFloat),
+    
+    Second is round(SecondFloat), % Ensure integer seconds
     
     total_days_since_1970_01_01(Year, Month, Day, TotalDays),
     

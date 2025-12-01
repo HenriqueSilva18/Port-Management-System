@@ -19,6 +19,7 @@ RUN curl -L https://github.com/swagger-api/swagger-ui/archive/refs/tags/v5.10.3.
 COPY server.pl .
 COPY data/ /usr/src/app/data/
 COPY scheduling/ /usr/src/app/scheduling/
+COPY lapr5/ /usr/src/app/lapr5/
 
 EXPOSE 5050
 
