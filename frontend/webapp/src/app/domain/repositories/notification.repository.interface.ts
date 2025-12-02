@@ -9,6 +9,7 @@ export interface NotificationFilters {
 	status?: NotificationStatus;
 	vesselIMO?: string;
 	organizationId?: string;
+	representativeId?: string;
 	fromDate?: Date;
 	toDate?: Date;
 }

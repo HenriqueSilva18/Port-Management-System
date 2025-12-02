@@ -19,6 +19,10 @@ export class AuthService {
     return this.authService.userName();
   }
 
+  userId() {
+    return this.authService.userId();
+  }
+
   internalRole() {
     return this.authService.internalRole();
   }

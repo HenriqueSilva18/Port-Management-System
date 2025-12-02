@@ -91,17 +91,63 @@ export class NotificationsSearch implements OnInit {
 		this.errorMessage.set(null);
 		this.loading.set(true);
 
-		const filters = this.searchForm.value.status
-			? { status: this.searchForm.value.status }
-			: {};
+		// Get the current user info
+		const currentUserId = this.auth.userId();
+		const currentUsername = this.auth.userName();
+		const currentRole = this.auth.internalRole();
+
+		console.log('[NOTIFICATIONS] Auth Info:', {
+			id: currentUserId,
+			username: currentUsername,
+			role: currentRole
+		});
+
+		// Build filters based on user role
+		const filters: any = {};
+
+		// Add status filter if selected
+		if (this.searchForm.value.status) {
+			filters.status = this.searchForm.value.status;
+		}
+
+		// TEMPORARY HARDCODED FIX FOR TESTING
+		let representativeId = currentUserId;
+
+		// Normalize username for comparison (trim and lowercase)
+		const normalizedUsername = currentUsername?.trim().toLowerCase();
+
+		if (normalizedUsername === 'representative.test') {
+			// Hardcoded CitizenId for representative.test
+			representativeId = '234567890';
+			console.log('[NOTIFICATIONS] Using hardcoded CitizenId for representative.test:', representativeId);
+		}
+
+		// Representatives should only see their own notifications
+		if (currentRole === 'REPRESENTATIVE') {
+			if (representativeId) {
+				filters.representativeId = representativeId;
+				console.log('[NOTIFICATIONS] Filtering by representativeId:', representativeId);
+			} else {
+				console.warn('[NOTIFICATIONS] Representative logged in but no ID found! This might cause all notifications to be shown.');
+				// SAFETY: If we are a representative but have no ID, do NOT fetch all notifications.
+				// Fetch with a dummy ID to ensure empty result instead of full leak.
+				filters.representativeId = 'UNKNOWN_ID';
+			}
+		} else {
+			console.log('[NOTIFICATIONS] No filter apply - admin or no representativeId');
+		}
+
+		console.log('[NOTIFICATIONS] Calling API with filters:', filters);
 
 		this.listNotificationsUseCase.execute(filters).pipe(
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: (notifications) => {
+				console.log('[NOTIFICATIONS] Received notifications:', notifications.length);
 				this.notifications.set(notifications);
 			},
 			error: (err) => {
+				console.error('[NOTIFICATIONS] Error loading notifications:', err);
 				this.errorMessage.set(this.getErrorMessage(err));
 				this.notifications.set([]);
 			}

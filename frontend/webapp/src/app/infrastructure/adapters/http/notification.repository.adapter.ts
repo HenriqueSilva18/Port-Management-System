@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { INotificationRepository, NotificationFilters } from '@app/domain/repositories/notification.repository.interface';
@@ -7,6 +7,7 @@ import { Notification } from '@app/domain/models/notification/notification.entit
 import { NotificationStatus } from '@app/domain/models/notification/notification-status.value-object';
 import { NotificationMapper } from '../../mappers/notification.mapper';
 import { ApiConfiguration } from '../../../api/api-configuration';
+import { NotificationDto } from '../../../api/models/notification-dto';
 import { apiNotificationGet$Json } from '../../../api/fn/notification/api-notification-get-json';
 import { apiNotificationIdGet$Json } from '../../../api/fn/notification/api-notification-id-get-json';
 import { apiNotificationPost$Json } from '../../../api/fn/notification/api-notification-post-json';
@@ -35,10 +36,31 @@ export class NotificationRepositoryAdapter implements INotificationRepository {
 	 * Note: Filtering is done client-side as the API doesn't support query parameters
 	 */
 	findAll(filters?: NotificationFilters): Observable<Notification[]> {
-		return apiNotificationGet$Json(this.http, this.config.rootUrl).pipe(
-			map(response => response.body || []),
+		// Build query parameters from filters
+		let params = new HttpParams();
+		if (filters?.status) {
+			params = params.set('status', filters.status);
+		}
+		if (filters?.vesselIMO) {
+			params = params.set('vesselIMO', filters.vesselIMO);
+		}
+		if (filters?.organizationId) {
+			params = params.set('organizationId', filters.organizationId);
+		}
+		if (filters?.representativeId) {
+			params = params.set('representativeId', filters.representativeId);
+		}
+		if (filters?.fromDate) {
+			params = params.set('startDate', filters.fromDate.toISOString());
+		}
+		if (filters?.toDate) {
+			params = params.set('endDate', filters.toDate.toISOString());
+		}
+
+		console.log('[REPO] Finding notifications with params:', params.toString());
+
+		return this.http.get<NotificationDto[]>(`${this.config.rootUrl}/api/Notification`, { params }).pipe(
 			map(dtos => dtos.map(dto => this.mapper.toDomain(dto))),
-			map(notifications => this.applyFilters(notifications, filters)),
 			catchError((error: HttpErrorResponse) =>
 				throwError(() => HttpErrorMapper.toDomainError(error))
 			)
