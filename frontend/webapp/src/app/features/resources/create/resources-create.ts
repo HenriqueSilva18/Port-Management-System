@@ -52,11 +52,16 @@ export class ResourcesCreate {
 		assignedArea: [''],
 		status: [''],
 		setupTimeMinutes: [0, [Validators.required, Validators.min(0)]],
-		requiredQualifications: this.fb.array<string>([])
+		requiredQualifications: this.fb.array<string>([]),
+		operationalWindows: this.fb.array([])
 	});
 
 	get qualifications(): FormArray {
 		return this.createForm.get('requiredQualifications') as FormArray;
+	}
+
+	get operationalWindows(): FormArray {
+		return this.createForm.get('operationalWindows') as FormArray;
 	}
 
 	addQualification(): void {
@@ -71,6 +76,19 @@ export class ResourcesCreate {
 		this.qualifications.removeAt(index);
 	}
 
+	addOperationalWindow(): void {
+		const windowGroup = this.fb.group({
+			day: ['', Validators.required],
+			startTime: ['', Validators.required],
+			endTime: ['', Validators.required]
+		});
+		this.operationalWindows.push(windowGroup);
+	}
+
+	removeOperationalWindow(index: number): void {
+		this.operationalWindows.removeAt(index);
+	}
+
 	onSubmit(): void {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
@@ -80,11 +98,21 @@ export class ResourcesCreate {
 		}
 		this.loading.set(true);
 		const formValue = this.createForm.value;
+
+		// Convert qualifications array to dictionary { "qual": 1 }
+		const requiredStaff: { [key: string]: number } = {};
+		if (this.qualifications.value.length > 0) {
+			this.qualifications.value.forEach((q: string) => {
+				requiredStaff[q] = 1;
+			});
+		}
+
 		const body: any = {
 			description: formValue.description!,
 			type: formValue.type!,
 			setupTimeMinutes: formValue.setupTimeMinutes!,
-			requiredQualifications: this.qualifications.value.length > 0 ? this.qualifications.value : null
+			requiredStaff: Object.keys(requiredStaff).length > 0 ? requiredStaff : null,
+			operationalWindows: this.operationalWindows.value.length > 0 ? this.operationalWindows.value : null
 		};
 		if (formValue.containersPerHour) body.containersPerHour = formValue.containersPerHour;
 		if (formValue.containersPerTrip) body.containersPerTrip = formValue.containersPerTrip;
@@ -137,6 +165,7 @@ export class ResourcesCreate {
 			setupTimeMinutes: 0
 		});
 		this.qualifications.clear();
+		this.operationalWindows.clear();
 		this.qualificationInput.set('');
 	}
 }

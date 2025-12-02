@@ -19,7 +19,10 @@ fetch_json(URL, Dict) :-
 
 % fetch_daily_availability(+Date, -Data)
 fetch_daily_availability(Date, Data) :-
-    format(atom(URL), 'http://host.docker.internal:5005/api/Planning/daily-availability?date=~w', [Date]),
+    BaseURL = 'https://vs-gate.dei.isep.ipp.pt:10926/api',
+    
+    format(atom(URL), '~w/Planning/daily-availability?date=~w', [BaseURL, Date]),
+    
     format(user_error, 'DEBUG: Fetching from URL: ~w~n', [URL]),
     fetch_json(URL, Data),
     format(user_error, 'DEBUG: Fetched Data: ~w~n', [Data]).
