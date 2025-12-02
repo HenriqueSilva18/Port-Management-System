@@ -249,7 +249,7 @@ export class NotificationCreate implements OnInit, OnDestroy {
 				expectedDeparture: this.combineDateTime(formValue.expectedDepartureDate, formValue.expectedDepartureTime),
 				// TODO: Replace with actual representative citizen ID from your database
 				// Check your database for a valid representative citizen ID (max 30 chars)
-				representativeCitizenId: '123456789' // CHANGE THIS to a valid ID from your database!
+				representativeCitizenId: '234567890' // CHANGE THIS to a valid ID from your database!
 			};
 
 			console.log('=== Submitting Notification ===');

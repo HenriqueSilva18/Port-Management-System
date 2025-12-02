@@ -61,6 +61,7 @@ export class NotificationsSearch implements OnInit {
 	notifications = signal<Notification[]>([]);
 	loading = signal(false);
 	errorMessage = signal<string | null>(null);
+	showOrganization = signal(false);
 
 	// --- Form ---
 	searchForm: FormGroup;
@@ -87,6 +88,11 @@ export class NotificationsSearch implements OnInit {
 		this.loadNotifications();
 	}
 
+	toggleOrganization(): void {
+		this.showOrganization.update(v => !v);
+		this.loadNotifications();
+	}
+
 	loadNotifications(): void {
 		this.errorMessage.set(null);
 		this.loading.set(true);
@@ -110,31 +116,21 @@ export class NotificationsSearch implements OnInit {
 			filters.status = this.searchForm.value.status;
 		}
 
-		// TEMPORARY HARDCODED FIX FOR TESTING
-		let representativeId = currentUserId;
-
-		// Normalize username for comparison (trim and lowercase)
-		const normalizedUsername = currentUsername?.trim().toLowerCase();
-
-		if (normalizedUsername === 'representative.test') {
-			// Hardcoded CitizenId for representative.test
-			representativeId = '234567890';
-			console.log('[NOTIFICATIONS] Using hardcoded CitizenId for representative.test:', representativeId);
-		}
-
-		// Representatives should only see their own notifications
-		if (currentRole === 'REPRESENTATIVE') {
-			if (representativeId) {
-				filters.representativeId = representativeId;
-				console.log('[NOTIFICATIONS] Filtering by representativeId:', representativeId);
+		// Representatives should only see their own notifications or organization's
+		if (currentRole === 'SHIPPING_AGENT_REPRESENTATIVE' || currentRole === 'REPRESENTATIVE') { // Check both for safety
+			if (this.showOrganization()) {
+				// Show organization notifications
+				// TODO: Get real Organization ID from user profile when available
+				filters.organizationId = 'ORG0000001';
+				console.log('[NOTIFICATIONS] Filtering by Organization:', filters.organizationId);
 			} else {
-				console.warn('[NOTIFICATIONS] Representative logged in but no ID found! This might cause all notifications to be shown.');
-				// SAFETY: If we are a representative but have no ID, do NOT fetch all notifications.
-				// Fetch with a dummy ID to ensure empty result instead of full leak.
-				filters.representativeId = 'UNKNOWN_ID';
+				// Show my notifications
+				// Hardcoded CitizenId as requested
+				filters.representativeId = '234567890';
+				console.log('[NOTIFICATIONS] Filtering by Representative:', filters.representativeId);
 			}
 		} else {
-			console.log('[NOTIFICATIONS] No filter apply - admin or no representativeId');
+			console.log('[NOTIFICATIONS] No filter apply - admin or other role');
 		}
 
 		console.log('[NOTIFICATIONS] Calling API with filters:', filters);

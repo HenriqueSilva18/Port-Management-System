@@ -18,7 +18,7 @@
         <mat-select formControlName="status">
           <mat-option [value]="null">{{ t.translate('all') }}</mat-option>
           @for (status of notificationStatuses; track status) {
-            <mat-option [value]="status">{{ t.translate('notification_status_' + status) }}</mat-option>
+          <mat-option [value]="status">{{ t.translate('notification_status_' + status) }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -28,6 +28,15 @@
           <mat-icon>clear</mat-icon>
           {{ t.translate('clear') }}
         </button>
+
+        @if (auth.internalRole() === 'SHIPPING_AGENT_REPRESENTATIVE' || auth.internalRole() === 'REPRESENTATIVE') {
+        <button mat-stroked-button type="button" (click)="toggleOrganization()"
+          [color]="showOrganization() ? 'primary' : ''">
+          <mat-icon>{{ showOrganization() ? 'business' : 'person' }}</mat-icon>
+          {{ showOrganization() ? 'Show My Notifications' : 'Show Organization' }}
+        </button>
+        }
+
         <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
           <mat-icon>search</mat-icon>
           {{ t.translate('search') }}
@@ -36,78 +45,78 @@
     </form>
 
     @if (loading()) {
-      <div class="loading-container">
-        <mat-spinner diameter="50"></mat-spinner>
-      </div>
+    <div class="loading-container">
+      <mat-spinner diameter="50"></mat-spinner>
+    </div>
     }
 
     @if (errorMessage()) {
-      <div class="error-message">
-        <mat-icon>error</mat-icon>
-        <span>{{ errorMessage() }}</span>
-      </div>
+    <div class="error-message">
+      <mat-icon>error</mat-icon>
+      <span>{{ errorMessage() }}</span>
+    </div>
     }
 
     @if (!loading() && !errorMessage()) {
-      @if (notifications().length > 0) {
-        <div class="table-container">
-          <table mat-table [dataSource]="notifications()" class="notifications-table">
-            <!-- ID Column -->
-            <ng-container matColumnDef="id">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('notification_id') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ notification.id }}</td>
-            </ng-container>
+    @if (notifications().length > 0) {
+    <div class="table-container">
+      <table mat-table [dataSource]="notifications()" class="notifications-table">
+        <!-- ID Column -->
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('notification_id') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ notification.id }}</td>
+        </ng-container>
 
-            <!-- Vessel IMO Column -->
-            <ng-container matColumnDef="vesselIMO">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('vessel_imo') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ notification.vesselIMO.toString() }}</td>
-            </ng-container>
+        <!-- Vessel IMO Column -->
+        <ng-container matColumnDef="vesselIMO">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('vessel_imo') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ notification.vesselIMO.toString() }}</td>
+        </ng-container>
 
-            <!-- Expected Arrival Column -->
-            <ng-container matColumnDef="expectedArrival">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_arrival') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ notification.expectedArrival | date:'short' }}</td>
-            </ng-container>
+        <!-- Expected Arrival Column -->
+        <ng-container matColumnDef="expectedArrival">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_arrival') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ notification.expectedArrival | date:'short' }}</td>
+        </ng-container>
 
-            <!-- Expected Departure Column -->
-            <ng-container matColumnDef="expectedDeparture">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_departure') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ notification.expectedDeparture | date:'short' }}</td>
-            </ng-container>
+        <!-- Expected Departure Column -->
+        <ng-container matColumnDef="expectedDeparture">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_departure') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ notification.expectedDeparture | date:'short' }}</td>
+        </ng-container>
 
-            <!-- Cargo Type Column -->
-            <ng-container matColumnDef="cargoType">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_type') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ t.translate('cargo_type_' + notification.cargoType) }}</td>
-            </ng-container>
+        <!-- Cargo Type Column -->
+        <ng-container matColumnDef="cargoType">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_type') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ t.translate('cargo_type_' + notification.cargoType) }}</td>
+        </ng-container>
 
-            <!-- Cargo Volume Column -->
-            <ng-container matColumnDef="cargoVolume">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_volume_teus') }}</th>
-              <td mat-cell *matCellDef="let notification">{{ notification.cargoVolume }}</td>
-            </ng-container>
+        <!-- Cargo Volume Column -->
+        <ng-container matColumnDef="cargoVolume">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_volume_teus') }}</th>
+          <td mat-cell *matCellDef="let notification">{{ notification.cargoVolume }}</td>
+        </ng-container>
 
-            <!-- Status Column -->
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>{{ t.translate('status') }}</th>
-              <td mat-cell *matCellDef="let notification">
-                <mat-chip [class]="getStatusClass(notification.status)">
-                  {{ t.translate('notification_status_' + notification.status) }}
-                </mat-chip>
-              </td>
-            </ng-container>
+        <!-- Status Column -->
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ t.translate('status') }}</th>
+          <td mat-cell *matCellDef="let notification">
+            <mat-chip [class]="getStatusClass(notification.status)">
+              {{ t.translate('notification_status_' + notification.status) }}
+            </mat-chip>
+          </td>
+        </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-          </table>
-        </div>
-      } @else {
-        <div class="no-results">
-          <mat-icon>info</mat-icon>
-          <span>{{ t.translate('no_notifications_found') }}</span>
-        </div>
-      }
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+    </div>
+    } @else {
+    <div class="no-results">
+      <mat-icon>info</mat-icon>
+      <span>{{ t.translate('no_notifications_found') }}</span>
+    </div>
+    }
     }
   </mat-card-content>
 </mat-card>
