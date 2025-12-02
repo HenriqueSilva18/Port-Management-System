@@ -46,7 +46,11 @@
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('status') }}</mat-label>
-					<input matInput formControlName="status">
+					<mat-select formControlName="status">
+						@for (status of statusOptions; track status) {
+						<mat-option [value]="status">{{ t.translate(status) }}</mat-option>
+						}
+					</mat-select>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('setup_time_minutes') }}</mat-label>
@@ -54,6 +58,10 @@
 					<mat-error *ngIf="updateForm.get('setupTimeMinutes')?.hasError('min')">{{
 						t.translate('field_non_negative')
 						}}</mat-error>
+				</mat-form-field>
+				<mat-form-field appearance="outline" class="full-width">
+					<mat-label>{{ t.translate('status_change_reason') }}</mat-label>
+					<textarea matInput formControlName="statusChangeReason" rows="2"></textarea>
 				</mat-form-field>
 			</div>
 			<div class="qualifications-section">
@@ -93,7 +101,11 @@
 					<div [formGroupName]="$index" class="window-item">
 						<mat-form-field appearance="outline">
 							<mat-label>{{ t.translate('day') }}</mat-label>
-							<input matInput formControlName="day" placeholder="Monday">
+							<mat-select formControlName="day" [placeholder]="t.translate('Monday')">
+								@for (day of weekDays; track day) {
+								<mat-option [value]="day">{{ t.translate(day) }}</mat-option>
+								}
+							</mat-select>
 						</mat-form-field>
 						<mat-form-field appearance="outline">
 							<mat-label>{{ t.translate('start_time') }}</mat-label>

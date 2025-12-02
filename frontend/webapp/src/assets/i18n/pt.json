@@ -406,5 +406,6 @@
 	"cranes": "Gruas",
 	"computation_time": "Tempo de Computação",
 	"add_window": "Adicionar Janela",
-	"day": "Dia"
+	"day": "Dia",
+  "status_change_reason": "Motivo da Mudança de Estado"
 }

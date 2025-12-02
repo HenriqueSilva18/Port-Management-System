@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatSelectModule } from '@angular/material/select';
 import { ResourcesService } from '../../../core/services/resources.service';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
@@ -26,7 +27,8 @@ import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.se
 		MatButtonModule,
 		MatIconModule,
 		MatProgressSpinnerModule,
-		MatChipsModule
+		MatChipsModule,
+		MatSelectModule
 	],
 	templateUrl: './resources-create.html',
 	styleUrls: ['./resources-create.scss']
@@ -42,6 +44,8 @@ export class ResourcesCreate {
 	errorMessage = signal<string | null>(null);
 	successMessage = signal<string | null>(null);
 	qualificationInput = signal('');
+	weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	statusOptions = ['ACTIVE', 'INACTIVE'];
 
 	createForm = this.fb.group({
 		description: ['', [Validators.required, Validators.maxLength(250)]],
@@ -112,7 +116,12 @@ export class ResourcesCreate {
 			type: formValue.type!,
 			setupTimeMinutes: formValue.setupTimeMinutes!,
 			requiredStaff: Object.keys(requiredStaff).length > 0 ? requiredStaff : null,
-			operationalWindows: this.operationalWindows.value.length > 0 ? this.operationalWindows.value : null
+			operationalWindows: this.operationalWindows.value.length > 0 ?
+				this.operationalWindows.value.map((w: any) => ({
+					Day: w.day,
+					StartTime: w.startTime,
+					EndTime: w.endTime
+				})) : null
 		};
 		if (formValue.containersPerHour) body.containersPerHour = formValue.containersPerHour;
 		if (formValue.containersPerTrip) body.containersPerTrip = formValue.containersPerTrip;
