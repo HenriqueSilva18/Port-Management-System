@@ -404,5 +404,7 @@
 	"start_time": "Hora de Início",
 	"end_time": "Hora de Fim",
 	"cranes": "Gruas",
-	"computation_time": "Tempo de Computação"
+	"computation_time": "Tempo de Computação",
+	"add_window": "Adicionar Janela",
+	"day": "Dia"
 }
