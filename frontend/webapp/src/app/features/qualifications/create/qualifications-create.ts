@@ -41,7 +41,6 @@ export class QualificationsCreate {
 	successMessage = signal<string | null>(null);
 
 	createForm = this.fb.group({
-		code: ['', [Validators.required, Validators.maxLength(50)]],
 		name: ['', [Validators.required, Validators.maxLength(100)]]
 	});
 
@@ -62,7 +61,7 @@ export class QualificationsCreate {
 				if (this.formDirective) {
 					this.formDirective.resetForm();
 				}
-				this.createForm.reset({ code: '', name: '' });
+				this.createForm.reset({ name: '' });
 			},
 			error: (err: any) => {
 				console.error('Erro ao criar qualificação:', err);
@@ -91,7 +90,7 @@ export class QualificationsCreate {
 		if (this.formDirective) {
 			this.formDirective.resetForm();
 		}
-		this.createForm.reset({ code: '', name: '' });
+		this.createForm.reset({ name: '' });
 	}
 }
 

@@ -111,6 +111,11 @@ find_optimal_cranes_for_vessel(StartTime, TOut, TotalTime, CurrentCranes, _, End
     !,
     EndTime is TempEndTime.
 
+find_optimal_cranes_for_vessel(StartTime, _, TotalTime, 1, _MaxCranes, EndTime, 2) :-
+    !,
+    TimePerCrane is round(TotalTime / 2),
+    EndTime is StartTime + TimePerCrane.
+
 find_optimal_cranes_for_vessel(StartTime, TOut, TotalTime, CurrentCranes, MaxCranes, EndTime, CranesUsed) :-
     CurrentCranes < MaxCranes,
     !,

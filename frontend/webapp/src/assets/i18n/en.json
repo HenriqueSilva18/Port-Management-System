@@ -404,5 +404,7 @@
 	"start_time": "Start Time",
 	"end_time": "End Time",
 	"cranes": "Cranes",
-	"computation_time": "Computation Time"
+	"computation_time": "Computation Time",
+	"add_window": "Add Window",
+	"day": "Day"
 }

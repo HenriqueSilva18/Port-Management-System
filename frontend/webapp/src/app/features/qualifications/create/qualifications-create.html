@@ -11,13 +11,7 @@
 			<mat-card-subtitle>{{ t.translate('qualifications_create_desc') }}</mat-card-subtitle>
 		</mat-card-header>
 		<mat-card-content>
-			<mat-form-field appearance="outline" class="full-width">
-				<mat-label>{{ t.translate('code') }}</mat-label>
-				<input matInput formControlName="code" required (focus)="onFieldFocus()">
-				<mat-error *ngIf="createForm.get('code')?.hasError('required')">{{ t.translate('field_required') }}</mat-error>
-				<mat-error *ngIf="createForm.get('code')?.hasError('maxlength')">{{
-					t.translate('field_max_50') }}</mat-error>
-			</mat-form-field>
+
 			<mat-form-field appearance="outline" class="full-width">
 				<mat-label>{{ t.translate('name') }}</mat-label>
 				<input matInput formControlName="name" required (focus)="onFieldFocus()">
