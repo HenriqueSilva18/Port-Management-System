@@ -406,5 +406,6 @@
 	"cranes": "Cranes",
 	"computation_time": "Computation Time",
 	"add_window": "Add Window",
-	"day": "Day"
+	"day": "Day",
+  "status_change_reason": "Reason for Changing Status"
 }

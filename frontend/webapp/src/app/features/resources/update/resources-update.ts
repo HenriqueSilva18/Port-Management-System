@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatSelectModule } from '@angular/material/select';
 import { ResourcesService } from '../../../core/services/resources.service';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { PhysicalResourceDto } from '../../../api/models/physical-resource-dto';
@@ -27,7 +28,8 @@ import { PhysicalResourceDto } from '../../../api/models/physical-resource-dto';
 		MatButtonModule,
 		MatIconModule,
 		MatProgressSpinnerModule,
-		MatChipsModule
+		MatChipsModule,
+		MatSelectModule
 	],
 	templateUrl: './resources-update.html',
 	styleUrls: ['./resources-update.scss']
@@ -44,6 +46,8 @@ export class ResourcesUpdate {
 	errorMessage = signal<string | null>(null);
 	successMessage = signal<string | null>(null);
 	qualificationInput = signal('');
+	weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+	statusOptions = ['ACTIVE', 'INACTIVE', 'MAINTENANCE'];
 
 	updateForm = this.fb.group({
 		code: ['', [Validators.required]],
@@ -55,6 +59,7 @@ export class ResourcesUpdate {
 		assignedArea: [''],
 		status: [''],
 		setupTimeMinutes: [0, [Validators.min(0)]],
+		statusChangeReason: [''],
 		requiredQualifications: this.fb.array<string>([]),
 		operationalWindows: this.fb.array([])
 	});
@@ -114,8 +119,9 @@ export class ResourcesUpdate {
 						containersPerTrip: resource.containersPerTrip ?? null,
 						avgSpeedPerHour: resource.avgSpeedPerHour ?? null,
 						assignedArea: resource.assignedArea ?? '',
-						status: resource.status ?? '',
-						setupTimeMinutes: resource.setupTimeMinutes ?? 0
+						status: resource.status ? resource.status.toUpperCase() : '',
+						setupTimeMinutes: resource.setupTimeMinutes ?? 0,
+						statusChangeReason: ''
 					});
 					this.qualifications.clear();
 					if (resource.requiredStaff) {
@@ -169,7 +175,12 @@ export class ResourcesUpdate {
 
 		const body: any = {
 			requiredStaff: Object.keys(requiredStaff).length > 0 ? requiredStaff : null,
-			operationalWindows: this.operationalWindows.value.length > 0 ? this.operationalWindows.value : null
+			operationalWindows: this.operationalWindows.value.length > 0 ?
+				this.operationalWindows.value.map((w: any) => ({
+					Day: w.day,
+					StartTime: w.startTime,
+					EndTime: w.endTime
+				})) : null
 		};
 		if (formValue.description) body.description = formValue.description;
 		if (formValue.type) body.type = formValue.type;
@@ -179,6 +190,7 @@ export class ResourcesUpdate {
 		if (formValue.assignedArea) body.assignedArea = formValue.assignedArea;
 		if (formValue.status) body.status = formValue.status;
 		if (formValue.setupTimeMinutes !== null) body.setupTimeMinutes = formValue.setupTimeMinutes;
+		if (formValue.statusChangeReason) body.statusChangeReason = formValue.statusChangeReason;
 
 		this.api.updatePhysicalResource({ code, body }).pipe(
 			finalize(() => this.loadingUpdate.set(false))

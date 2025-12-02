@@ -15,7 +15,8 @@
 				<mat-form-field appearance="outline" class="full-width">
 					<mat-label>{{ t.translate('description') }}</mat-label>
 					<textarea matInput formControlName="description" rows="3" required></textarea>
-					<mat-error *ngIf="createForm.get('description')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="createForm.get('description')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
@@ -42,14 +43,20 @@
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('status') }}</mat-label>
-					<input matInput formControlName="status">
+					<mat-select formControlName="status">
+						@for (status of statusOptions; track status) {
+						<mat-option [value]="status">{{ t.translate(status) }}</mat-option>
+						}
+					</mat-select>
 				</mat-form-field>
 				<mat-form-field appearance="outline">
 					<mat-label>{{ t.translate('setup_time_minutes') }}</mat-label>
 					<input matInput type="number" formControlName="setupTimeMinutes" required>
-					<mat-error *ngIf="createForm.get('setupTimeMinutes')?.hasError('required')">{{ t.translate('field_required')
+					<mat-error *ngIf="createForm.get('setupTimeMinutes')?.hasError('required')">{{
+						t.translate('field_required')
 						}}</mat-error>
-					<mat-error *ngIf="createForm.get('setupTimeMinutes')?.hasError('min')">{{ t.translate('field_non_negative')
+					<mat-error *ngIf="createForm.get('setupTimeMinutes')?.hasError('min')">{{
+						t.translate('field_non_negative')
 						}}</mat-error>
 				</mat-form-field>
 			</div>
@@ -90,7 +97,11 @@
 					<div [formGroupName]="$index" class="window-item">
 						<mat-form-field appearance="outline">
 							<mat-label>{{ t.translate('day') }}</mat-label>
-							<input matInput formControlName="day" placeholder="Monday">
+							<mat-select formControlName="day" [placeholder]="t.translate('Monday')">
+								@for (day of weekDays; track day) {
+								<mat-option [value]="day">{{ t.translate(day) }}</mat-option>
+								}
+							</mat-select>
 						</mat-form-field>
 						<mat-form-field appearance="outline">
 							<mat-label>{{ t.translate('start_time') }}</mat-label>
@@ -133,5 +144,3 @@
 		</mat-card-actions>
 	</form>
 </mat-card>
-
-
