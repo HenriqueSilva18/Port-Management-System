@@ -31,7 +31,7 @@
 % ============================================
 % Configuration
 % ============================================
-
+:- set_prolog_flag(stack_limit, 4_294_967_296). % Aumentar para 4GB
 backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 
 % ============================================

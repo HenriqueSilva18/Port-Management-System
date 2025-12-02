@@ -79,6 +79,34 @@
 				</div>
 				}
 			</div>
+			<div class="operational-windows-section">
+				<h3 class="section-title">{{ t.translate('operational_windows') }}</h3>
+				<button type="button" mat-stroked-button (click)="addOperationalWindow()">
+					<mat-icon>add</mat-icon>
+					{{ t.translate('add_window') }}
+				</button>
+				<div class="windows-list" formArrayName="operationalWindows">
+					@for (window of operationalWindows.controls; track $index) {
+					<div [formGroupName]="$index" class="window-item">
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.translate('day') }}</mat-label>
+							<input matInput formControlName="day" placeholder="Monday">
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.translate('start_time') }}</mat-label>
+							<input matInput type="time" formControlName="startTime">
+						</mat-form-field>
+						<mat-form-field appearance="outline">
+							<mat-label>{{ t.translate('end_time') }}</mat-label>
+							<input matInput type="time" formControlName="endTime">
+						</mat-form-field>
+						<button mat-icon-button color="warn" (click)="removeOperationalWindow($index)">
+							<mat-icon>delete</mat-icon>
+						</button>
+					</div>
+					}
+				</div>
+			</div>
 		</mat-card-content>
 		<mat-card-actions class="card-actions">
 			@if (successMessage()) {
