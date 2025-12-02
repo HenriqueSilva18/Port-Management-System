@@ -65,9 +65,9 @@ export class Scheduling {
   displayedColumns: string[] = ['vesselIMO', 'dock', 'startTime', 'endTime', 'cranesAllocated'];
 
   algorithms = [
-    { value: 'multi-crane', label: 'Multi-Crane (LAPR5)' },
-    { value: 'heuristic-dspt', label: 'Heuristic DSPT (LAPR5)' },
-    { value: 'optimal', label: 'Optimal (US 3.4.2)' }
+    { value: 'multi-crane', label: 'Multi-Crane' },
+    { value: 'heuristic-dspt', label: 'Heuristic DSPT' },
+    { value: 'optimal', label: 'Brute Force' }
   ];
 
   constructor() {
@@ -96,10 +96,10 @@ export class Scheduling {
     let endpoint = '/api/iarti/schedule-multi-crane';
     if (algorithm === 'optimal') {
       endpoint = '/api/iarti/schedule-optimal';
-    } else if (algorithm === 'heuristic') {
-      endpoint = '/api/iarti/schedule';
     } else if (algorithm === 'heuristic-dspt') {
       endpoint = '/api/iarti/schedule-heuristic-dspt';
+    } else if (algorithm === 'heuristic') {
+      endpoint = '/api/iarti/schedule';
     }
 
     this.http.post(endpoint, payload)

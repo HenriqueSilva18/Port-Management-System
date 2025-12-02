@@ -55,11 +55,16 @@ export class ResourcesUpdate {
 		assignedArea: [''],
 		status: [''],
 		setupTimeMinutes: [0, [Validators.min(0)]],
-		requiredQualifications: this.fb.array<string>([])
+		requiredQualifications: this.fb.array<string>([]),
+		operationalWindows: this.fb.array([])
 	});
 
 	get qualifications(): FormArray {
 		return this.updateForm.get('requiredQualifications') as FormArray;
+	}
+
+	get operationalWindows(): FormArray {
+		return this.updateForm.get('operationalWindows') as FormArray;
 	}
 
 	addQualification(): void {
@@ -72,6 +77,19 @@ export class ResourcesUpdate {
 
 	removeQualification(index: number): void {
 		this.qualifications.removeAt(index);
+	}
+
+	addOperationalWindow(): void {
+		const windowGroup = this.fb.group({
+			day: ['', Validators.required],
+			startTime: ['', Validators.required],
+			endTime: ['', Validators.required]
+		});
+		this.operationalWindows.push(windowGroup);
+	}
+
+	removeOperationalWindow(index: number): void {
+		this.operationalWindows.removeAt(index);
 	}
 
 	onFetchData(): void {
@@ -100,11 +118,23 @@ export class ResourcesUpdate {
 						setupTimeMinutes: resource.setupTimeMinutes ?? 0
 					});
 					this.qualifications.clear();
-					if (resource.requiredQualifications) {
-						resource.requiredQualifications.forEach(q => {
+					if (resource.requiredStaff) {
+						Object.keys(resource.requiredStaff).forEach(q => {
 							this.qualifications.push(this.fb.control(q));
 						});
 					}
+
+					this.operationalWindows.clear();
+					if (resource.operationalWindows) {
+						resource.operationalWindows.forEach(w => {
+							this.operationalWindows.push(this.fb.group({
+								day: [w.day, Validators.required],
+								startTime: [w.startTime, Validators.required],
+								endTime: [w.endTime, Validators.required]
+							}));
+						});
+					}
+
 					this.updateForm.get('code')?.disable();
 					this.resourceLoaded.set(true);
 				} else {
@@ -128,8 +158,18 @@ export class ResourcesUpdate {
 		this.successMessage.set(null);
 		const formValue = this.updateForm.getRawValue();
 		const code = formValue.code!;
+
+		// Convert qualifications array to dictionary { "qual": 1 }
+		const requiredStaff: { [key: string]: number } = {};
+		if (this.qualifications.value.length > 0) {
+			this.qualifications.value.forEach((q: string) => {
+				requiredStaff[q] = 1;
+			});
+		}
+
 		const body: any = {
-			requiredQualifications: this.qualifications.value.length > 0 ? this.qualifications.value : null
+			requiredStaff: Object.keys(requiredStaff).length > 0 ? requiredStaff : null,
+			operationalWindows: this.operationalWindows.value.length > 0 ? this.operationalWindows.value : null
 		};
 		if (formValue.description) body.description = formValue.description;
 		if (formValue.type) body.type = formValue.type;
@@ -169,6 +209,7 @@ export class ResourcesUpdate {
 			setupTimeMinutes: 0
 		});
 		this.qualifications.clear();
+		this.operationalWindows.clear();
 		this.qualificationInput.set('');
 		this.updateForm.get('code')?.enable();
 	}
