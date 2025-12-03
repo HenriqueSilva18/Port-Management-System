@@ -177,8 +177,8 @@ namespace Application.Tests.VisitNotification
             // Arrange
             var mockExecutions = new List<VisitExecution>
             {
-                CreateMockVisitExecution("VVE0000001", "VNF0000001", "IMO1234567", DateTime.UtcNow, "123456789"),
-                CreateMockVisitExecution("VVE0000002", "VNF0000002", "IMO7654321", DateTime.UtcNow, "987654321")
+                CreateMockVisitExecution("VVE0000001", "VNF0000001", "IMO9074729", DateTime.UtcNow, "123456789"),
+                CreateMockVisitExecution("VVE0000002", "VNF0000002", "IMO9319466", DateTime.UtcNow, "987654321")
             };
 
             _mockVisitExecutionRepo.Setup(repo => repo.GetAllAsync())
