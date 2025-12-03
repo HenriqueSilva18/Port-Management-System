@@ -1,7 +1,7 @@
 ﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 
 // Material Modules
@@ -11,8 +11,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialogModule, MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatNativeDateModule } from '@angular/material/core';
 
 // Core Services
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
@@ -20,6 +24,7 @@ import { AuthService } from '../../../core/auth.service';
 
 // Application Layer
 import { ListNotificationsUseCase } from '@app/application/use-cases/notification/list-notifications.use-case';
+import { CreateVisitExecutionUseCase } from '@app/application/use-cases/notification/create-visit-execution.use-case';
 
 // Domain Models
 import { Notification } from '@app/domain/models/notification/notification.entity';
@@ -44,8 +49,12 @@ import { BusinessRuleViolationError } from '@app/domain/errors/business-rule-vio
 		MatTableModule,
 		MatFormFieldModule,
 		MatSelectModule,
+		MatInputModule,
 		MatProgressSpinnerModule,
-		MatChipsModule
+		MatChipsModule,
+		MatDialogModule,
+		MatDatepickerModule,
+		MatNativeDateModule
 	],
 	templateUrl: './notifications-search.html',
 	styleUrls: ['./notifications-search.scss']
@@ -56,17 +65,20 @@ export class NotificationsSearch implements OnInit {
 	t = inject(TRANSLATION_SERVICE_TOKEN);
 	auth = inject(AuthService);
 	private listNotificationsUseCase = inject(ListNotificationsUseCase);
+	private createVisitExecutionUseCase = inject(CreateVisitExecutionUseCase);
+	private dialog = inject(MatDialog);
 
 	// --- State Signals ---
 	notifications = signal<Notification[]>([]);
 	loading = signal(false);
 	errorMessage = signal<string | null>(null);
+	successMessage = signal<string | null>(null);
 
 	// --- Form ---
 	searchForm: FormGroup;
 
 	// --- Table Configuration ---
-	displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'expectedDeparture', 'cargoType', 'cargoVolume', 'status'];
+	displayedColumns: string[] = ['id', 'vesselIMO', 'expectedArrival', 'expectedDeparture', 'cargoType', 'cargoVolume', 'status', 'actions'];
 
 	// --- Enums for Template ---
 	notificationStatuses = [
@@ -76,6 +88,9 @@ export class NotificationsSearch implements OnInit {
 		NotificationStatus.Rejected,
 		NotificationStatus.Withdrawn
 	];
+	
+	// --- Expose NotificationStatus for template ---
+	NotificationStatus = NotificationStatus;
 
 	constructor() {
 		this.searchForm = this.fb.group({
@@ -89,6 +104,7 @@ export class NotificationsSearch implements OnInit {
 
 	loadNotifications(): void {
 		this.errorMessage.set(null);
+		this.successMessage.set(null);
 		this.loading.set(true);
 
 		const filters = this.searchForm.value.status
@@ -172,5 +188,112 @@ export class NotificationsSearch implements OnInit {
 			return err.message;
 		}
 		return this.t.translate('notification_search_error');
+	}
+
+	openStartVVEDialog(notification: Notification): void {
+		const dialogRef = this.dialog.open(StartVVEDialogComponent, {
+			width: '500px',
+			data: {
+				notification,
+				t: this.t,
+				auth: this.auth
+			}
+		});
+
+		dialogRef.afterClosed().subscribe(result => {
+			if (result && result.actualArrivalTime) {
+				this.startVisitExecution(notification.id, result.actualArrivalTime);
+			}
+		});
+	}
+
+	private startVisitExecution(notificationId: string, actualArrivalTime: Date): void {
+		this.errorMessage.set(null);
+		this.successMessage.set(null);
+		this.loading.set(true);
+
+		// Get creator ID from auth service (use userName or default to SYSTEM)
+		const creatorId = this.auth.userName() || 'SYSTEM';
+
+		console.log('=== Starting Visit Execution ===');
+		console.log('Notification ID:', notificationId);
+		console.log('Actual Arrival Time:', actualArrivalTime);
+		console.log('Creator ID:', creatorId);
+
+		this.createVisitExecutionUseCase.execute(notificationId, actualArrivalTime, creatorId).pipe(
+			finalize(() => this.loading.set(false))
+		).subscribe({
+			next: (visitExecution) => {
+				console.log('Visit Execution created successfully:', visitExecution);
+				this.successMessage.set(this.t.translate('visit_execution_created_success'));
+				this.loadNotifications();
+			},
+			error: (err) => {
+				console.error('=== Start VVE Error ===');
+				console.error('Error:', err);
+				this.errorMessage.set(this.getErrorMessage(err));
+			}
+		});
+	}
+}
+
+// Start VVE Dialog Component
+@Component({
+	selector: 'app-start-vve-dialog',
+	standalone: true,
+	imports: [
+		CommonModule,
+		ReactiveFormsModule,
+		MatDialogModule,
+		MatFormFieldModule,
+		MatInputModule,
+		MatButtonModule,
+		MatDatepickerModule,
+		MatNativeDateModule
+	],
+	template: `
+    <h2 mat-dialog-title>Create Visit Execution</h2>
+    <mat-dialog-content>
+      <p>Start the vessel visit execution by confirming the actual arrival time.</p>
+      <p><strong>Notification ID:</strong> {{ data.notification.id }}</p>
+      <p><strong>Vessel IMO:</strong> {{ data.notification.vesselIMO.toString() }}</p>
+      <p><strong>Expected Arrival:</strong> {{ data.notification.expectedArrival | date:'short' }}</p>
+
+      <form [formGroup]="vveForm">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Actual Arrival Time</mat-label>
+          <input matInput [matDatepicker]="picker" formControlName="actualArrivalTime" required>
+          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <mat-datepicker #picker></mat-datepicker>
+          <mat-error>This field is required</mat-error>
+        </mat-form-field>
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-stroked-button [mat-dialog-close]="null">Cancel</button>
+      <button mat-flat-button color="primary"
+              [disabled]="vveForm.invalid"
+              [mat-dialog-close]="{ actualArrivalTime: vveForm.value.actualArrivalTime }">
+        Create VVE
+      </button>
+    </mat-dialog-actions>
+  `,
+	styles: [`
+    .full-width {
+      width: 100%;
+      margin-top: 1rem;
+    }
+  `]
+})
+export class StartVVEDialogComponent {
+	data = inject<any>(MAT_DIALOG_DATA);
+	private fb = inject(FormBuilder);
+
+	vveForm: FormGroup;
+
+	constructor() {
+		this.vveForm = this.fb.group({
+			actualArrivalTime: [new Date(), Validators.required]
+		});
 	}
 }

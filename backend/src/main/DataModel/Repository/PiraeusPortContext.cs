@@ -44,6 +44,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<ManifestDataModel> Manifests { get; set; }
     public virtual DbSet<ManifestEntryDataModel> ManifestEntries { get; set; }
     public virtual DbSet<NotificationDataModel> Notifications { get; set; }
+    public virtual DbSet<VisitExecutionDataModel> VisitExecutions { get; set; }
     public virtual DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
     public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
@@ -63,6 +64,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new ManifestEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new VisitExecutionEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
         //modelBuilder.ApplyConfiguration(new PhysicalResourceEntityTypeConfiguration());

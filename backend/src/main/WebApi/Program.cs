@@ -170,6 +170,12 @@ builder.Services.AddTransient<SafetyOfficerMapper>();
 builder.Services.AddTransient<DecisionLogEntryMapper>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+// VisitExecution
+builder.Services.AddScoped<IVisitExecutionRepository, VisitExecutionRepository>();
+builder.Services.AddScoped<IVisitExecutionFactory, VisitExecutionFactory>();
+builder.Services.AddTransient<VisitExecutionMapper>();
+builder.Services.AddScoped<IVisitExecutionService, VisitExecutionService>();
+
 // Qualification
 builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
 builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();

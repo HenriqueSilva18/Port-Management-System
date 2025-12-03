@@ -21,6 +21,7 @@ public interface IUnitOfWork : IDisposable
     IVesselRecordRepository VesselRecordRepository { get; }
     IDockRepository DockRepository { get; }
     INotificationRepository NotificationRepository { get; }
+    IVisitExecutionRepository VisitExecutionRepository { get; }
     IQualificationRepository QualificationRepository { get; }
     
     ISafetyOfficerRepository SafetyOfficerRepository  { get; }

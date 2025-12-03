@@ -28,6 +28,7 @@ namespace DataModel.UnitOfWork
         public IVesselTypeRepository VesselTypeRepository { get; }
         public IDockRepository DockRepository { get; }
         public INotificationRepository NotificationRepository { get; }
+        public IVisitExecutionRepository VisitExecutionRepository { get; }
         public IQualificationRepository QualificationRepository { get; }
         public IStaffMemberRepository StaffMemberRepository { get; } 
         public IOrganizationRepository OrganizationRepository { get; }
@@ -45,6 +46,7 @@ namespace DataModel.UnitOfWork
             IVesselTypeRepository vesselTypeRepository,
             IDockRepository dockRepository,
             INotificationRepository notificationRepository,
+            IVisitExecutionRepository visitExecutionRepository,
             IQualificationRepository qualificationRepository,
             IStaffMemberRepository staffMemberRepository, 
             IOrganizationRepository organizationRepository,
@@ -62,6 +64,7 @@ namespace DataModel.UnitOfWork
             VesselTypeRepository = vesselTypeRepository;
             DockRepository = dockRepository;
             NotificationRepository = notificationRepository;
+            VisitExecutionRepository = visitExecutionRepository;
             QualificationRepository = qualificationRepository;
             StaffMemberRepository = staffMemberRepository;
             OrganizationRepository = organizationRepository;
