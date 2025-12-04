@@ -52,6 +52,7 @@
   </button>
   
   <app-info-panel 
+    *ngIf="infoPanelVisible && selectedObjectInfo"
     [data]="selectedObjectInfo" 
     (close)="closeInfoPanel()">
   </app-info-panel>

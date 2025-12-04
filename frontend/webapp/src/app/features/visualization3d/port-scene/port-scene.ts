@@ -14,6 +14,7 @@ import { InfoPanelComponent, InfoPanelData } from '../info-panel/info-panel.comp
 import { VisualizationApiService } from '../services/visualization-api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PhysicalResourcesService } from '../services/physical-resources.service';
+import { UsersService, User } from '../../../core/services/users.service';
 import { PhysicalResourceDto, NotificationDto } from '../../../api/models';
 import { VesselVisitDto } from '../models';
 import { TextureManager } from '../texture-manager';
@@ -44,11 +45,14 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private visualizationApi = inject(VisualizationApiService);
   private notificationService = inject(NotificationService);
   private physicalResourcesService = inject(PhysicalResourcesService);
+  private usersService = inject(UsersService);
   private textureConfigs: Map<string, any> = new Map();
   private groundMesh: THREE.Mesh | null = null;
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
+  infoPanelVisible: boolean = false;
+  currentUserRole: string = '';
 
   // Simulation controls
   vesselVisits: VesselVisitDto[] = [];
@@ -70,6 +74,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.initScene();
     this.startAnimation();
+    this.loadCurrentUser();
   }
 
   ngOnDestroy(): void {
@@ -101,6 +106,60 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Update renderer size
     this.sceneManager.resize(width, height, this.camera.object);
   }
+
+  /**
+   * Handle keyboard events for info panel toggle
+   * US 4.2.3: Press "i" key to toggle information overlay
+   */
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    // Toggle info panel with "i" key
+    if (event.key === 'i' || event.key === 'I') {
+      event.preventDefault();
+      this.toggleInfoPanel();
+    }
+  }
+
+  /**
+   * Toggle info panel visibility
+   * US 4.2.3: Show/hide info panel for selected object
+   */
+  private toggleInfoPanel(): void {
+    if (!this.selectedObjectInfo) {
+      console.log('No object selected. Click on an object first, then press "i" to view info.');
+      return;
+    }
+
+    this.infoPanelVisible = !this.infoPanelVisible;
+    console.log(`Info panel ${this.infoPanelVisible ? 'shown' : 'hidden'}`);
+  }
+
+  /**
+   * Load current user information for role-based filtering
+   * US 4.2.3: Filter displayed information based on user role
+   */
+  private loadCurrentUser(): void {
+    this.usersService.getCurrentUser().subscribe({
+      next: (user: User) => {
+        this.currentUserRole = user.role || '';
+        console.log(`Current user role: ${this.currentUserRole}`);
+      },
+      error: (error) => {
+        console.error('Failed to load current user:', error);
+        this.currentUserRole = '';
+      }
+    });
+  }
+
+  /**
+   * Check if current user has access to restricted information
+   * US 4.2.3: Restricted information is only shown for Port Authority or Logistic Operators
+   */
+  private hasRestrictedAccess(): boolean {
+    const privilegedRoles = ['Port Authority', 'Logistic Operator', 'port_authority', 'logistic_operator'];
+    return privilegedRoles.some(role => this.currentUserRole.toLowerCase().includes(role.toLowerCase()));
+  }
+
 
   private initScene(): void {
     const canvas = this.canvasRef.nativeElement;
@@ -902,7 +961,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       // Highlight the selected object
       this.highlightObject(pickedObject.mesh);
 
-      // Show info panel (without name and position - those are in details)
+      // Store selected object info (but don't show panel yet - wait for "i" key)
       this.selectedObjectInfo = {
         type: pickedObject.type,
         id: pickedObject.id,
@@ -911,18 +970,24 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         details: this.getObjectDetails(pickedObject)
       };
 
-      console.log(`Clicked on ${pickedObject.type}: ${pickedObject.name}`);
+      console.log(`Selected ${pickedObject.type}: ${pickedObject.name} (press 'i' to view info)`);
     } else {
-      // Close info panel if clicking on empty space
-      this.closeInfoPanel();
+      // Clear selection if clicking on empty space
+      this.clearSelection();
+      this.selectedObjectInfo = null;
+      this.infoPanelVisible = false;
     }
   }
 
   /**
    * Get detailed information about an object
+   * US 4.2.3: Filter displayed information based on user role
    */
   private getObjectDetails(obj: any): { [key: string]: any } {
     const details: { [key: string]: any } = {};
+
+    // Check if user has privileged role for restricted information
+    const hasRestrictedAccess = this.hasRestrictedAccess();
 
     if (obj.type === 'vessel') {
       details['Type'] = 'Vessel';
@@ -931,36 +996,38 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       if (obj.data) {
         const notification = obj.data;
 
-        // Vessel identification
+        // General data - always displayed
         details['IMO Number'] = notification.vesselIMO || 'N/A';
         details['Notification ID'] = notification.id || 'N/A';
-
-        // Dock assignment
         details['Assigned Dock'] = notification.assignedDock || 'Anchorage (No dock assigned)';
-
-        // Cargo information
         details['Cargo Type'] = this.getCargoTypeName(notification.cargoType);
         details['Cargo Volume'] = notification.cargoVolume ? `${notification.cargoVolume} TEU` : 'N/A';
 
-        // Schedule
-        if (notification.expectedArrival) {
-          details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
-        }
-        if (notification.expectedDeparture) {
-          details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
-        }
+        // Restricted information - only for Port Authority or Logistic Operators
+        if (hasRestrictedAccess) {
+          // Schedule (ETA/ETD)
+          if (notification.expectedArrival) {
+            details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
+          }
+          if (notification.expectedDeparture) {
+            details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
+          }
 
-        // Status
-        details['Status'] = this.getNotificationStatusName(notification.status);
+          // Status (ongoing operations)
+          details['Status'] = this.getNotificationStatusName(notification.status);
 
-        // Special requirements
-        if (notification.specialRequirements) {
-          details['Special Requirements'] = notification.specialRequirements;
-        }
+          // Special requirements (operational details)
+          if (notification.specialRequirements) {
+            details['Special Requirements'] = notification.specialRequirements;
+          }
 
-        // Organization
-        if (notification.organizationId) {
-          details['Organization ID'] = notification.organizationId;
+          // Organization
+          if (notification.organizationId) {
+            details['Organization ID'] = notification.organizationId;
+          }
+        } else {
+          // Limited information for other users
+          details['Schedule'] = 'Restricted - Port Authority/Logistic Operator only';
         }
       }
 
@@ -1110,6 +1177,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   closeInfoPanel(): void {
     this.clearSelection();
     this.selectedObjectInfo = null;
+    this.infoPanelVisible = false;
   }
 
   /**
