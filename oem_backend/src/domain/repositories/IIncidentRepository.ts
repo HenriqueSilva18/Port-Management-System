@@ -1,0 +1,72 @@
+import { Incident, IncidentStatus } from '../entities/Incident';
+import { IncidentId } from '../value-objects/IncidentId';
+import { VesselVisitExecutionId } from '../value-objects/VesselVisitExecutionId';
+import { Severity } from '../value-objects/Severity';
+import { DateTimeRange } from '../value-objects/DateTimeRange';
+
+/**
+ * Filters for querying incidents
+ */
+export interface IncidentFilters {
+  vesselVisitExecutionId?: VesselVisitExecutionId;
+  incidentTypeId?: string;
+  severity?: Severity;
+  status?: IncidentStatus;
+  occurredAfter?: Date;
+  occurredBefore?: Date;
+}
+
+/**
+ * Pagination parameters
+ */
+export interface Pagination {
+  page: number;
+  limit: number;
+}
+
+/**
+ * Statistics about incident frequency
+ */
+export interface IncidentStatistics {
+  incidentTypeId: string;
+  incidentTypeName: string;
+  count: number;
+  averageSeverity: string;
+}
+
+/**
+ * Repository interface for Incidents
+ * Defines contract for persistence operations
+ * Implementation will be in infrastructure layer
+ */
+export interface IIncidentRepository {
+  /**
+   * Save a new incident
+   */
+  save(incident: Incident): Promise<Incident>;
+
+  /**
+   * Find incident by ID
+   */
+  findById(id: IncidentId): Promise<Incident | null>;
+
+  /**
+   * Find all incidents with optional filters and pagination
+   */
+  findAll(filters?: IncidentFilters, pagination?: Pagination): Promise<Incident[]>;
+
+  /**
+   * Update an existing incident
+   */
+  update(incident: Incident): Promise<Incident>;
+
+  /**
+   * Count total incidents matching filters
+   */
+  count(filters?: IncidentFilters): Promise<number>;
+
+  /**
+   * Get statistics about frequent incidents within a time range
+   */
+  findFrequentIncidents(timeRange: DateTimeRange): Promise<IncidentStatistics[]>;
+}
