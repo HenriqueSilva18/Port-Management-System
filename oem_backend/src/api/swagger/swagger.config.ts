@@ -74,7 +74,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
             plannedOperations: { type: 'array', items: { $ref: '#/components/schemas/PlannedOperation' }, minItems: 1 }
           }
         },
-        
+
         // Vessel Visit Execution Schemas
         ExecutedOperation: {
           type: 'object',
@@ -103,7 +103,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
             updatedAt: { type: 'string', format: 'date-time' }
           }
         },
-        
+
         // Incident Schemas
         Incident: {
           type: 'object',
@@ -130,7 +130,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
             createdAt: { type: 'string', format: 'date-time' }
           }
         },
-        
+
         // Complementary Task Schemas
         ComplementaryTask: {
           type: 'object',
@@ -157,7 +157,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
             createdAt: { type: 'string', format: 'date-time' }
           }
         },
-        
+
         // Error Schemas
         ValidationError: {
           type: 'object',
@@ -269,7 +269,8 @@ const swaggerOptions: swaggerJsdoc.Options = {
   },
   apis: [
     './src/api/routes/*.ts',
-    './src/api/controllers/*.ts'
+    './src/api/controllers/*.ts',
+    './src/loaders/*.ts'
   ]
 };
 

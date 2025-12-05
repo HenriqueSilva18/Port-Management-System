@@ -10,7 +10,36 @@ import { errorHandler } from '../api/middlewares/errorHandler';
 import logger from '../shared/logger/logger';
 
 export default async ({ app }: { app: express.Application }) => {
-    // Health check endpoint (before any middleware)
+    /**
+     * @openapi
+     * /health:
+     *   get:
+     *     tags:
+     *       - Health
+     *     summary: Health check endpoint
+     *     description: Returns the health status of the OEM Backend service
+     *     security: []
+     *     responses:
+     *       200:
+     *         description: Service is healthy
+     *         content:
+     *           application/json:
+     *             schema:
+     *               type: object
+     *               properties:
+     *                 status:
+     *                   type: string
+     *                   example: ok
+     *                 timestamp:
+     *                   type: string
+     *                   format: date-time
+     *                 version:
+     *                   type: string
+     *                   example: 1.0.0
+     *                 service:
+     *                   type: string
+     *                   example: OEM Backend
+     */
     app.get('/health', (req, res) => {
         res.status(200).json({
             status: 'ok',

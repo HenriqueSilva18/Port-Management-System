@@ -52,9 +52,7 @@ const ComplementaryTaskSchema = new Schema<IComplementaryTaskDocument>(
 );
 
 // Indexes for performance
-ComplementaryTaskSchema.index({ vesselVisitExecutionId: 1 });
-ComplementaryTaskSchema.index({ categoryId: 1 });
-ComplementaryTaskSchema.index({ status: 1 });
+// Note: vesselVisitExecutionId, categoryId, and status already have index: true in field definition
 ComplementaryTaskSchema.index({ createdAt: -1 });
 
 // Compound indexes for common queries
