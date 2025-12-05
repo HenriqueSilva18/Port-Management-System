@@ -1,0 +1,9 @@
+# Ignore test execution logs and results generated in root directory
+# (These are temporary test runs)
+/dr_test_*.log
+/dr_test_results_*.json
+
+# Keep all official test results stored in docs/ folder
+# (These are documented evidence)
+!docs/dr_test_*.log
+!docs/dr_test_results_*.json
