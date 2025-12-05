@@ -1,12 +1,11 @@
-# Ignore temporary test results and logs
+# Ignore test results and logs
 test-results/
 *.log
 *.tmp
 
-# Ignore sensitive configuration files (if any)
-*.key
-*.pem
-secrets/
+# Ignore test tokens (security)
+tokens.txt
+.env.test
 
 # Keep documentation
 !docs/
