@@ -7,10 +7,11 @@
 :- consult('wspt.pl').
 :- consult('dspt.pl').
 :- consult('dmst.pl').
+:- consult('genetic.pl').
 
 run_all_tests :-
     write('--- Running All Algorithms ---'), nl,
-    run_and_report('Brute Force (Optimal)', brute_force),
+    % run_and_report('Brute Force (Optimal)', brute_force), % Cuidado se N for grande
     run_and_report('Heuristic: Early Arrival Time (EAT)', heuristic_early_arrival_time),
     run_and_report('Heuristic: Early Departure Time (EDT)', heuristic_early_departure_time),
     run_and_report('Heuristic: Shortest Processing Time (SPT)', heuristic_spt),
@@ -18,6 +19,10 @@ run_all_tests :-
     run_and_report('Heuristic: Weighted Shortest Processing Time (WSPT)', heuristic_wspt),
     run_and_report('Heuristic: Dynamic Shortest Processing Time (DSPT)', heuristic_dspt),
     run_and_report('Heuristic: Dynamic Minimum Slack Time (DMST)', heuristic_dmst),
+    
+    % Algoritmo Genético
+    run_and_report('Genetic Algorithm (GA)', run_genetic),
+    
     write('--- All Tests Finished ---'), nl.
 
 run_and_report(AlgorithmName, Predicate) :-
