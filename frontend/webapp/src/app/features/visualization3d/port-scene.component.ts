@@ -1,4 +1,4 @@
-﻿﻿import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';

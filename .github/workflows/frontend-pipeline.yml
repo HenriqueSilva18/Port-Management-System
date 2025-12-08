@@ -4,12 +4,12 @@ on:
   schedule:
     - cron: '30 2 * * 0' # Corre aos domingos às 02:30 AM
   push:
-    branches: [ main, develop, arqsi ]
+    branches: [ main, develop, arqsi, sgrai ]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
   pull_request:
-    branches: [ main, develop, arqsi ]
+    branches: [ main, develop, arqsi, sgrai ]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
@@ -56,7 +56,7 @@ jobs:
 
       - name: Deploy and Configure Nginx (vs1044)
         # 2. FIX: Condição ajustada para aceitar develop/arqsi
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/arqsi') && success()
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sgrai' || github.ref == 'refs/heads/arqsi') && success()
         env:
           SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
         run: |
