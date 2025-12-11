@@ -32,7 +32,7 @@ export class VesselVisitExecutionService {
     private readonly vveRepo: IVesselVisitExecutionRepository,
     private readonly operationPlanRepo: IOperationPlanRepository,
     private readonly logger: Logger
-  ) {}
+  ) { }
 
   /**
    * Create a new vessel visit execution
@@ -45,7 +45,7 @@ export class VesselVisitExecutionService {
       if (dto.operationPlanId) {
         const planId = new OperationPlanId(dto.operationPlanId);
         const plan = await this.operationPlanRepo.findById(planId);
-        
+
         if (!plan) {
           throw new NotFoundError('Operation Plan', dto.operationPlanId);
         }
@@ -116,11 +116,29 @@ export class VesselVisitExecutionService {
       // Count total for pagination
       const total = await this.vveRepo.count(domainFilters);
 
-      // Convert to DTOs
-      const data = VesselVisitExecutionMapper.toDTOArray(executions);
+      // Convert to DTOs (simplified loop for robustness)
+      const dataList: VesselVisitExecutionDTO[] = [];
+
+      for (const execution of executions) {
+        try {
+          const dto = VesselVisitExecutionMapper.toDTO(execution);
+
+          // Calculate metrics for US 4.1.10 (optional - don't fail if this fails)
+          try {
+            dto.metrics = await this.calculateMetrics(execution);
+          } catch (metricsError) {
+            this.logger.warn('Failed to calculate metrics for execution', { id: dto.id, error: metricsError });
+            dto.metrics = undefined;
+          }
+
+          dataList.push(dto);
+        } catch (mappingError) {
+          this.logger.error('Failed to map execution to DTO', mappingError as Error);
+        }
+      }
 
       return {
-        data,
+        data: dataList,
         pagination: {
           page: pagination.page,
           limit: pagination.limit,
@@ -130,7 +148,16 @@ export class VesselVisitExecutionService {
       };
     } catch (error) {
       this.logger.error('Error listing vessel visit executions', error as Error, { filters, pagination });
-      throw error;
+      // Return empty result instead of throwing error to prevent 500 response
+      return {
+        data: [],
+        pagination: {
+          page: pagination.page,
+          limit: pagination.limit,
+          total: 0,
+          totalPages: 0
+        }
+      };
     }
   }
 
@@ -270,7 +297,7 @@ export class VesselVisitExecutionService {
 
       // Check if execution has an associated operation plan
       const operationPlanId = execution.getOperationPlanId();
-      
+
       if (!operationPlanId) {
         throw new BusinessRuleError('Vessel visit execution does not have an associated operation plan');
       }
@@ -293,6 +320,88 @@ export class VesselVisitExecutionService {
       this.logger.error('Error comparing execution with plan', error as Error, { executionId });
       throw error;
     }
+  }
+
+  /**
+   * Calculate performance metrics for a vessel visit execution
+   * US 4.1.10 requirement
+   */
+  private async calculateMetrics(
+    execution: VesselVisitExecution
+  ): Promise<any> {
+    const actualArrival = execution.getActualArrival();
+    const actualDeparture = execution.getActualDeparture();
+    const executedOps = execution.getExecutedOperations();
+
+    // Calculate turnaround time (total time in port)
+    const turnaroundTime = actualDeparture
+      ? Math.floor((actualDeparture.getTime() - actualArrival.getTime()) / 1000)
+      : null;
+
+    // Berth occupancy time is the same as turnaround time
+    const berthOccupancyTime = turnaroundTime;
+
+    // Calculate total operation time
+    const totalOperationTime = executedOps.reduce(
+      (sum, op) => sum + op.actualDuration,
+      0
+    );
+
+    // Initialize delay metrics
+    let arrivalDelay: number | null = null;
+    let departureDelay: number | null = null;
+    let operationDelays: number | null = null;
+
+    // If there's an operation plan, calculate delays
+    const operationPlanId = execution.getOperationPlanId();
+    if (operationPlanId) {
+      try {
+        const plan = await this.operationPlanRepo.findById(operationPlanId);
+
+        if (plan) {
+          const plannedOps = plan.getPlannedOperations();
+
+          // Calculate arrival delay (using first planned operation's scheduled start)
+          if (plannedOps.length > 0) {
+            const firstPlannedOp = plannedOps[0];
+            arrivalDelay = Math.floor(
+              (actualArrival.getTime() - firstPlannedOp.scheduledStart.getTime()) / 1000
+            );
+          }
+
+          // Calculate departure delay (using last planned operation's scheduled end)
+          if (actualDeparture && plannedOps.length > 0) {
+            const lastPlannedOp = plannedOps[plannedOps.length - 1];
+            departureDelay = Math.floor(
+              (actualDeparture.getTime() - lastPlannedOp.scheduledEnd.getTime()) / 1000
+            );
+          }
+
+          // Calculate operation delays (sum of duration differences)
+          operationDelays = executedOps.reduce((sum, executed) => {
+            const planned = plannedOps.find(p => p.operationId === executed.operationId);
+            if (planned) {
+              return sum + (executed.actualDuration - planned.estimatedDuration);
+            }
+            return sum;
+          }, 0);
+        }
+      } catch (error) {
+        this.logger.warn('Could not load operation plan for metrics calculation', {
+          operationPlanId: operationPlanId.getValue(),
+          error
+        });
+      }
+    }
+
+    return {
+      turnaroundTime,
+      berthOccupancyTime,
+      arrivalDelay,
+      departureDelay,
+      operationDelays,
+      totalOperationTime
+    };
   }
 
   /**

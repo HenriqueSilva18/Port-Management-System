@@ -62,6 +62,19 @@ export interface RecordDepartureDTO {
 }
 
 /**
+ * Execution metrics DTO
+ * Performance metrics for vessel visit execution (US 4.1.10)
+ */
+export interface ExecutionMetricsDTO {
+  turnaroundTime: number | null; // in seconds (actualDeparture - actualArrival)
+  berthOccupancyTime: number | null; // in seconds (same as turnaround time)
+  arrivalDelay: number | null; // in seconds (actualArrival - plannedArrival, requires operation plan)
+  departureDelay: number | null; // in seconds (actualDeparture - plannedDeparture, requires operation plan)
+  operationDelays: number | null; // in seconds (sum of actual - estimated durations, requires operation plan)
+  totalOperationTime: number; // in seconds (sum of all executed operation durations)
+}
+
+/**
  * Complete vessel visit execution DTO (response)
  */
 export interface VesselVisitExecutionDTO {
@@ -74,6 +87,7 @@ export interface VesselVisitExecutionDTO {
   status: ExecutionStatusDTO;
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string
+  metrics?: ExecutionMetricsDTO; // Optional metrics (calculated on demand)
 }
 
 /**

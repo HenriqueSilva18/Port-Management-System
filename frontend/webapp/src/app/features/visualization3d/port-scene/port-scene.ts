@@ -92,7 +92,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (this.statusPollingSubscription) {
       this.statusPollingSubscription.unsubscribe();
     }
-    
+
     // Clean up resources when component is destroyed
     if (this.uiControls) {
       this.uiControls.dispose();
@@ -810,7 +810,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
    */
   private startStatusPolling(): void {
     console.log('Starting vessel status polling...');
-    
+
     this.statusPollingSubscription = this.vesselStatusService.startPolling().subscribe({
       next: (statusMap) => {
         // Update vessel visual indicators based on status
@@ -842,7 +842,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       // Show tooltip for vessel
       const notificationId = pickedObject.id;
       const statusInfo = this.vesselStatusService.getVesselStatus(notificationId);
-      
+
       if (statusInfo) {
         this.tooltipVisible = true;
         this.tooltipX = event.clientX + 15;
@@ -2586,5 +2586,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     tree.add(foliage);
 
     return tree;
+  }
+
+  /**
+   * Toggle the control panel collapsed state
+   */
+  toggleControlPanel(): void {
+    this.controlPanelCollapsed = !this.controlPanelCollapsed;
   }
 }

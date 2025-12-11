@@ -1,0 +1,152 @@
+<div class="vve-search-container">
+  <div class="page-header">
+    <h1>Vessel Visit Executions</h1>
+    <p class="subtitle">Search and review execution history and performance metrics</p>
+  </div>
+
+  <!-- Filter Panel -->
+  <div class="filter-panel" [class.collapsed]="filterPanelCollapsed">
+    <div class="panel-header">
+      <h2>Filters</h2>
+      <button class="toggle-btn" (click)="toggleFilterPanel()" [title]="filterPanelCollapsed ? 'Expand filters' : 'Collapse filters'">
+        {{ filterPanelCollapsed ? '▼' : '▲' }}
+      </button>
+    </div>
+
+    <div class="panel-content" *ngIf="!filterPanelCollapsed">
+      <div class="filter-grid">
+        <div class="filter-field">
+          <label for="vesselId">Vessel ID</label>
+          <input
+            type="text"
+            id="vesselId"
+            [(ngModel)]="vesselIdInput"
+            placeholder="Enter vessel ID"
+            (keyup.enter)="search()"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label for="arrivalAfter">Arrival After</label>
+          <input
+            type="date"
+            id="arrivalAfter"
+            [(ngModel)]="arrivalAfterInput"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label for="arrivalBefore">Arrival Before</label>
+          <input
+            type="date"
+            id="arrivalBefore"
+            [(ngModel)]="arrivalBeforeInput"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label for="status">Status</label>
+          <select id="status" [(ngModel)]="statusInput">
+            <option value="">All Statuses</option>
+            <option [value]="ExecutionStatus.IN_PROGRESS">In Progress</option>
+            <option [value]="ExecutionStatus.COMPLETED">Completed</option>
+            <option [value]="ExecutionStatus.CANCELLED">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-primary" (click)="search()" [disabled]="loading">
+          <span *ngIf="!loading">Search</span>
+          <span *ngIf="loading">Searching...</span>
+        </button>
+        <button class="btn btn-secondary" (click)="clearFilters()" [disabled]="loading">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <!-- Results Table -->
+  <div class="results-section">
+    <div class="results-header">
+      <h2>Results</h2>
+      <span class="record-count">{{ totalRecords }} record(s) found</span>
+    </div>
+
+    <div class="table-container" *ngIf="!loading && executions.length > 0">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>VVE ID</th>
+            <th>Vessel ID</th>
+            <th>Actual Arrival</th>
+            <th>Actual Departure</th>
+            <th>Status</th>
+            <th>Turnaround Time</th>
+            <th>Arrival Delay</th>
+            <th>Departure Delay</th>
+            <th>Operations</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let execution of executions">
+            <td>{{ execution.id }}</td>
+            <td>{{ execution.vesselId }}</td>
+            <td>{{ execution.actualArrival | date:'short' }}</td>
+            <td>{{ execution.actualDeparture ? (execution.actualDeparture | date:'short') : 'N/A' }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(execution.status)">
+                {{ execution.status }}
+              </span>
+            </td>
+            <td>{{ formatDuration(execution.metrics?.turnaroundTime ?? null) }}</td>
+            <td [class.delay-positive]="(execution.metrics?.arrivalDelay ?? 0) > 0" 
+                [class.delay-negative]="(execution.metrics?.arrivalDelay ?? 0) < 0">
+              {{ formatDelay(execution.metrics?.arrivalDelay ?? null) }}
+            </td>
+            <td [class.delay-positive]="(execution.metrics?.departureDelay ?? 0) > 0"
+                [class.delay-negative]="(execution.metrics?.departureDelay ?? 0) < 0">
+              {{ formatDelay(execution.metrics?.departureDelay ?? null) }}
+            </td>
+            <td>{{ execution.executedOperations.length }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="no-results" *ngIf="!loading && executions.length === 0">
+      <p>No vessel visit executions found matching your criteria.</p>
+    </div>
+
+    <div class="loading-spinner" *ngIf="loading">
+      <p>Loading...</p>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button 
+        class="btn btn-sm" 
+        (click)="goToPage(currentPage - 1)" 
+        [disabled]="currentPage === 1 || loading">
+        Previous
+      </button>
+      
+      <span class="page-info">
+        Page {{ currentPage }} of {{ totalPages }}
+      </span>
+      
+      <button 
+        class="btn btn-sm" 
+        (click)="goToPage(currentPage + 1)" 
+        [disabled]="currentPage === totalPages || loading">
+        Next
+      </button>
+    </div>
+  </div>
+</div>

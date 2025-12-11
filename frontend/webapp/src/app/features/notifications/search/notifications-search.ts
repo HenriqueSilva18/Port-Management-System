@@ -88,7 +88,7 @@ export class NotificationsSearch implements OnInit {
 		NotificationStatus.Rejected,
 		NotificationStatus.Withdrawn
 	];
-	
+
 	// --- Expose NotificationStatus for template ---
 	NotificationStatus = NotificationStatus;
 

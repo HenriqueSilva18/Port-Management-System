@@ -1,5 +1,5 @@
 ﻿import { OpenIdConfiguration } from 'angular-auth-oidc-client';
-import {environment} from '../environments/environment';
+import { environment } from '../environments/environment';
 
 export const authConfig /* : OpenIdConfiguration */ = {
   authority: import.meta.env.NG_APP_KEYCLOAK_AUTHORITY,
@@ -12,5 +12,7 @@ export const authConfig /* : OpenIdConfiguration */ = {
   useRefreshToken: true,
   renewTimeBeforeTokenExpiresInSeconds: 60,
 
-  secureRoutes: ['/api', environment.apiBaseUrl],
+  // Include both main backend and OEM backend for JWT token injection
+  secureRoutes: ['/api', environment.apiBaseUrl, environment.oemBackendUrl],
 };
+

@@ -321,6 +321,16 @@ export const routes: Routes = [
 				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
 			},
 
+			// --- VVE SEARCH (US 4.1.10) ---
+			{
+				path: 'vve-search',
+				loadComponent: () =>
+					import('./features/vve-search/vve-search.component')
+						.then(m => m.VveSearchComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+			},
+
 			// --- VISUALIZATION ---
 			{
 				path: 'visualization3d',
@@ -390,5 +400,5 @@ export const routes: Routes = [
 				.then(m => m.ActivateComponent)
 	},
 
-  { path: '**', redirectTo: '' }
+	{ path: '**', redirectTo: '' }
 ];
