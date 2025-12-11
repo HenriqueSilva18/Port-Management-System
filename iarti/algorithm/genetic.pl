@@ -1,11 +1,16 @@
-﻿:-dynamic generations/1.
-:-dynamic population/1.
-:-dynamic prob_crossover/1.
-:-dynamic prob_mutation/1.
+﻿:- module(genetic, [run_genetic/2]).
 
-:- consult('common.pl').
+:- dynamic generations/1.
+:- dynamic population/1.
+:- dynamic prob_crossover/1.
+:- dynamic prob_mutation/1.
+:- dynamic vessel/5.
+:- dynamic vessels/1.
 
-vessels(10).
+% :- consult('common.pl').
+:- include('common.pl').  % Include predicates from common into this module
+
+% vessels(10). % Removed static fact
 
 % parameters initialization
 initialize:-write('Number of new generations: '),read(NG), 			
