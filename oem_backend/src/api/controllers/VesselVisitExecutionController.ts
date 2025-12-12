@@ -24,6 +24,7 @@ export class VesselVisitExecutionController {
    *     tags: [Vessel Visit Executions]
    *     security:
    *       - bearerAuth: []
+   *     description: Creates a new VVE. Requires LOGISTICS_OPERATOR or ADMIN role.
    *     requestBody:
    *       required: true
    *       content:
@@ -53,6 +54,8 @@ export class VesselVisitExecutionController {
    *         $ref: '#/components/responses/ValidationError'
    *       401:
    *         $ref: '#/components/responses/UnauthorizedError'
+   *       403:
+   *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
    *       500:
    *         $ref: '#/components/responses/InternalServerError'
    */
@@ -75,6 +78,7 @@ export class VesselVisitExecutionController {
    *     tags: [Vessel Visit Executions]
    *     security:
    *       - bearerAuth: []
+   *     description: Get vessel visit execution by ID. Requires LOGISTICS_OPERATOR or ADMIN role.
    *     parameters:
    *       - in: path
    *         name: id
@@ -91,6 +95,8 @@ export class VesselVisitExecutionController {
    *               $ref: '#/components/schemas/VesselVisitExecution'
    *       401:
    *         $ref: '#/components/responses/UnauthorizedError'
+   *       403:
+   *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
    *       404:
    *         $ref: '#/components/responses/NotFoundError'
    *       500:
@@ -115,6 +121,7 @@ export class VesselVisitExecutionController {
    *     tags: [Vessel Visit Executions]
    *     security:
    *       - bearerAuth: []
+   *     description: List vessel visit executions with filters and pagination. Requires LOGISTICS_OPERATOR or ADMIN role.
    *     parameters:
    *       - in: query
    *         name: vesselId
@@ -177,6 +184,8 @@ export class VesselVisitExecutionController {
    *                     totalPages: { type: integer }
    *       401:
    *         $ref: '#/components/responses/UnauthorizedError'
+   *       403:
+   *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
    *       500:
    *         $ref: '#/components/responses/InternalServerError'
    */
@@ -211,6 +220,7 @@ export class VesselVisitExecutionController {
    *     tags: [Vessel Visit Executions]
    *     security:
    *       - bearerAuth: []
+   *     description: Updates a VVE. Requires LOGISTICS_OPERATOR or ADMIN role.
    *     parameters:
    *       - in: path
    *         name: id
@@ -243,6 +253,8 @@ export class VesselVisitExecutionController {
    *         $ref: '#/components/responses/ValidationError'
    *       401:
    *         $ref: '#/components/responses/UnauthorizedError'
+   *       403:
+   *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
    *       404:
    *         $ref: '#/components/responses/NotFoundError'
    *       500:
@@ -262,47 +274,50 @@ export class VesselVisitExecutionController {
   };
 
   /**
-   * @swagger
-   * /api/vessel-visit-executions/{id}/arrival:
-   *   post:
-   *     summary: Record arrival time
-   *     tags: [Vessel Visit Executions]
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         schema:
-   *           type: string
-   *         required: true
-   *         description: VVE ID
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required: [arrivalTime]
-   *             properties:
-   *               arrivalTime:
-   *                 type: string
-   *                 format: date-time
-   *     responses:
-   *       200:
-   *         description: Arrival recorded successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/VesselVisitExecution'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       401:
-   *         $ref: '#/components/responses/UnauthorizedError'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/InternalServerError'
-   */
+  * @swagger
+  * /api/vessel-visit-executions/{id}/arrival:
+  *   post:
+  *     summary: Record arrival time
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Records arrival time. Requires LOGISTICS_OPERATOR or ADMIN role.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     requestBody:
+  *       required: true
+  *       content:
+  *         application/json:
+  *           schema:
+  *             type: object
+  *             required: [arrivalTime]
+  *             properties:
+  *               arrivalTime:
+  *                 type: string
+  *                 format: date-time
+  *     responses:
+  *       200:
+  *         description: Arrival recorded successfully
+  *         content:
+  *           application/json:
+  *             schema:
+  *               $ref: '#/components/schemas/VesselVisitExecution'
+  *       400:
+  *         $ref: '#/components/responses/ValidationError'
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
   recordArrival = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = req.params;
@@ -317,47 +332,50 @@ export class VesselVisitExecutionController {
   };
 
   /**
-   * @swagger
-   * /api/vessel-visit-executions/{id}/departure:
-   *   post:
-   *     summary: Record departure time
-   *     tags: [Vessel Visit Executions]
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         schema:
-   *           type: string
-   *         required: true
-   *         description: VVE ID
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             type: object
-   *             required: [departureTime]
-   *             properties:
-   *               departureTime:
-   *                 type: string
-   *                 format: date-time
-   *     responses:
-   *       200:
-   *         description: Departure recorded successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/VesselVisitExecution'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       401:
-   *         $ref: '#/components/responses/UnauthorizedError'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/InternalServerError'
-   */
+  * @swagger
+  * /api/vessel-visit-executions/{id}/departure:
+  *   post:
+  *     summary: Record departure time
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Records departure time. Requires LOGISTICS_OPERATOR or ADMIN role.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     requestBody:
+  *       required: true
+  *       content:
+  *         application/json:
+  *           schema:
+  *             type: object
+  *             required: [departureTime]
+  *             properties:
+  *               departureTime:
+  *                 type: string
+  *                 format: date-time
+  *     responses:
+  *       200:
+  *         description: Departure recorded successfully
+  *         content:
+  *           application/json:
+  *             schema:
+  *               $ref: '#/components/schemas/VesselVisitExecution'
+  *       400:
+  *         $ref: '#/components/responses/ValidationError'
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
   recordDeparture = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = req.params;
@@ -372,39 +390,42 @@ export class VesselVisitExecutionController {
   };
 
   /**
-   * @swagger
-   * /api/vessel-visit-executions/{id}/compare-plan:
-   *   get:
-   *     summary: Compare execution with operation plan
-   *     tags: [Vessel Visit Executions]
-   *     security:
-   *       - bearerAuth: []
-   *     parameters:
-   *       - in: path
-   *         name: id
-   *         schema:
-   *           type: string
-   *         required: true
-   *         description: VVE ID
-   *     responses:
-   *       200:
-   *         description: Comparison result
-   *         content:
-   *           application/json:
-   *             schema:
-   *               type: object
-   *               properties:
-   *                 vveId: { type: string }
-   *                 operationPlanId: { type: string }
-   *                 delays: { type: object }
-   *                 deviations: { type: array }
-   *       401:
-   *         $ref: '#/components/responses/UnauthorizedError'
-   *       404:
-   *         $ref: '#/components/responses/NotFoundError'
-   *       500:
-   *         $ref: '#/components/responses/InternalServerError'
-   */
+  * @swagger
+  * /api/vessel-visit-executions/{id}/compare-plan:
+  *   get:
+  *     summary: Compare execution with operation plan
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Compares VVE with its Operation Plan. Requires LOGISTICS_OPERATOR or ADMIN role.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     responses:
+  *       200:
+  *         description: Comparison result
+  *         content:
+  *           application/json:
+  *             schema:
+  *               type: object
+  *               properties:
+  *                 vveId: { type: string }
+  *                 operationPlanId: { type: string }
+  *                 delays: { type: object }
+  *                 deviations: { type: array }
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
   compareWithPlan = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = req.params;

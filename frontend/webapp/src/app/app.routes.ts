@@ -328,7 +328,7 @@ export const routes: Routes = [
 					import('./features/vve-search/vve-search.component')
 						.then(m => m.VveSearchComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR'] }
 			},
 
 			// --- VISUALIZATION ---

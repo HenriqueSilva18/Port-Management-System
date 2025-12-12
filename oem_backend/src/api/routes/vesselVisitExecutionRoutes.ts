@@ -88,11 +88,12 @@ export default (app: Router) => {
   /**
    * @route   GET /api/vessel-visit-executions
    * @desc    List all vessel visit executions with filters and pagination
-   * @access  Private (All authenticated users)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
    */
   route.get(
     '/',
     jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     validateQuery(listQuerySchema),
     controller.list
   );
@@ -100,11 +101,12 @@ export default (app: Router) => {
   /**
    * @route   GET /api/vessel-visit-executions/:id
    * @desc    Get vessel visit execution by ID
-   * @access  Private (All authenticated users)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
    */
   route.get(
     '/:id',
     jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     validateParams(idParamSchema),
     controller.getById
   );
@@ -154,11 +156,12 @@ export default (app: Router) => {
   /**
    * @route   GET /api/vessel-visit-executions/:id/compare-plan
    * @desc    Compare execution with operation plan
-   * @access  Private (All authenticated users)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
    */
   route.get(
     '/:id/compare-plan',
     jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     validateParams(idParamSchema),
     controller.compareWithPlan
   );
