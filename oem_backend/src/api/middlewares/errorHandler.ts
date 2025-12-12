@@ -31,9 +31,9 @@ export const errorHandler = (
   next: NextFunction
 ): void => {
   // Extract correlation ID from request headers
-  const correlationId = req.headers['x-correlation-id'] as string || 
-                        req.headers['x-request-id'] as string ||
-                        'unknown';
+  const correlationId = req.headers['x-correlation-id'] as string ||
+    req.headers['x-request-id'] as string ||
+    'unknown';
 
   // Log error with full context
   logger.error('Error occurred', err, {
@@ -99,9 +99,14 @@ export const errorHandler = (
 
   // Handle Mongoose validation errors
   if (err.name === 'ValidationError' && 'errors' in err) {
+    // Extract error messages
+    const messages = Object.values((err as any).errors).map((e: any) => e.message).join('; ');
+
+    console.error('[DEBUG] Mongoose Validation Error:', JSON.stringify((err as any).errors, null, 2));
+
     const response: ErrorResponse = {
       error: 'Validation Error',
-      message: 'Invalid data provided',
+      message: `Invalid data provided: ${messages}`,
       details: (err as any).errors,
     };
     res.status(400).json(response);

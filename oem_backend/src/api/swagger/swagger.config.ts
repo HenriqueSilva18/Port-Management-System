@@ -160,6 +160,79 @@ generatedSpec.components.responses.InternalServerError = {
     }
 };
 
+// Scheduling Schemas
+generatedSpec.components.schemas.ResourceAssignment = {
+    type: 'object',
+    properties: {
+        resourceId: { type: 'string', example: 'CRANE-001' },
+        resourceType: { type: 'string', enum: ['CRANE', 'TUGBOAT', 'PILOT', 'WORKER_TEAM'] },
+        resourceName: { type: 'string', example: 'Gantry Crane 1' },
+        assignedFrom: { type: 'string', format: 'date-time' },
+        assignedTo: { type: 'string', format: 'date-time' },
+        quantity: { type: 'integer', example: 1 },
+        operationId: { type: 'string', example: 'OP-VVN-001-CARGO-001' }
+    }
+};
+
+generatedSpec.components.schemas.VvnSummary = {
+    type: 'object',
+    properties: {
+        vvnId: { type: 'string', example: 'VVN-001' },
+        vesselId: { type: 'string', example: 'IMO1234567' },
+        vesselName: { type: 'string', example: 'MV Atlantic Star' },
+        estimatedArrival: { type: 'string', format: 'date-time' },
+        estimatedDeparture: { type: 'string', format: 'date-time' },
+        berthId: { type: 'string', example: 'BERTH-A1' }
+    }
+};
+
+generatedSpec.components.schemas.ScheduledPlannedOperation = {
+    type: 'object',
+    properties: {
+        operationId: { type: 'string', example: 'OP-VVN-001-CARGO-001' },
+        cargoType: { type: 'string', example: 'CONTAINERS' },
+        quantity: { type: 'integer', example: 500 },
+        estimatedDuration: { type: 'integer', example: 7200, description: 'Duration in seconds' },
+        assignedResources: { type: 'array', items: { type: 'string' }, example: ['CRANE-001', 'WORKERS-001'] },
+        scheduledStart: { type: 'string', format: 'date-time' },
+        scheduledEnd: { type: 'string', format: 'date-time' }
+    }
+};
+
+generatedSpec.components.schemas.PlanMetadata = {
+    type: 'object',
+    properties: {
+        creationDate: { type: 'string', format: 'date-time' },
+        author: { type: 'string', example: 'Operator Name' },
+        authorId: { type: 'string', example: 'user-123' },
+        algorithmUsed: { type: 'string', enum: ['simple', 'optimal'], example: 'simple' }
+    }
+};
+
+generatedSpec.components.schemas.GeneratePlanResponse = {
+    type: 'object',
+    properties: {
+        id: { type: 'string', example: 'SCHED-ABC12345' },
+        targetDate: { type: 'string', format: 'date-time' },
+        vvnCount: { type: 'integer', example: 3 },
+        vvnSummaries: { type: 'array', items: { $ref: '#/components/schemas/VvnSummary' } },
+        plannedOperations: { type: 'array', items: { $ref: '#/components/schemas/ScheduledPlannedOperation' } },
+        resourceAssignments: { type: 'array', items: { $ref: '#/components/schemas/ResourceAssignment' } },
+        metadata: { $ref: '#/components/schemas/PlanMetadata' },
+        warnings: { type: 'array', items: { type: 'string' } }
+    }
+};
+
+generatedSpec.components.schemas.SavePlanResponse = {
+    type: 'object',
+    properties: {
+        success: { type: 'boolean', example: true },
+        savedPlanId: { type: 'string', example: 'OPL0000001' },
+        message: { type: 'string', example: 'Operation plan saved successfully' },
+        savedAt: { type: 'string', format: 'date-time' }
+    }
+};
+
 export const swaggerSpec = generatedSpec;
 
 export const swaggerUiOptions: swaggerUi.SwaggerUiOptions = {

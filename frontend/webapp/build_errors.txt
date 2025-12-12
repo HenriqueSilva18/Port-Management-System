@@ -1,0 +1,70 @@
+---------------------------------
+- Root directory:  C:\Users\Jose\Documents\Projects\LEI-SEM5-PI-2025-26-3DH-04\frontend\webapp
+- Working directory:  C:\Users\Jose\Documents\Projects\LEI-SEM5-PI-2025-26-3DH-04\frontend\webapp
+- Files: .env
+- Environment: development
+- Environment files: 
+ Γ£ö C:\Users\Jose\Documents\Projects\LEI-SEM5-PI-2025-26-3DH-04\frontend\webapp\.env
+- Environment variables: NG_APP 
+ Γ£ö NG_APP_KEYCLOAK_AUTHORITY
+ Γ£ö NG_APP_KEYCLOAK_CLIENT_ID
+ Γ£ö NG_APP_KEYCLOAK_SCOPE
+---------------------------------
+
+[33mΓ¥»[39m Building...
+[32mΓ£ö[39m Building...
+[1mInitial chunk files[22m[2m | [22m[1mNames[22m                         [2m | [22m [1mRaw size[22m
+[32mmain.js[39m            [2m | [22m[2mmain[22m                          [2m | [22m  [36m2.32 MB[39m[2m | [22m
+[32mchunk-OFHQIFE4.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m1.20 MB[39m[2m | [22m
+[32mchunk-M5YUMIK6.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m228.60 kB[39m[2m | [22m
+[32mchunk-7MIU4CHE.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m216.31 kB[39m[2m | [22m
+[32mchunk-75KSSTSE.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m176.44 kB[39m[2m | [22m
+[32mchunk-HAJYBOYD.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m110.80 kB[39m[2m | [22m
+[32mpolyfills.js[39m       [2m | [22m[2mpolyfills[22m                     [2m | [22m [36m89.77 kB[39m[2m | [22m
+[32mstyles.css[39m         [2m | [22m[2mstyles[22m                        [2m | [22m [36m64.49 kB[39m[2m | [22m
+[32mchunk-XTFF3OHE.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m58.44 kB[39m[2m | [22m
+[32mchunk-RXPLRDFO.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m57.23 kB[39m[2m | [22m
+[32mchunk-SR2NX7BX.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m44.40 kB[39m[2m | [22m
+[32mchunk-ZB6QGWMZ.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m35.62 kB[39m[2m | [22m
+[32mchunk-VS73KLGX.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m19.10 kB[39m[2m | [22m
+[32mchunk-BNVDDA3R.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m10.55 kB[39m[2m | [22m
+[32mchunk-4OLWXBRK.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m6.63 kB[39m[2m | [22m
+[32mchunk-7QTWXSML.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m4.91 kB[39m[2m | [22m
+[32mchunk-KVHSQ3Z3.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m3.73 kB[39m[2m | [22m
+[32mchunk-TA4AFPLM.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m3.71 kB[39m[2m | [22m
+[32mchunk-MN5Q4YYD.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m3.36 kB[39m[2m | [22m
+[32mchunk-CACFZ44M.js[39m  [2m | [22m[2m-[22m                             [2m | [22m  [36m2.75 kB[39m[2m | [22m
+[32mchunk-MVUALTHH.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m865 bytes[39m[2m | [22m
+[32mchunk-IZLHERKX.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m764 bytes[39m[2m | [22m
+[32mchunk-A6CW3FJT.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m634 bytes[39m[2m | [22m
+[32mchunk-2AAO3E6J.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m527 bytes[39m[2m | [22m
+[32mchunk-TSZCL6U4.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m310 bytes[39m[2m | [22m
+[32mchunk-6CGSG62C.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m278 bytes[39m[2m | [22m
+[32mchunk-UDUC7O5A.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m275 bytes[39m[2m | [22m
+[32mchunk-3X7O2ACE.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m270 bytes[39m[2m | [22m
+[32mchunk-GBGKIYBQ.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m260 bytes[39m[2m | [22m
+
+[1m [22m                  [2m | [22m[1mInitial total[22m                 [2m | [22m  [1m4.65 MB[22m
+
+[1mLazy chunk files[22m   [2m | [22m[1mNames[22m                         [2m | [22m [1mRaw size[22m
+[32mchunk-A2CN24LJ.js[39m  [2m | [22m[2moperation-plans-list-component[22m[2m | [22m[36m565.92 kB[39m[2m | [22m
+[32mchunk-TVN6VHLI.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m290.24 kB[39m[2m | [22m
+[32mchunk-C5W5UBFZ.js[39m  [2m | [22m[2mnotification-create[22m           [2m | [22m[36m238.06 kB[39m[2m | [22m
+[32mchunk-VRANKNFI.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m204.24 kB[39m[2m | [22m
+[32mchunk-CBTTEYFA.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m159.43 kB[39m[2m | [22m
+[32mchunk-6D4YIR5T.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m138.36 kB[39m[2m | [22m
+[32mchunk-G4SSROL3.js[39m  [2m | [22m[2m-[22m                             [2m | [22m[36m105.18 kB[39m[2m | [22m
+[32mchunk-BNNQXQO7.js[39m  [2m | [22m[2mcomplete-activation-component[22m [2m | [22m[36m101.34 kB[39m[2m | [22m
+[32mchunk-IZPX6LQI.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m65.81 kB[39m[2m | [22m
+[32mchunk-MNRNSUNF.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m60.51 kB[39m[2m | [22m
+[32mchunk-RVHX4U3H.js[39m  [2m | [22m[2mnotifications-review[22m          [2m | [22m [36m51.91 kB[39m[2m | [22m
+[32mchunk-5CTJBX3L.js[39m  [2m | [22m[2mnotifications-search[22m          [2m | [22m [36m46.66 kB[39m[2m | [22m
+[32mchunk-MSOZQNMF.js[39m  [2m | [22m[2m-[22m                             [2m | [22m [36m46.53 kB[39m[2m | [22m
+[32mchunk-N4MKVEO5.js[39m  [2m | [22m[2morganizations-create[22m          [2m | [22m [36m41.86 kB[39m[2m | [22m
+[32mchunk-5FZC2AB7.js[39m  [2m | [22m[2mdocks-update[22m                  [2m | [22m [36m40.05 kB[39m[2m | [22m
+[2m...and 55 more lazy chunks files. Use "--verbose" to show all the files.[22m
+
+Application bundle generation complete. [13.007 seconds] - 2025-12-12T13:33:58.782Z
+
+Output location: C:\Users\Jose\Documents\Projects\LEI-SEM5-PI-2025-26-3DH-04\frontend\webapp\dist\webapp
+

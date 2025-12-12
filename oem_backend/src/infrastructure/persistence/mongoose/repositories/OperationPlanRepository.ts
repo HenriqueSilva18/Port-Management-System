@@ -24,7 +24,7 @@ export class OperationPlanRepository implements IOperationPlanRepository {
     try {
       const document = this.toDocument(plan);
       const savedDoc = await OperationPlanModel.create(document);
-      
+
       logger.info('Operation plan saved', {
         id: savedDoc._id,
         vesselVisitId: savedDoc.vesselVisitId,
@@ -195,9 +195,21 @@ export class OperationPlanRepository implements IOperationPlanRepository {
    * Convert domain entity to Mongoose document
    */
   private toDocument(plan: OperationPlan): Partial<IOperationPlanDocument> {
+    const metadata = plan.getMetadata();
+
     return {
       _id: plan.getId().getValue(),
+      targetDate: plan.getTargetDate(),
       vesselVisitId: plan.getVesselVisitId(),
+      vvnCount: plan.getVvnCount(),
+      vvnSummaries: plan.getVvnSummaries().map(v => ({
+        vvnId: v.vvnId,
+        vesselId: v.vesselId,
+        vesselName: v.vesselName,
+        estimatedArrival: v.estimatedArrival,
+        estimatedDeparture: v.estimatedDeparture,
+        berthId: v.berthId
+      })),
       plannedOperations: plan.getPlannedOperations().map((op) => ({
         operationId: op.operationId,
         cargoType: op.cargoType,
@@ -207,6 +219,12 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         scheduledStart: op.scheduledStart,
         scheduledEnd: op.scheduledEnd,
       })),
+      metadata: {
+        creationDate: metadata.creationDate,
+        author: metadata.author,
+        authorId: metadata.authorId,
+        algorithmUsed: metadata.algorithmUsed
+      },
       createdAt: plan.getCreatedAt(),
       updatedAt: plan.getUpdatedAt(),
     };
@@ -228,8 +246,24 @@ export class OperationPlanRepository implements IOperationPlanRepository {
 
     return new OperationPlan({
       id: new OperationPlanId(document._id.toString()),
+      targetDate: new Date(document.targetDate),
       vesselVisitId: document.vesselVisitId,
+      vvnCount: document.vvnCount,
+      vvnSummaries: document.vvnSummaries?.map(v => ({
+        vvnId: v.vvnId,
+        vesselId: v.vesselId,
+        vesselName: v.vesselName,
+        estimatedArrival: new Date(v.estimatedArrival),
+        estimatedDeparture: new Date(v.estimatedDeparture),
+        berthId: v.berthId
+      })) || [],
       plannedOperations,
+      metadata: {
+        creationDate: new Date(document.metadata.creationDate),
+        author: document.metadata.author,
+        authorId: document.metadata.authorId,
+        algorithmUsed: document.metadata.algorithmUsed
+      },
       createdAt: new Date(document.createdAt),
       updatedAt: new Date(document.updatedAt),
     });

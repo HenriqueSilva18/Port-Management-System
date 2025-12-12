@@ -16,9 +16,19 @@ export class OperationPlanMapper {
    * Convert domain entity to DTO
    */
   static toDTO(entity: OperationPlan): OperationPlanDTO {
+    const metadata = entity.getMetadata();
+
     return {
       id: entity.getId().getValue(),
       vesselVisitId: entity.getVesselVisitId(),
+      targetDate: entity.getTargetDate().toISOString(),
+      metadata: {
+        creationDate: metadata.creationDate.toISOString(),
+        author: metadata.author,
+        authorId: metadata.authorId,
+        algorithmUsed: metadata.algorithmUsed
+      },
+      vvnCount: entity.getVvnCount(),
       plannedOperations: entity.getPlannedOperations().map(op => this.plannedOperationToDTO(op)),
       createdAt: entity.getCreatedAt().toISOString(),
       updatedAt: entity.getUpdatedAt().toISOString()
@@ -32,6 +42,13 @@ export class OperationPlanMapper {
     return new OperationPlan({
       id,
       vesselVisitId: dto.vesselVisitId,
+      targetDate: new Date(dto.targetDate),
+      metadata: {
+        creationDate: new Date(dto.metadata.creationDate),
+        author: dto.metadata.author,
+        authorId: dto.metadata.authorId,
+        algorithmUsed: dto.metadata.algorithmUsed
+      },
       plannedOperations: dto.plannedOperations.map(op => this.plannedOperationToDomain(op))
     });
   }

@@ -35,6 +35,8 @@ class EnvironmentConfig {
 
   // Optional External Services
   public readonly MASTER_DATA_API_URL?: string;
+  public readonly VVN_API_URL?: string;
+  public readonly OEM_API_URL?: string;
 
   private constructor() {
     // Load and validate required environment variables
@@ -57,6 +59,8 @@ class EnvironmentConfig {
 
     // Optional
     this.MASTER_DATA_API_URL = process.env.MASTER_DATA_API_URL;
+    this.VVN_API_URL = process.env.VVN_API_URL;
+    this.OEM_API_URL = process.env.OEM_API_URL;
 
     // Validate configuration
     this.validate();

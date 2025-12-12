@@ -202,9 +202,9 @@ schedule_tasks([Task | RestTasks], CurrentResources, AccSchedule, FinalSchedule)
     (   find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources)
     ->  format(user_error, '[DEBUG] schedule_tasks: Successfully scheduled task ~w~n', [Task.manifestId]),
         schedule_tasks(RestTasks, UpdatedResources, [ScheduledTask | AccSchedule], FinalSchedule)
-    ;   % If no slot is found, the schedule is infeasible.
-        format(user_error, '[DEBUG] schedule_tasks: FAILED to schedule task ~w~n', [Task.manifestId]),
-        fail % Propagate failure
+    ;   % If no slot is found, skip this task but continue with others
+        format(user_error, '[WARNING] schedule_tasks: FAILED to schedule task ~w (skipping)~n', [Task.manifestId]),
+        schedule_tasks(RestTasks, CurrentResources, AccSchedule, FinalSchedule)
     ).
 
 % find_best_slot(+Task, +CurrentResources, -ScheduledTask, -UpdatedResources)
@@ -236,6 +236,12 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
         CranesToUse = Cranes
     ;   CranesToUse = AvailableCranes
     ),
+
+    (   CranesToUse = []
+    ->  format(user_error, '[ERROR] No cranes explicitly available for scheduling! Scheduling is impossible.~n', []),
+        fail
+    ;   true
+    ),
     
     % Try to find a valid crane and staff assignment
     member(SelectedCrane, CranesToUse),
@@ -258,6 +264,12 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     ->  format(user_error, '[WARNING] No staff available on ~w, using any available staff~n', [DayOfWeek]),
         StaffToUse = Staff
     ;   StaffToUse = AvailableStaff
+    ),
+
+    (   StaffToUse = []
+    ->  format(user_error, '[ERROR] No staff explicitly available for scheduling! Scheduling is impossible.~n', []),
+        fail
+    ;   true
     ),
     
     % Find the earliest valid start time considering:
@@ -335,16 +347,20 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
                         StartTime, AssignedStaffList) :-
     % Start with the vessel's expected arrival as the earliest possible time
     EarliestPossible = Task.expectedArrival,
+    format_seconds_to_iso(EarliestPossible, EarliestISO),
+    format(user_error, '[DEBUG] find_earliest: Task expected arrival: ~w~n', [EarliestISO]),
     
     % Try to get crane's operational window for this day, or use 24/7 if not available
     (   member(CraneWindow, Crane.operationalWindows)
     ->  % Convert window times to seconds since epoch
         parse_time_on_date(CraneWindow.startTime, EarliestPossible, WindowStart),
-        parse_time_on_date(CraneWindow.endTime, EarliestPossible, WindowEnd)
+        parse_time_on_date(CraneWindow.endTime, EarliestPossible, WindowEnd),
+        format(user_error, '[DEBUG] find_earliest: Using crane window ~w - ~w~n', [CraneWindow.startTime, CraneWindow.endTime])
     ;   % No operational window found, assume 24/7 availability
         DayStart is (EarliestPossible // (24 * 60 * 60)) * (24 * 60 * 60),
         WindowStart = DayStart,
-        WindowEnd is DayStart + (24 * 60 * 60)
+        WindowEnd is DayStart + (24 * 60 * 60),
+        format(user_error, '[DEBUG] find_earliest: No crane window, using 24h: ~w - ~w~n', [WindowStart, WindowEnd])
     ),
     
     % Start time must be at least the vessel arrival or window start, whichever is later
@@ -361,9 +377,15 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
     
     % Verify we can finish before window ends
     add_minutes_to_datetime(ActualStart, Task.duration, EndTime),
+    format_seconds_to_iso(ActualStart, ActualStartISO),
+    format_seconds_to_iso(EndTime, EndTimeISO),
+    format(user_error, '[DEBUG] find_earliest: Proposed slot: ~w to ~w (Window End: ~w)~n', [ActualStartISO, EndTimeISO, WindowEnd]),
+
     (   EndTime =< WindowEnd
-    ->  StartTime = ActualStart
-    ;   fail  % Can't fit in this window
+    ->  StartTime = ActualStart,
+        format(user_error, '[DEBUG] find_earliest: Slot accepted~n', [])
+    ;   format(user_error, '[DEBUG] find_earliest: Slot rejected (ends after window)~n', []),
+        fail  % Can't fit in this window
     ),
     
     % Assign staff (simplified - just take first available)

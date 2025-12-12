@@ -14,12 +14,33 @@ export interface IPlannedOperationDocument {
 }
 
 /**
+ * Plan Metadata interface
+ */
+export interface IPlanMetadata {
+  creationDate: Date;
+  author: string;
+  authorId: string;
+  algorithmUsed: string;
+}
+
+/**
  * Operation Plan document interface
  */
 export interface IOperationPlanDocument extends Omit<Document, '_id'> {
   _id: string;
+  targetDate: Date;
   vesselVisitId: string;
+  vvnCount: number;
+  vvnSummaries: Array<{
+    vvnId: string;
+    vesselId: string;
+    vesselName: string;
+    estimatedArrival: Date;
+    estimatedDeparture: Date;
+    berthId: string;
+  }>;
   plannedOperations: IPlannedOperationDocument[];
+  metadata: IPlanMetadata;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,7 +67,17 @@ const PlannedOperationSchema = new Schema<IPlannedOperationDocument>(
 const OperationPlanSchema = new Schema<IOperationPlanDocument>(
   {
     _id: { type: String, required: true },
+    targetDate: { type: Date, required: true, index: true },
     vesselVisitId: { type: String, required: true, index: true },
+    vvnCount: { type: Number, required: true, default: 0 },
+    vvnSummaries: [{
+      vvnId: { type: String, required: true },
+      vesselId: { type: String, required: true },
+      vesselName: { type: String, required: true },
+      estimatedArrival: { type: Date, required: true },
+      estimatedDeparture: { type: Date, required: true },
+      berthId: { type: String, required: true }
+    }],
     plannedOperations: {
       type: [PlannedOperationSchema],
       required: true,
@@ -55,6 +86,12 @@ const OperationPlanSchema = new Schema<IOperationPlanDocument>(
         message: 'At least one planned operation is required',
       },
     },
+    metadata: {
+      creationDate: { type: Date, required: true },
+      author: { type: String, required: true },
+      authorId: { type: String, required: true },
+      algorithmUsed: { type: String, required: true },
+    }
   },
   {
     collection: 'operation_plans',

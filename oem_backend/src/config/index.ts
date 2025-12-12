@@ -59,6 +59,8 @@ const config = {
   // External Services Configuration
   externalServices: {
     masterDataApiUrl: env.MASTER_DATA_API_URL,
+    vvnApiUrl: env.VVN_API_URL,
+    oemApiUrl: env.OEM_API_URL,
   },
 
   // Pagination defaults

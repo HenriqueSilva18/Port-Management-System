@@ -51,6 +51,7 @@ export class Sidebar {
 				{ label: 'resources', route: '/resources', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'qualifications', route: '/qualifications', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'staff', route: '/staff', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
+				{ label: 'operation_plans', route: '/operation-plans', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'vve_search', route: '/vve-search', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			]

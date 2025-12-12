@@ -311,6 +311,16 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- OPERATION PLANS (US 4.1.2) ---
+			{
+				path: 'operation-plans',
+				loadComponent: () =>
+					import('./features/operation-plans/operation-plans-list.component')
+						.then(m => m.OperationPlansListComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+			},
+
 			// --- SCHEDULING ---
 			{
 				path: 'scheduling',

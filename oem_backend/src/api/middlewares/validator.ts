@@ -22,9 +22,11 @@ export const validateBody = (schema: Joi.ObjectSchema) => {
                 message: detail.message
             }));
 
+            const message = details.map(d => d.message).join('; ');
+
             return res.status(400).json({
                 error: 'Validation Error',
-                message: 'Invalid input data',
+                message: `Invalid input data: ${message}`,
                 details
             });
         }

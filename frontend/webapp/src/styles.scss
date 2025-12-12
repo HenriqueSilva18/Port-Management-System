@@ -1,15 +1,14 @@
+/* Angular Material must be at the very top */
 @use '@angular/material' as mat;
 
-// Tema principal do sistema
+/* ========== ANGULAR MATERIAL THEME ========== */
 html {
-  @include mat.theme((
-    color: (
-      primary: mat.$cyan-palette,
-      tertiary: mat.$orange-palette,
-    ),
-    typography: Roboto,
-    density: 0,
-  ));
+  @include mat.theme((color: (primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    ));
 }
 
 body {
@@ -21,22 +20,22 @@ body {
   font-family: Roboto, "Helvetica Neue", sans-serif;
 }
 
-html, body {
+html,
+body {
   height: 100%;
 }
 
 /* ========== SIDEBAR STYLES ========== */
 ::ng-deep .sidenav-container {
-  width: 244px; /* um pouco mais larga */
+  width: 244px;
   height: calc(100vh - 72px);
-  overflow-x: hidden; /* reforço extra */
+  overflow-x: hidden;
 }
 
 ::ng-deep .sidenav {
-  width: 244px !important; /* igual para alinhar */
+  width: 244px !important;
   overflow-x: hidden !important;
 }
-
 
 mat-sidenav.sidenav {
   width: 240px !important;
@@ -83,8 +82,6 @@ mat-sidenav a.mat-mdc-list-item.active {
   background-color: transparent !important;
 }
 
-/* Força cor do texto dos list items */
 .mat-mdc-list-item .mdc-list-item__primary-text {
   color: #ffffff !important;
 }
-

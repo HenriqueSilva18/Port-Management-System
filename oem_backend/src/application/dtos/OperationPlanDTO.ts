@@ -21,6 +21,13 @@ export interface PlannedOperationDTO {
  */
 export interface CreateOperationPlanDTO {
   vesselVisitId: string;
+  targetDate: string; // ISO 8601 date string
+  metadata: {
+    creationDate: string;
+    author: string;
+    authorId: string;
+    algorithmUsed: string;
+  };
   plannedOperations: PlannedOperationDTO[];
 }
 
@@ -29,6 +36,13 @@ export interface CreateOperationPlanDTO {
  */
 export interface UpdateOperationPlanDTO {
   vesselVisitId?: string;
+  targetDate?: string;
+  metadata?: {
+    creationDate: string;
+    author: string;
+    authorId: string;
+    algorithmUsed: string;
+  };
   plannedOperations?: PlannedOperationDTO[];
 }
 
@@ -38,6 +52,14 @@ export interface UpdateOperationPlanDTO {
 export interface OperationPlanDTO {
   id: string;
   vesselVisitId: string;
+  targetDate: string;
+  metadata: {
+    creationDate: string;
+    author: string;
+    authorId: string;
+    algorithmUsed: string;
+  };
+  vvnCount: number;
   plannedOperations: PlannedOperationDTO[];
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string

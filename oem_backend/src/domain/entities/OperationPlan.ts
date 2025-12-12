@@ -14,14 +14,29 @@ export interface PlannedOperation {
   scheduledEnd: Date;
 }
 
-/**
- * Operation Plan Entity
- * Represents the planned operations for a vessel visit
- * Domain entity with business logic - framework independent
- */
+export interface VvnSummary {
+  vvnId: string;
+  vesselId: string;
+  vesselName: string;
+  estimatedArrival: Date;
+  estimatedDeparture: Date;
+  berthId: string;
+}
+
+export interface PlanMetadata {
+  creationDate: Date;
+  author: string;
+  authorId: string;
+  algorithmUsed: string;
+}
+
 export class OperationPlan {
   private id: OperationPlanId;
   private vesselVisitId: string;
+  private targetDate: Date; // Added
+  private metadata: PlanMetadata; // Added
+  private vvnCount: number; // Added
+  private vvnSummaries: VvnSummary[]; // Added
   private plannedOperations: PlannedOperation[];
   private createdAt: Date;
   private updatedAt: Date;
@@ -29,16 +44,24 @@ export class OperationPlan {
   constructor(props: {
     id: OperationPlanId;
     vesselVisitId: string;
+    targetDate: Date; // Added
+    metadata: PlanMetadata; // Added
+    vvnCount?: number; // Added
+    vvnSummaries?: VvnSummary[]; // Added
     plannedOperations: PlannedOperation[];
     createdAt?: Date;
     updatedAt?: Date;
   }) {
     this.id = props.id;
     this.vesselVisitId = props.vesselVisitId;
+    this.targetDate = props.targetDate; // Added
+    this.metadata = props.metadata; // Added
+    this.vvnCount = props.vvnCount || 0; // Added
+    this.vvnSummaries = props.vvnSummaries || []; // Added
     this.plannedOperations = props.plannedOperations || [];
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
-    
+
     this.validate();
   }
 
@@ -108,7 +131,7 @@ export class OperationPlan {
    */
   updatePlannedOperation(operationId: string, updatedOperation: PlannedOperation): void {
     const index = this.plannedOperations.findIndex(op => op.operationId === operationId);
-    
+
     if (index === -1) {
       throw new BusinessRuleError(`Planned operation with ID ${operationId} not found`);
     }
@@ -123,13 +146,13 @@ export class OperationPlan {
    */
   removePlannedOperation(operationId: string): void {
     const index = this.plannedOperations.findIndex(op => op.operationId === operationId);
-    
+
     if (index === -1) {
       throw new BusinessRuleError(`Planned operation with ID ${operationId} not found`);
     }
 
     this.plannedOperations.splice(index, 1);
-    
+
     // Ensure at least one operation remains
     if (this.plannedOperations.length === 0) {
       throw new BusinessRuleError('Cannot remove last planned operation. Operation plan must have at least one operation');
@@ -145,6 +168,22 @@ export class OperationPlan {
 
   getVesselVisitId(): string {
     return this.vesselVisitId;
+  }
+
+  getTargetDate(): Date {
+    return new Date(this.targetDate);
+  }
+
+  getMetadata(): PlanMetadata {
+    return { ...this.metadata };
+  }
+
+  getVvnCount(): number {
+    return this.vvnCount;
+  }
+
+  getVvnSummaries(): VvnSummary[] {
+    return [...this.vvnSummaries];
   }
 
   getPlannedOperations(): PlannedOperation[] {

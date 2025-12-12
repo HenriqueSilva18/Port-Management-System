@@ -71,9 +71,28 @@ handle_daily_schedule(Request) :-
             (   get_dict(date, Input, Date), Date \= ''
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
+            
+            % 1b. Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   % Fallback for development/testing if no token provided (will likely fail at vs-gate)
+                Token = '' 
+            ),
 
             % 2. Orchestrate the scheduling process
-            aggregate_daily_data(Date, AggregatedData),
+            aggregate_daily_data(Date, Token, AggregatedData),
+            
+            % DEBUG: Log aggregated data stats
+            length(AggregatedData.notifications, NCount),
+            length(AggregatedData.cranes, CCount),
+            length(AggregatedData.staff, SCount),
+            format(user_error, '[DEBUG] Data Stats - Notifs: ~w, Cranes: ~w, Staff: ~w~n', [NCount, CCount, SCount]),
+
+            % Validation checks
+            (   NCount = 0 -> throw(error(infeasible_schedule, 'No notifications found for this date.')) ; true ),
+            (   CCount = 0 -> throw(error(infeasible_schedule, 'No active cranes found.')) ; true ),
+            (   SCount = 0 -> throw(error(infeasible_schedule, 'No available staff found.')) ; true ),
+
             (   generate_schedule(AggregatedData, Schedule),
                 % 3. On success, reply with the schedule
                 reply_json_dict(_{status: "ok", schedule: Schedule})
