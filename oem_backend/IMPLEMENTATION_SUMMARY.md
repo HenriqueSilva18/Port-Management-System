@@ -131,7 +131,7 @@ The module is organized in 4 main layers:
 ## Documentation
 
 - ✅ Complete README.md with setup instructions
-- ✅ Swagger/OpenAPI documentation at `/api-docs`
+- ✅ Swagger/OpenAPI documentation at `/swagger`
 - ✅ Inline code documentation
 - ✅ .env.example with all required variables
 - ✅ Architecture documentation
@@ -180,7 +180,7 @@ To start using the module:
 2. Ensure MongoDB is running
 3. Run `npm install`
 4. Run `npm run dev` for development
-5. Access Swagger docs at `http://localhost:3000/api-docs`
+5. Access Swagger docs at `http://localhost:3000/swagger`
 6. Use `/health` endpoint to verify the service is running
 
 ## Compliance

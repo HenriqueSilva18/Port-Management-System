@@ -131,7 +131,7 @@ oem_backend/
 
 Once the server is running, access the Swagger documentation at:
 ```
-http://localhost:3000/api-docs
+http://localhost:3000/swagger
 ```
 
 ### Available Endpoints
@@ -184,7 +184,7 @@ http://localhost:3000/api-docs
 
 ### Authentication
 
-All endpoints (except `/health` and `/api-docs`) require JWT authentication. Include the token in the Authorization header:
+All endpoints (except `/health` and `/swagger`) require JWT authentication. Include the token in the Authorization header:
 
 ```
 Authorization: Bearer <your-jwt-token>

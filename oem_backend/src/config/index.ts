@@ -33,6 +33,11 @@ const config = {
     iamIssuer: env.IAM_ISSUER,
     iamJwksUri: env.IAM_JWKS_URI,
     tokenExpiresIn: '24h',
+    keycloak: {
+      authority: env.KEYCLOAK_AUTHORITY,
+      clientId: env.KEYCLOAK_CLIENT_ID,
+      scope: env.KEYCLOAK_SCOPE,
+    },
   },
 
   // Logging Configuration
@@ -46,7 +51,7 @@ const config = {
   api: {
     prefix: '/api',
     version: 'v1',
-    corsOrigins: env.isDevelopment() 
+    corsOrigins: env.isDevelopment()
       ? ['http://localhost:3000', 'http://localhost:4200']
       : [], // Configure production origins as needed
   },

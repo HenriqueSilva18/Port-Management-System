@@ -15,8 +15,8 @@ The main configuration is in `swagger.config.ts`, which defines:
 ## Accessing the Documentation
 
 Once the server is running, access the Swagger UI at:
-- Development: `http://localhost:3000/api-docs`
-- Production: `https://api.portlogistics.com/api-docs`
+- Development: `http://localhost:3000/swagger`
+- Production: `https://api.portlogistics.com/swagger`
 
 ## Adding Documentation to Endpoints
 

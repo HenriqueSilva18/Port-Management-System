@@ -25,6 +25,11 @@ class EnvironmentConfig {
   public readonly IAM_ISSUER: string;
   public readonly IAM_JWKS_URI: string;
 
+  // Keycloak Configuration
+  public readonly KEYCLOAK_AUTHORITY: string;
+  public readonly KEYCLOAK_CLIENT_ID: string;
+  public readonly KEYCLOAK_SCOPE: string;
+
   // Logging Configuration
   public readonly LOG_LEVEL: string;
 
@@ -35,16 +40,21 @@ class EnvironmentConfig {
     // Load and validate required environment variables
     this.PORT = this.getNumberEnv('PORT', 3000);
     this.NODE_ENV = this.getStringEnv('NODE_ENV', 'development');
-    
+
     // Required variables
     this.MONGODB_URI = this.getRequiredStringEnv('MONGODB_URI');
     this.JWT_SECRET = this.getRequiredStringEnv('JWT_SECRET');
     this.IAM_ISSUER = this.getRequiredStringEnv('IAM_ISSUER');
     this.IAM_JWKS_URI = this.getRequiredStringEnv('IAM_JWKS_URI');
-    
+
+    // Keycloak
+    this.KEYCLOAK_AUTHORITY = this.getRequiredStringEnv('KEYCLOAK_AUTHORITY');
+    this.KEYCLOAK_CLIENT_ID = this.getRequiredStringEnv('KEYCLOAK_CLIENT_ID');
+    this.KEYCLOAK_SCOPE = this.getStringEnv('KEYCLOAK_SCOPE', 'openid profile email roles');
+
     // Logging
     this.LOG_LEVEL = this.getStringEnv('LOG_LEVEL', 'info');
-    
+
     // Optional
     this.MASTER_DATA_API_URL = process.env.MASTER_DATA_API_URL;
 
