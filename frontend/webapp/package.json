@@ -35,7 +35,7 @@
     "@angular/material": "^20.2.11",
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
-    "@ng-icons/core": "^33.0.0",
+    "@ng-icons/core": "^32.5.0",
     "@ng-icons/lucide": "^33.0.0",
     "@ngx-translate/core": "^15.0.0",
     "@ngx-translate/http-loader": "^8.0.0",
