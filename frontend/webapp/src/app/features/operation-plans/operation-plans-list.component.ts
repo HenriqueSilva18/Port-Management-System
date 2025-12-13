@@ -5,6 +5,7 @@
  */
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 
 // Spartan UI Imports
@@ -15,7 +16,7 @@ import { HlmPaginationImports } from '@spartan-ng/helm/pagination';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft } from '@ng-icons/lucide';
+import { lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle } from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { PlanningService } from '@app/core/services/planning.service';
@@ -38,7 +39,7 @@ import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.com
         ViewPlanDialogComponent
     ],
     providers: [
-        provideIcons({ lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft })
+        provideIcons({ lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle })
     ],
     templateUrl: './operation-plans-list.component.html',
     styleUrls: ['./operation-plans-list.component.scss']
@@ -47,6 +48,7 @@ export class OperationPlansListComponent implements OnInit {
     // Injections
     private planningService = inject(PlanningService);
     private location = inject(Location);
+    private router = inject(Router);
     t = inject(TRANSLATION_SERVICE_TOKEN);
 
     // State signals
@@ -142,6 +144,13 @@ export class OperationPlansListComponent implements OnInit {
      */
     onRefresh(): void {
         this.loadPlans();
+    }
+
+    /**
+     * Navigate to Missing Plans page
+     */
+    onCheckMissing(): void {
+        this.router.navigate(['/operation-plans/missing']);
     }
 
     /**

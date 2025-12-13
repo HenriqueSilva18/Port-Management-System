@@ -66,6 +66,21 @@ export interface PlanMetadata {
 export interface GeneratePlanRequest {
     targetDate: string;
     algorithmType: AlgorithmType;
+    authorId?: string;
+    authorName?: string;
+}
+
+/**
+ * VVN DTO for missing plans
+ */
+export interface VvnDto {
+    id: string;
+    vesselId: string;
+    vesselName: string;
+    estimatedArrival: string;
+    estimatedDeparture: string;
+    berthId: string;
+    status: string;
 }
 
 /**

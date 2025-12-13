@@ -35,6 +35,11 @@ export interface IOperationPlanRepository {
   findById(id: OperationPlanId): Promise<OperationPlan | null>;
 
   /**
+   * Find operation plan by Vessel Visit ID
+   */
+  findByVesselVisitId(vesselVisitId: string): Promise<OperationPlan | null>;
+
+  /**
    * Find all operation plans with optional filters and pagination
    */
   findAll(filters?: PlanFilters, pagination?: Pagination): Promise<OperationPlan[]>;

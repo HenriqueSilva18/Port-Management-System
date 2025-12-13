@@ -59,6 +59,27 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   }
 
   /**
+   * Find operation plan by Vessel Visit ID
+   */
+  async findByVesselVisitId(vesselVisitId: string): Promise<OperationPlan | null> {
+    try {
+      const document = await OperationPlanModel.findOne({ vesselVisitId }).exec();
+
+      if (!document) {
+        logger.debug('Operation plan not found for vessel visit', { vesselVisitId });
+        return null;
+      }
+
+      return this.toDomain(document);
+    } catch (error) {
+      logger.error('Error finding operation plan by Vessel Visit ID', error instanceof Error ? error : undefined, {
+        vesselVisitId,
+      });
+      throw error;
+    }
+  }
+
+  /**
    * Find all operation plans with optional filters and pagination
    */
   async findAll(

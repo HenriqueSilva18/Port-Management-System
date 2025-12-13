@@ -14,7 +14,7 @@ import { CreateOperationPlanDTO, UpdateOperationPlanDTO, OperationPlanFilters } 
 import logger from '../../shared/logger/logger';
 
 export class OperationPlanController {
-  constructor(private readonly operationPlanService: OperationPlanService) {}
+  constructor(private readonly operationPlanService: OperationPlanService) { }
 
   /**
    * @swagger
@@ -124,6 +124,70 @@ export class OperationPlanController {
       await this.operationPlanService.deleteOperationPlan(id);
 
       res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  };
+  /**
+   * Get missing operation plans for a specific date
+   * GET /api/operation-plans/missing?date=YYYY-MM-DD
+   */
+  getMissing = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const dateStr = req.query.date as string;
+      if (!dateStr) {
+        res.status(400).json({ message: 'Date parameter is required' });
+        return;
+      }
+
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        res.status(400).json({ message: 'Invalid date format' });
+        return;
+      }
+
+      const token = req.headers.authorization;
+      const missingPlans = await this.operationPlanService.getMissingOperationPlans(date, token);
+
+      res.status(200).json(missingPlans);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Regenerate operation plans for a specific date
+   * POST /api/operation-plans/regenerate
+   */
+  regenerate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { date, algorithmType } = req.body;
+
+      if (!date || !algorithmType) {
+        res.status(400).json({ message: 'Date and algorithmType are required' });
+        return;
+      }
+
+      const targetDate = new Date(date);
+      if (isNaN(targetDate.getTime())) {
+        res.status(400).json({ message: 'Invalid date format' });
+        return;
+      }
+
+      // Extract author info from authenticated user
+      const authorId = (req as any).user?.sub || 'system';
+      const authorName = (req as any).user?.email || (req as any).user?.name || (req as any).user?.preferred_username || 'System';
+
+      const token = req.headers.authorization;
+
+      await this.operationPlanService.regenerateOperationPlans(
+        targetDate,
+        algorithmType,
+        { id: authorId, name: authorName },
+        token
+      );
+
+      res.status(200).json({ message: 'Operation plans regenerated successfully' });
     } catch (error) {
       next(error);
     }

@@ -8,7 +8,11 @@ import { IOperationPlanRepository, PlanFilters, OperationPlanPagination } from '
 import { OperationPlan } from '../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
 import { Logger } from '../../shared/logger/logger';
-import { NotFoundError } from '../../shared/errors';
+import { NotFoundError, BusinessRuleError } from '../../shared/errors';
+import { IVvnApiClient } from '../../domain/services/IVvnApiClient';
+import { GeneratePlanUseCase } from './scheduling/GeneratePlanUseCase';
+import { GeneratePlanRequestDTO } from '../dtos/SchedulingDTO';
+import { VesselVisitNotification } from '../../domain/entities/VesselVisitNotification';
 import {
   OperationPlanDTO,
   CreateOperationPlanDTO,
@@ -21,6 +25,8 @@ import { OperationPlanMapper } from '../mappers/OperationPlanMapper';
 export class OperationPlanService {
   constructor(
     private readonly operationPlanRepo: IOperationPlanRepository,
+    private readonly vvnApiClient: IVvnApiClient,
+    private readonly generatePlanUseCase: GeneratePlanUseCase,
     private readonly logger: Logger
   ) {}
 
@@ -198,13 +204,183 @@ export class OperationPlanService {
   }
 
   /**
+   * Get missing operation plans for a specific date
+   */
+  async getMissingOperationPlans(date: Date, token?: string): Promise<VesselVisitNotification[]> {
+    const formattedDate = date.toISOString().split('T')[0];
+    this.logger.info('Checking for missing operation plans', { date: formattedDate });
+
+    try {
+      // 1. Fetch all VVNs for the date
+      const vvns = await this.vvnApiClient.getVvnsByDate(date, token);
+      
+      if (vvns.length === 0) {
+        return [];
+      }
+
+      // 2. Fetch all Operation Plans for the date range (start to end of day)
+      const startOfDay = new Date(date);
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const endOfDay = new Date(date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+
+      // Note: We are filtering by creation date or maybe we should filter by targetDate?
+      // The current repository filter supports createdAfter/Before. 
+      // If OperationPlan entity has targetDate, we should use that, but repository might not verify it yet.
+      // Assuming naive approach: list all plans and filtering in memory if repo doesn't support targetDate filter.
+      // Ideally repo should support targetDate filter. For now, let's fetch by vesselVisitId loop or fetch all.
+      // Fetching all for the day is risky if createdDate != targetDate.
+      
+      // Better approach: For each VVN, check if a plan exists.
+      // Or fetch all plans and build a set of vesselVisitIds.
+      const allPlans = await this.operationPlanRepo.findAll({}, { page: 1, limit: 1000 }); // Pagination bypass
+      
+      const existingPlanVvnIds = new Set(
+        allPlans.map(plan => plan.getVesselVisitId())
+      );
+
+      // 3. Filter VVNs that don't have a plan
+      const missingVvns = vvns.filter(vvn => !existingPlanVvnIds.has(vvn.getId()));
+
+      this.logger.info(`Found ${missingVvns.length} missing plans for ${formattedDate}`);
+      return missingVvns;
+
+    } catch (error) {
+      this.logger.error('Error fetching missing plans', error as Error, { date: formattedDate });
+      throw error;
+    }
+  }
+
+  /**
+   * Regenerate operation plans for a specific date
+   * This will overwrite existing plans for the day
+   */
+  async regenerateOperationPlans(
+    date: Date,
+    algorithmType: 'simple' | 'optimal',
+    author: { id: string; name: string },
+    token?: string
+  ): Promise<void> {
+    const formattedDate = date.toISOString().split('T')[0];
+    this.logger.info('Regenerating operation plans', { date: formattedDate, algorithmType });
+
+    try {
+      // 1. Generate the master schedule for the day
+      const generateRequest: GeneratePlanRequestDTO = {
+        targetDate: formattedDate,
+        algorithmType: algorithmType,
+        authorId: author.id,
+        authorName: author.name
+      };
+
+      const scheduledPlan = await this.generatePlanUseCase.execute(generateRequest, token);
+
+      // 2. Fetch VVNs to map operations back to VVN IDs
+      const vvns = await this.vvnApiClient.getVvnsByDate(date, token);
+      
+      // Create a map of operationId -> vvnId
+      const opToVvnMap = new Map<string, string>();
+      vvns.forEach(vvn => {
+        vvn.getCargoOperations().forEach(op => {
+          opToVvnMap.set(op.operationId, vvn.getId());
+        });
+      });
+
+      // 3. Group planned operations by VVN
+      const operationsByVvn = new Map<string, any[]>();
+      
+      scheduledPlan.plannedOperations.forEach(op => {
+        const vvnId = opToVvnMap.get(op.operationId);
+        if (vvnId) {
+          if (!operationsByVvn.has(vvnId)) {
+            operationsByVvn.set(vvnId, []);
+          }
+          operationsByVvn.get(vvnId)?.push(op);
+        } else {
+          this.logger.warn(`Operation ${op.operationId} could not be mapped to any VVN`);
+        }
+      });
+
+      // 4. Create/Update plans for each VVN
+      for (const [vvnId, operations] of operationsByVvn.entries()) {
+        await this.saveVvnPlan(vvnId, date, operations, author, algorithmType);
+      }
+
+      this.logger.info('Regeneration complete');
+
+    } catch (error) {
+      this.logger.error('Error regenerating plans', error as Error, { date: formattedDate });
+      throw error;
+    }
+  }
+
+  /**
+   * Helper to save a plan for a single VVN
+   */
+  private async saveVvnPlan(
+    vvnId: string, 
+    date: Date, 
+    operations: any[], 
+    author: { id: string; name: string },
+    algorithmUsed: string
+  ): Promise<void> {
+    // Check if plan exists
+    const existingPlan = await this.operationPlanRepo.findByVesselVisitId(vvnId);
+
+    if (existingPlan) {
+        // Update logic: Replace operations
+        // We'll use the domain logic to update operations. 
+        // Ideally we should have a method to ReplaceAllOperations on the entity.
+        // For now, we deleted and recreate? Or we can use the update logic from before.
+        // Since updateOperationPlan takes DTO, we can reuse it if we map.
+        // But let's do it directly on entity to avoid overhead.
+        
+        // Actually, easiest is to delete and create new to avoid complex diffing
+        await this.operationPlanRepo.delete(existingPlan.getId());
+    }
+
+    // Create new plan
+    const newId = await this.generateOperationPlanId();
+    
+    // Convert operations to domain format
+    const domainOps = operations.map(op => ({
+      operationId: op.operationId,
+      cargoType: op.cargoType,
+      quantity: op.quantity,
+      estimatedDuration: op.estimatedDuration,
+      assignedResources: op.assignedResources,
+      scheduledStart: new Date(op.scheduledStart),
+      scheduledEnd: new Date(op.scheduledEnd)
+    }));
+
+    const plan = new OperationPlan({
+      id: newId,
+      vesselVisitId: vvnId,
+      targetDate: date,
+      metadata: {
+        creationDate: new Date(),
+        author: author.name,
+        authorId: author.id,
+        algorithmUsed: algorithmUsed
+      },
+      plannedOperations: domainOps
+    });
+
+    await this.operationPlanRepo.save(plan);
+  }
+
+  /**
    * Generate a new operation plan ID
    * Format: OPL0000001
    */
   private async generateOperationPlanId(): Promise<OperationPlanId> {
     // Get the count of existing plans to generate next ID
     const count = await this.operationPlanRepo.count({});
-    const nextNumber = count + 1;
+    const randomSuffix = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+    // Using random strategy to avoid concurrency issues for now, or fetch count properly.
+    // The previous implementation used count + 1 which is risky in loop.
+    // Let's stick to count + random or just count + 1 if we await sequentially.
+    const nextNumber = count + 1 + Math.floor(Math.random() * 1000); 
     const id = `OPL${nextNumber.toString().padStart(7, '0')}`;
     return new OperationPlanId(id);
   }

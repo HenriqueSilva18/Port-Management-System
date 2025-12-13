@@ -12,7 +12,8 @@ import {
     GeneratedPlan,
     SavePlanRequest,
     SavePlanResponse,
-    PaginatedPlansResponse
+    PaginatedPlansResponse,
+    VvnDto
 } from '../../domain/models/operation-plan/operation-plan.model';
 
 @Injectable({
@@ -70,6 +71,24 @@ export class PlanningService {
      */
     savePlan(request: SavePlanRequest): Observable<SavePlanResponse> {
         return this.http.post<SavePlanResponse>(`${this.baseUrl}/plans/save`, request);
+    }
+
+    /**
+     * Get missing operation plans for a specific date
+     */
+    getMissingPlans(date: string): Observable<VvnDto[]> {
+        const params = new HttpParams().set('date', date);
+        return this.http.get<VvnDto[]>(`${this.baseUrl}/operation-plans/missing`, { params });
+    }
+
+    /**
+     * Regenerate plans for a specific date
+     */
+    regeneratePlans(request: GeneratePlanRequest): Observable<any> {
+        return this.http.post<{ message: string }>(`${this.baseUrl}/operation-plans/regenerate`, {
+            date: request.targetDate,
+            algorithmType: request.algorithmType
+        });
     }
 }
 

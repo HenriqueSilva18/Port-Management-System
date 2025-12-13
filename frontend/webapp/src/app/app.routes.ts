@@ -314,11 +314,22 @@ export const routes: Routes = [
 			// --- OPERATION PLANS (US 4.1.2) ---
 			{
 				path: 'operation-plans',
-				loadComponent: () =>
-					import('./features/operation-plans/operation-plans-list.component')
-						.then(m => m.OperationPlansListComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] },
+				children: [
+					{
+						path: '',
+						loadComponent: () =>
+							import('./features/operation-plans/operation-plans-list.component')
+								.then(m => m.OperationPlansListComponent)
+					},
+					{
+						path: 'missing',
+						loadComponent: () =>
+							import('./features/operation-plans/missing/operation-plans-missing.component')
+								.then(m => m.OperationPlansMissingComponent)
+					}
+				]
 			},
 
 			// --- SCHEDULING ---

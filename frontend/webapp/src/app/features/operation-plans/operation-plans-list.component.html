@@ -18,6 +18,12 @@
         {{ t.translate('refresh') }}
       </button>
 
+      <!-- Missing Plans Button -->
+      <button hlmBtn variant="outline" (click)="onCheckMissing()">
+        <ng-icon hlm name="lucideAlertTriangle" class="mr-2 h-4 w-4" />
+        Check Missing Plans
+      </button>
+
       <!-- Generate Button with Dialog -->
       <hlm-dialog>
         <button hlmDialogTrigger hlmBtn>

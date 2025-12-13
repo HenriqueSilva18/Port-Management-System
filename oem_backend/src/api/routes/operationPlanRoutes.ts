@@ -11,7 +11,14 @@ import { OperationPlanRepository } from '../../infrastructure/persistence/mongoo
 import { validateBody, validateQuery, validateParams } from '../middlewares/validator';
 import { jwtAuthMiddleware as jwtMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
+
 import logger from '../../shared/logger/logger';
+import { VvnRestClient } from '../../infrastructure/http/VvnRestClient';
+import { SimpleSchedulingAlgorithm } from '../../infrastructure/scheduling/SimpleSchedulingAlgorithm';
+import { OptimalSchedulingAlgorithm } from '../../infrastructure/scheduling/OptimalSchedulingAlgorithm';
+import { GeneratePlanUseCase } from '../../application/services/scheduling/GeneratePlanUseCase';
+import { ISchedulingAlgorithm } from '../../domain/services/ISchedulingAlgorithm';
+import { AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
 
 // Validation schemas
 const plannedOperationSchema = Joi.object({
@@ -50,8 +57,27 @@ export default (app: Router) => {
   const route = Router();
 
   // Initialize dependencies
+  // Initialize dependencies
   const operationPlanRepo = new OperationPlanRepository();
-  const operationPlanService = new OperationPlanService(operationPlanRepo, logger);
+  const vvnApiClient = new VvnRestClient(logger);
+
+  const schedulingAlgorithms = new Map<AlgorithmType, ISchedulingAlgorithm>();
+  schedulingAlgorithms.set('simple', new SimpleSchedulingAlgorithm());
+  schedulingAlgorithms.set('optimal', new OptimalSchedulingAlgorithm());
+
+  const generatePlanUseCase = new GeneratePlanUseCase(
+    vvnApiClient,
+    schedulingAlgorithms,
+    logger
+  );
+
+  const operationPlanService = new OperationPlanService(
+    operationPlanRepo,
+    vvnApiClient,
+    generatePlanUseCase,
+    logger
+  );
+
   const controller = new OperationPlanController(operationPlanService);
 
   /**
@@ -77,6 +103,30 @@ export default (app: Router) => {
     jwtMiddleware,
     validateQuery(listQuerySchema),
     controller.list
+  );
+
+  /**
+   * @route   GET /api/operation-plans/missing
+   * @desc    Get missing operation plans for a specific date
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.get(
+    '/missing',
+    jwtMiddleware, // Assuming same access as other strict endpoints
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    controller.getMissing
+  );
+
+  /**
+   * @route   POST /api/operation-plans/regenerate
+   * @desc    Regenerate operation plans for a specific date
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.post(
+    '/regenerate',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    controller.regenerate
   );
 
   /**
