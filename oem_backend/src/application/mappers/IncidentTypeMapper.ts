@@ -3,14 +3,13 @@
  * Converts between domain entities and DTOs
  */
 
-import {
-  IncidentType,
-  IncidentCategory
-} from '../../domain/entities/IncidentType';
+import { IncidentType } from '../../domain/entities/IncidentType';
+import { IncidentTypeSeverity } from '../../domain/value-objects/IncidentTypeSeverity';
 import {
   IncidentTypeDTO,
   CreateIncidentTypeDTO,
-  IncidentCategoryDTO
+  UpdateIncidentTypeDTO,
+  IncidentTypeSeverityDTO
 } from '../dtos/IncidentTypeDTO';
 
 export class IncidentTypeMapper {
@@ -19,38 +18,59 @@ export class IncidentTypeMapper {
    */
   static toDTO(entity: IncidentType): IncidentTypeDTO {
     return {
-      id: entity.getId(),
+      code: entity.getCode(),
       name: entity.getName(),
       description: entity.getDescription(),
-      category: this.incidentCategoryToDTO(entity.getCategory()),
+      severity: this.severityToDTO(entity.getSeverity()),
+      parentId: entity.getParentId(),
       createdAt: entity.getCreatedAt().toISOString()
     };
   }
 
   /**
-   * Convert DTO to domain entity
+   * Convert CreateDTO to domain entity (with generated code)
    */
-  static toDomain(dto: CreateIncidentTypeDTO): IncidentType {
+  static toDomain(dto: CreateIncidentTypeDTO, code: string): IncidentType {
     return new IncidentType({
-      id: dto.id,
+      code,
       name: dto.name,
-      description: dto.description,
-      category: this.incidentCategoryToDomain(dto.category)
+      description: dto.description || '',
+      severity: this.severityToDomain(dto.severity),
+      parentId: dto.parentId || null
     });
   }
 
   /**
-   * Convert IncidentCategory to DTO
+   * Apply update DTO to existing entity data
    */
-  private static incidentCategoryToDTO(category: IncidentCategory): IncidentCategoryDTO {
-    return category as unknown as IncidentCategoryDTO;
+  static applyUpdate(
+    entity: IncidentType,
+    dto: UpdateIncidentTypeDTO
+  ): IncidentType {
+    return new IncidentType({
+      code: entity.getCode(),
+      name: dto.name !== undefined ? dto.name : entity.getName(),
+      description: dto.description !== undefined ? dto.description : entity.getDescription(),
+      severity: dto.severity !== undefined
+        ? this.severityToDomain(dto.severity)
+        : entity.getSeverity(),
+      parentId: dto.parentId !== undefined ? dto.parentId : entity.getParentId(),
+      createdAt: entity.getCreatedAt()
+    });
   }
 
   /**
-   * Convert IncidentCategoryDTO to domain enum
+   * Convert IncidentTypeSeverity to DTO
    */
-  private static incidentCategoryToDomain(category: IncidentCategoryDTO): IncidentCategory {
-    return category as unknown as IncidentCategory;
+  private static severityToDTO(severity: IncidentTypeSeverity): IncidentTypeSeverityDTO {
+    return severity as unknown as IncidentTypeSeverityDTO;
+  }
+
+  /**
+   * Convert IncidentTypeSeverityDTO to domain enum
+   */
+  private static severityToDomain(severity: IncidentTypeSeverityDTO): IncidentTypeSeverity {
+    return severity as unknown as IncidentTypeSeverity;
   }
 
   /**

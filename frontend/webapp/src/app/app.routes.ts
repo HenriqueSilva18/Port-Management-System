@@ -311,6 +311,16 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- INCIDENT TYPES (US 4.1.12) ---
+			{
+				path: 'incident-types',
+				loadComponent: () =>
+					import('./features/incident-types/manage-incident-types.component')
+						.then(m => m.ManageIncidentTypesComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
 			// --- OPERATION PLANS (US 4.1.2) ---
 			{
 				path: 'operation-plans',

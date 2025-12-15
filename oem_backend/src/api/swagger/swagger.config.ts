@@ -98,6 +98,19 @@ generatedSpec.components.schemas.ExecutedOperation = {
     }
 };
 
+// Incident Type Schema (US 4.1.12)
+generatedSpec.components.schemas.IncidentType = {
+    type: 'object',
+    properties: {
+        code: { type: 'string', example: 'T-INC001', description: 'Unique code in T-INCxxx format' },
+        name: { type: 'string', example: 'Equipment Failure' },
+        description: { type: 'string', example: 'Mechanical or electrical equipment malfunction' },
+        severity: { type: 'string', enum: ['MINOR', 'MAJOR', 'CRITICAL'], example: 'MAJOR' },
+        parentId: { type: 'string', nullable: true, example: 'T-INC001', description: 'Parent incident type code (null for root types)' },
+        createdAt: { type: 'string', format: 'date-time' }
+    }
+};
+
 // Responses
 generatedSpec.components.responses.UnauthorizedError = {
     description: 'Authentication required',

@@ -1,47 +1,65 @@
 /**
  * Incident Type Service
  * Application layer service for managing incident types
+ * Implements business logic for US 4.1.12: Incident Types Catalog Management
  */
 
-import { IncidentTypeRepository } from '../../infrastructure/persistence/mongoose/repositories/IncidentTypeRepository';
+import { IIncidentTypeRepository } from '../../domain/repositories/IIncidentTypeRepository';
+import { IncidentType } from '../../domain/entities/IncidentType';
+import { IncidentTypeCode } from '../../domain/value-objects/IncidentTypeCode';
+import { IncidentTypeSeverity } from '../../domain/value-objects/IncidentTypeSeverity';
 import { Logger } from '../../shared/logger/logger';
-import { NotFoundError } from '../../shared/errors';
-import { IncidentTypeDTO, CreateIncidentTypeDTO, UpdateIncidentTypeDTO } from '../dtos/IncidentTypeDTO';
+import { NotFoundError, BusinessRuleError, ValidationError } from '../../shared/errors';
+import {
+  IncidentTypeDTO,
+  CreateIncidentTypeDTO,
+  UpdateIncidentTypeDTO,
+  IncidentTypeFiltersDTO,
+  PaginatedIncidentTypesDTO,
+  IncidentTypeSeverityDTO
+} from '../dtos/IncidentTypeDTO';
+import { IncidentTypeMapper } from '../mappers/IncidentTypeMapper';
 
 export class IncidentTypeService {
   constructor(
-    private readonly incidentTypeRepo: IncidentTypeRepository,
+    private readonly incidentTypeRepo: IIncidentTypeRepository,
     private readonly logger: Logger
-  ) {}
+  ) { }
 
   /**
    * Create a new incident type
+   * Generates a unique code and validates parent exists if specified
    */
   async createIncidentType(dto: CreateIncidentTypeDTO): Promise<IncidentTypeDTO> {
     this.logger.info('Creating incident type', { name: dto.name });
 
     try {
-      // Generate new ID
-      const id = await this.generateIncidentTypeId();
+      // Check name uniqueness
+      const nameExists = await this.incidentTypeRepo.existsByName(dto.name);
+      if (nameExists) {
+        throw new BusinessRuleError(`Incident type with name '${dto.name}' already exists`);
+      }
+
+      // Validate parent exists if specified
+      if (dto.parentId) {
+        const parentExists = await this.incidentTypeRepo.existsByCode(dto.parentId);
+        if (!parentExists) {
+          throw new NotFoundError('Parent Incident Type', dto.parentId);
+        }
+      }
+
+      // Generate new code
+      const code = await this.generateIncidentTypeCode();
+
+      // Create domain entity
+      const incidentType = IncidentTypeMapper.toDomain(dto, code);
 
       // Save to repository
-      const savedType = await this.incidentTypeRepo.save({
-        id,
-        name: dto.name,
-        description: dto.description || '',
-        category: dto.category,
-        createdAt: new Date()
-      });
+      const savedType = await this.incidentTypeRepo.save(incidentType);
 
-      this.logger.info('Incident type created successfully', { id: savedType.id });
+      this.logger.info('Incident type created successfully', { code: savedType.getCode() });
 
-      return {
-        id: savedType.id,
-        name: savedType.name,
-        description: savedType.description || '',
-        category: savedType.category as any,
-        createdAt: savedType.createdAt.toISOString()
-      };
+      return IncidentTypeMapper.toDTO(savedType);
     } catch (error) {
       this.logger.error('Error creating incident type', error as Error, { dto });
       throw error;
@@ -49,46 +67,46 @@ export class IncidentTypeService {
   }
 
   /**
-   * Get incident type by ID
+   * Get incident type by code
    */
-  async getIncidentType(id: string): Promise<IncidentTypeDTO> {
-    this.logger.info('Fetching incident type', { id });
+  async getIncidentType(code: string): Promise<IncidentTypeDTO> {
+    this.logger.info('Fetching incident type', { code });
 
     try {
-      const incidentType = await this.incidentTypeRepo.findById(id);
-
-      if (!incidentType) {
-        throw new NotFoundError('Incident Type', id);
+      // Validate code format
+      if (!IncidentTypeCode.isValid(code)) {
+        throw new ValidationError('code', 'Invalid incident type code format. Must be T-INC followed by 3 digits.');
       }
 
-      return {
-        id: incidentType.id,
-        name: incidentType.name,
-        description: incidentType.description || '',
-        category: incidentType.category as any,
-        createdAt: incidentType.createdAt.toISOString()
-      };
+      const incidentType = await this.incidentTypeRepo.findByCode(code);
+
+      if (!incidentType) {
+        throw new NotFoundError('Incident Type', code);
+      }
+
+      return IncidentTypeMapper.toDTO(incidentType);
     } catch (error) {
-      this.logger.error('Error fetching incident type', error as Error, { id });
+      this.logger.error('Error fetching incident type', error as Error, { code });
       throw error;
     }
   }
 
   /**
-   * List all incident types
+   * List all incident types with optional filters
    */
-  async listIncidentTypes(): Promise<IncidentTypeDTO[]> {
-    this.logger.info('Listing incident types');
+  async listIncidentTypes(filters?: IncidentTypeFiltersDTO): Promise<IncidentTypeDTO[]> {
+    this.logger.info('Listing incident types', { filters });
 
     try {
-      const incidentTypes = await this.incidentTypeRepo.findAll();
-      return incidentTypes.map(type => ({
-        id: type.id,
-        name: type.name,
-        description: type.description || '',
-        category: type.category as any,
-        createdAt: type.createdAt.toISOString()
-      }));
+      // Convert DTO filters to domain filters
+      const domainFilters = filters ? {
+        severity: filters.severity as unknown as IncidentTypeSeverity | undefined,
+        parentId: filters.parentId,
+        name: filters.name
+      } : undefined;
+
+      const incidentTypes = await this.incidentTypeRepo.findAll(domainFilters);
+      return IncidentTypeMapper.toDTOArray(incidentTypes);
     } catch (error) {
       this.logger.error('Error listing incident types', error as Error);
       throw error;
@@ -96,49 +114,197 @@ export class IncidentTypeService {
   }
 
   /**
-   * Update an incident type
+   * List all incident types with pagination
    */
-  async updateIncidentType(id: string, dto: UpdateIncidentTypeDTO): Promise<IncidentTypeDTO> {
-    this.logger.info('Updating incident type', { id, dto });
+  async listIncidentTypesPaginated(
+    filters?: IncidentTypeFiltersDTO,
+    page: number = 1,
+    limit: number = 20
+  ): Promise<PaginatedIncidentTypesDTO> {
+    this.logger.info('Listing incident types with pagination', { filters, page, limit });
 
     try {
-      const existingType = await this.incidentTypeRepo.findById(id);
+      // Convert DTO filters to domain filters
+      const domainFilters = filters ? {
+        severity: filters.severity as unknown as IncidentTypeSeverity | undefined,
+        parentId: filters.parentId,
+        name: filters.name
+      } : undefined;
 
-      if (!existingType) {
-        throw new NotFoundError('Incident Type', id);
-      }
-
-      // Update with new values
-      const updatedType = await this.incidentTypeRepo.update({
-        id: existingType.id,
-        name: dto.name || existingType.name,
-        description: dto.description !== undefined ? dto.description : existingType.description,
-        category: dto.category || existingType.category,
-        createdAt: existingType.createdAt
-      });
-
-      this.logger.info('Incident type updated successfully', { id });
+      const result = await this.incidentTypeRepo.findAllPaginated(
+        domainFilters,
+        { page, limit }
+      );
 
       return {
-        id: updatedType.id,
-        name: updatedType.name,
-        description: updatedType.description || '',
-        category: updatedType.category as any,
-        createdAt: updatedType.createdAt.toISOString()
+        data: IncidentTypeMapper.toDTOArray(result.data),
+        pagination: result.pagination
       };
     } catch (error) {
-      this.logger.error('Error updating incident type', error as Error, { id, dto });
+      this.logger.error('Error listing incident types with pagination', error as Error);
       throw error;
     }
   }
 
   /**
-   * Generate a new incident type ID
-   * Format: INCTYPE0001
+   * Get children of an incident type
    */
-  private async generateIncidentTypeId(): Promise<string> {
+  async getChildren(parentCode: string): Promise<IncidentTypeDTO[]> {
+    this.logger.info('Fetching children of incident type', { parentCode });
+
+    try {
+      // Validate code format
+      if (!IncidentTypeCode.isValid(parentCode)) {
+        throw new ValidationError('code', 'Invalid incident type code format. Must be T-INC followed by 3 digits.');
+      }
+
+      // Check parent exists
+      const parentExists = await this.incidentTypeRepo.existsByCode(parentCode);
+      if (!parentExists) {
+        throw new NotFoundError('Incident Type', parentCode);
+      }
+
+      const children = await this.incidentTypeRepo.findByParentId(parentCode);
+      return IncidentTypeMapper.toDTOArray(children);
+    } catch (error) {
+      this.logger.error('Error fetching children', error as Error, { parentCode });
+      throw error;
+    }
+  }
+
+  /**
+   * Update an incident type
+   */
+  async updateIncidentType(code: string, dto: UpdateIncidentTypeDTO): Promise<IncidentTypeDTO> {
+    this.logger.info('Updating incident type', { code, dto });
+
+    try {
+      // Validate code format
+      if (!IncidentTypeCode.isValid(code)) {
+        throw new ValidationError('code', 'Invalid incident type code format. Must be T-INC followed by 3 digits.');
+      }
+
+      const existingType = await this.incidentTypeRepo.findByCode(code);
+
+      if (!existingType) {
+        throw new NotFoundError('Incident Type', code);
+      }
+
+      // Check name uniqueness if updating name
+      if (dto.name && dto.name !== existingType.getName()) {
+        const nameExists = await this.incidentTypeRepo.existsByName(dto.name, code);
+        if (nameExists) {
+          throw new BusinessRuleError(`Incident type with name '${dto.name}' already exists`);
+        }
+      }
+
+      // Validate new parent exists if specified
+      if (dto.parentId !== undefined && dto.parentId !== null) {
+        // Check for self-reference
+        if (dto.parentId === code) {
+          throw new BusinessRuleError('Incident type cannot be its own parent');
+        }
+
+        const parentExists = await this.incidentTypeRepo.existsByCode(dto.parentId);
+        if (!parentExists) {
+          throw new NotFoundError('Parent Incident Type', dto.parentId);
+        }
+
+        // Check for circular reference (new parent is a descendant of this type)
+        const wouldCreateCycle = await this.wouldCreateCycle(code, dto.parentId);
+        if (wouldCreateCycle) {
+          throw new BusinessRuleError('Cannot set parent: would create a circular hierarchy');
+        }
+      }
+
+      // Apply updates
+      const updatedType = IncidentTypeMapper.applyUpdate(existingType, dto);
+
+      // Save to repository
+      const savedType = await this.incidentTypeRepo.update(updatedType);
+
+      this.logger.info('Incident type updated successfully', { code });
+
+      return IncidentTypeMapper.toDTO(savedType);
+    } catch (error) {
+      this.logger.error('Error updating incident type', error as Error, { code, dto });
+      throw error;
+    }
+  }
+
+  /**
+   * Delete an incident type
+   * Cannot delete if it has children
+   */
+  async deleteIncidentType(code: string): Promise<void> {
+    this.logger.info('Deleting incident type', { code });
+
+    try {
+      // Validate code format
+      if (!IncidentTypeCode.isValid(code)) {
+        throw new ValidationError('code', 'Invalid incident type code format. Must be T-INC followed by 3 digits.');
+      }
+
+      const existingType = await this.incidentTypeRepo.findByCode(code);
+
+      if (!existingType) {
+        throw new NotFoundError('Incident Type', code);
+      }
+
+      // Check if has children
+      const hasChildren = await this.incidentTypeRepo.hasChildren(code);
+      if (hasChildren) {
+        throw new BusinessRuleError(
+          'Cannot delete incident type with children. Delete child types first.'
+        );
+      }
+
+      await this.incidentTypeRepo.delete(code);
+
+      this.logger.info('Incident type deleted successfully', { code });
+    } catch (error) {
+      this.logger.error('Error deleting incident type', error as Error, { code });
+      throw error;
+    }
+  }
+
+  /**
+   * Generate a new incident type code
+   * Format: T-INC001
+   */
+  private async generateIncidentTypeCode(): Promise<string> {
     const count = await this.incidentTypeRepo.count();
     const nextNumber = count + 1;
-    return `INCTYPE${nextNumber.toString().padStart(4, '0')}`;
+
+    if (nextNumber > 999) {
+      throw new BusinessRuleError('Maximum number of incident types (999) reached');
+    }
+
+    return IncidentTypeCode.generate(nextNumber).getValue();
+  }
+
+  /**
+   * Check if setting a parent would create a circular reference
+   */
+  private async wouldCreateCycle(typeCode: string, newParentCode: string): Promise<boolean> {
+    // Walk up the hierarchy from the new parent to see if we reach the type
+    let currentCode: string | null = newParentCode;
+    const visited = new Set<string>();
+
+    while (currentCode) {
+      if (currentCode === typeCode) {
+        return true; // Found the type in ancestors - would create cycle
+      }
+
+      if (visited.has(currentCode)) {
+        break; // Already visited - prevent infinite loop in case of existing cycle
+      }
+      visited.add(currentCode);
+
+      const type = await this.incidentTypeRepo.findByCode(currentCode);
+      currentCode = type?.getParentId() ?? null;
+    }
+
+    return false;
   }
 }

@@ -38,7 +38,21 @@ export const validateBody = (schema: Joi.ObjectSchema) => {
 };
 
 /**
+ * Extended Request interface for validated data
+ * In Express 5, req.query is read-only, so we store validated query in a separate property
+ */
+declare global {
+    namespace Express {
+        interface Request {
+            validatedQuery?: Record<string, unknown>;
+        }
+    }
+}
+
+/**
  * Middleware factory to validate request query parameters against a Joi schema
+ * Note: In Express 5, req.query is read-only. Validated values are stored in req.validatedQuery.
+ * Controllers should access validated query params from req.validatedQuery || req.query
  * 
  * @param schema - Joi schema to validate against
  * @returns Express middleware function
@@ -63,7 +77,8 @@ export const validateQuery = (schema: Joi.ObjectSchema) => {
             });
         }
 
-        req.query = value;
+        // Store validated query in a custom property (Express 5 makes req.query read-only)
+        req.validatedQuery = value;
         next();
     };
 };

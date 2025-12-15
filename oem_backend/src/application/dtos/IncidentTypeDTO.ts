@@ -1,27 +1,33 @@
 /**
  * Data Transfer Objects for Incident Type
  * Used for API communication and data transfer between layers
+ * 
+ * As per US 4.1.12:
+ * - Code: Unique alpha-numeric identifier (T-INC001 format)
+ * - Name: Descriptive name
+ * - Description: Detailed text
+ * - Severity: Minor, Major, Critical
+ * - ParentId: Reference to parent Incident Type (nullable for root types)
  */
 
 /**
- * Incident category enum DTO
+ * Incident type severity enum DTO
  */
-export enum IncidentCategoryDTO {
-  OPERATIONAL = 'OPERATIONAL',
-  SAFETY = 'SAFETY',
-  EQUIPMENT = 'EQUIPMENT',
-  WEATHER = 'WEATHER',
-  OTHER = 'OTHER'
+export enum IncidentTypeSeverityDTO {
+  MINOR = 'MINOR',
+  MAJOR = 'MAJOR',
+  CRITICAL = 'CRITICAL'
 }
 
 /**
  * DTO for creating a new incident type
+ * Code is auto-generated, not provided by client
  */
 export interface CreateIncidentTypeDTO {
-  id: string; // INCTYPE0001 format
   name: string;
-  description: string;
-  category: IncidentCategoryDTO;
+  description?: string;
+  severity: IncidentTypeSeverityDTO;
+  parentId?: string;  // Optional parent code (T-INC001 format)
 }
 
 /**
@@ -30,26 +36,29 @@ export interface CreateIncidentTypeDTO {
 export interface UpdateIncidentTypeDTO {
   name?: string;
   description?: string;
-  category?: IncidentCategoryDTO;
+  severity?: IncidentTypeSeverityDTO;
+  parentId?: string | null;  // Can set or clear parent
 }
 
 /**
  * Complete incident type DTO (response)
  */
 export interface IncidentTypeDTO {
-  id: string;
+  code: string;  // T-INC001 format
   name: string;
   description: string;
-  category: IncidentCategoryDTO;
-  createdAt: string; // ISO 8601 date string
+  severity: IncidentTypeSeverityDTO;
+  parentId: string | null;
+  createdAt: string;  // ISO 8601 date string
 }
 
 /**
  * Filters for listing incident types
  */
-export interface IncidentTypeFilters {
-  category?: IncidentCategoryDTO;
-  name?: string; // partial match
+export interface IncidentTypeFiltersDTO {
+  severity?: IncidentTypeSeverityDTO;
+  parentId?: string | null;  // null = root types only, omit = all
+  name?: string;  // partial match
 }
 
 /**
