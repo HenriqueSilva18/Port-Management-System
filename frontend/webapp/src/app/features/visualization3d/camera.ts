@@ -53,6 +53,10 @@ export class Camera {
   public near: number;
   public far: number;
 
+  // Initial state for camera reset (US 4.2.7)
+  private initialPosition!: THREE.Vector3;
+  private initialTarget!: THREE.Vector3;
+
   // Window and viewport
   private windowWidth: number;
   private windowHeight: number;
@@ -132,6 +136,10 @@ export class Camera {
 
     // Set active camera to perspective
     this.setActiveProjection('perspective');
+
+    // Store initial position and target for reset functionality (US 4.2.7)
+    this.initialPosition = this.perspective.position.clone();
+    this.initialTarget = this.target.clone();
   }
 
   /**
@@ -422,6 +430,21 @@ export class Camera {
     if (this.controls && this.controls.enabled) {
       this.controls.update();
     }
+  }
+
+  /**
+   * Reset camera to initial/default position with smooth animation
+   * US 4.2.7: Allows users to quickly regain spatial context
+   * @param duration - Animation duration in milliseconds (default: 1000ms)
+   */
+  resetCamera(duration: number = 1000): void {
+    if (!this.controls || !this.initialPosition || !this.initialTarget) {
+      console.warn('Cannot reset camera: controls or initial state not available');
+      return;
+    }
+
+    console.log('Resetting camera to initial position...');
+    this.animateState(this.initialTarget, this.initialPosition, duration);
   }
 
   /**

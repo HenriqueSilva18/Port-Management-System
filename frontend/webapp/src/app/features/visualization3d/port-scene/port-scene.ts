@@ -118,6 +118,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   /**
    * Handle keyboard events for info panel toggle
    * US 4.2.3: Press "i" key to toggle information overlay
+   * US 4.2.7: Press "r" key to reset camera to default position
    */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
@@ -125,6 +126,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     if (event.key === 'i' || event.key === 'I') {
       event.preventDefault();
       this.toggleInfoPanel();
+    }
+
+    // Reset camera with "r" key (US 4.2.7)
+    if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault();
+      this.resetCameraToDefault();
     }
   }
 
@@ -140,6 +147,20 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     this.infoPanelVisible = !this.infoPanelVisible;
     console.log(`Info panel ${this.infoPanelVisible ? 'shown' : 'hidden'}`);
+  }
+
+  /**
+   * Reset camera to default/initial position
+   * US 4.2.7: Allows users to quickly regain spatial context
+   */
+  private resetCameraToDefault(): void {
+    if (!this.camera) {
+      console.warn('Camera not initialized');
+      return;
+    }
+
+    console.log('Resetting camera to default position (R key pressed)');
+    this.camera.resetCamera();
   }
 
   /**
