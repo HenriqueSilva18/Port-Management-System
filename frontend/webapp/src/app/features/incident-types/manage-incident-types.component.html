@@ -34,10 +34,15 @@
             <!-- Name -->
             <div class="grid grid-cols-4 items-center gap-4">
               <label class="text-right text-sm font-medium">{{ t.translate('name') }} *</label>
-              <input type="text"
-                class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                [ngModel]="formName()" (ngModelChange)="formName.set($event)"
-                [placeholder]="t.translate('enter_name')" />
+              <div class="col-span-3">
+                <input type="text"
+                  class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  [class.border-red-500]="isNameInvalid()" [ngModel]="formName()" (ngModelChange)="formName.set($event)"
+                  (blur)="nameTouched.set(true)" [placeholder]="t.translate('enter_name')" />
+                @if (isNameInvalid()) {
+                <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+                }
+              </div>
             </div>
 
             <!-- Description -->
@@ -52,17 +57,22 @@
             <!-- Severity -->
             <div class="grid grid-cols-4 items-center gap-4">
               <label class="text-right text-sm font-medium">{{ t.translate('severity') }} *</label>
-              <brn-select class="col-span-3" [placeholder]="t.translate('select_severity')" [ngModel]="formSeverity()"
-                (ngModelChange)="formSeverity.set($event)">
-                <hlm-select-trigger class="w-full">
-                  <hlm-select-value />
-                </hlm-select-trigger>
-                <hlm-select-content>
-                  @for (option of severityOptions; track option.value) {
-                  <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
-                  }
-                </hlm-select-content>
-              </brn-select>
+              <div class="col-span-3">
+                <brn-select [placeholder]="t.translate('select_severity')" [ngModel]="formSeverity()"
+                  (ngModelChange)="formSeverity.set($event)">
+                  <hlm-select-trigger class="w-full" [class.border-red-500]="isSeverityInvalid()">
+                    <hlm-select-value />
+                  </hlm-select-trigger>
+                  <hlm-select-content>
+                    @for (option of severityOptions; track option.value) {
+                    <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+                    }
+                  </hlm-select-content>
+                </brn-select>
+                @if (isSeverityInvalid()) {
+                <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+                }
+              </div>
             </div>
 
             <!-- Parent -->
@@ -87,7 +97,7 @@
             <button hlmBtn variant="outline" brnDialogClose>
               {{ t.translate('cancel') }}
             </button>
-            <button hlmBtn (click)="onCreate(ctx)" [disabled]="formSubmitting() || !formName()">
+            <button hlmBtn (click)="onCreate(ctx)" [disabled]="formSubmitting() || !formName() || !formSeverity()">
               @if (formSubmitting()) {
               <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
               }
@@ -228,9 +238,15 @@
                     <!-- Name -->
                     <div class="grid grid-cols-4 items-center gap-4">
                       <label class="text-right text-sm font-medium">{{ t.translate('name') }} *</label>
-                      <input type="text"
-                        class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        [ngModel]="formName()" (ngModelChange)="formName.set($event)" />
+                      <div class="col-span-3">
+                        <input type="text"
+                          class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          [class.border-red-500]="isNameInvalid()" [ngModel]="formName()"
+                          (ngModelChange)="formName.set($event)" (blur)="nameTouched.set(true)" />
+                        @if (isNameInvalid()) {
+                        <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+                        }
+                      </div>
                     </div>
 
                     <!-- Description -->
@@ -244,17 +260,21 @@
                     <!-- Severity -->
                     <div class="grid grid-cols-4 items-center gap-4">
                       <label class="text-right text-sm font-medium">{{ t.translate('severity') }} *</label>
-                      <brn-select class="col-span-3" [ngModel]="formSeverity()"
-                        (ngModelChange)="formSeverity.set($event)">
-                        <hlm-select-trigger class="w-full">
-                          <hlm-select-value />
-                        </hlm-select-trigger>
-                        <hlm-select-content>
-                          @for (option of severityOptions; track option.value) {
-                          <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
-                          }
-                        </hlm-select-content>
-                      </brn-select>
+                      <div class="col-span-3">
+                        <brn-select [ngModel]="formSeverity()" (ngModelChange)="formSeverity.set($event)">
+                          <hlm-select-trigger class="w-full" [class.border-red-500]="isSeverityInvalid()">
+                            <hlm-select-value />
+                          </hlm-select-trigger>
+                          <hlm-select-content>
+                            @for (option of severityOptions; track option.value) {
+                            <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+                            }
+                          </hlm-select-content>
+                        </brn-select>
+                        @if (isSeverityInvalid()) {
+                        <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+                        }
+                      </div>
                     </div>
 
                     <!-- Parent -->
@@ -279,7 +299,8 @@
                     <button hlmBtn variant="outline" brnDialogClose>
                       {{ t.translate('cancel') }}
                     </button>
-                    <button hlmBtn (click)="onUpdate(ctx)" [disabled]="formSubmitting() || !formName()">
+                    <button hlmBtn (click)="onUpdate(ctx)"
+                      [disabled]="formSubmitting() || !formName() || !formSeverity()">
                       @if (formSubmitting()) {
                       <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
                       }

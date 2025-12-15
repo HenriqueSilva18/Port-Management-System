@@ -470,5 +470,7 @@
 	"delete": "Delete",
 	"rows_per_page": "Rows per page",
 	"showing": "Showing",
-	"of": "of"
+	"of": "of",
+	"error_cannot_delete_parent": "Cannot delete incident type with children. Delete child types first.",
+	"incident_type_deleted_success": "Incident type \"{name}\" deleted successfully"
 }

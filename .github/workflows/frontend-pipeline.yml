@@ -47,12 +47,12 @@ jobs:
         run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
         working-directory: frontend/webapp
           
-      - name: Archive Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-dist
-          path: frontend/webapp/dist/webapp
-          retention-days: 5
+#       - name: Archive Build Artifacts
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: frontend-dist
+#           path: frontend/webapp/dist/webapp
+#           retention-days: 5
 
       - name: Deploy and Configure Nginx (vs1044)
         # 2. FIX: Condição ajustada para aceitar develop/arqsi
@@ -103,10 +103,10 @@ jobs:
           # Mostrar o log na consola
           cat frontend_deploy.log
 
-      - name: Archive Deployment Logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-deploy-logs
-          path: frontend_deploy.log
-          retention-days: 90
+#       - name: Archive Deployment Logs
+#         if: always()
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: frontend-deploy-logs
+#           path: frontend_deploy.log
+#           retention-days: 90

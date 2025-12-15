@@ -470,5 +470,7 @@
 	"delete": "Eliminar",
 	"rows_per_page": "Linhas por página",
 	"showing": "A mostrar",
-	"of": "de"
+	"of": "de",
+	"error_cannot_delete_parent": "Não é possível apagar tipo de incidente com descendentes. Apague os descendentes primeiro.",
+	"incident_type_deleted_success": "Tipo de incidente \"{name}\" eliminado com sucesso"
 }

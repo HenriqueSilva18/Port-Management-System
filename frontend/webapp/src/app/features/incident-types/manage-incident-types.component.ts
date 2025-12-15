@@ -97,7 +97,19 @@ export class ManageIncidentTypesComponent implements OnInit {
     formDescription = signal('');
     formSeverity = signal<IncidentTypeSeverity>('MINOR');
     formParentId = signal<string | null>(null);
+    // Validation state
     formSubmitting = signal(false);
+    formSubmitted = signal(false);
+    nameTouched = signal(false);
+
+    // Computed validation
+    isNameInvalid = computed(() => {
+        return (this.nameTouched() || this.formSubmitted()) && !this.formName().trim();
+    });
+
+    isSeverityInvalid = computed(() => {
+        return this.formSubmitted() && !this.formSeverity();
+    });
 
     // Severity options for dropdowns
     severityOptions = SEVERITY_OPTIONS;
@@ -278,6 +290,7 @@ export class ManageIncidentTypesComponent implements OnInit {
      * Open edit dialog - populate form with selected type data
      */
     openEditDialog(type: IncidentType): void {
+        this.resetForm();
         this.selectedType.set(type);
         this.formName.set(type.name);
         this.formDescription.set(type.description || '');
@@ -300,12 +313,21 @@ export class ManageIncidentTypesComponent implements OnInit {
         this.formDescription.set('');
         this.formSeverity.set('MINOR');
         this.formParentId.set(null);
+        this.formSubmitted.set(false);
+        this.nameTouched.set(false);
+        this.errorMessage.set(null);
+        this.successMessage.set(null);
     }
 
     /**
      * Create new incident type
      */
     onCreate(ctx: { close: () => void }): void {
+        this.formSubmitted.set(true);
+        if (this.isNameInvalid() || this.isSeverityInvalid()) {
+            return;
+        }
+
         this.formSubmitting.set(true);
         this.errorMessage.set(null);
 
@@ -337,7 +359,14 @@ export class ManageIncidentTypesComponent implements OnInit {
      */
     onUpdate(ctx: { close: () => void }): void {
         const selected = this.selectedType();
-        if (!selected) return;
+        if (!selected) {
+            return;
+        }
+
+        this.formSubmitted.set(true);
+        if (this.isNameInvalid() || this.isSeverityInvalid()) {
+            return;
+        }
 
         this.formSubmitting.set(true);
         this.errorMessage.set(null);
@@ -379,7 +408,8 @@ export class ManageIncidentTypesComponent implements OnInit {
             .pipe(finalize(() => this.formSubmitting.set(false)))
             .subscribe({
                 next: () => {
-                    this.successMessage.set(`Incident type "${selected.name}" deleted successfully`);
+                    const message = this.t.translate('incident_type_deleted_success').replace('{name}', selected.name);
+                    this.successMessage.set(message);
                     ctx.close();
                     this.loadIncidentTypes();
                     setTimeout(() => this.successMessage.set(null), 5000);
@@ -387,6 +417,7 @@ export class ManageIncidentTypesComponent implements OnInit {
                 error: (err) => {
                     console.error('Error deleting incident type:', err);
                     this.errorMessage.set(this.getErrorMessage(err));
+                    ctx.close();
                 }
             });
     }
@@ -436,9 +467,15 @@ export class ManageIncidentTypesComponent implements OnInit {
     private getErrorMessage(err: unknown): string {
         const error = err as { error?: { message?: string }; message?: string };
         if (error.error?.message) {
+            if (error.error.message === 'Cannot delete incident type with children. Delete child types first.') {
+                return this.t.translate('error_cannot_delete_parent');
+            }
             return error.error.message;
         }
         if (error.message) {
+            if (error.message === 'Cannot delete incident type with children. Delete child types first.') {
+                return this.t.translate('error_cannot_delete_parent');
+            }
             return error.message;
         }
         return 'An error occurred';
