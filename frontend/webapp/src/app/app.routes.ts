@@ -321,6 +321,16 @@ export const routes: Routes = [
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
+			// --- COMPLEMENTARY TASKS (US 4.1.15) ---
+			{
+				path: 'complementary-tasks',
+				loadComponent: () =>
+					import('./features/complementary-tasks/manage-complementary-tasks.component')
+						.then(m => m.ManageComplementaryTasksComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
+			},
+
 			// --- OPERATION PLANS (US 4.1.2) ---
 			{
 				path: 'operation-plans',

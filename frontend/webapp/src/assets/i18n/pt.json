@@ -15,6 +15,7 @@
 	"staff": "Pessoal",
 	"scheduling": "Agendamento",
 	"vve_search": "Pesquisar VVE",
+	"complementary_tasks": "Tarefas Complementares",
 	"vessel_operations": "Operações de Navios",
 	"vessel_records": "Registos de Navios",
 	"vessel_types": "Tipos de Navios",
@@ -23,7 +24,6 @@
 	"privacy_policy": "Política de Privacidade",
 	"privacy_policy_manage": "Gerir Política de Privacidade",
 	"administration": "Administração",
-
 	"PORT_AUTHORITY_OFFICER": "Oficial da Autoridade Portuária",
 	"LOGISTICS_OPERATOR": "Operador de Logística",
 	"SHIPPING_AGENT_REPRESENTATIVE": "Representante do Agente de Navegação",
