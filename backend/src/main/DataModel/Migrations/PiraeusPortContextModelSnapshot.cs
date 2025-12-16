@@ -675,6 +675,42 @@ namespace DataModel.Migrations
                     b.ToTable("SafetyOfficers");
                 });
 
+            modelBuilder.Entity("DataModel.Model.VisitNotification.VisitExecutionDataModel", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime>("ActualArrivalTime")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatorId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("NotificationId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("VesselIMO")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VisitExecutions", (string)null);
+                });
+
             modelBuilder.Entity("DataModel.Model.Visualization.TextureDataModel", b =>
                 {
                     b.Property<int>("Id")

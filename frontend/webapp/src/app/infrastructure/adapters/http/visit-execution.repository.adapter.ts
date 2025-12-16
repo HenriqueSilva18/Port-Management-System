@@ -1,12 +1,15 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, tap } from 'rxjs/operators';
 import { IVisitExecutionRepository } from '@app/domain/repositories/visit-execution.repository.interface';
 import { VisitExecution } from '@app/domain/models/notification/visit-execution.entity';
 import { VisitExecutionMapper } from '../../mappers/visit-execution.mapper';
 import { ApiConfiguration } from '../../../api/api-configuration';
 import { HttpErrorMapper } from './error.mapper';
+import { environment } from '../../../../environments/environment';
+import { VisitExecutionStatus } from '@app/domain/models/notification/visit-execution-status.value-object';
+import { IMO } from '@app/domain/models/vessel/imo.value-object';
 
 /**
  * VisitExecutionRepositoryAdapter
@@ -69,28 +72,56 @@ export class VisitExecutionRepositoryAdapter implements IVisitExecutionRepositor
 	/**
 	 * Create a new visit execution
 	 */
-	create(notificationId: string, actualArrivalTime: Date, creatorId: string): Observable<VisitExecution> {
+	/**
+	 * Create a new visit execution (OEM Backend)
+	 */
+	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string): Observable<VisitExecution> {
+		const url = `${environment.oemBackendUrl}/api/vessel-visit-executions`;
 		const requestBody = {
-			notificationId,
-			actualArrivalTime: actualArrivalTime.toISOString(),
-			creatorId
+			vesselId: vesselId,
+			notificationId: notificationId,
+			actualArrival: actualArrivalTime.toISOString(),
+			status: 'IN_PROGRESS'
 		};
 
-		console.log('=== Repository Create Visit Execution ===');
+		console.log('=== Repository Create Visit Execution (OEM) ===');
+		console.log('URL:', url);
+		console.log('Notification ID argument:', notificationId);
+		console.log('Notification ID type:', typeof notificationId);
+		console.log('Notification ID === undefined?', notificationId === undefined);
+		console.log('Notification ID === null?', notificationId === null);
 		console.log('Request Body:', requestBody);
+		console.log('Request Body stringified:', JSON.stringify(requestBody, null, 2));
 
-		return this.http.post<any>(this.baseUrl, requestBody).pipe(
-			map(dto => this.mapper.toDomain(dto)),
+		return this.http.post<any>(url, requestBody).pipe(
+			tap(response => {
+				console.log('=== OEM Backend Response ===');
+				console.log('Response:', response);
+				console.log('Response notificationId:', response.notificationId);
+			}),
+			map(dto => {
+				// Manually map OEM DTO to Domain Entity to preserve context (NotificationId, CreatorId)
+				// OEM DTO: { id, vesselId, actualArrival, status, createdAt, ... }
+				const imo = new IMO(dto.vesselId || vesselId);
+				const status = VisitExecutionStatus.InProgress; // Default since we just created it
+				const arrival = new Date(dto.actualArrival || actualArrivalTime);
+				const created = new Date(dto.createdAt || new Date());
+
+				return new VisitExecution(
+					dto.id,
+					notificationId,
+					imo,
+					arrival,
+					creatorId,
+					status,
+					created
+				);
+			}),
 			catchError((error: HttpErrorResponse) => {
 				console.error('=== Create Visit Execution Error ===');
 				console.error('HTTP Error:', error);
-				console.error('Status:', error.status);
-				console.error('Error body:', error.error);
 				if (Array.isArray(error.error)) {
-					console.error('Error array:', error.error);
-					error.error.forEach((err, index) => {
-						console.error(`Error [${index}]:`, err);
-					});
+					error.error.forEach((err: any) => console.error('Error:', err));
 				}
 				return throwError(() => HttpErrorMapper.toDomainError(error));
 			})

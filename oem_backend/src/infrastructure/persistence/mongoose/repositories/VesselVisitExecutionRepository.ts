@@ -165,7 +165,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
    */
   private async verifyOperationPlanExists(operationPlanId: OperationPlanId): Promise<void> {
     const exists = await OperationPlanModel.exists({ _id: operationPlanId.getValue() });
-    
+
     if (!exists) {
       throw new BusinessRuleError(
         `Operation plan with ID ${operationPlanId.getValue()} does not exist. Cannot create/update vessel visit execution with invalid operation plan reference.`
@@ -227,6 +227,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
     return {
       _id: execution.getId().getValue(),
       vesselId: execution.getVesselId(),
+      notificationId: execution.getNotificationId(),
       operationPlanId: execution.getOperationPlanId()?.getValue(),
       actualArrival: execution.getActualArrival(),
       actualDeparture: execution.getActualDeparture() || undefined,
@@ -262,6 +263,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
     return new VesselVisitExecution({
       id: new VesselVisitExecutionId(document._id.toString()),
       vesselId: document.vesselId,
+      notificationId: document.notificationId,
       operationPlanId: document.operationPlanId
         ? new OperationPlanId(document.operationPlanId)
         : null,

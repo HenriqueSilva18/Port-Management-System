@@ -34,5 +34,5 @@ export interface IVisitExecutionRepository {
 	 * @param creatorId The ID of the user creating the execution
 	 * @returns Observable of the created VisitExecution entity
 	 */
-	create(notificationId: string, actualArrivalTime: Date, creatorId: string): Observable<VisitExecution>;
+	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string): Observable<VisitExecution>;
 }

@@ -19,6 +19,7 @@ export interface IExecutedOperationDocument {
 export interface IVesselVisitExecutionDocument extends Omit<Document, '_id'> {
   _id: string;
   vesselId: string;
+  notificationId?: string;
   operationPlanId?: string;
   actualArrival: Date;
   actualDeparture?: Date;
@@ -51,6 +52,7 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
   {
     _id: { type: String, required: true },
     vesselId: { type: String, required: true, index: true },
+    notificationId: { type: String, index: true },
     operationPlanId: { type: String, ref: 'OperationPlan', index: true },
     actualArrival: { type: Date, required: true, index: true },
     actualDeparture: { type: Date },

@@ -30,6 +30,7 @@ export interface ExecutionMetricsDto {
 
 export interface VesselVisitExecutionDto {
     id: string;
+    notificationId?: string; // Associated Notification ID
     vesselId: string;
     operationPlanId: string | null;
     actualArrival: string; // ISO 8601 date string
@@ -63,6 +64,7 @@ export interface VveListResponse {
  * US 4.1.7: Request to create a new VVE when vessel arrives
  */
 export interface CreateVveRequest {
+    notificationId: string; // Required
     vesselId: string;
     operationPlanId?: string;
     actualArrival: string; // ISO 8601 date string

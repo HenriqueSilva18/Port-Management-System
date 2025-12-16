@@ -30,6 +30,7 @@ export enum ExecutionStatusDTO {
  */
 export interface CreateVesselVisitExecutionDTO {
   vesselId: string;
+  notificationId?: string;
   operationPlanId?: string;
   actualArrival: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
@@ -80,6 +81,7 @@ export interface ExecutionMetricsDTO {
 export interface VesselVisitExecutionDTO {
   id: string;
   vesselId: string;
+  notificationId?: string;
   operationPlanId: string | null;
   actualArrival: string; // ISO 8601 date string
   actualDeparture: string | null; // ISO 8601 date string

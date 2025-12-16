@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, ExecutedOperationDto } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
 
@@ -80,7 +81,17 @@ export class VveService {
             params = params.set('arrivalBefore', filters.arrivalBefore);
         }
 
-        return this.http.get<VveListResponse>(this.apiUrl, { params });
+        return this.http.get<VveListResponse>(this.apiUrl, { params }).pipe(
+            tap(response => {
+                console.log('=== VVE Search Response ===');
+                console.log('Total records:', response.data.length);
+                if (response.data.length > 0) {
+                    console.log('First record:', response.data[0]);
+                    console.log('First record notificationId:', response.data[0].notificationId);
+                    console.log('First record has notificationId property:', 'notificationId' in response.data[0]);
+                }
+            })
+        );
     }
 
     /**

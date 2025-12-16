@@ -8,7 +8,8 @@
   <div class="filter-panel" [class.collapsed]="filterPanelCollapsed">
     <div class="panel-header">
       <h2>Filters</h2>
-      <button class="toggle-btn" (click)="toggleFilterPanel()" [title]="filterPanelCollapsed ? 'Expand filters' : 'Collapse filters'">
+      <button class="toggle-btn" (click)="toggleFilterPanel()"
+        [title]="filterPanelCollapsed ? 'Expand filters' : 'Collapse filters'">
         {{ filterPanelCollapsed ? '▼' : '▲' }}
       </button>
     </div>
@@ -17,31 +18,18 @@
       <div class="filter-grid">
         <div class="filter-field">
           <label for="vesselId">Vessel ID</label>
-          <input
-            type="text"
-            id="vesselId"
-            [(ngModel)]="vesselIdInput"
-            placeholder="Enter vessel ID"
-            (keyup.enter)="search()"
-          />
+          <input type="text" id="vesselId" [(ngModel)]="vesselIdInput" placeholder="Enter vessel ID"
+            (keyup.enter)="search()" />
         </div>
 
         <div class="filter-field">
           <label for="arrivalAfter">Arrival After</label>
-          <input
-            type="date"
-            id="arrivalAfter"
-            [(ngModel)]="arrivalAfterInput"
-          />
+          <input type="date" id="arrivalAfter" [(ngModel)]="arrivalAfterInput" />
         </div>
 
         <div class="filter-field">
           <label for="arrivalBefore">Arrival Before</label>
-          <input
-            type="date"
-            id="arrivalBefore"
-            [(ngModel)]="arrivalBeforeInput"
-          />
+          <input type="date" id="arrivalBefore" [(ngModel)]="arrivalBeforeInput" />
         </div>
 
         <div class="filter-field">
@@ -84,6 +72,7 @@
         <thead>
           <tr>
             <th>VVE ID</th>
+            <th>Notification ID</th>
             <th>Vessel ID</th>
             <th>Actual Arrival</th>
             <th>Actual Departure</th>
@@ -97,6 +86,7 @@
         <tbody>
           <tr *ngFor="let execution of executions">
             <td>{{ execution.id }}</td>
+            <td>{{ execution.notificationId || 'N/A' }}</td>
             <td>{{ execution.vesselId }}</td>
             <td>{{ execution.actualArrival | date:'short' }}</td>
             <td>{{ execution.actualDeparture ? (execution.actualDeparture | date:'short') : 'N/A' }}</td>
@@ -106,12 +96,12 @@
               </span>
             </td>
             <td>{{ formatDuration(execution.metrics?.turnaroundTime ?? null) }}</td>
-            <td [class.delay-positive]="(execution.metrics?.arrivalDelay ?? 0) > 0" 
-                [class.delay-negative]="(execution.metrics?.arrivalDelay ?? 0) < 0">
+            <td [class.delay-positive]="(execution.metrics?.arrivalDelay ?? 0) > 0"
+              [class.delay-negative]="(execution.metrics?.arrivalDelay ?? 0) < 0">
               {{ formatDelay(execution.metrics?.arrivalDelay ?? null) }}
             </td>
             <td [class.delay-positive]="(execution.metrics?.departureDelay ?? 0) > 0"
-                [class.delay-negative]="(execution.metrics?.departureDelay ?? 0) < 0">
+              [class.delay-negative]="(execution.metrics?.departureDelay ?? 0) < 0">
               {{ formatDelay(execution.metrics?.departureDelay ?? null) }}
             </td>
             <td>{{ execution.executedOperations.length }}</td>
@@ -130,21 +120,15 @@
 
     <!-- Pagination -->
     <div class="pagination" *ngIf="totalPages > 1">
-      <button 
-        class="btn btn-sm" 
-        (click)="goToPage(currentPage - 1)" 
-        [disabled]="currentPage === 1 || loading">
+      <button class="btn btn-sm" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1 || loading">
         Previous
       </button>
-      
+
       <span class="page-info">
         Page {{ currentPage }} of {{ totalPages }}
       </span>
-      
-      <button 
-        class="btn btn-sm" 
-        (click)="goToPage(currentPage + 1)" 
-        [disabled]="currentPage === totalPages || loading">
+
+      <button class="btn btn-sm" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages || loading">
         Next
       </button>
     </div>

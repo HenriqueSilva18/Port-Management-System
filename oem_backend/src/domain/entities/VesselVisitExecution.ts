@@ -48,6 +48,7 @@ export interface ComparisonResult {
 export class VesselVisitExecution {
   private id: VesselVisitExecutionId;
   private vesselId: string;
+  private notificationId?: string;
   private operationPlanId: OperationPlanId | null;
   private actualArrival: Date;
   private actualDeparture: Date | null;
@@ -59,6 +60,7 @@ export class VesselVisitExecution {
   constructor(props: {
     id: VesselVisitExecutionId;
     vesselId: string;
+    notificationId?: string;
     operationPlanId?: OperationPlanId | null;
     actualArrival: Date;
     actualDeparture?: Date | null;
@@ -69,6 +71,7 @@ export class VesselVisitExecution {
   }) {
     this.id = props.id;
     this.vesselId = props.vesselId;
+    this.notificationId = props.notificationId;
     this.operationPlanId = props.operationPlanId || null;
     this.actualArrival = props.actualArrival;
     this.actualDeparture = props.actualDeparture || null;
@@ -166,12 +169,12 @@ export class VesselVisitExecution {
 
     this.actualDeparture = departureTime;
     this.validateTemporalConsistency();
-    
+
     // Update status to completed if not already
     if (this.status === ExecutionStatus.IN_PROGRESS) {
       this.status = ExecutionStatus.COMPLETED;
     }
-    
+
     this.updatedAt = new Date();
   }
 
@@ -193,11 +196,11 @@ export class VesselVisitExecution {
     }
 
     const plannedOperations = plan.getPlannedOperations();
-    
+
     // Calculate arrival deviation (we need the planned arrival from somewhere)
     // For now, we'll use the first planned operation's scheduled start as reference
     const firstPlannedOp = plannedOperations[0];
-    const arrivalDeviation = firstPlannedOp 
+    const arrivalDeviation = firstPlannedOp
       ? Math.floor((this.actualArrival.getTime() - firstPlannedOp.scheduledStart.getTime()) / 1000)
       : 0;
 
@@ -211,7 +214,7 @@ export class VesselVisitExecution {
     // Calculate operation deviations
     const operationDeviations = this.executedOperations.map(executed => {
       const planned = plannedOperations.find(p => p.operationId === executed.operationId);
-      
+
       if (!planned) {
         return {
           operationId: executed.operationId,
@@ -249,6 +252,10 @@ export class VesselVisitExecution {
 
   getVesselId(): string {
     return this.vesselId;
+  }
+
+  getNotificationId(): string | undefined {
+    return this.notificationId;
   }
 
   getOperationPlanId(): OperationPlanId | null {

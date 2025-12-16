@@ -27,6 +27,7 @@ export class VesselVisitExecutionMapper {
     return {
       id: entity.getId().getValue(),
       vesselId: entity.getVesselId(),
+      notificationId: entity.getNotificationId(),
       operationPlanId: entity.getOperationPlanId()?.getValue() || null,
       actualArrival: entity.getActualArrival().toISOString(),
       actualDeparture: entity.getActualDeparture()?.toISOString() || null,
@@ -44,6 +45,7 @@ export class VesselVisitExecutionMapper {
     return new VesselVisitExecution({
       id,
       vesselId: dto.vesselId,
+      notificationId: dto.notificationId,
       operationPlanId: dto.operationPlanId ? new OperationPlanId(dto.operationPlanId) : null,
       actualArrival: new Date(dto.actualArrival),
       actualDeparture: dto.actualDeparture ? new Date(dto.actualDeparture) : null,

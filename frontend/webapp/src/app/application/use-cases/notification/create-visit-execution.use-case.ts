@@ -12,7 +12,7 @@ import { IVisitExecutionRepository } from '@app/domain/repositories/visit-execut
 export class CreateVisitExecutionUseCase {
 	constructor(
 		@Inject('IVisitExecutionRepository') private visitExecutionRepository: IVisitExecutionRepository
-	) {}
+	) { }
 
 	/**
 	 * Execute the use case to create a visit execution
@@ -21,7 +21,7 @@ export class CreateVisitExecutionUseCase {
 	 * @param creatorId The ID of the user creating the execution
 	 * @returns Observable of the created VisitExecution entity
 	 */
-	execute(notificationId: string, actualArrivalTime: Date, creatorId: string): Observable<VisitExecution> {
-		return this.visitExecutionRepository.create(notificationId, actualArrivalTime, creatorId);
+	execute(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string): Observable<VisitExecution> {
+		return this.visitExecutionRepository.create(notificationId, actualArrivalTime, creatorId, vesselId);
 	}
 }

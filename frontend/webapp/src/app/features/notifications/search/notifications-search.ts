@@ -202,12 +202,12 @@ export class NotificationsSearch implements OnInit {
 
 		dialogRef.afterClosed().subscribe(result => {
 			if (result && result.actualArrivalTime) {
-				this.startVisitExecution(notification.id, result.actualArrivalTime);
+				this.startVisitExecution(notification.id, result.actualArrivalTime, notification.vesselIMO.toString());
 			}
 		});
 	}
 
-	private startVisitExecution(notificationId: string, actualArrivalTime: Date): void {
+	private startVisitExecution(notificationId: string, actualArrivalTime: Date, vesselId: string): void {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		this.loading.set(true);
@@ -220,7 +220,7 @@ export class NotificationsSearch implements OnInit {
 		console.log('Actual Arrival Time:', actualArrivalTime);
 		console.log('Creator ID:', creatorId);
 
-		this.createVisitExecutionUseCase.execute(notificationId, actualArrivalTime, creatorId).pipe(
+		this.createVisitExecutionUseCase.execute(notificationId, actualArrivalTime, creatorId, vesselId).pipe(
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: (visitExecution) => {

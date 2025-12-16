@@ -27,6 +27,7 @@ const executedOperationSchema = Joi.object({
 
 const createVesselVisitExecutionSchema = Joi.object({
   vesselId: Joi.string().required(),
+  notificationId: Joi.string().optional(),
   operationPlanId: Joi.string().pattern(/^OPL\d{7}$/).optional(),
   actualArrival: Joi.string().isoDate().required(),
   actualDeparture: Joi.string().isoDate().optional(),
