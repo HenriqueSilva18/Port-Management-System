@@ -31,8 +31,13 @@ using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
 using Domain.Factory.Resource; 
 
+
 // DataModel Models
 using DataModel.Model.Qualification;
+using Domain.IRepository.PrivacyPolicy;
+using DataModel.Repository.PrivacyPolicy;
+using Application.Services.PrivacyPolicy;
+
 
 namespace WebApi.IntegrationTests
 {
@@ -96,7 +101,13 @@ namespace WebApi.IntegrationTests
                 services.AddScoped<IPhysicalResourceFactory, PhysicalResourceFactory>();
                 services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
+                // Privacy Policy (US 4.5.1)
+                services.AddScoped<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
+                services.AddScoped<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
+                services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
+
                 services.AddScoped<IUnitOfWork, UnitOfWork>();
+
             });
 
             builder.UseEnvironment("Development");

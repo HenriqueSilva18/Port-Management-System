@@ -16,6 +16,8 @@ using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
 using DataModel.Model.HumanResource;
 using DataModel.Model.Visualization;
+using DataModel.Model.PrivacyPolicy;
+
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,6 +55,11 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<PhysicalResourceRequiredStaffDataModel> PhysicalResourceRequiredStaff { get; set; }
     public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
     public virtual DbSet<TextureDataModel> Textures { get; set; }
+    
+    // Privacy Policy
+    public virtual DbSet<PrivacyPolicyDataModel> PrivacyPolicies { get; set; }
+    public virtual DbSet<UserPolicyAcceptanceDataModel> UserPolicyAcceptances { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

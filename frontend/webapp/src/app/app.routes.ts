@@ -408,7 +408,14 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/resend-activation/resend-activation')
 								.then(m => m.ResendActivation)
+					},
+					{
+						path: 'privacy-policy',
+						loadComponent: () =>
+							import('./features/privacy-policy/privacy-policy-admin.component')
+								.then(m => m.PrivacyPolicyAdminComponent)
 					}
+
 				]
 			},
 
@@ -419,6 +426,15 @@ export const routes: Routes = [
 					import('./features/activate/complete-activation.component')
 						.then(m => m.CompleteActivationComponent)
 			},
+
+			// --- PRIVACY POLICY (US 4.5.1) ---
+			{
+				path: 'privacy-policy',
+				loadComponent: () =>
+					import('./features/privacy-policy/privacy-policy-view.component')
+						.then(m => m.PrivacyPolicyViewComponent)
+			},
+
 
 		]
 	},
