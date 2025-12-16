@@ -59,30 +59,31 @@ public class VisualizationService : IVisualizationService
     {
         var layout3D = new List<DockLayout3DDTO>();
 
-        // Port configuration
-        const double portEdge = 250.0;
+        // Port configuration - adjusted for 1500x1000 port size (wider in X)
+        const double portEdgeX = 750.0;  // Left-right edge (X axis)
+        const double portEdgeZ = 500.0;  // Front-back edge (Z axis)
         const double dockHeight = 0.0;
 
         // Define valid locations and their 3D positions
-        // Note: Positions are calculated so docks are flush against the port ground edges
-        // For docks, we use the actual depth from the database to calculate proper positioning
+        // Port bounds: X from -750 to +750, Z from -500 to +500
+        // Docks on lateral walls need Z between -350 and +350 to stay inside port
         var locationMappings = new Dictionary<string, (double X, double Z, double Rotation, double Scale)>(StringComparer.OrdinalIgnoreCase)
         {
-            // West wall docks (perpendicular) - dock extends outward from west edge
-            // X position: -portEdge (at the edge), dock extends in -X direction
-            { "West Berth 1", (-portEdge, 60.0, -Math.PI / 2, 0.9) },
-            { "West Berth 2", (-portEdge, 180.0, -Math.PI / 2, 0.9) },
+            // West wall docks (perpendicular) - Z from -300 to +300, well inside port
+            { "West Berth 1", (-portEdgeX, -300.0, -Math.PI / 2, 0.9) },
+            { "West Berth 2", (-portEdgeX, 0.0, -Math.PI / 2, 0.9) },
+            { "West Berth 3", (-portEdgeX, 300.0, -Math.PI / 2, 0.9) },
             
-            // South wall docks (horizontal) - dock extends outward from south edge
-            // Z position: portEdge (at the edge), dock extends in +Z direction
-            { "South Berth 1", (-160.0, portEdge, 0.0, 1.0) },
-            { "South Berth 2", (0.0, portEdge, 0.0, 1.0) },
-            { "South Berth 3", (160.0, portEdge, 0.0, 1.0) },
+            // South wall docks (horizontal) - X from -500 to +500, inside X bounds
+            { "South Berth 1", (-500.0, portEdgeZ, 0.0, 1.0) },
+            { "South Berth 2", (-200.0, portEdgeZ, 0.0, 1.0) },
+            { "South Berth 3", (100.0, portEdgeZ, 0.0, 1.0) },
+            { "South Berth 4", (400.0, portEdgeZ, 0.0, 1.0) },
             
-            // East wall docks (perpendicular) - dock extends outward from east edge
-            // X position: portEdge (at the edge), dock extends in +X direction
-            { "East Berth 1", (portEdge, 60.0, Math.PI / 2, 0.9) },
-            { "East Berth 2", (portEdge, 180.0, Math.PI / 2, 0.9) }
+            // East wall docks (perpendicular) - Z from -300 to +300, well inside port
+            { "East Berth 1", (portEdgeX, -300.0, Math.PI / 2, 0.9) },
+            { "East Berth 2", (portEdgeX, 0.0, Math.PI / 2, 0.9) },
+            { "East Berth 3", (portEdgeX, 300.0, Math.PI / 2, 0.9) }
         };
 
         // Track which locations have been used (to avoid duplicates)
@@ -138,7 +139,7 @@ public class VisualizationService : IVisualizationService
                 Position = new Vector3DTO(posX, dockHeight, posZ),
                 Rotation = new Vector3DTO(0, config.Rotation, 0),
                 Scale = new Vector3DTO(config.Scale, 1, 1),
-                BerthPosition = new Vector3DTO(posX, dockHeight, posZ + halfDepth),
+                BerthPosition = new Vector3DTO(posX, dockHeight, posZ), // Same as Position
                 
                 // Dock properties from database
                 Location = dock.Location,
@@ -160,23 +161,24 @@ public class VisualizationService : IVisualizationService
     {
         var layout3D = new List<StorageAreaLayout3DDTO>();
 
-        // Yard configuration
-        const double yardWidth = 50.0;
-        const double yardDepth = 60.0;
+        // Yard configuration - positioned in middle of port
+        const double yardWidth = 120.0;
+        const double yardDepth = 100.0;
         const double yardHeight = 0.2;
         const double yardY = 1.0;
-        const double yardZ = 80.0;
+        const double yardZ = 0.0;  // Center of port (Z axis)
 
-        // Define valid locations and their 3D X positions
+        // Define valid locations - evenly spread across port width
+        // Yards are in the CENTER of the port, warehouses will be BEHIND them (negative Z)
         var locationMappings = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
-            { "West Storage", -165.0 },
-            { "West Central Storage", -110.0 },
-            { "Central West Storage", -55.0 },
+            { "West Storage", -550.0 },
+            { "West Central Storage", -370.0 },
+            { "Central West Storage", -185.0 },
             { "Central Storage", 0.0 },
-            { "Central East Storage", 55.0 },
-            { "East Central Storage", 110.0 },
-            { "East Storage", 165.0 }
+            { "Central East Storage", 185.0 },
+            { "East Central Storage", 370.0 },
+            { "East Storage", 550.0 }
         };
 
         // Track which locations have been used (to avoid duplicates)
@@ -235,20 +237,27 @@ public class VisualizationService : IVisualizationService
     {
         var layout3D = new List<WarehouseLayout3DDTO>();
 
-        // Warehouse configuration - positioned behind yards
-        const double warehouseWidth = 200.0;
+        // Warehouse configuration - positioned BEHIND yards (negative Z)
+        const double warehouseWidth = 350.0;
         const double warehouseHeight = 100.0;
-        const double warehouseDepth = 240.0;
+        const double warehouseDepth = 250.0;
         const double warehouseY = 0.0;
-        const double warehouseZ = 0.0; // Behind the yards (yards are at Z=80)
+        const double warehouseZ = -250.0; // Behind the yards (yards are at Z=0)
 
-        // Define valid locations and their 3D positions
+        // Define valid locations - ALIGNED with yards positions (same X values)
+        // Mapping uses same X positions as yards for alignment
         var locationMappings = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
         {
-            { "West Section", -200.0 },
-            { "Northwest Section", -90.0 },
-            { "Northeast Section", 10.0 },
-            { "East Section", 120.0 }
+            // Match yard positions: -550, -370, -185, 0, 185, 370, 550
+            { "West Section", -550.0 },
+            { "West Central Section", -370.0 },
+            { "Central West Section", -185.0 },
+            { "Central Section", 0.0 },
+            { "Central East Section", 185.0 },
+            { "East Central Section", 370.0 },
+            { "East Section", 550.0 },
+            { "Northwest Section", -550.0 },
+            { "Northeast Section", 550.0 }
         };
 
         // Track which locations have been used (to avoid duplicates)

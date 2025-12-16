@@ -203,16 +203,16 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.sceneManager.scene.fog = new THREE.FogExp2(0xb0c4de, 0.0003); // Very light fog
 
     // Set up camera with mouse controls
-    // Adjusted for medium port area (500x500) with warehouses and infrastructure
+    // Adjusted for large port area (1500x1000) with warehouses and infrastructure
     this.camera = new Camera(
       {
         target: new THREE.Vector3(0, 30, 0), // Look at center, moderate height
-        initialDistance: 500, // Good distance to see 2x port
-        distanceMin: 30,
-        distanceMax: 1200,
+        initialDistance: 1200, // Good distance to see wider port
+        distanceMin: 50,
+        distanceMax: 3000,
         initialFov: 45,
         near: 0.1,
-        far: 2500 // Increased for better visibility at max zoom out
+        far: 6000 // Increased for better visibility at max zoom out
       },
       width,
       height
@@ -240,26 +240,28 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     });
     this.sceneManager.addObject(this.lights.object);
 
-    // Initialize Ocean for realistic water surface (starts at port edge)
-    // Ocean starts at Z=-250 (port edge) and extends forward
+    // Initialize Ocean for realistic water surface
+    // Ocean should have SAME WIDTH as terrain (6000) and be in front of port
+    // Port ground is 1000x1000 centered at origin: edge at Z=500
+    // Terrain is 6000 wide, centered at X=0
     this.ocean = new Ocean({
-      size: 3000, // Covers front area
-      waterColor: 0x006994, // Lighter blue water
+      size: 6000, // Same width as terrain
+      waterColor: 0x006994,
       sunColor: 0xffffff,
       distortionScale: 3.7,
       sunDirection: { x: 0.70707, y: 0.70707, z: 0 }
     });
-    // Position ocean to start at port edge (Z=-250)
-    // With size 3000, centered at Z=1250, it covers from Z=-250 to Z=2750
-    this.ocean.setPosition(0, -2, 1250);
+    // Position ocean: centered at X=0 (same as terrain), Z=3500 so it starts at port edge (Z=500)
+    this.ocean.setPosition(0, -2, 2500);
     this.ocean.object.castShadow = false;
     this.ocean.object.receiveShadow = false;
     this.sceneManager.addObject(this.ocean.object);
 
     // Add ground platform to receive shadows (dock/pier surface)
     // Port ground area - extends from water level up to match dock top height
-    // 2x original size (500x500) to accommodate warehouses
-    const portGroundSize = 500;
+    // Wider port: 1500 (X) x 1000 (Z) for more docks on sides
+    const portGroundWidth = 1500;  // X dimension (left-right)
+    const portGroundDepth = 1000;  // Z dimension (front-back)
     const oceanLevel = -2;
     const dockHeight = 0; // Dock group Y position (from test file)
     const dockPlatformHeight = 1; // Dock platform thickness
@@ -268,27 +270,52 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Ground box: we want bottom at oceanLevel and top at dockTopWorldY
     const portGroundHeight = dockTopWorldY + 0.5 - oceanLevel;
-    const groundGeometry = new THREE.BoxGeometry(portGroundSize, portGroundHeight, portGroundSize);
+    const groundGeometry = new THREE.BoxGeometry(portGroundWidth, portGroundHeight, portGroundDepth);
 
-    // Create textured ground material
+    // === Ground texture ===
     const textureLoader = new THREE.TextureLoader();
-    const groundTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
-    groundTexture.wrapS = THREE.RepeatWrapping;
-    groundTexture.wrapT = THREE.RepeatWrapping;
-    groundTexture.repeat.set(20, 20);
 
+// Função auxiliar para repetir a textura (tiling)
+    const setupTexture = (texture: THREE.Texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(25, 15); // Ajusta a escala conforme necessário
+
+      // Se tiveres acesso ao renderer, usa isto para melhorar a nitidez vista de longe:
+      if (this.sceneManager?.renderer) {
+        texture.anisotropy = this.sceneManager.renderer.capabilities.getMaxAnisotropy();
+      }
+    };
+
+// 1. Carregar as Texturas (Caminhos baseados na pasta 'assets')
+    const asphaltColor = textureLoader.load('assets/texture/ground/asphalt_diff.jpg', setupTexture);
+    const asphaltRough = textureLoader.load('assets/texture/ground/asphalt_rough.jpg', setupTexture);
+    const asphaltDisp = textureLoader.load('assets/texture/ground/asphalt_disp.png', setupTexture);
+
+// 2. Configurar o Material
     const groundMaterial = new THREE.MeshStandardMaterial({
-      map: groundTexture,
-      color: 0xa0a0a0,
-      roughness: 0.9,
-      metalness: 0.0
+      map: asphaltColor,            // A Cor
+
+      roughnessMap: asphaltRough,   // O Brilho (onde é seco vs molhado)
+      roughness: 1,                 // Base roughness
+
+      // Como tens um mapa '_disp' (Displacement) e não '_nor' (Normal):
+      // Vamos usá-lo como 'bumpMap' para dar relevo sem pesar muito na geometria.
+      bumpMap: asphaltDisp,
+      bumpScale: 0.05,              // <--- Ajusta isto! Se for muito alto, fica estranho.
+
+      metalness: 0                  // Asfalto não é metal
     });
 
+    // === Mesh Setup ===
     this.groundMesh = new THREE.Mesh(groundGeometry, groundMaterial);
+
     // BoxGeometry is centered, so position at midpoint: bottom + height/2
-    this.groundMesh.position.y = oceanLevel + portGroundHeight / 2; // -2 + 1.25 = -0.75
-    this.groundMesh.castShadow = false; // Disable shadow casting from ground
-    this.groundMesh.receiveShadow = true; // Enable receiving shadows
+    this.groundMesh.position.y = oceanLevel + portGroundHeight / 2;
+
+    this.groundMesh.castShadow = false;
+    this.groundMesh.receiveShadow = true;
+
     this.sceneManager.addObject(this.groundMesh);
 
     // Create forest landscape around the port
@@ -385,6 +412,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         }
 
         // Add the infrastructure to the scene
+        // Positions come from API, no offset needed
         this.sceneManager.addObject(this.portInfrastructure.object);
         console.log('\n✓ Port infrastructure added to scene');
 
@@ -2171,15 +2199,6 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     const textureManager = new TextureManager();
 
-    // Apply textures to ground
-    if (this.groundMesh) {
-      const groundConfig = this.textureConfigs.get('container_yard');
-      if (groundConfig) {
-        console.log('Applying ground textures...');
-        await textureManager.applyTexturesToMesh(this.groundMesh, groundConfig);
-      }
-    }
-
     // Apply textures to docks
     if (this.portInfrastructure && this.portInfrastructure.docks) {
       const dockConfig = this.textureConfigs.get('dock');
@@ -2752,16 +2771,16 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     const textureLoader = new THREE.TextureLoader();
 
-    // Create terrain same width as ocean (3000)
-    const terrainWidth = 3000; // Same as ocean width
-    const terrainDepth = 1200; // Deep
+    // Create terrain same width as ocean (6000) for larger port
+    const terrainWidth = 6000; // Same as ocean width
+    const terrainDepth = 2400; // Deep (doubled for larger port)
     const terrainGeometry = new THREE.PlaneGeometry(terrainWidth, terrainDepth, 40, 30);
 
     // Load grass texture
     const grassTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
-    grassTexture.repeat.set(90, 40);
+    grassTexture.repeat.set(180, 80);
 
     const terrainMaterial = new THREE.MeshStandardMaterial({
       map: grassTexture,
@@ -2772,7 +2791,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
     terrain.rotation.x = -Math.PI / 2;
-    terrain.position.set(0, -2, -850); // Behind port
+    terrain.position.set(0, -2, -1700); // Behind port (adjusted for larger port)
     terrain.receiveShadow = false;
     this.sceneManager.addObject(terrain);
 
@@ -2789,12 +2808,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const treeGroup = new THREE.Group();
     treeGroup.name = 'Forest';
 
-    // Forest area same width as ocean (3000 / 2 = 1500 on each side)
+    // Forest area same width as ocean (6000 / 2 = 3000 on each side)
     const forestArea = {
-      xMin: -1500,  // Same as ocean width
-      xMax: 1500,   // Same as ocean width
-      zMin: -1400,  // Far back
-      zMax: -300    // Just behind port
+      xMin: -3000,  // Same as ocean width
+      xMax: 3000,   // Same as ocean width
+      zMin: -2800,  // Far back (doubled)
+      zMax: -600    // Just behind port (adjusted)
     };
 
     // Calculate number of trees
