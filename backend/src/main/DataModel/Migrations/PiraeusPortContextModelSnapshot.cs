@@ -176,6 +176,75 @@ namespace DataModel.Migrations
                     b.ToTable("StaffMemberOperationalWindow", (string)null);
                 });
 
+            modelBuilder.Entity("DataModel.Model.PrivacyPolicy.PrivacyPolicyDataModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid?>("PreviousVersionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PreviousVersionId");
+
+                    b.ToTable("PrivacyPolicies");
+                });
+
+            modelBuilder.Entity("DataModel.Model.PrivacyPolicy.UserPolicyAcceptanceDataModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid>("PolicyVersionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PolicyVersionId");
+
+                    b.ToTable("UserPolicyAcceptances");
+                });
+
             modelBuilder.Entity("DataModel.Model.Qualification.QualificationDataModel", b =>
                 {
                     b.Property<string>("Code")
@@ -819,6 +888,26 @@ namespace DataModel.Migrations
                         .IsRequired();
 
                     b.Navigation("StaffMember");
+                });
+
+            modelBuilder.Entity("DataModel.Model.PrivacyPolicy.PrivacyPolicyDataModel", b =>
+                {
+                    b.HasOne("DataModel.Model.PrivacyPolicy.PrivacyPolicyDataModel", "PreviousVersion")
+                        .WithMany()
+                        .HasForeignKey("PreviousVersionId");
+
+                    b.Navigation("PreviousVersion");
+                });
+
+            modelBuilder.Entity("DataModel.Model.PrivacyPolicy.UserPolicyAcceptanceDataModel", b =>
+                {
+                    b.HasOne("DataModel.Model.PrivacyPolicy.PrivacyPolicyDataModel", "PolicyVersion")
+                        .WithMany()
+                        .HasForeignKey("PolicyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PolicyVersion");
                 });
 
             modelBuilder.Entity("DataModel.Model.Resource.PhysicalResourceOperationalWindowDataModel", b =>

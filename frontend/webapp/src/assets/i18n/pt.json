@@ -20,7 +20,10 @@
 	"vessel_types": "Tipos de Navios",
 	"notifications": "Notificações",
 	"manifests": "Manifestos",
+	"privacy_policy": "Política de Privacidade",
+	"privacy_policy_manage": "Gerir Política de Privacidade",
 	"administration": "Administração",
+
 	"PORT_AUTHORITY_OFFICER": "Oficial da Autoridade Portuária",
 	"LOGISTICS_OPERATOR": "Operador de Logística",
 	"SHIPPING_AGENT_REPRESENTATIVE": "Representante do Agente de Navegação",

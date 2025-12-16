@@ -75,10 +75,18 @@ export class Sidebar {
 			label: 'administration',
 			roles: ['ADMIN', 'TESTER'],
 			children: [
-				{ label: 'users', route: '/admin', roles: ['ADMIN', 'TESTER'] }
+				{ label: 'users', route: '/admin', roles: ['ADMIN', 'TESTER'] },
+				{ label: 'privacy_policy_manage', route: '/admin/privacy-policy', roles: ['ADMIN'] }
+
 			]
+		},
+		{
+			label: 'privacy_policy',
+			route: '/privacy-policy',
+			roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'TESTER']
 		}
 	];
+
 
 
 }
