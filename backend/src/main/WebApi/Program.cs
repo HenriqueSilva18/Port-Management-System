@@ -13,7 +13,6 @@ using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
 using Application.Services.Visualization;
-using Application.Services.PrivacyPolicy;
 
 
 using WebApi.Authorization;
@@ -28,7 +27,6 @@ using DataModel.Repository.VisitNotification;
 using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
 using DataModel.Repository.Resource;
-using DataModel.Repository.PrivacyPolicy;
 
 
 using DataModel.Mapper.Dock;
@@ -62,7 +60,6 @@ using Domain.IRepository.VisitNotification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
-using Domain.IRepository.PrivacyPolicy;
 
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -215,11 +212,6 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IVisualizationService, VisualizationService>();
 builder.Services.AddScoped<DataModel.Repository.Visualization.ITextureRepository, DataModel.Repository.Visualization.TextureRepository>();
 builder.Services.AddScoped<ITextureService, TextureService>();
-
-// Privacy Policy (US 4.5.1)
-builder.Services.AddScoped<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
-builder.Services.AddScoped<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
-builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
 
 
 // Authorization

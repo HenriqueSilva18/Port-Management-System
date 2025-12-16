@@ -7,7 +7,6 @@ using Domain.IRepository.VisitNotification;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.ShippingAgent;
-using Domain.IRepository.PrivacyPolicy;
 
 
 namespace DataModel.UnitOfWork;
@@ -30,11 +29,7 @@ public interface IUnitOfWork : IDisposable
 
     IOrganizationRepository OrganizationRepository { get; }
     IRepresentativeRepository RepresentativeRepository { get; }
-    IStaffMemberRepository StaffMemberRepository { get; } 
-    
-    // Privacy Policy repositories (US 4.5.1)
-    IPrivacyPolicyRepository PrivacyPolicyRepository { get; }
-    IUserPolicyAcceptanceRepository UserPolicyAcceptanceRepository { get; }
+    IStaffMemberRepository StaffMemberRepository { get; }
  
     
     

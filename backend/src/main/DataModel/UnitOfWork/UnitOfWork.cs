@@ -6,7 +6,6 @@ using Domain.IRepository.Dock;
 using Domain.IRepository.VisitNotification;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.HumanResource;
-using Domain.IRepository.PrivacyPolicy;
 using DataModel.Repository;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -37,10 +36,6 @@ namespace DataModel.UnitOfWork
         public IVesselRecordRepository VesselRecordRepository { get; }
         
         public ISafetyOfficerRepository SafetyOfficerRepository  { get; }
-        
-        // Privacy Policy repositories (US 4.5.1)
-        public IPrivacyPolicyRepository PrivacyPolicyRepository { get; }
-        public IUserPolicyAcceptanceRepository UserPolicyAcceptanceRepository { get; }
 
         public UnitOfWork(
             PiraeusPortContext context,
@@ -57,9 +52,7 @@ namespace DataModel.UnitOfWork
             IOrganizationRepository organizationRepository,
             ISafetyOfficerRepository safetyOfficerRepository,
             IRepresentativeRepository representativeRepository,
-            IVesselRecordRepository vesselRecordRepository,
-            IPrivacyPolicyRepository privacyPolicyRepository,
-            IUserPolicyAcceptanceRepository userPolicyAcceptanceRepository)
+            IVesselRecordRepository vesselRecordRepository)
         {
             _context = context;
             
@@ -78,8 +71,6 @@ namespace DataModel.UnitOfWork
             SafetyOfficerRepository = safetyOfficerRepository;
             RepresentativeRepository = representativeRepository;
             VesselRecordRepository = vesselRecordRepository;
-            PrivacyPolicyRepository = privacyPolicyRepository;
-            UserPolicyAcceptanceRepository = userPolicyAcceptanceRepository;
         }
 
         public async Task<int> CompleteAsync()
