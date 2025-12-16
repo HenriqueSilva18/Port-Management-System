@@ -37,7 +37,7 @@ export interface AcceptanceStats {
     providedIn: 'root'
 })
 export class PrivacyPolicyService {
-    private apiUrl = `${environment.apiBaseUrl}/privacypolicy`;
+    private apiUrl = `${environment.oemBackendUrl}/api/privacy-policy`;
 
     constructor(private http: HttpClient) { }
 

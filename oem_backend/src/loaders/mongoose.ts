@@ -1,9 +1,8 @@
 ﻿import mongoose from 'mongoose';
-import { Db } from 'mongodb';
 import config from '../config';
 import logger from '../shared/logger/logger';
 
-export default async (): Promise<Db> => {
+export default async (): Promise<mongoose.mongo.Db> => {
     try {
         logger.info('Connecting to MongoDB...', { uri: config.database.uri.replace(/\/\/.*@/, '//<credentials>@') });
         

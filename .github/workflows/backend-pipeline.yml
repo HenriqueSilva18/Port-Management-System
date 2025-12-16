@@ -45,12 +45,13 @@ jobs:
         run: dotnet test PiraeusPort.sln --configuration Release --verbosity normal --logger "trx;LogFileName=test_results.trx"
         working-directory: backend/src/main
 
-      - name: Upload Test Results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-test-results
-          path: backend/src/main/**/test_results.trx
+      # COMMENTED OUT: Upload artifact temporarily disabled
+      # - name: Upload Test Results
+      #   if: always()
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: backend-test-results
+      #     path: backend/src/main/**/test_results.trx
 
 
   deploy:
@@ -110,11 +111,11 @@ jobs:
           # Mostrar o log na consola
           cat backend_deploy.log
       
-      # NOVO PASSO: Arquivar o Log
-      - name: Archive Deployment Logs
-        if: always() # Guarda o log mesmo que o deploy falhe (bom para debug)
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-deploy-logs
-          path: backend_deploy.log
-          retention-days: 90 # Guardar por 3 meses (traceability)
+      # COMMENTED OUT: Upload artifact temporarily disabled
+      # - name: Archive Deployment Logs
+      #   if: always() # Guarda o log mesmo que o deploy falhe (bom para debug)
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: backend-deploy-logs
+      #     path: backend_deploy.log
+      #     retention-days: 90 # Guardar por 3 meses (traceability)
