@@ -3,9 +3,8 @@
  * Enum representing the severity of an incident
  */
 export enum Severity {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  MINOR = 'MINOR',
+  MAJOR = 'MAJOR',
   CRITICAL = 'CRITICAL'
 }
 

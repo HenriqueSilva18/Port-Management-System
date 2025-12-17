@@ -331,6 +331,16 @@ export const routes: Routes = [
 				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
+			// --- INCIDENTS (US 4.1.13) ---
+			{
+				path: 'incidents',
+				loadComponent: () =>
+					import('./features/incidents/incidents-list.component')
+						.then(m => m.IncidentsListComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
 			// --- OPERATION PLANS (US 4.1.2) ---
 			{
 				path: 'operation-plans',

@@ -7,9 +7,8 @@
  * Severity enum DTO
  */
 export enum SeverityDTO {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  MINOR = 'MINOR',
+  MAJOR = 'MAJOR',
   CRITICAL = 'CRITICAL'
 }
 
@@ -21,6 +20,15 @@ export enum IncidentStatusDTO {
   IN_PROGRESS = 'IN_PROGRESS',
   RESOLVED = 'RESOLVED',
   CLOSED = 'CLOSED'
+}
+
+/**
+ * VVE Association Type enum DTO
+ */
+export enum VveAssociationTypeDTO {
+  ALL_ACTIVE = 'ALL_ACTIVE',
+  SPECIFIC = 'SPECIFIC',
+  UPCOMING = 'UPCOMING'
 }
 
 /**
@@ -36,12 +44,13 @@ export interface IncidentNoteDTO {
  * DTO for creating a new incident
  */
 export interface CreateIncidentDTO {
-  vesselVisitExecutionId: string;
   incidentTypeId: string;
-  occurredAt: string; // ISO 8601 date string
+  startTime: string; // ISO 8601 date string
   severity: SeverityDTO;
   description: string;
-  status?: IncidentStatusDTO;
+  affectedVveIds?: string[];
+  vveAssociationType?: VveAssociationTypeDTO;
+  createdBy: string;
 }
 
 /**
@@ -51,6 +60,20 @@ export interface UpdateIncidentDTO {
   severity?: SeverityDTO;
   description?: string;
   status?: IncidentStatusDTO;
+}
+
+/**
+ * DTO for resolving an incident
+ */
+export interface ResolveIncidentDTO {
+  endTime: string; // ISO 8601 date string
+}
+
+/**
+ * DTO for associating a VVE with an incident
+ */
+export interface AssociateVveDTO {
+  vveId: string;
 }
 
 /**
@@ -66,13 +89,18 @@ export interface AddIncidentNoteDTO {
  */
 export interface IncidentDTO {
   id: string;
-  vesselVisitExecutionId: string;
   incidentTypeId: string;
-  occurredAt: string; // ISO 8601 date string
+  startTime: string; // ISO 8601 date string
+  endTime: string | null; // ISO 8601 date string or null if active
+  durationMinutes: number | null;
   severity: SeverityDTO;
   description: string;
   status: IncidentStatusDTO;
+  affectedVveIds: string[];
+  vveAssociationType: VveAssociationTypeDTO;
+  createdBy: string;
   notes: IncidentNoteDTO[];
+  isActive: boolean;
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string
 }
@@ -81,12 +109,14 @@ export interface IncidentDTO {
  * Filters for listing incidents
  */
 export interface IncidentFilters {
-  vesselVisitExecutionId?: string;
+  vesselId?: string; // Filter by vessel via VVE
+  vveId?: string; // Filter by specific VVE ID
   incidentTypeId?: string;
   severity?: SeverityDTO;
   status?: IncidentStatusDTO;
-  occurredAfter?: string; // ISO 8601 date string
-  occurredBefore?: string; // ISO 8601 date string
+  isActive?: boolean;
+  startTimeAfter?: string; // ISO 8601 date string
+  startTimeBefore?: string; // ISO 8601 date string
 }
 
 /**

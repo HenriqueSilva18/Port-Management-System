@@ -55,7 +55,7 @@ export class Sidebar {
 				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'vve_search', route: '/vve-search', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'incident_types', route: '/incident-types', roles: ['PORT_AUTHORITY_OFFICER', 'ADMIN', 'TESTER'] },
-				{ label: 'complementary_tasks', route: '/complementary-tasks', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
+				{ label: 'incidents_management', route: '/incidents', roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			]
 		},
 		{

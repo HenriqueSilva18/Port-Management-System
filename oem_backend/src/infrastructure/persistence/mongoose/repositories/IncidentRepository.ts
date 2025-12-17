@@ -4,9 +4,8 @@ import {
   Pagination,
   IncidentStatistics,
 } from '../../../../domain/repositories/IIncidentRepository';
-import { Incident, IncidentStatus, IncidentNote } from '../../../../domain/entities/Incident';
+import { Incident, IncidentStatus, IncidentNote, VveAssociationType } from '../../../../domain/entities/Incident';
 import { IncidentId } from '../../../../domain/value-objects/IncidentId';
-import { VesselVisitExecutionId } from '../../../../domain/value-objects/VesselVisitExecutionId';
 import { Severity } from '../../../../domain/value-objects/Severity';
 import { DateTimeRange } from '../../../../domain/value-objects/DateTimeRange';
 import { IncidentModel, IIncidentDocument } from '../schemas/IncidentSchema';
@@ -29,8 +28,8 @@ export class IncidentRepository implements IIncidentRepository {
 
       logger.info('Incident saved', {
         id: savedDoc._id,
-        vesselVisitExecutionId: savedDoc.vesselVisitExecutionId,
         severity: savedDoc.severity,
+        affectedVveIds: savedDoc.affectedVveIds,
       });
 
       return this.toDomain(savedDoc);
@@ -76,8 +75,8 @@ export class IncidentRepository implements IIncidentRepository {
         queryBuilder = queryBuilder.skip(skip).limit(pagination.limit);
       }
 
-      // Sort by occurrence date (newest first)
-      queryBuilder = queryBuilder.sort({ occurredAt: -1 });
+      // Sort by start time (newest first)
+      queryBuilder = queryBuilder.sort({ startTime: -1 });
 
       const documents = await queryBuilder.exec();
 
@@ -90,6 +89,24 @@ export class IncidentRepository implements IIncidentRepository {
       return documents.map((doc) => this.toDomain(doc));
     } catch (error) {
       logger.error('Error finding incidents', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Find all active incidents (no end time set)
+   */
+  async findActive(): Promise<Incident[]> {
+    try {
+      const documents = await IncidentModel.find({ endTime: null })
+        .sort({ startTime: -1 })
+        .exec();
+
+      logger.debug('Active incidents found', { count: documents.length });
+
+      return documents.map((doc) => this.toDomain(doc));
+    } catch (error) {
+      logger.error('Error finding active incidents', error instanceof Error ? error : undefined);
       throw error;
     }
   }
@@ -150,7 +167,7 @@ export class IncidentRepository implements IIncidentRepository {
         // Match incidents within time range
         {
           $match: {
-            occurredAt: {
+            startTime: {
               $gte: timeRange.getStart(),
               $lte: timeRange.getEnd(),
             },
@@ -174,23 +191,21 @@ export class IncidentRepository implements IIncidentRepository {
       const statistics: IncidentStatistics[] = [];
       for (const result of aggregationResult) {
         const incidentType = await IncidentTypeModel.findById(result._id).exec();
-        
+
         // Calculate average severity
         const severityValues = {
-          [Severity.LOW]: 1,
-          [Severity.MEDIUM]: 2,
-          [Severity.HIGH]: 3,
-          [Severity.CRITICAL]: 4,
+          [Severity.MINOR]: 1,
+          [Severity.MAJOR]: 2,
+          [Severity.CRITICAL]: 3,
         };
-        
+
         const avgSeverityValue =
-          result.severities.reduce((sum: number, sev: string) => sum + severityValues[sev as Severity], 0) /
+          result.severities.reduce((sum: number, sev: string) => sum + (severityValues[sev as Severity] || 1), 0) /
           result.severities.length;
-        
+
         let averageSeverity: string;
-        if (avgSeverityValue <= 1.5) averageSeverity = Severity.LOW;
-        else if (avgSeverityValue <= 2.5) averageSeverity = Severity.MEDIUM;
-        else if (avgSeverityValue <= 3.5) averageSeverity = Severity.HIGH;
+        if (avgSeverityValue <= 1.5) averageSeverity = Severity.MINOR;
+        else if (avgSeverityValue <= 2.5) averageSeverity = Severity.MAJOR;
         else averageSeverity = Severity.CRITICAL;
 
         statistics.push({
@@ -226,8 +241,9 @@ export class IncidentRepository implements IIncidentRepository {
       return query;
     }
 
-    if (filters.vesselVisitExecutionId) {
-      query.vesselVisitExecutionId = filters.vesselVisitExecutionId.getValue();
+    // Filter by VVE ID (in affectedVveIds array)
+    if (filters.vveId) {
+      query.affectedVveIds = filters.vveId;
     }
 
     if (filters.incidentTypeId) {
@@ -242,13 +258,18 @@ export class IncidentRepository implements IIncidentRepository {
       query.status = filters.status;
     }
 
-    if (filters.occurredAfter || filters.occurredBefore) {
-      query.occurredAt = {};
-      if (filters.occurredAfter) {
-        query.occurredAt.$gte = filters.occurredAfter;
+    // Filter by active status (no end time)
+    if (filters.isActive !== undefined) {
+      query.endTime = filters.isActive ? null : { $ne: null };
+    }
+
+    if (filters.startTimeAfter || filters.startTimeBefore) {
+      query.startTime = {};
+      if (filters.startTimeAfter) {
+        query.startTime.$gte = filters.startTimeAfter;
       }
-      if (filters.occurredBefore) {
-        query.occurredAt.$lte = filters.occurredBefore;
+      if (filters.startTimeBefore) {
+        query.startTime.$lte = filters.startTimeBefore;
       }
     }
 
@@ -261,12 +282,16 @@ export class IncidentRepository implements IIncidentRepository {
   private toDocument(incident: Incident): Partial<IIncidentDocument> {
     return {
       _id: incident.getId().getValue(),
-      vesselVisitExecutionId: incident.getVesselVisitExecutionId().getValue(),
       incidentTypeId: incident.getIncidentTypeId(),
-      occurredAt: incident.getOccurredAt(),
+      startTime: incident.getStartTime(),
+      endTime: incident.getEndTime(),
+      durationMinutes: incident.getDurationMinutes(),
       severity: incident.getSeverity(),
       description: incident.getDescription(),
       status: incident.getStatus(),
+      affectedVveIds: incident.getAffectedVveIds(),
+      vveAssociationType: incident.getVveAssociationType(),
+      createdBy: incident.getCreatedBy(),
       notes: incident.getNotes().map((note) => ({
         text: note.text,
         addedAt: note.addedAt,
@@ -289,17 +314,19 @@ export class IncidentRepository implements IIncidentRepository {
 
     return new Incident({
       id: new IncidentId(document._id.toString()),
-      vesselVisitExecutionId: new VesselVisitExecutionId(document.vesselVisitExecutionId),
       incidentTypeId: document.incidentTypeId,
-      occurredAt: new Date(document.occurredAt),
+      startTime: new Date(document.startTime),
+      endTime: document.endTime ? new Date(document.endTime) : null,
+      durationMinutes: document.durationMinutes,
       severity: document.severity as Severity,
       description: document.description,
       status: document.status as IncidentStatus,
+      affectedVveIds: document.affectedVveIds,
+      vveAssociationType: document.vveAssociationType as VveAssociationType,
+      createdBy: document.createdBy,
       notes,
       createdAt: new Date(document.createdAt),
       updatedAt: new Date(document.updatedAt),
     });
   }
 }
-
-

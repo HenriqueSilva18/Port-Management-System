@@ -1,6 +1,5 @@
 import { Incident, IncidentStatus } from '../entities/Incident';
 import { IncidentId } from '../value-objects/IncidentId';
-import { VesselVisitExecutionId } from '../value-objects/VesselVisitExecutionId';
 import { Severity } from '../value-objects/Severity';
 import { DateTimeRange } from '../value-objects/DateTimeRange';
 
@@ -8,12 +7,13 @@ import { DateTimeRange } from '../value-objects/DateTimeRange';
  * Filters for querying incidents
  */
 export interface IncidentFilters {
-  vesselVisitExecutionId?: VesselVisitExecutionId;
+  vveId?: string; // Filter by specific VVE ID
   incidentTypeId?: string;
   severity?: Severity;
   status?: IncidentStatus;
-  occurredAfter?: Date;
-  occurredBefore?: Date;
+  isActive?: boolean;
+  startTimeAfter?: Date;
+  startTimeBefore?: Date;
 }
 
 /**
@@ -54,6 +54,11 @@ export interface IIncidentRepository {
    * Find all incidents with optional filters and pagination
    */
   findAll(filters?: IncidentFilters, pagination?: Pagination): Promise<Incident[]>;
+
+  /**
+   * Find all active incidents (no end time set)
+   */
+  findActive(): Promise<Incident[]>;
 
   /**
    * Update an existing incident

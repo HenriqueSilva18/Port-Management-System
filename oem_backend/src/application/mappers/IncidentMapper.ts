@@ -6,17 +6,18 @@
 import {
   Incident,
   IncidentStatus,
-  IncidentNote
+  IncidentNote,
+  VveAssociationType
 } from '../../domain/entities/Incident';
 import { IncidentId } from '../../domain/value-objects/IncidentId';
-import { VesselVisitExecutionId } from '../../domain/value-objects/VesselVisitExecutionId';
 import { Severity } from '../../domain/value-objects/Severity';
 import {
   IncidentDTO,
   CreateIncidentDTO,
   IncidentStatusDTO,
   SeverityDTO,
-  IncidentNoteDTO
+  IncidentNoteDTO,
+  VveAssociationTypeDTO
 } from '../dtos/IncidentDTO';
 
 export class IncidentMapper {
@@ -26,13 +27,18 @@ export class IncidentMapper {
   static toDTO(entity: Incident): IncidentDTO {
     return {
       id: entity.getId().getValue(),
-      vesselVisitExecutionId: entity.getVesselVisitExecutionId().getValue(),
       incidentTypeId: entity.getIncidentTypeId(),
-      occurredAt: entity.getOccurredAt().toISOString(),
+      startTime: entity.getStartTime().toISOString(),
+      endTime: entity.getEndTime()?.toISOString() || null,
+      durationMinutes: entity.getDurationMinutes(),
       severity: this.severityToDTO(entity.getSeverity()),
       description: entity.getDescription(),
       status: this.incidentStatusToDTO(entity.getStatus()),
+      affectedVveIds: entity.getAffectedVveIds(),
+      vveAssociationType: this.vveAssociationTypeToDTO(entity.getVveAssociationType()),
+      createdBy: entity.getCreatedBy(),
       notes: entity.getNotes().map(note => this.incidentNoteToDTO(note)),
+      isActive: entity.isActive(),
       createdAt: entity.getCreatedAt().toISOString(),
       updatedAt: entity.getUpdatedAt().toISOString()
     };
@@ -44,12 +50,16 @@ export class IncidentMapper {
   static toDomain(dto: CreateIncidentDTO, id: IncidentId): Incident {
     return new Incident({
       id,
-      vesselVisitExecutionId: new VesselVisitExecutionId(dto.vesselVisitExecutionId),
       incidentTypeId: dto.incidentTypeId,
-      occurredAt: new Date(dto.occurredAt),
+      startTime: new Date(dto.startTime),
       severity: this.severityToDomain(dto.severity),
       description: dto.description,
-      status: dto.status ? this.incidentStatusToDomain(dto.status) : IncidentStatus.OPEN
+      affectedVveIds: dto.affectedVveIds || [],
+      vveAssociationType: dto.vveAssociationType
+        ? this.vveAssociationTypeToDomain(dto.vveAssociationType)
+        : VveAssociationType.SPECIFIC,
+      createdBy: dto.createdBy,
+      status: IncidentStatus.OPEN
     });
   }
 
@@ -79,6 +89,20 @@ export class IncidentMapper {
    */
   private static incidentStatusToDomain(status: IncidentStatusDTO): IncidentStatus {
     return status as unknown as IncidentStatus;
+  }
+
+  /**
+   * Convert VveAssociationType to DTO
+   */
+  private static vveAssociationTypeToDTO(type: VveAssociationType): VveAssociationTypeDTO {
+    return type as unknown as VveAssociationTypeDTO;
+  }
+
+  /**
+   * Convert VveAssociationTypeDTO to domain enum
+   */
+  private static vveAssociationTypeToDomain(type: VveAssociationTypeDTO): VveAssociationType {
+    return type as unknown as VveAssociationType;
   }
 
   /**

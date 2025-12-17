@@ -9,11 +9,13 @@ import {
   CreateIncidentDTO,
   UpdateIncidentDTO,
   AddIncidentNoteDTO,
-  IncidentFilters
+  IncidentFilters,
+  ResolveIncidentDTO,
+  AssociateVveDTO
 } from '../../application/dtos/IncidentDTO';
 
 export class IncidentController {
-  constructor(private readonly incidentService: IncidentService) {}
+  constructor(private readonly incidentService: IncidentService) { }
 
   /**
    * Create a new incident
@@ -25,6 +27,20 @@ export class IncidentController {
       const incident = await this.incidentService.createIncident(dto);
 
       res.status(201).json(incident);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Get all active incidents
+   * GET /api/incidents/active
+   */
+  getActive = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const incidents = await this.incidentService.getActiveIncidents();
+
+      res.status(200).json(incidents);
     } catch (error) {
       next(error);
     }
@@ -51,19 +67,27 @@ export class IncidentController {
    */
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      let isActive: boolean | undefined;
+      if (req.query.isActive === 'true') isActive = true;
+      else if (req.query.isActive === 'false') isActive = false;
+
       const filters: IncidentFilters = {
-        vesselVisitExecutionId: req.query.vesselVisitExecutionId as string,
+        vveId: req.query.vveId as string,
         incidentTypeId: req.query.incidentTypeId as string,
         severity: req.query.severity as any,
         status: req.query.status as any,
-        occurredAfter: req.query.occurredAfter as string,
-        occurredBefore: req.query.occurredBefore as string
+        isActive,
+        startTimeAfter: req.query.startTimeAfter as string,
+        startTimeBefore: req.query.startTimeBefore as string
       };
 
       const pagination = {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10
       };
+
+      console.log('List Incidents Query:', req.query);
+      console.log('Parsed Filters:', filters);
 
       const result = await this.incidentService.listIncidents(filters, pagination);
 
@@ -83,6 +107,56 @@ export class IncidentController {
       const dto: UpdateIncidentDTO = req.body;
 
       const incident = await this.incidentService.updateIncident(id, dto);
+
+      res.status(200).json(incident);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Resolve an incident (set end time and compute duration)
+   * POST /api/incidents/:id/resolve
+   */
+  resolve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto: ResolveIncidentDTO = req.body;
+
+      const incident = await this.incidentService.resolveIncident(id, dto);
+
+      res.status(200).json(incident);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Associate a VVE with an incident
+   * POST /api/incidents/:id/vves
+   */
+  associateVve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto: AssociateVveDTO = req.body;
+
+      const incident = await this.incidentService.associateVve(id, dto);
+
+      res.status(200).json(incident);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Detach a VVE from an incident
+   * DELETE /api/incidents/:id/vves/:vveId
+   */
+  detachVve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id, vveId } = req.params;
+
+      const incident = await this.incidentService.detachVve(id, vveId);
 
       res.status(200).json(incident);
     } catch (error) {
