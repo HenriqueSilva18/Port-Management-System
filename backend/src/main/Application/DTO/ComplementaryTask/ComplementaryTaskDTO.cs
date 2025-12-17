@@ -21,7 +21,7 @@ namespace Application.DTO.ComplementaryTask
         public Guid CategoryId { get; set; }
         public string Responsible { get; set; }
         public DateTime StartTime { get; set; }
-        public DateTime EndTime { get; set; }
+        public DateTime EndTime { get; set; } // "Parallel" or "Suspend"
         public string Impact { get; set; } // "Parallel" or "Suspend"
     }
 
