@@ -37,14 +37,14 @@
                 <label class="text-sm font-medium text-foreground">
                     {{ t.translate('algorithm_type') }}
                 </label>
-                <brn-select class="w-full" [placeholder]="t.translate('select_algorithm')"
+                <brn-select class="w-full" [placeholder]="t.translate('select_algorithm')" [ngModel]="algorithmType()"
                     (valueChange)="onAlgorithmChange($event)">
                     <hlm-select-trigger class="w-full">
                         <hlm-select-value />
                     </hlm-select-trigger>
                     <hlm-select-content class="w-full">
                         @for (option of algorithmOptions; track option.value) {
-                        <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+                        <hlm-option [value]="option.value">{{ t.translate(option.label) }}</hlm-option>
                         }
                     </hlm-select-content>
                 </brn-select>

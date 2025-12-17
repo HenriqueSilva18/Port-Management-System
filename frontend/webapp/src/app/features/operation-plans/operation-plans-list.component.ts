@@ -6,6 +6,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
 
 // Spartan UI Imports
@@ -15,6 +16,8 @@ import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmPaginationImports } from '@spartan-ng/helm/pagination';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { BrnDialogImports } from '@spartan-ng/brain/dialog';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { BrnSelectImports } from '@spartan-ng/brain/select';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle } from '@ng-icons/lucide';
 
@@ -29,12 +32,15 @@ import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.com
     standalone: true,
     imports: [
         CommonModule,
+        FormsModule,
         ...HlmButtonImports,
         ...HlmTableImports,
         ...HlmDialogImports,
         ...HlmPaginationImports,
         ...HlmIconImports,
         ...BrnDialogImports,
+        ...HlmSelectImports,
+        ...BrnSelectImports,
         GeneratePlanDialogComponent,
         ViewPlanDialogComponent
     ],
@@ -65,14 +71,28 @@ export class OperationPlansListComponent implements OnInit {
     pageSize = signal(10);
     totalRecords = signal(0);
     totalPages = signal(0);
+    pageSizeOptions = [5, 10, 20, 50];
+
+    // Computed: page info for display
+    pageInfo = computed(() => {
+        const total = this.totalRecords();
+        const page = this.currentPage();
+        const size = this.pageSize();
+        const start = Math.min((page - 1) * size + 1, total);
+        const end = Math.min(page * size, total);
+        return { start, end, total };
+    });
 
     // Computed: page numbers for pagination
     pageNumbers = computed(() => {
         const total = this.totalPages();
         const current = this.currentPage();
         const pages: number[] = [];
-        for (let i = 1; i <= Math.min(total, 5); i++) {
-            pages.push(i);
+        // Show context around current page
+        for (let i = 1; i <= total; i++) {
+            if (i === 1 || i === total || (i >= current - 1 && i <= current + 1)) {
+                pages.push(i);
+            }
         }
         return pages;
     });
@@ -130,6 +150,15 @@ export class OperationPlansListComponent implements OnInit {
         if (this.currentPage() < this.totalPages()) {
             this.goToPage(this.currentPage() + 1);
         }
+    }
+
+    /**
+     * Handle page size change
+     */
+    onPageSizeChange(size: number): void {
+        this.pageSize.set(size);
+        this.currentPage.set(1);
+        this.loadPlans();
     }
 
     /**

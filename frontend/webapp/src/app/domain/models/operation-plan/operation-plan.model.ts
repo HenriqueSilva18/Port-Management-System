@@ -4,7 +4,7 @@
  */
 
 // Algorithm types available for scheduling
-export type AlgorithmType = 'simple' | 'optimal';
+export type AlgorithmType = 'automatic' | 'optimal' | 'heuristic' | 'genetic';
 
 // Resource types
 export type ResourceType = 'CRANE' | 'TUGBOAT' | 'PILOT' | 'WORKER_TEAM';

@@ -10,7 +10,7 @@ import { provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucideSearch, lucideRefreshCw, lucideAlertTriangle } from '@ng-icons/lucide';
 
 import { PlanningService } from '@app/core/services/planning.service';
-import { VvnDto } from '@app/domain/models/operation-plan/operation-plan.model';
+import { VvnDto, AlgorithmType } from '@app/domain/models/operation-plan/operation-plan.model';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
@@ -42,7 +42,7 @@ export class OperationPlansMissingComponent {
     successMessage = signal<string | null>(null);
 
     // Regeneration options
-    selectedAlgorithm = signal<'simple' | 'optimal'>('simple');
+    selectedAlgorithm = signal<AlgorithmType>('automatic');
     showRegenerateConfirm = signal(false);
 
     /**

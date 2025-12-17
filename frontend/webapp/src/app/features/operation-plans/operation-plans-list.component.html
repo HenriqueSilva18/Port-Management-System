@@ -21,7 +21,7 @@
       <!-- Missing Plans Button -->
       <button hlmBtn variant="outline" (click)="onCheckMissing()">
         <ng-icon hlm name="lucideAlertTriangle" class="mr-2 h-4 w-4" />
-        Check Missing Plans
+        {{ t.translate('check_missing_plans') }}
       </button>
 
       <!-- Generate Button with Dialog -->
@@ -81,14 +81,14 @@
   <!-- Spartan Table -->
   <div hlmTableContainer class="rounded-lg border">
     <table hlmTable>
-      <thead hlmTHead>
+      <thead hlmTHead class="bg-gray-100">
         <tr hlmTr>
-          <th hlmTh>{{ t.translate('creation_date') }}</th>
-          <th hlmTh>{{ t.translate('target_date') }}</th>
-          <th hlmTh>{{ t.translate('algorithm') }}</th>
-          <th hlmTh>{{ t.translate('author') }}</th>
-          <th hlmTh>{{ t.translate('status') }}</th>
-          <th hlmTh class="text-right">{{ t.translate('actions') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('creation_date') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('target_date') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('algorithm') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('author') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('status') }}</th>
+          <th hlmTh class="text-right bg-gray-100">{{ t.translate('actions') }}</th>
         </tr>
       </thead>
       <tbody hlmTBody>
@@ -106,7 +106,7 @@
           <td hlmTd>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
               [class]="getStatusClass(plan.status)">
-              {{ plan.status }}
+              {{ t.translate('status_' + plan.status) }}
             </span>
           </td>
           <td hlmTd class="text-right">
@@ -126,34 +126,54 @@
   </div>
 
   <!-- Spartan Pagination -->
-  @if (totalPages() > 1) {
-  <nav hlmPagination class="mt-4">
-    <ul hlmPaginationContent>
-      <li hlmPaginationItem>
-        <button hlmPaginationLink (click)="previousPage()" [disabled]="currentPage() === 1">
-          <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+  <!-- Pagination Controls - All on same row -->
+  <div class="mt-4 flex items-center justify-between flex-wrap gap-4">
+    <!-- Page Size Selector -->
+    <div class="flex items-center gap-2">
+      <span class="text-sm text-muted-foreground">{{ t.translate('rows_per_page') }}:</span>
+      <brn-select [placeholder]="pageSize().toString()" [ngModel]="pageSize()"
+        (ngModelChange)="onPageSizeChange($event)">
+        <hlm-select-trigger class="w-20 h-9">
+          <hlm-select-value />
+        </hlm-select-trigger>
+        <hlm-select-content>
+          @for (size of pageSizeOptions; track size) {
+          <hlm-option [value]="size">{{ size }}</hlm-option>
+          }
+        </hlm-select-content>
+      </brn-select>
+    </div>
+
+    <!-- Page Info - Center -->
+    <div class="text-sm text-muted-foreground">
+      {{ t.translate('showing') }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of') }} {{
+      pageInfo().total }}
+    </div>
+
+    <!-- Page Navigation -->
+    <div class="flex items-center gap-1">
+      <button hlmBtn variant="outline" size="icon" class="h-9 w-9" [disabled]="currentPage() === 1"
+        (click)="previousPage()">
+        <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+      </button>
+
+      @for (page of [].constructor(totalPages()); track $index; let i = $index) {
+      @if (i + 1 === 1 || i + 1 === totalPages() || (i + 1 >= currentPage() - 1 && i + 1 <= currentPage() + 1)) {
+        <button hlmBtn [variant]="currentPage() === i + 1 ? 'default' : 'outline'" size="icon" class="h-9 w-9"
+        (click)="goToPage(i + 1)">
+        {{ i + 1 }}
         </button>
-      </li>
-      @for (page of pageNumbers(); track page) {
-      <li hlmPaginationItem>
-        <button hlmPaginationLink (click)="goToPage(page)" [isActive]="currentPage() === page">
-          {{ page }}
-        </button>
-      </li>
-      }
-      @if (totalPages() > 5) {
-      <li hlmPaginationItem>
-        <hlm-pagination-ellipsis />
-      </li>
-      }
-      <li hlmPaginationItem>
-        <button hlmPaginationLink (click)="nextPage()" [disabled]="currentPage() === totalPages()">
+        } @else if (i + 1 === currentPage() - 2 || i + 1 === currentPage() + 2) {
+        <span class="px-2 text-muted-foreground">...</span>
+        }
+        }
+
+        <button hlmBtn variant="outline" size="icon" class="h-9 w-9"
+          [disabled]="currentPage() === totalPages() || totalPages() === 0" (click)="nextPage()">
           <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
         </button>
-      </li>
-    </ul>
-  </nav>
-  }
+    </div>
+  </div>
   }
   }
 </div>

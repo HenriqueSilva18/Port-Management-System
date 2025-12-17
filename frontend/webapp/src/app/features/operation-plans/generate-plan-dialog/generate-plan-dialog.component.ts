@@ -72,7 +72,7 @@ export class GeneratePlanDialogComponent implements OnInit {
 
     // Form values
     targetDate = signal<Date | null>(null);
-    algorithmType = signal<AlgorithmType>('simple');
+    algorithmType = signal<AlgorithmType>('automatic');
 
     // Pagination for operations
     operationsPage = signal(0);
@@ -80,8 +80,10 @@ export class GeneratePlanDialogComponent implements OnInit {
 
     // Algorithm options
     algorithmOptions: { value: AlgorithmType; label: string }[] = [
-        { value: 'simple', label: 'Simple (FIFO)' },
-        { value: 'optimal', label: 'Optimal (Priority-based)' }
+        { value: 'automatic', label: 'algorithm_automatic' },
+        { value: 'optimal', label: 'algorithm_optimal' },
+        { value: 'heuristic', label: 'algorithm_heuristic' },
+        { value: 'genetic', label: 'algorithm_genetic' }
     ];
 
     // Minimum date (null allows all dates)

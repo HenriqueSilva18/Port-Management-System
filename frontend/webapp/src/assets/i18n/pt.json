@@ -415,7 +415,6 @@
 	"algorithm": "Algoritmo",
 	"author": "Autor",
 	"algorithm_simple": "Simples (FIFO)",
-	"algorithm_optimal": "Ótimo",
 	"error_loading_plans": "Erro ao carregar planos de operação.",
 	"plan_saved_success": "Plano de operação guardado com sucesso!",
 	"generate_operation_plan": "Gerar Plano de Operação",
@@ -494,5 +493,15 @@
 	"no_vessel_types_found": "Nenhum Tipo de Navio Encontrado",
 	"no_vessel_types_description": "Ainda não existem tipos de navio. Crie um para começar.",
 	"filter_by_description": "Filtrar por descrição...",
-	"enter_name_placeholder": "Introduza o nome..."
+	"enter_name_placeholder": "Introduza o nome...",
+	"select_date": "Selecionar Data",
+	"algorithm_automatic": "Seleção Automática",
+	"algorithm_optimal": "Ótimo (Prioridade)",
+	"algorithm_heuristic": "Heurística (DSPT)",
+	"algorithm_genetic": "Genético",
+	"check_missing_plans": "Verificar Planos em Falta",
+	"status_DRAFT": "Rascunho",
+	"status_SAVED": "Guardado",
+	"status_ACTIVE": "Ativo",
+	"status_COMPLETED": "Concluído"
 }
