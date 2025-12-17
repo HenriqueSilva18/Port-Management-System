@@ -14,7 +14,7 @@ using Application.Services.User;
 using Application.Services.Email;
 using Application.Services.Visualization;
 // using Application.Services.PrivacyPolicy;
-using Application.Services.ComplementaryTask;
+
 
 
 using WebApi.Authorization;
@@ -64,8 +64,7 @@ using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
 // using Domain.IRepository.PrivacyPolicy;
-using Domain.IRepository.ComplementaryTask;
-using DataModel.Repository.ComplementaryTask;
+
 
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -224,9 +223,9 @@ builder.Services.AddScoped<ITextureService, TextureService>();
 // builder.Services.AddScoped<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
 // builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
 
-// Complementary Tasks
-builder.Services.AddScoped<IComplementaryTaskRepository, ComplementaryTaskRepository>();
-builder.Services.AddScoped<IComplementaryTaskService, ComplementaryTaskService>();
+// Complementary Tasks - Moved to OEM Backend
+// builder.Services.AddScoped<IComplementaryTaskRepository, ComplementaryTaskRepository>();
+// builder.Services.AddScoped<IComplementaryTaskService, ComplementaryTaskService>();
 
 
 // Authorization

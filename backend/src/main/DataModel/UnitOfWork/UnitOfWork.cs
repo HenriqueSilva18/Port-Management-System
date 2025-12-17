@@ -8,8 +8,7 @@ using Domain.IRepository.Qualification;
 using Domain.IRepository.HumanResource;
 // using Domain.IRepository.PrivacyPolicy;
 // using DataModel.Repository.PrivacyPolicy;
-using Domain.IRepository.ComplementaryTask;
-using DataModel.Repository.ComplementaryTask;
+
 using DataModel.Repository;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -44,7 +43,7 @@ namespace DataModel.UnitOfWork
         // Privacy Policy repositories (US 4.5.1)
         // public IPrivacyPolicyRepository PrivacyPolicies { get; private set; }
         // public IUserPolicyAcceptanceRepository UserPolicyAcceptances { get; private set; }
-        public IComplementaryTaskRepository ComplementaryTasks { get; private set; }
+    // public IComplementaryTaskRepository ComplementaryTasks { get; private set; }
 
         public UnitOfWork(
             PiraeusPortContext context,
@@ -61,10 +60,10 @@ namespace DataModel.UnitOfWork
             IOrganizationRepository organizationRepository,
             ISafetyOfficerRepository safetyOfficerRepository,
             IRepresentativeRepository representativeRepository,
-            IVesselRecordRepository vesselRecordRepository,
+            IVesselRecordRepository vesselRecordRepository)
             // IPrivacyPolicyRepository privacyPolicyRepository,
             // IUserPolicyAcceptanceRepository userPolicyAcceptanceRepository,
-            IComplementaryTaskRepository complementaryTaskRepository)
+            // IComplementaryTaskRepository complementaryTaskRepository)
         {
             _context = context;
             
@@ -85,7 +84,7 @@ namespace DataModel.UnitOfWork
             VesselRecordRepository = vesselRecordRepository;
             // PrivacyPolicies = privacyPolicyRepository;
             // UserPolicyAcceptances = userPolicyAcceptanceRepository;
-            ComplementaryTasks = complementaryTaskRepository;
+            // ComplementaryTasks = complementaryTaskRepository;
         }
 
         public async Task<int> CompleteAsync()

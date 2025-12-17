@@ -17,7 +17,7 @@ using DataModel.Model.Qualification;
 using DataModel.Model.HumanResource;
 using DataModel.Model.Visualization;
 // using DataModel.Model.PrivacyPolicy;
-using DataModel.Model.ComplementaryTask;
+
 
 
 using Microsoft.EntityFrameworkCore;
@@ -62,8 +62,8 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     // public virtual DbSet<UserPolicyAcceptanceDataModel> UserPolicyAcceptances { get; set; }
 
     // Complementary Tasks
-    public virtual DbSet<ComplementaryTaskDataModel> ComplementaryTasks { get; set; }
-    public virtual DbSet<ComplementaryTaskCategoryDataModel> ComplementaryTaskCategories { get; set; }
+    // public virtual DbSet<ComplementaryTaskDataModel> ComplementaryTasks { get; set; }
+    // public virtual DbSet<ComplementaryTaskCategoryDataModel> ComplementaryTaskCategories { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -227,7 +227,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
                 .HasConversion<string>();
         });
 
-        // Complementary Tasks Configuration
+        /*
         modelBuilder.Entity<ComplementaryTaskDataModel>(entity =>
         {
             entity.ToTable("ComplementaryTasks");
@@ -251,6 +251,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
                 new ComplementaryTaskCategoryDataModel { Id = "55555555-5555-5555-5555-555555555555", Name = "Security" }
             );
         });
+        */
         
     }
 }
