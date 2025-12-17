@@ -1,4 +1,4 @@
-﻿:- module(genetic, [run_genetic/2]).
+﻿:- module(genetic, [run_genetic/2, generate/0]).
 
 :- dynamic generations/1.
 :- dynamic population/1.
@@ -7,10 +7,18 @@
 :- dynamic vessel/5.
 :- dynamic vessels/1.
 
-% :- consult('common.pl').
-:- include('common.pl').  % Include predicates from common into this module
+% Load common.pl into the user module (not into genetic module)
+% This avoids module conflicts when loaded via run_tests.pl
+:- user:consult('common.pl').
 
 % vessels(10). % Removed static fact
+
+setup_vessels_count :-
+    findall(V, user:vessel(V, _, _, _, _), VesselsList),
+    length(VesselsList, NumT),
+    (retract(vessels(_)) ; true),
+    asserta(vessels(NumT)).
+
 
 % parameters initialization
 initialize:-write('Number of new generations: '),read(NG), 			
@@ -26,18 +34,23 @@ initialize:-write('Number of new generations: '),read(NG),
 
 generate:-
     initialize,
+    get_time(Ti),
+    setup_vessels_count,
     generate_population(Pop),
+    get_time(Tf),
+    Time is Tf-Ti,
     write('Pop='),write(Pop),nl,
     evaluate_population(Pop,PopValue),
     write('PopValue='),write(PopValue),nl,
     order_population(PopValue,PopOrd),
     generations(NG),
-    generate_generation(0,NG,PopOrd,_, false).
+    generate_generation(0,NG,PopOrd,_, false),
+    write('Comp. Time = '),write(Time),nl.
 
 generate_population(Pop):-
     population(PopSize),
     vessels(NumT),
-    findall(Vessel, vessel(Vessel, _, _, _, _), VesselsList),
+    findall(Vessel, user:vessel(Vessel, _, _, _, _), VesselsList),
     generate_population(PopSize,VesselsList,NumT,Pop).
 
 generate_population(0,_,_,[]):-!.
@@ -75,9 +88,9 @@ evaluate_population([Ind|Rest], [Ind*V|Rest1]) :- % CORREÇÃO: Voltámos a Ind*
     evaluate_population(Rest, Rest1).
 
 evaluate(Seq, V) :-
-    % Chama os predicados do ficheiro comum (sprint2_2.pl)
-    sequence_temporization(Seq, SeqTriplets),
-    sum_delays(SeqTriplets, V).
+    % Chama os predicados do ficheiro comum (common.pl)
+    user:sequence_temporization(Seq, SeqTriplets),
+    user:sum_delays(SeqTriplets, V).
 
 order_population(PopValue,PopValueOrd):-
     bsort(PopValue,PopValueOrd).
@@ -264,6 +277,7 @@ run_genetic(BestSeqTriplets, BestDelay) :-
     (retract(prob_mutation(_));true), asserta(prob_mutation(0.2)),
 
     % 2. Inicialização
+    setup_vessels_count,
     generate_population(Pop),
     evaluate_population(Pop, PopValue),
     order_population(PopValue, PopOrd),
@@ -275,4 +289,4 @@ run_genetic(BestSeqTriplets, BestDelay) :-
     % 4. Extrair o melhor resultado
     FinalPop = [BestSeqSimple*BestDelay | _],
     
-    sequence_temporization(BestSeqSimple, BestSeqTriplets).
+    user:sequence_temporization(BestSeqSimple, BestSeqTriplets).
