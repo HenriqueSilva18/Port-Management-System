@@ -7,9 +7,10 @@
 :- dynamic vessel/5.
 :- dynamic vessels/1.
 
-% Load common.pl into the user module (not into genetic module)
-% This avoids module conflicts when loaded via run_tests.pl
-:- user:consult('common.pl').
+% Load common.pl into the user module only if vessel/5 is not already defined
+% This prevents overwriting larger datasets (e.g., test_data_v2.pl with 30 vessels)
+:- ((user:current_predicate(vessel/5), user:vessel(_,_,_,_,_)), !, true
+   ; user:consult('common.pl')).
 
 % vessels(10). % Removed static fact
 
@@ -271,10 +272,10 @@ mutacao23(G1,P,[G|Ind],G2,[G|NInd]):-
 
 run_genetic(BestSeqTriplets, BestDelay) :-
     % 1. Parâmetros fixos para o teste
-    (retract(generations(_));true), asserta(generations(30)),
-    (retract(population(_));true), asserta(population(20)),
-    (retract(prob_crossover(_));true), asserta(prob_crossover(0.7)),
-    (retract(prob_mutation(_));true), asserta(prob_mutation(0.2)),
+    (retract(generations(_));true), asserta(generations(900)),
+    (retract(population(_));true), asserta(population(6)),
+    (retract(prob_crossover(_));true), asserta(prob_crossover(0.8)),
+    (retract(prob_mutation(_));true), asserta(prob_mutation(0.65)),
 
     % 2. Inicialização
     setup_vessels_count,
