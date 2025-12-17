@@ -37,6 +37,7 @@ export interface VesselVisitExecutionDto {
     actualDeparture: string | null; // ISO 8601 date string
     executedOperations: ExecutedOperationDto[];
     status: ExecutionStatus;
+    author: string;
     createdAt: string; // ISO 8601 date string
     updatedAt: string; // ISO 8601 date string
     metrics?: ExecutionMetricsDto;

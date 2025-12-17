@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { VveService } from '../../core/services/vve.service';
 import {
     VesselVisitExecutionDto,
@@ -8,46 +9,92 @@ import {
     ExecutionStatus
 } from '../../api/models/vve.models';
 
+// Spartan UI Imports
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { BrnSelectImports } from '@spartan-ng/brain/select';
+import { provideIcons } from '@ng-icons/core';
+import {
+    lucideSearch,
+    lucideX,
+    lucideRefreshCw,
+    lucideChevronLeft,
+    lucideChevronRight,
+    lucideFilter
+} from '@ng-icons/lucide';
+
 /**
  * VVE Search Component
  * US 4.1.10 - Search and list Vessel Visit Executions
+ * Refactored to use Spartan UI and Signals
  */
 @Component({
     selector: 'app-vve-search',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [
+        CommonModule,
+        FormsModule,
+        ...HlmButtonImports,
+        ...HlmTableImports,
+        ...HlmIconImports,
+        ...HlmSelectImports,
+        ...BrnSelectImports
+    ],
+    providers: [
+        provideIcons({
+            lucideSearch,
+            lucideX,
+            lucideRefreshCw,
+            lucideChevronLeft,
+            lucideChevronRight,
+            lucideFilter
+        })
+    ],
     templateUrl: './vve-search.component.html',
     styleUrls: ['./vve-search.component.scss']
 })
 export class VveSearchComponent implements OnInit {
-    // Filter form data
-    filters: VveFilters = {};
-    vesselIdInput: string = '';
-    arrivalAfterInput: string = '';
-    arrivalBeforeInput: string = '';
-    statusInput: string = '';
+    private vveService = inject(VveService);
 
-    // Results
-    executions: VesselVisitExecutionDto[] = [];
-    loading = false;
-    error: string | null = null;
+    // Filter signals
+    vesselIdInput = signal('');
+    arrivalAfterInput = signal('');
+    arrivalBeforeInput = signal('');
+    statusInput = signal<ExecutionStatus | ''>('');
 
-    // Pagination
-    currentPage = 1;
-    pageSize = 10;
-    totalPages = 0;
-    totalRecords = 0;
+    // State signals
+    executions = signal<VesselVisitExecutionDto[]>([]);
+    loading = signal(false);
+    error = signal<string | null>(null);
 
-    // UI state
-    filterPanelCollapsed = false;
+    // Pagination signals
+    currentPage = signal(1);
+    pageSize = signal(10);
+    totalRecords = signal(0);
+    totalPages = signal(0);
 
-    // Enum for template
-    ExecutionStatus = ExecutionStatus;
+    pageSizeOptions = [5, 10, 20, 50];
 
-    constructor(private vveService: VveService) { }
+    // Status options for template
+    statusOptions = [
+        { value: ExecutionStatus.IN_PROGRESS, label: 'In Progress' },
+        { value: ExecutionStatus.COMPLETED, label: 'Completed' },
+        { value: ExecutionStatus.CANCELLED, label: 'Cancelled' }
+    ];
+
+    // Computed page info
+    pageInfo = computed(() => {
+        const total = this.totalRecords();
+        const page = this.currentPage();
+        const size = this.pageSize();
+        const start = total === 0 ? 0 : Math.min((page - 1) * size + 1, total);
+        const end = Math.min(page * size, total);
+        return { start, end, total };
+    });
 
     ngOnInit(): void {
-        // Load initial data
         this.search();
     }
 
@@ -55,66 +102,88 @@ export class VveSearchComponent implements OnInit {
      * Perform search with current filters
      */
     search(): void {
-        this.loading = true;
-        this.error = null;
+        this.loading.set(true);
+        this.error.set(null);
 
-        // Build filters from form inputs
-        this.filters = {};
-        if (this.vesselIdInput.trim()) {
-            this.filters.vesselId = this.vesselIdInput.trim();
+        // Build filters
+        const filters: VveFilters = {};
+        if (this.vesselIdInput().trim()) {
+            filters.vesselId = this.vesselIdInput().trim();
         }
-        if (this.arrivalAfterInput) {
-            this.filters.arrivalAfter = new Date(this.arrivalAfterInput).toISOString();
+        if (this.arrivalAfterInput()) {
+            filters.arrivalAfter = new Date(this.arrivalAfterInput()).toISOString();
         }
-        if (this.arrivalBeforeInput) {
-            this.filters.arrivalBefore = new Date(this.arrivalBeforeInput).toISOString();
+        if (this.arrivalBeforeInput()) {
+            filters.arrivalBefore = new Date(this.arrivalBeforeInput()).toISOString();
         }
-        if (this.statusInput) {
-            this.filters.status = this.statusInput as ExecutionStatus;
+        if (this.statusInput()) {
+            filters.status = this.statusInput() as ExecutionStatus;
         }
 
-        this.vveService.searchVVEs(this.filters, this.currentPage, this.pageSize).subscribe({
-            next: (response) => {
-                this.executions = response.data;
-                this.totalPages = response.pagination.totalPages;
-                this.totalRecords = response.pagination.total;
-                this.loading = false;
-            },
-            error: (err) => {
-                console.error('Error searching VVEs:', err);
-                this.error = 'Failed to load vessel visit executions. Please try again.';
-                this.loading = false;
-            }
-        });
+        this.vveService.searchVVEs(filters, this.currentPage(), this.pageSize())
+            .pipe(finalize(() => this.loading.set(false)))
+            .subscribe({
+                next: (response) => {
+                    this.executions.set(response.data);
+                    this.totalPages.set(response.pagination.totalPages);
+                    this.totalRecords.set(response.pagination.total);
+                },
+                error: (err) => {
+                    console.error('Error searching VVEs:', err);
+                    this.error.set('Failed to load vessel visit executions. Please try again.');
+                }
+            });
     }
 
     /**
      * Clear all filters and reset search
      */
     clearFilters(): void {
-        this.vesselIdInput = '';
-        this.arrivalAfterInput = '';
-        this.arrivalBeforeInput = '';
-        this.statusInput = '';
-        this.currentPage = 1;
+        this.vesselIdInput.set('');
+        this.arrivalAfterInput.set('');
+        this.arrivalBeforeInput.set('');
+        this.statusInput.set('');
+        this.currentPage.set(1);
         this.search();
     }
 
     /**
-     * Go to specific page
+     * Pagination: go to previous page
      */
-    goToPage(page: number): void {
-        if (page >= 1 && page <= this.totalPages) {
-            this.currentPage = page;
+    prevPage(): void {
+        if (this.currentPage() > 1) {
+            this.currentPage.update(p => p - 1);
             this.search();
         }
     }
 
     /**
-     * Toggle filter panel
+     * Pagination: go to next page
      */
-    toggleFilterPanel(): void {
-        this.filterPanelCollapsed = !this.filterPanelCollapsed;
+    nextPage(): void {
+        if (this.currentPage() < this.totalPages()) {
+            this.currentPage.update(p => p + 1);
+            this.search();
+        }
+    }
+
+    /**
+     * Pagination: go to specific page
+     */
+    goToPage(page: number): void {
+        if (page >= 1 && page <= this.totalPages()) {
+            this.currentPage.set(page);
+            this.search();
+        }
+    }
+
+    /**
+     * Handle page size change
+     */
+    onPageSizeChange(size: number): void {
+        this.pageSize.set(size);
+        this.currentPage.set(1);
+        this.search();
     }
 
     /**
@@ -139,7 +208,7 @@ export class VveSearchComponent implements OnInit {
         if (seconds === null) return 'N/A';
 
         const sign = seconds >= 0 ? '+' : '';
-        return `${sign}${this.formatDuration(seconds)}`;
+        return `${sign}${this.formatDuration(Math.abs(seconds))}`;
     }
 
     /**
@@ -148,13 +217,13 @@ export class VveSearchComponent implements OnInit {
     getStatusClass(status: ExecutionStatus): string {
         switch (status) {
             case ExecutionStatus.COMPLETED:
-                return 'status-completed';
+                return 'bg-green-100 text-green-800';
             case ExecutionStatus.IN_PROGRESS:
-                return 'status-in-progress';
+                return 'bg-blue-100 text-blue-800';
             case ExecutionStatus.CANCELLED:
-                return 'status-cancelled';
+                return 'bg-red-100 text-red-800';
             default:
-                return '';
+                return 'bg-gray-100 text-gray-800';
         }
     }
 }

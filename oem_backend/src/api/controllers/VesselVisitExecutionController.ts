@@ -62,7 +62,16 @@ export class VesselVisitExecutionController {
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const dto: CreateVesselVisitExecutionDTO = req.body;
-      const execution = await this.vveService.createExecution(dto);
+      // Extract user info from authenticated request
+      // The JwtMiddleware attaches the user info to req.user
+      const user = (req as any).user;
+      console.log('DEBUG: Full req.user object:', JSON.stringify(user, null, 2));
+      console.log('DEBUG: Auth header:', req.headers.authorization);
+
+      const author = user?.email || user?.userId || 'Unknown';
+      console.log('DEBUG: Extracted author:', author);
+
+      const execution = await this.vveService.createExecution(dto, author);
 
       res.status(201).json(execution);
     } catch (error) {

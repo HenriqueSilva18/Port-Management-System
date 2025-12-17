@@ -28,7 +28,7 @@ export class OperationPlanService {
     private readonly vvnApiClient: IVvnApiClient,
     private readonly generatePlanUseCase: GeneratePlanUseCase,
     private readonly logger: Logger
-  ) {}
+  ) { }
 
   /**
    * Create a new operation plan
@@ -138,7 +138,7 @@ export class OperationPlanService {
       if (dto.plannedOperations) {
         // Replace all planned operations
         const currentOps = existingPlan.getPlannedOperations();
-        
+
         // Remove all current operations (except the last one to avoid validation error)
         while (currentOps.length > 1) {
           existingPlan.removePlannedOperation(currentOps[0].operationId);
@@ -158,7 +158,7 @@ export class OperationPlanService {
         // Update the first operation and add the rest
         if (newOps.length > 0) {
           existingPlan.updatePlannedOperation(currentOps[0].operationId, newOps[0]);
-          
+
           for (let i = 1; i < newOps.length; i++) {
             existingPlan.addPlannedOperation(newOps[i]);
           }
@@ -213,7 +213,7 @@ export class OperationPlanService {
     try {
       // 1. Fetch all VVNs for the date
       const vvns = await this.vvnApiClient.getVvnsByDate(date, token);
-      
+
       if (vvns.length === 0) {
         return [];
       }
@@ -230,11 +230,11 @@ export class OperationPlanService {
       // Assuming naive approach: list all plans and filtering in memory if repo doesn't support targetDate filter.
       // Ideally repo should support targetDate filter. For now, let's fetch by vesselVisitId loop or fetch all.
       // Fetching all for the day is risky if createdDate != targetDate.
-      
+
       // Better approach: For each VVN, check if a plan exists.
       // Or fetch all plans and build a set of vesselVisitIds.
       const allPlans = await this.operationPlanRepo.findAll({}, { page: 1, limit: 1000 }); // Pagination bypass
-      
+
       const existingPlanVvnIds = new Set(
         allPlans.map(plan => plan.getVesselVisitId())
       );
@@ -277,7 +277,7 @@ export class OperationPlanService {
 
       // 2. Fetch VVNs to map operations back to VVN IDs
       const vvns = await this.vvnApiClient.getVvnsByDate(date, token);
-      
+
       // Create a map of operationId -> vvnId
       const opToVvnMap = new Map<string, string>();
       vvns.forEach(vvn => {
@@ -288,7 +288,7 @@ export class OperationPlanService {
 
       // 3. Group planned operations by VVN
       const operationsByVvn = new Map<string, any[]>();
-      
+
       scheduledPlan.plannedOperations.forEach(op => {
         const vvnId = opToVvnMap.get(op.operationId);
         if (vvnId) {
@@ -318,9 +318,9 @@ export class OperationPlanService {
    * Helper to save a plan for a single VVN
    */
   private async saveVvnPlan(
-    vvnId: string, 
-    date: Date, 
-    operations: any[], 
+    vvnId: string,
+    date: Date,
+    operations: any[],
     author: { id: string; name: string },
     algorithmUsed: string
   ): Promise<void> {
@@ -328,20 +328,20 @@ export class OperationPlanService {
     const existingPlan = await this.operationPlanRepo.findByVesselVisitId(vvnId);
 
     if (existingPlan) {
-        // Update logic: Replace operations
-        // We'll use the domain logic to update operations. 
-        // Ideally we should have a method to ReplaceAllOperations on the entity.
-        // For now, we deleted and recreate? Or we can use the update logic from before.
-        // Since updateOperationPlan takes DTO, we can reuse it if we map.
-        // But let's do it directly on entity to avoid overhead.
-        
-        // Actually, easiest is to delete and create new to avoid complex diffing
-        await this.operationPlanRepo.delete(existingPlan.getId());
+      // Update logic: Replace operations
+      // We'll use the domain logic to update operations. 
+      // Ideally we should have a method to ReplaceAllOperations on the entity.
+      // For now, we deleted and recreate? Or we can use the update logic from before.
+      // Since updateOperationPlan takes DTO, we can reuse it if we map.
+      // But let's do it directly on entity to avoid overhead.
+
+      // Actually, easiest is to delete and create new to avoid complex diffing
+      await this.operationPlanRepo.delete(existingPlan.getId());
     }
 
     // Create new plan
     const newId = await this.generateOperationPlanId();
-    
+
     // Convert operations to domain format
     const domainOps = operations.map(op => ({
       operationId: op.operationId,
@@ -380,7 +380,7 @@ export class OperationPlanService {
     // Using random strategy to avoid concurrency issues for now, or fetch count properly.
     // The previous implementation used count + 1 which is risky in loop.
     // Let's stick to count + random or just count + 1 if we await sequentially.
-    const nextNumber = count + 1 + Math.floor(Math.random() * 1000); 
+    const nextNumber = count + 1 + Math.floor(Math.random() * 1000);
     const id = `OPL${nextNumber.toString().padStart(7, '0')}`;
     return new OperationPlanId(id);
   }

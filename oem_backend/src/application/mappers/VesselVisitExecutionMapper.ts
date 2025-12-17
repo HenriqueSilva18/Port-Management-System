@@ -33,6 +33,7 @@ export class VesselVisitExecutionMapper {
       actualDeparture: entity.getActualDeparture()?.toISOString() || null,
       executedOperations: entity.getExecutedOperations().map(op => this.executedOperationToDTO(op)),
       status: this.executionStatusToDTO(entity.getStatus()),
+      author: entity.getAuthor(),
       createdAt: entity.getCreatedAt().toISOString(),
       updatedAt: entity.getUpdatedAt().toISOString()
     };
@@ -41,7 +42,7 @@ export class VesselVisitExecutionMapper {
   /**
    * Convert DTO to domain entity
    */
-  static toDomain(dto: CreateVesselVisitExecutionDTO, id: VesselVisitExecutionId): VesselVisitExecution {
+  static toDomain(dto: CreateVesselVisitExecutionDTO, id: VesselVisitExecutionId, author: string): VesselVisitExecution {
     return new VesselVisitExecution({
       id,
       vesselId: dto.vesselId,
@@ -50,7 +51,8 @@ export class VesselVisitExecutionMapper {
       actualArrival: new Date(dto.actualArrival),
       actualDeparture: dto.actualDeparture ? new Date(dto.actualDeparture) : null,
       executedOperations: dto.executedOperations?.map(op => this.executedOperationToDomain(op)) || [],
-      status: dto.status ? this.executionStatusToDomain(dto.status) : ExecutionStatus.IN_PROGRESS
+      status: dto.status ? this.executionStatusToDomain(dto.status) : ExecutionStatus.IN_PROGRESS,
+      author: author
     });
   }
 

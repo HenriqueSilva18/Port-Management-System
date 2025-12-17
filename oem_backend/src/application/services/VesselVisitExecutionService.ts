@@ -37,8 +37,8 @@ export class VesselVisitExecutionService {
   /**
    * Create a new vessel visit execution
    */
-  async createExecution(dto: CreateVesselVisitExecutionDTO): Promise<VesselVisitExecutionDTO> {
-    this.logger.info('Creating vessel visit execution', { vesselId: dto.vesselId });
+  async createExecution(dto: CreateVesselVisitExecutionDTO, author: string): Promise<VesselVisitExecutionDTO> {
+    this.logger.info('Creating vessel visit execution', { vesselId: dto.vesselId, author });
 
     try {
       // Validate operation plan exists if provided
@@ -55,7 +55,7 @@ export class VesselVisitExecutionService {
       const id = await this.generateVesselVisitExecutionId();
 
       // Convert DTO to domain entity
-      const execution = VesselVisitExecutionMapper.toDomain(dto, id);
+      const execution = VesselVisitExecutionMapper.toDomain(dto, id, author);
 
       // Save to repository
       const savedExecution = await this.vveRepo.save(execution);

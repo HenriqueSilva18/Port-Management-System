@@ -54,6 +54,7 @@ export class VesselVisitExecution {
   private actualDeparture: Date | null;
   private executedOperations: ExecutedOperation[];
   private status: ExecutionStatus;
+  private author: string;
   private createdAt: Date;
   private updatedAt: Date;
 
@@ -66,6 +67,7 @@ export class VesselVisitExecution {
     actualDeparture?: Date | null;
     executedOperations?: ExecutedOperation[];
     status?: ExecutionStatus;
+    author: string;
     createdAt?: Date;
     updatedAt?: Date;
   }) {
@@ -77,6 +79,7 @@ export class VesselVisitExecution {
     this.actualDeparture = props.actualDeparture || null;
     this.executedOperations = props.executedOperations || [];
     this.status = props.status || ExecutionStatus.IN_PROGRESS;
+    this.author = props.author;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
 
@@ -89,6 +92,10 @@ export class VesselVisitExecution {
   private validate(): void {
     if (!this.vesselId || this.vesselId.trim().length === 0) {
       throw new ValidationError('vesselId', 'Vessel ID is required');
+    }
+
+    if (!this.author || this.author.trim().length === 0) {
+      throw new ValidationError('author', 'Author is required');
     }
 
     if (!this.actualArrival || !(this.actualArrival instanceof Date)) {
@@ -284,6 +291,10 @@ export class VesselVisitExecution {
 
   getUpdatedAt(): Date {
     return new Date(this.updatedAt);
+  }
+
+  getAuthor(): string {
+    return this.author;
   }
 
   /**

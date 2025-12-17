@@ -241,6 +241,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         actualEnd: op.actualEnd,
       })),
       status: execution.getStatus(),
+      author: execution.getAuthor(),
       createdAt: execution.getCreatedAt(),
       updatedAt: execution.getUpdatedAt(),
     };
@@ -273,6 +274,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         : null,
       executedOperations,
       status: document.status as ExecutionStatus,
+      author: document.author || 'Unknown', // Fallback for existing records (though migration is better)
       createdAt: new Date(document.createdAt),
       updatedAt: new Date(document.updatedAt),
     });
