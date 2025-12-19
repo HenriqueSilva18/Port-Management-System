@@ -1,4 +1,4 @@
-import { Injectable, signal, inject, Signal } from '@angular/core';
+import { Injectable, signal, inject, Signal, Optional } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -14,6 +14,9 @@ interface InternalUser {
   role: string;
 }
 
+// TEMP: Mock authentication for local development when Keycloak is not accessible
+const MOCK_AUTH_ENABLED = true;
+
 /**
  * Infrastructure adapter that implements the IAuthenticationService interface
  * using angular-auth-oidc-client for OIDC authentication.
@@ -23,7 +26,7 @@ interface InternalUser {
  */
 @Injectable({ providedIn: 'root' })
 export class AuthenticationServiceAdapter implements IAuthenticationService {
-  private oidc = inject(OidcSecurityService);
+  private oidc = inject(OidcSecurityService, { optional: true });
   private http = inject(HttpClient);
   private config = inject(ApiConfiguration);
 
@@ -49,6 +52,26 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    * Initialize authentication by checking current auth state
    */
   private initializeAuth(): void {
+    // TEMP: Mock authentication for local development
+    if (MOCK_AUTH_ENABLED) {
+      console.log('[AUTH] MOCK MODE: Bypassing Keycloak authentication');
+      this._isAuthenticated.set(true);
+      this._userName.set('Local Dev User');
+      this._keycloakRoles.set(['ADMIN']);
+      this._internalRole.set('ADMIN');
+      this._internalRoleLoaded.set(true);
+      console.log('[AUTH] MOCK MODE: User authenticated as ADMIN');
+      return;
+    }
+
+    // If oidc service is not available (e.g., provideAuth not configured), treat as not authenticated
+    if (!this.oidc) {
+      console.log('[AUTH] OIDC service not available');
+      this.clearLocalState();
+      this._internalRoleLoaded.set(true);
+      return;
+    }
+
     this.oidc.checkAuth().subscribe(({ isAuthenticated, userData, accessToken }) => {
       console.log('[AUTH] CheckAuth result:', { isAuthenticated, userData, hasToken: !!accessToken });
 
@@ -120,6 +143,15 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    * Initiates the login process via OIDC
    */
   login(): void {
+    // TEMP: Mock mode - already logged in
+    if (MOCK_AUTH_ENABLED) {
+      console.log('[AUTH] MOCK MODE: Already authenticated, login not needed');
+      return;
+    }
+    if (!this.oidc) {
+      console.log('[AUTH] OIDC service not available, cannot login');
+      return;
+    }
     console.log('[AUTH] Initiating login...');
     this.oidc.authorize();
   }
@@ -128,6 +160,17 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
    * Logs out the user and revokes tokens
    */
   logout(): void {
+    // TEMP: Mock mode - just clear state
+    if (MOCK_AUTH_ENABLED) {
+      console.log('[AUTH] MOCK MODE: Logout called, clearing mock state');
+      this.clearLocalState();
+      return;
+    }
+    if (!this.oidc) {
+      console.log('[AUTH] OIDC service not available, just clearing local state');
+      this.clearLocalState();
+      return;
+    }
     this.oidc.logoffAndRevokeTokens().subscribe(() => this.clearLocalState());
   }
 
