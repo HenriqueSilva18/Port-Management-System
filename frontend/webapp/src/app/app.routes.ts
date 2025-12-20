@@ -12,8 +12,7 @@ export const routes: Routes = [
 	{
 		path: '',
 		component: Layout,
-		// TEMP: Disabled for local dev - Keycloak server not accessible
-		// canActivate: [AutoLoginAllRoutesGuard],
+		canActivate: [AutoLoginAllRoutesGuard],
 		children: [
 			{
 				path: '',

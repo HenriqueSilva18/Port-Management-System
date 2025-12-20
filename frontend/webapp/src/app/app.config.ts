@@ -16,14 +16,12 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideAnimationsAsync(),
     provideHttpClient(
-      // TEMP: Disabled for local dev - Keycloak server not accessible
-      // withInterceptors([
-      //   authInterceptor()
-      // ])
+      withInterceptors([
+        authInterceptor()
+      ])
     ),
 
-    // TEMP: Disabled for local dev - Keycloak server not accessible
-    // provideAuth({ config: authConfig }),
+    provideAuth({ config: authConfig }),
 
     { provide: ApiConfiguration, useValue: { rootUrl: environment.apiBaseUrl } },
 
