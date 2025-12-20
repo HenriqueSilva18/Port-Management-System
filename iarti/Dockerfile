@@ -17,8 +17,10 @@ RUN curl -L https://github.com/swagger-api/swagger-ui/archive/refs/tags/v5.10.3.
 # The server will function correctly without it.
 
 COPY server.pl .
-COPY lapr5/data/ /usr/src/app/data/
-COPY lapr5/scheduling/ /usr/src/app/scheduling/
+COPY lapr5/ /usr/src/app/lapr5/
+COPY algorithm/ /usr/src/app/algorithm/
+COPY scheduling/ /usr/src/app/scheduling/
+COPY data/ /usr/src/app/data/
 
 EXPOSE 5050
 

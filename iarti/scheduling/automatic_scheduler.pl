@@ -137,8 +137,9 @@ start_logging(Strategy, Count) :-
     format(user_error, '[IARTI] Automatic Scheduler triggered. Vessels: ~w -> Strategy: ~w~n', [Count, Strategy]).
 
 % Converter from Genetic triplets (if that's what it returns) to API Schedule
+% Converter from Genetic triplets (if that's what it returns) to API Schedule
 convert_genetic_output_to_schedule([], [], _).
-convert_genetic_output_to_schedule([_VId*Start*End | Rest], [Entry|RestSched], Data) :-
+convert_genetic_output_to_schedule([VId*Start*End | Rest], [Entry|RestSched], Data) :-
    % Note: run_genetic returns triplets? 
    % Line 271 in genetic.pl: FinalPop = [BestSeqSimple*BestDelay | _]
    % Line 273: sequence_temporization(BestSeqSimple, BestSeqTriplets).
@@ -152,7 +153,7 @@ convert_genetic_output_to_schedule([_VId*Start*End | Rest], [Entry|RestSched], D
    % I will make a best guess and if it fails I will debug.
    
    Entry = _{
-        vesselIMO: _VId, % Placeholder, need to extract ID
+        vesselIMO: VId, % Placeholder, need to extract ID
         startTime: Start,
         endTime: End
    },
