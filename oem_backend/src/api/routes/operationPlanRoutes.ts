@@ -109,10 +109,11 @@ export default (app: Router) => {
    * @route   GET /api/operation-plans/missing
    * @desc    Get missing operation plans for a specific date
    * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   * NOTE: Must be defined BEFORE /:id route to prevent "missing" from being treated as an ID
    */
   route.get(
     '/missing',
-    jwtMiddleware, // Assuming same access as other strict endpoints
+    jwtMiddleware,
     requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     controller.getMissing
   );
@@ -121,6 +122,7 @@ export default (app: Router) => {
    * @route   POST /api/operation-plans/regenerate
    * @desc    Regenerate operation plans for a specific date
    * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   * NOTE: Must be defined BEFORE /:id route to prevent "regenerate" from being treated as an ID
    */
   route.post(
     '/regenerate',
