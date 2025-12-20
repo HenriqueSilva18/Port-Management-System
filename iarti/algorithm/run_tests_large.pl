@@ -12,6 +12,7 @@
 :- consult('wspt.pl').
 :- consult('dspt.pl').
 :- consult('dmst.pl').
+:- consult('genetic.pl').
 
 run_heuristic_tests :-
     write('--- Running Heuristic Algorithms (N=30) ---'), nl,
@@ -22,6 +23,7 @@ run_heuristic_tests :-
     run_and_report('Heuristic: Weighted Shortest Processing Time (WSPT)', heuristic_wspt),
     run_and_report('Heuristic: Dynamic Shortest Processing Time (DSPT)', heuristic_dspt),
     run_and_report('Heuristic: Dynamic Minimum Slack Time (DMST)', heuristic_dmst),
+    run_and_report('Genetic Algorithm (GA)', run_genetic),
     write('--- All Heuristic Tests Finished ---'), nl.
 
 run_and_report(AlgorithmName, Predicate) :-

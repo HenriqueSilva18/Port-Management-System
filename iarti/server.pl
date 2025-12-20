@@ -18,6 +18,7 @@
 :- use_module('data/data_transformation').
 :- use_module('scheduling/optimal_scheduler').
 :- use_module('scheduling/alternative_endpoint').
+:- use_module('scheduling/automatic_scheduler').
 :- use_module('lapr5/multi_crane_lapr').
 :- use_module('lapr5/heuristic_dspt_lapr').
 :- use_module('lapr5/brute_force_lapr').
@@ -41,6 +42,7 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 :- http_handler('/api/iarti/schedule-optimal', handle_daily_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-multi-crane', handle_multi_crane_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-heuristic-dspt', handle_heuristic_dspt_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-automatic', handle_automatic_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
@@ -173,6 +175,45 @@ handle_heuristic_dspt_schedule(Request) :-
             solve_heuristic_dspt(Date, Schedule, TotalDelay, ComputationTime),
             
             reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Automatic Schedule Endpoint (US 4.3.2)
+% ============================================
+
+handle_automatic_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_automatic_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            solve_automatic(Date, Schedule, TotalDelay, ComputationTime, Strategy),
+            
+            reply_json_dict(_{
+                status: "ok", 
+                schedule: Schedule, 
+                totalDelay: TotalDelay, 
+                computationTime: ComputationTime,
+                strategy: Strategy
+            })
         ),
         Error,
         (

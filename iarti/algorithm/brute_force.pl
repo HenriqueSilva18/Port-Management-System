@@ -2,7 +2,7 @@
 % Agendamento de Carga/Descarga de Navios
 % NOTA: Este algoritmo encontra a solução ótima, mas tem um custo computacional muito elevado (N!).
 
-:- consult('common.pl').
+:- ((current_predicate(sequence_temporization/2), !,true) ; consult('common.pl')).
 :- dynamic shortest_delay/2.
 
 % Lógica principal para força bruta, retorna a melhor sequência e o seu atraso.

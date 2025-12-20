@@ -65,9 +65,10 @@ export class Scheduling {
   displayedColumns: string[] = ['vesselIMO', 'dock', 'startTime', 'endTime', 'cranesAllocated'];
 
   algorithms = [
-    { value: 'multi-crane', label: 'Multi-Crane' },
-    { value: 'heuristic-dspt', label: 'Heuristic DSPT' },
-    { value: 'optimal', label: 'Brute Force' }
+    { value: 'automatic', label: 'Automatic Selection (US 4.3.2)' },
+    { value: 'multi-crane', label: 'Multi-Crane (LAPR5)' },
+    { value: 'heuristic-dspt', label: 'Heuristic DSPT (LAPR5)' },
+    { value: 'optimal', label: 'Optimal (US 3.4.2)' }
   ];
 
   constructor() {
@@ -76,7 +77,7 @@ export class Scheduling {
 
     this.form = this.fb.group({
       date: ['', Validators.required],
-      algorithm: ['multi-crane', Validators.required]
+      algorithm: ['automatic', Validators.required]
     });
   }
 
@@ -98,8 +99,8 @@ export class Scheduling {
       endpoint = '/api/iarti/schedule-optimal';
     } else if (algorithm === 'heuristic-dspt') {
       endpoint = '/api/iarti/schedule-heuristic-dspt';
-    } else if (algorithm === 'heuristic') {
-      endpoint = '/api/iarti/schedule';
+    } else if (algorithm === 'automatic') {
+      endpoint = '/api/iarti/schedule-automatic';
     }
 
     this.http.post(endpoint, payload)
