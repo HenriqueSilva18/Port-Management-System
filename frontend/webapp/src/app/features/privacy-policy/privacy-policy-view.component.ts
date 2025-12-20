@@ -1,18 +1,19 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { PrivacyPolicyService, PrivacyPolicy } from '../../core/services/privacy-policy.service';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { provideIcons } from '@ng-icons/core';
-import { lucideCalendar, lucideShield, lucideHistory, lucideCheckCircle, lucideAlertCircle } from '@ng-icons/lucide';
+import { lucideCalendar, lucideShield, lucideHistory, lucideCheckCircle, lucideAlertCircle, lucideArrowLeft } from '@ng-icons/lucide';
 
 @Component({
     selector: 'app-privacy-policy-view',
     standalone: true,
-    imports: [CommonModule, HlmButtonImports, HlmIconImports],
+    imports: [CommonModule, RouterLink, HlmButtonImports, HlmIconImports],
     providers: [
-        provideIcons({ lucideCalendar, lucideShield, lucideHistory, lucideCheckCircle, lucideAlertCircle })
+        provideIcons({ lucideCalendar, lucideShield, lucideHistory, lucideCheckCircle, lucideAlertCircle, lucideArrowLeft })
     ],
     templateUrl: './privacy-policy-view.component.html',
     styleUrls: ['./privacy-policy-view.component.scss']
