@@ -7,6 +7,7 @@ import complementaryTaskRoutes from './routes/complementaryTaskRoutes';
 import taskCategoryRoutes from './routes/taskCategoryRoutes';
 import schedulingRoutes from './routes/schedulingRoutes';
 import privacyPolicyRoutes from './routes/privacyPolicyRoutes';
+import gdprRoutes from './routes/gdprRoutes';
 
 export default () => {
     const app = Router();
@@ -20,6 +21,7 @@ export default () => {
     taskCategoryRoutes(app);
     schedulingRoutes(app);
     privacyPolicyRoutes(app);
+    gdprRoutes(app);
 
     return app;
 }

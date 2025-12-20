@@ -1,0 +1,89 @@
+<div class="data-rights-container">
+    <h1>{{ 'My Data Rights (GDPR)' }}</h1>
+
+    <!-- Export Section -->
+    <mat-card class="section-card">
+        <mat-card-header>
+            <mat-card-title>1. Right to Access & Portability</mat-card-title>
+            <mat-card-subtitle>Download a copy of all your personal data stored in our system.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <p>This includes your activity logs, consents given, and profile information.</p>
+        </mat-card-content>
+        <mat-card-actions>
+            <button mat-flat-button color="primary" (click)="downloadData()" [disabled]="loading">
+                Download Personal Data (JSON)
+            </button>
+        </mat-card-actions>
+    </mat-card>
+
+    <!-- Request Section -->
+    <mat-card class="section-card">
+        <mat-card-header>
+            <mat-card-title>2. Right to Rectification & Erasure</mat-card-title>
+            <mat-card-subtitle>Request changes to your data or account deletion.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <form (ngSubmit)="submitRequest()">
+                <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Request Type</mat-label>
+                    <mat-select [(ngModel)]="requestType" name="type">
+                        <mat-option value="RECTIFICATION">Rectification (Correct my data)</mat-option>
+                        <mat-option value="DELETION">Deletion (Delete my account/data)</mat-option>
+                    </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Details</mat-label>
+                    <textarea matInput [(ngModel)]="requestData" name="data" rows="5"
+                        placeholder="Please describe what data is incorrect or why you wish to delete your account..."
+                        required></textarea>
+                </mat-form-field>
+
+                <div class="actions">
+                    <button mat-raised-button color="warn" type="submit" [disabled]="loading || !requestData">
+                        Submit Request
+                    </button>
+                </div>
+            </form>
+        </mat-card-content>
+    </mat-card>
+    <!-- History Section -->
+    <mat-card class="section-card">
+        <mat-card-header>
+            <mat-card-title>3. Request History</mat-card-title>
+            <mat-card-subtitle>Track the status of your data rights requests.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+            <div class="requests-list" *ngIf="requests.length > 0">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let req of requests">
+                            <td>{{ req.type }}</td>
+                            <td>
+                                <span class="status-badge" [ngClass]="req.status.toLowerCase()">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td>{{ req.createdAt | date:'short' }}</td>
+                            <td class="id-col">{{ req.id }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="no-requests" *ngIf="requests.length === 0">
+                <p>No requests found.</p>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+</div>

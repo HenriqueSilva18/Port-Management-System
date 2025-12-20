@@ -445,6 +445,19 @@ export const routes: Routes = [
 				loadComponent: () =>
 					import('./features/activate/complete-activation.component')
 						.then(m => m.CompleteActivationComponent)
+			},
+
+			// --- PROFILE / USER DATA (US 4.5.3) ---
+			{
+				path: 'profile',
+				children: [
+					{
+						path: 'data-rights',
+						loadComponent: () =>
+							import('./features/profile/data-rights/data-rights.component')
+								.then(m => m.DataRightsComponent)
+					}
+				]
 			}
 		]
 	},

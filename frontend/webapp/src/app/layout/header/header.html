@@ -9,12 +9,8 @@
   <div class="right">
     <div class="lang-group">
       <span class="lang-label" [class.active]="!isEnglish">PT</span>
-      <mat-slide-toggle
-        class="lang-toggle"
-        [checked]="isEnglish"
-        (change)="toggleLanguage($event)"
-        disableRipple
-      ></mat-slide-toggle>
+      <mat-slide-toggle class="lang-toggle" [checked]="isEnglish" (change)="toggleLanguage($event)"
+        disableRipple></mat-slide-toggle>
       <span class="lang-label" [class.active]="isEnglish">EN</span>
     </div>
 
@@ -24,15 +20,20 @@
         <div class="user-details">
 
           @if (showGreeting) {
-            <span class="user-name">
-              {{ t.translate('greeting') }}, {{ userName }}!
-            </span>
+          <span class="user-name">
+            {{ t.translate('greeting') }}, {{ userName }}!
+          </span>
           }
 
           <span class="user-role">
             {{ formattedRole }}
           </span>
         </div>
+
+        <button mat-stroked-button color="primary" routerLink="/profile/data-rights" style="margin-right: 8px;">
+          My Data
+        </button>
+
 
         <button mat-stroked-button color="warn" (click)="auth.logout()">
           {{ t.translate('logout') }}
