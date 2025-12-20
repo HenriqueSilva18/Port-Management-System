@@ -50,9 +50,13 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private notificationService = inject(NotificationService);
   private physicalResourcesService = inject(PhysicalResourcesService);
   private usersService = inject(UsersService);
+  private vesselStatusService = inject(VesselStatusService);
   private textureConfigs: Map<string, any> = new Map();
   private groundMesh: THREE.Mesh | null = null;
   private statusPollingSubscription?: Subscription;
+
+  // Control Panel State
+  controlPanelCollapsed: boolean = false;
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
@@ -293,7 +297,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // === Ground texture ===
     const textureLoader = new THREE.TextureLoader();
 
-// Função auxiliar para repetir a textura (tiling)
+    // Função auxiliar para repetir a textura (tiling)
     const setupTexture = (texture: THREE.Texture) => {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
@@ -305,12 +309,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       }
     };
 
-// 1. Carregar as Texturas (Caminhos baseados na pasta 'assets')
+    // 1. Carregar as Texturas (Caminhos baseados na pasta 'assets')
     const asphaltColor = textureLoader.load('assets/texture/ground/asphalt_diff.jpg', setupTexture);
     const asphaltRough = textureLoader.load('assets/texture/ground/asphalt_rough.jpg', setupTexture);
     const asphaltDisp = textureLoader.load('assets/texture/ground/asphalt_disp.png', setupTexture);
 
-// 2. Configurar o Material
+    // 2. Configurar o Material
     const groundMaterial = new THREE.MeshStandardMaterial({
       map: asphaltColor,            // A Cor
 
