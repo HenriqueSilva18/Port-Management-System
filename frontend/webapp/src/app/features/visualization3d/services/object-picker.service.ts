@@ -33,6 +33,13 @@ export class ObjectPickerService {
   }
 
   /**
+   * Remove an object from the pickable objects by ID
+   */
+  removeObject(id: string): void {
+    this.pickableObjects = this.pickableObjects.filter(obj => obj.id !== id);
+  }
+
+  /**
    * Clear all registered objects
    */
   clearObjects(): void {

@@ -469,8 +469,9 @@ export class PortInfrastructure {
           materials.forEach((mat) => {
             // Set basic PBR properties for realistic rendering
             if (mat instanceof THREE.MeshStandardMaterial) {
-              mat.metalness = mat.metalness ?? 0.1;
-              mat.roughness = mat.roughness ?? 0.8;
+              // Force low metalness to ensure textures are visible without envMap
+              mat.metalness = 0.1;
+              mat.roughness = 0.8;
               
               // Optimize texture settings
               if (mat.map) {

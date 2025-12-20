@@ -1,65 +1,70 @@
 <div class="scene-container">
-  <canvas #canvasRef 
-    (mousedown)="onMouseDown($event)" 
-    (mouseup)="onMouseUp($event)"
-    (mousemove)="onMouseMove($event)">
+  <canvas #canvasRef (mousedown)="onMouseDown($event)" (mouseup)="onMouseUp($event)">
   </canvas>
-  
+
+  <!-- Toggle Button (visible when panel is hidden) -->
+  <button class="panel-toggle-btn" *ngIf="!visitsListVisible" (click)="togglePanel()" title="Show Vessel Visits">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+      <polyline points="9 22 9 12 15 12 15 22"></polyline>
+    </svg>
+  </button>
+
   <!-- Control Panel -->
-  <div class="control-panel" [class.collapsed]="controlPanelCollapsed">
+  <div class="control-panel" *ngIf="visitsListVisible">
     <div class="panel-header">
       <h3>Vessel Visits</h3>
-      <button class="toggle-panel-btn" (click)="toggleControlPanel()" [title]="controlPanelCollapsed ? 'Expand panel' : 'Collapse panel'">
-        {{ controlPanelCollapsed ? '▶' : '◀' }}
+      <button class="header-toggle-btn" (click)="togglePanel()" title="Hide Panel">
+        ✕
       </button>
     </div>
-    
+
     <!-- Vessel Visits List -->
     <div class="control-group" *ngIf="!controlPanelCollapsed">
       <div class="visits-list">
-        @if (vesselVisits.length === 0) {
-          <p class="no-visits">No approved visits</p>
+        @if (!checkedVisits) {
+        <p class="no-visits">Loading...</p>
         }
         @for (visit of vesselVisits; track visit.notificationId) {
-          <div class="visit-item" 
-               [class.selected]="selectedVisit?.notificationId === visit.notificationId">
-            <div class="visit-header">
-              <strong>{{visit.vesselName || visit.vesselIMO}}</strong>
-              <span class="visit-dock">Dock: {{visit.assignedDock}}</span>
-            </div>
-            <div class="visit-details">
-              <span>Arrival: {{visit.expectedArrival | date:'short'}}</span>
-              <span>Departure: {{visit.expectedDeparture | date:'short'}}</span>
-            </div>
-            <div class="visit-actions">
-              <button class="action-btn arrival-btn" 
-                      (click)="selectVisit(visit, 'arrival')"
-                      [class.active]="selectedVisit?.notificationId === visit.notificationId && selectedPhase === 'arrival'">
-                Show Arrival
-              </button>
-              <button class="action-btn departure-btn" 
-                      (click)="selectVisit(visit, 'departure')"
-                      [class.active]="selectedVisit?.notificationId === visit.notificationId && selectedPhase === 'departure'">
-                Show Departure
-              </button>
-            </div>
+        <div class="visit-item" [class.selected]="selectedVisit?.notificationId === visit.notificationId">
+          <div class="visit-header">
+            <strong>{{visit.vesselName || visit.vesselIMO}}</strong>
+            <span class="visit-dock">Dock: {{visit.assignedDock}}</span>
           </div>
+          <div class="visit-details">
+            <span>Arrival: {{visit.expectedArrival | date:'short'}}</span>
+            <span>Departure: {{visit.expectedDeparture | date:'short'}}</span>
+          </div>
+          <div class="visit-actions">
+            <button class="action-btn arrival-btn" (click)="selectVisit(visit, 'arrival')"
+              [class.active]="selectedVisit?.notificationId === visit.notificationId && selectedPhase === 'arrival'">
+              Show Arrival
+            </button>
+            <button class="action-btn departure-btn" (click)="selectVisit(visit, 'departure')"
+              [class.active]="selectedVisit?.notificationId === visit.notificationId && selectedPhase === 'departure'">
+              Show Departure
+            </button>
+          </div>
+        </div>
+        }
+        @if (vesselVisits.length === 0 && checkedVisits) {
+          <p class="no-visits">No approved visits.</p>
         }
       </div>
     </div>
   </div>
-  
+
   <!-- Refresh button -->
   <button class="refresh-button" (click)="refreshLayout()" title="Refresh port layout">
-    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
     </svg>
     Refresh
   </button>
-  
-  <app-info-panel 
-    [data]="selectedObjectInfo" 
-    (close)="closeInfoPanel()">
+
+  <app-info-panel *ngIf="infoPanelVisible && selectedObjectInfo" [data]="selectedObjectInfo" (close)="closeInfoPanel()">
   </app-info-panel>
 
   <!-- Status Tooltip -->

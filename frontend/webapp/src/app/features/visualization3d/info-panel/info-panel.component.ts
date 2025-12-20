@@ -25,6 +25,11 @@ export class InfoPanelComponent {
   }
 
   getTypeLabel(): string {
+    // For vessels, use the name if available
+    if (this.data?.type === 'vessel' && this.data?.name) {
+      return this.data.name;
+    }
+
     switch (this.data?.type) {
       case 'dock': return 'Dock';
       case 'yard': return 'Container Yard';

@@ -46,8 +46,9 @@ export class UIControls {
     this.stats = new (Stats as any)();
     if (this.stats) {
       this.stats.dom.style.position = 'absolute';
-      this.stats.dom.style.top = '10px';
+      this.stats.dom.style.bottom = '10px';
       this.stats.dom.style.left = '10px';
+      this.stats.dom.style.top = 'auto';
       this.stats.dom.style.zIndex = '1000';
       this.container.appendChild(this.stats.dom);
     }

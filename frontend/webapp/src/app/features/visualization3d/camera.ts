@@ -24,7 +24,7 @@ export interface CameraParameters {
 /**
  * Camera class manages perspective camera with mouse-based orbit controls.
  * Based on Basic_Thumb_Raiser pattern with OrbitControls integration.
- * 
+ *
  * Features:
  * - Right-click drag to orbit around target
  * - Mouse wheel to dolly in/out (zoom)
@@ -52,6 +52,10 @@ export class Camera {
   public initialFov: number;
   public near: number;
   public far: number;
+
+  // Initial state for camera reset (US 4.2.7)
+  private initialPosition!: THREE.Vector3;
+  private initialTarget!: THREE.Vector3;
 
   // Window and viewport
   private windowWidth: number;
@@ -132,6 +136,10 @@ export class Camera {
 
     // Set active camera to perspective
     this.setActiveProjection('perspective');
+
+    // Store initial position and target for reset functionality (US 4.2.7)
+    this.initialPosition = this.perspective.position.clone();
+    this.initialTarget = this.target.clone();
   }
 
   /**
@@ -213,6 +221,95 @@ export class Camera {
     this.orthographic.updateProjectionMatrix();
   }
 
+
+  public animateTarget(newTarget: THREE.Vector3, duration: number = 1000): void {
+    if (!this.controls) return;
+
+    const startTarget = this.controls.target.clone();
+    const startTime = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+
+      // Easing function (Ease Out Cubic) para movimento suave
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      // Interpolar entre o alvo atual e o novo
+      this.controls.target.lerpVectors(startTarget, newTarget, eased);
+
+      this.controls.update();
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+
+    animate();
+  }
+
+  /**
+   * Animates both camera position and target simultaneously
+   * @param newTarget - The new target to look at
+   * @param newPosition - The new camera position
+   * @param duration - Animation duration in ms
+   */
+  public animateState(newTarget: THREE.Vector3, newPosition: THREE.Vector3, duration: number = 1000): void {
+    if (!this.controls) return;
+
+    const startTarget = this.controls.target.clone();
+    const startPosition = this.object.position.clone();
+    const startTime = Date.now();
+
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+
+      // Easing function (Ease Out Cubic)
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      // Interpolate target
+      this.controls.target.lerpVectors(startTarget, newTarget, eased);
+
+      // Interpolate position
+      const currentPos = new THREE.Vector3().lerpVectors(startPosition, newPosition, eased);
+      this.object.position.copy(currentPos);
+
+      this.controls.update();
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+
+    animate();
+  }
+
+  /**
+   * Calculates the optimal camera position to fit a bounding box
+   * @param box - The bounding box to fit
+   * @param offset - Multiplier for the distance (default 1.5 for some padding)
+   * @returns The calculated camera position
+   */
+  public fitToBox(box: THREE.Box3, offset: number = 1.5): THREE.Vector3 {
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    const maxSize = Math.max(size.x, size.y, size.z);
+    const fitHeightDistance = maxSize / (2 * Math.atan((Math.PI * this.perspective.fov) / 360));
+    const fitWidthDistance = fitHeightDistance / this.perspective.aspect;
+    const distance = offset * Math.max(fitHeightDistance, fitWidthDistance);
+
+    const direction = this.controls.target.clone()
+      .sub(this.object.position)
+      .normalize()
+      .multiplyScalar(distance);
+
+    return center.clone().sub(direction);
+  }
+
   /**
    * Sets the active camera projection
    * @param projection - 'perspective' or 'orthographic'
@@ -264,7 +361,7 @@ export class Camera {
    */
   setOrientation(orientation: Orientation): void {
     this.orientation.copy(orientation).clamp(this.orientationMin, this.orientationMax);
-    
+
     // Only apply if controls are not active
     if (!this.controls || !this.controls.enabled) {
       const cosH = Math.cos(THREE.MathUtils.degToRad(this.orientation.h));
@@ -333,6 +430,21 @@ export class Camera {
     if (this.controls && this.controls.enabled) {
       this.controls.update();
     }
+  }
+
+  /**
+   * Reset camera to initial/default position with smooth animation
+   * US 4.2.7: Allows users to quickly regain spatial context
+   * @param duration - Animation duration in milliseconds (default: 1000ms)
+   */
+  resetCamera(duration: number = 1000): void {
+    if (!this.controls || !this.initialPosition || !this.initialTarget) {
+      console.warn('Cannot reset camera: controls or initial state not available');
+      return;
+    }
+
+    console.log('Resetting camera to initial position...');
+    this.animateState(this.initialTarget, this.initialPosition, duration);
   }
 
   /**

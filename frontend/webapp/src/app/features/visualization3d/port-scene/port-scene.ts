@@ -15,6 +15,7 @@ import { InfoPanelComponent, InfoPanelData } from '../info-panel/info-panel.comp
 import { VisualizationApiService } from '../services/visualization-api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PhysicalResourcesService } from '../services/physical-resources.service';
+import { UsersService, User } from '../../../core/services/users.service';
 import { PhysicalResourceDto, NotificationDto } from '../../../api/models';
 import { VesselVisitDto } from '../models';
 import { TextureManager } from '../texture-manager';
@@ -48,13 +49,15 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private visualizationApi = inject(VisualizationApiService);
   private notificationService = inject(NotificationService);
   private physicalResourcesService = inject(PhysicalResourcesService);
-  private vesselStatusService = inject(VesselStatusService);
+  private usersService = inject(UsersService);
   private textureConfigs: Map<string, any> = new Map();
   private groundMesh: THREE.Mesh | null = null;
   private statusPollingSubscription?: Subscription;
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
+  infoPanelVisible: boolean = false;
+  currentUserRole: string = '';
 
   // Status tooltip state
   tooltipVisible = false;
@@ -68,11 +71,14 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   vesselVisits: VesselVisitDto[] = [];
   selectedVisit: VesselVisitDto | null = null;
   selectedPhase: 'arrival' | 'departure' | null = null;
-  controlPanelCollapsed = false;
+  checkedVisits: boolean = false;
 
   // Cargo animation
   private cargoTrucks: THREE.Group[] = [];
   private cargoContainers: Map<string, THREE.Group[]> = new Map(); // yardId -> containers
+
+  // Vessel visits UI state
+  visitsListVisible: boolean = true;
 
   // Click detection (to distinguish from drag)
   private mouseDownPos = { x: 0, y: 0 };
@@ -82,9 +88,14 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private selectedObject: THREE.Group | null = null;
   private outlinePass: any = null;
 
+  // Camera follow animation
+  private cameraFollowTarget: THREE.Object3D | null = null;
+  private cameraFollowAnimationId: number | null = null;
+
   ngAfterViewInit(): void {
     this.initScene();
     this.startAnimation();
+    this.loadCurrentUser();
   }
 
   ngOnDestroy(): void {
@@ -122,6 +133,81 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.sceneManager.resize(width, height, this.camera.object);
   }
 
+  /**
+   * Handle keyboard events for info panel toggle
+   * US 4.2.3: Press "i" key to toggle information overlay
+   * US 4.2.7: Press "r" key to reset camera to default position
+   */
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    // Toggle info panel with "i" key
+    if (event.key === 'i' || event.key === 'I') {
+      event.preventDefault();
+      this.toggleInfoPanel();
+    }
+
+    // Reset camera with "r" key (US 4.2.7)
+    if (event.key === 'r' || event.key === 'R') {
+      event.preventDefault();
+      this.resetCameraToDefault();
+    }
+  }
+
+  /**
+   * Toggle info panel visibility
+   * US 4.2.3: Show/hide info panel for selected object
+   */
+  private toggleInfoPanel(): void {
+    if (!this.selectedObjectInfo) {
+      console.log('No object selected. Click on an object first, then press "i" to view info.');
+      return;
+    }
+
+    this.infoPanelVisible = !this.infoPanelVisible;
+    console.log(`Info panel ${this.infoPanelVisible ? 'shown' : 'hidden'}`);
+  }
+
+  /**
+   * Reset camera to default/initial position
+   * US 4.2.7: Allows users to quickly regain spatial context
+   */
+  private resetCameraToDefault(): void {
+    if (!this.camera) {
+      console.warn('Camera not initialized');
+      return;
+    }
+
+    console.log('Resetting camera to default position (R key pressed)');
+    this.camera.resetCamera();
+  }
+
+  /**
+   * Load current user information for role-based filtering
+   * US 4.2.3: Filter displayed information based on user role
+   */
+  private loadCurrentUser(): void {
+    this.usersService.getCurrentUser().subscribe({
+      next: (user: User) => {
+        this.currentUserRole = user.role || '';
+        console.log(`Current user role: ${this.currentUserRole}`);
+      },
+      error: (error) => {
+        console.error('Failed to load current user:', error);
+        this.currentUserRole = '';
+      }
+    });
+  }
+
+  /**
+   * Check if current user has access to restricted information
+   * US 4.2.3: Restricted information is only shown for Port Authority or Logistic Operators
+   */
+  private hasRestrictedAccess(): boolean {
+    const privilegedRoles = ['Port Authority', 'Logistic Operator', 'port_authority', 'logistic_operator', 'ADMIN'];
+    return privilegedRoles.some(role => this.currentUserRole.toLowerCase().includes(role.toLowerCase()));
+  }
+
+
   private initScene(): void {
     const canvas = this.canvasRef.nativeElement;
     const width = canvas.clientWidth;
@@ -135,16 +221,16 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.sceneManager.scene.fog = new THREE.FogExp2(0xb0c4de, 0.0003); // Very light fog
 
     // Set up camera with mouse controls
-    // Adjusted for medium port area (500x500) with warehouses and infrastructure
+    // Adjusted for large port area (1500x1000) with warehouses and infrastructure
     this.camera = new Camera(
       {
         target: new THREE.Vector3(0, 30, 0), // Look at center, moderate height
-        initialDistance: 500, // Good distance to see 2x port
-        distanceMin: 30,
-        distanceMax: 1200,
+        initialDistance: 1200, // Good distance to see wider port
+        distanceMin: 50,
+        distanceMax: 3000,
         initialFov: 45,
         near: 0.1,
-        far: 2500 // Increased for better visibility at max zoom out
+        far: 6000 // Increased for better visibility at max zoom out
       },
       width,
       height
@@ -172,26 +258,28 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     });
     this.sceneManager.addObject(this.lights.object);
 
-    // Initialize Ocean for realistic water surface (starts at port edge)
-    // Ocean starts at Z=-250 (port edge) and extends forward
+    // Initialize Ocean for realistic water surface
+    // Ocean should have SAME WIDTH as terrain (6000) and be in front of port
+    // Port ground is 1000x1000 centered at origin: edge at Z=500
+    // Terrain is 6000 wide, centered at X=0
     this.ocean = new Ocean({
-      size: 3000, // Covers front area
-      waterColor: 0x006994, // Lighter blue water
+      size: 6000, // Same width as terrain
+      waterColor: 0x006994,
       sunColor: 0xffffff,
       distortionScale: 3.7,
       sunDirection: { x: 0.70707, y: 0.70707, z: 0 }
     });
-    // Position ocean to start at port edge (Z=-250)
-    // With size 3000, centered at Z=1250, it covers from Z=-250 to Z=2750
-    this.ocean.setPosition(0, -2, 1250);
+    // Position ocean: centered at X=0 (same as terrain), Z=3500 so it starts at port edge (Z=500)
+    this.ocean.setPosition(0, -2, 2500);
     this.ocean.object.castShadow = false;
     this.ocean.object.receiveShadow = false;
     this.sceneManager.addObject(this.ocean.object);
 
     // Add ground platform to receive shadows (dock/pier surface)
     // Port ground area - extends from water level up to match dock top height
-    // 2x original size (500x500) to accommodate warehouses
-    const portGroundSize = 500;
+    // Wider port: 1500 (X) x 1000 (Z) for more docks on sides
+    const portGroundWidth = 1500;  // X dimension (left-right)
+    const portGroundDepth = 1000;  // Z dimension (front-back)
     const oceanLevel = -2;
     const dockHeight = 0; // Dock group Y position (from test file)
     const dockPlatformHeight = 1; // Dock platform thickness
@@ -200,27 +288,52 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Ground box: we want bottom at oceanLevel and top at dockTopWorldY
     const portGroundHeight = dockTopWorldY + 0.5 - oceanLevel;
-    const groundGeometry = new THREE.BoxGeometry(portGroundSize, portGroundHeight, portGroundSize);
+    const groundGeometry = new THREE.BoxGeometry(portGroundWidth, portGroundHeight, portGroundDepth);
 
-    // Create textured ground material
+    // === Ground texture ===
     const textureLoader = new THREE.TextureLoader();
-    const groundTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
-    groundTexture.wrapS = THREE.RepeatWrapping;
-    groundTexture.wrapT = THREE.RepeatWrapping;
-    groundTexture.repeat.set(20, 20);
 
+// Função auxiliar para repetir a textura (tiling)
+    const setupTexture = (texture: THREE.Texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(25, 15); // Ajusta a escala conforme necessário
+
+      // Se tiveres acesso ao renderer, usa isto para melhorar a nitidez vista de longe:
+      if (this.sceneManager?.renderer) {
+        texture.anisotropy = this.sceneManager.renderer.capabilities.getMaxAnisotropy();
+      }
+    };
+
+// 1. Carregar as Texturas (Caminhos baseados na pasta 'assets')
+    const asphaltColor = textureLoader.load('assets/texture/ground/asphalt_diff.jpg', setupTexture);
+    const asphaltRough = textureLoader.load('assets/texture/ground/asphalt_rough.jpg', setupTexture);
+    const asphaltDisp = textureLoader.load('assets/texture/ground/asphalt_disp.png', setupTexture);
+
+// 2. Configurar o Material
     const groundMaterial = new THREE.MeshStandardMaterial({
-      map: groundTexture,
-      color: 0xa0a0a0,
-      roughness: 0.9,
-      metalness: 0.0
+      map: asphaltColor,            // A Cor
+
+      roughnessMap: asphaltRough,   // O Brilho (onde é seco vs molhado)
+      roughness: 1,                 // Base roughness
+
+      // Como tens um mapa '_disp' (Displacement) e não '_nor' (Normal):
+      // Vamos usá-lo como 'bumpMap' para dar relevo sem pesar muito na geometria.
+      bumpMap: asphaltDisp,
+      bumpScale: 0.05,              // <--- Ajusta isto! Se for muito alto, fica estranho.
+
+      metalness: 0                  // Asfalto não é metal
     });
 
+    // === Mesh Setup ===
     this.groundMesh = new THREE.Mesh(groundGeometry, groundMaterial);
+
     // BoxGeometry is centered, so position at midpoint: bottom + height/2
-    this.groundMesh.position.y = oceanLevel + portGroundHeight / 2; // -2 + 1.25 = -0.75
-    this.groundMesh.castShadow = false; // Disable shadow casting from ground
-    this.groundMesh.receiveShadow = true; // Enable receiving shadows
+    this.groundMesh.position.y = oceanLevel + portGroundHeight / 2;
+
+    this.groundMesh.castShadow = false;
+    this.groundMesh.receiveShadow = true;
+
     this.sceneManager.addObject(this.groundMesh);
 
     // Create forest landscape around the port
@@ -317,6 +430,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         }
 
         // Add the infrastructure to the scene
+        // Positions come from API, no offset needed
         this.sceneManager.addObject(this.portInfrastructure.object);
         console.log('\n✓ Port infrastructure added to scene');
 
@@ -336,6 +450,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         // Create empty infrastructure to prevent errors
         this.portInfrastructure = new PortInfrastructure([], [], []);
         this.sceneManager.addObject(this.portInfrastructure.object);
+
 
         console.log('Created empty port infrastructure due to API error');
       }
@@ -977,71 +1092,142 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       // Highlight the selected object
       this.highlightObject(pickedObject.mesh);
 
-      // Show info panel (without name and position - those are in details)
+      this.focusOnObject(pickedObject.mesh);
+
+      // Store selected object info (but don't show panel yet - wait for "i" key)
       this.selectedObjectInfo = {
         type: pickedObject.type,
         id: pickedObject.id,
-        name: '', // Don't show name in header
-        position: { x: 0, y: 0, z: 0 }, // Don't show position
+        name: pickedObject.name,
+        position: pickedObject.mesh.position,
         details: this.getObjectDetails(pickedObject)
       };
 
-      console.log(`Clicked on ${pickedObject.type}: ${pickedObject.name}`);
+      console.log(`Selected ${pickedObject.type}: ${pickedObject.name} (press 'i' to view info)`);
     } else {
-      // Close info panel if clicking on empty space
-      this.closeInfoPanel();
+      // Clear selection if clicking on empty space
+      this.clearSelection();
+      this.selectedObjectInfo = null;
     }
   }
 
   /**
+   * Focus camera on an object with smooth horizontal movement
+   * US 4.2.2: The camera must move horizontally to focus on the center point of the selected element
+   * Maintains current viewing angle, only adjusts position horizontally and zoom
+   */
+  private focusOnObject(object: THREE.Group): void {
+    if (!this.camera || !this.camera.object) return;
+
+    // Calculate bounding box of the object
+    const box = new THREE.Box3().setFromObject(object);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    // Calculate object size to determine appropriate zoom distance
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z);
+
+    // Adjust zoom distance based on object type
+    let zoomDistance = maxDim * 2.5;
+    if (object.userData['type'] === 'yard') {
+      zoomDistance = maxDim * 3.5;
+    } else if (object.userData['type'] === 'dock') {
+      zoomDistance = maxDim * 1;
+    } else if (object.userData['type'] === 'warehouse') {
+      zoomDistance = maxDim * 1.5;
+    } else if (object.userData['type'] === 'vessel') {
+      zoomDistance = maxDim * 2.8;
+    } else if (object.userData['type'] === 'crane') {
+      zoomDistance = maxDim * 2.5;
+    }
+
+    // Get current camera direction (maintain current viewing angle)
+    const currentPos = this.camera.object.position.clone();
+    const currentTarget = this.camera.controls ? this.camera.controls.target.clone() : new THREE.Vector3(0, 0, 0);
+    const currentDirection = currentPos.clone().sub(currentTarget).normalize();
+
+    // Calculate new camera position: same direction from new center, adjusted distance
+    const targetCameraPos = center.clone().add(currentDirection.multiplyScalar(zoomDistance));
+
+    // Keep camera above ground (minimum height)
+    if (targetCameraPos.y < 15) targetCameraPos.y = 15;
+
+    const startPos = this.camera.object.position.clone();
+    const startTarget = currentTarget.clone();
+    const duration = 800; // Slightly faster transition
+    const startTime = Date.now();
+
+    const animateFocus = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
+
+      // Smoothly move camera position
+      this.camera.object.position.lerpVectors(startPos, targetCameraPos, eased);
+
+      // Smoothly move orbit controls target to object center
+      if (this.camera.controls) {
+        this.camera.controls.target.lerpVectors(startTarget, center, eased);
+        this.camera.controls.update();
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animateFocus);
+      }
+    };
+
+    animateFocus();
+  }
+
+  /**
+   * Toggle vessel visits panel visibility
+   */
+  togglePanel(): void {
+    this.visitsListVisible = !this.visitsListVisible;
+  }
+
+  /**
    * Get detailed information about an object
+   * US 4.2.3: Filter displayed information based on user role
    */
   private getObjectDetails(obj: any): { [key: string]: any } {
     const details: { [key: string]: any } = {};
 
-    if (obj.type === 'vessel') {
-      details['Type'] = 'Vessel';
+    // Check if user has privileged role for restricted information
+    const hasRestrictedAccess = this.hasRestrictedAccess();
 
-      // Get notification data if available
+    if (obj.type === 'vessel') {
       if (obj.data) {
         const notification = obj.data;
 
-        // Vessel identification
+        // General data - always displayed
+        // Name is now shown as title, Notification ID is shown as the main ID field
         details['IMO Number'] = notification.vesselIMO || 'N/A';
-        details['Notification ID'] = notification.id || 'N/A';
-
-        // Dock assignment
+        details['Type'] = 'Vessel';
         details['Assigned Dock'] = notification.assignedDock || 'Anchorage (No dock assigned)';
-
-        // Cargo information
-        details['Cargo Type'] = this.getCargoTypeName(notification.cargoType);
         details['Cargo Volume'] = notification.cargoVolume ? `${notification.cargoVolume} TEU` : 'N/A';
 
-        // Schedule
-        if (notification.expectedArrival) {
-          details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
-        }
-        if (notification.expectedDeparture) {
-          details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
-        }
+        // Restricted information
+        if (hasRestrictedAccess) {
+          if (notification.expectedArrival) {
+            details['Expected Arrival'] = new Date(notification.expectedArrival).toLocaleString();
+          }
+          if (notification.expectedDeparture) {
+            details['Expected Departure'] = new Date(notification.expectedDeparture).toLocaleString();
+          }
 
-        // Status
-        details['Status'] = this.getNotificationStatusName(notification.status);
+          if (notification.specialRequirements) {
+            details['Special Requirements'] = notification.specialRequirements;
+          }
 
-        // Special requirements
-        if (notification.specialRequirements) {
-          details['Special Requirements'] = notification.specialRequirements;
+          if (notification.organizationId) {
+            details['Organization ID'] = notification.organizationId;
+          }
+        } else {
+          details['Schedule'] = 'Restricted - Port Authority/Logistic Operator only';
         }
-
-        // Organization
-        if (notification.organizationId) {
-          details['Organization ID'] = notification.organizationId;
-        }
-      }
-
-      // Get position
-      if (obj.mesh && obj.mesh.position) {
-        details['Position'] = `(${obj.mesh.position.x.toFixed(1)}, ${obj.mesh.position.y.toFixed(1)}, ${obj.mesh.position.z.toFixed(1)})`;
       }
     } else if (obj.type === 'dock') {
       details['Type'] = 'Dock';
@@ -1133,22 +1319,24 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private highlightObject(mesh: THREE.Group): void {
     this.selectedObject = mesh;
 
-    // Add a subtle emissive glow to all meshes in the group
     mesh.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        const material = child.material as THREE.MeshStandardMaterial;
-        if (material.emissive) {
-          // Clone the material to avoid affecting other objects
-          if (!child.userData['originalMaterial']) {
-            child.userData['originalMaterial'] = material;
-            const clonedMaterial = material.clone();
-            child.material = clonedMaterial;
+        // Guarda o material original se ainda não existir
+        if (!child.userData['originalMaterial']) {
+          child.userData['originalMaterial'] = child.material;
+
+          // Clona para não afetar outros objetos que partilhem o material
+          const material = Array.isArray(child.material)
+            ? child.material[0].clone()
+            : child.material.clone();
+
+          // Adiciona emissive (brilho/destaque)
+          if ('emissive' in material) {
+            (material as THREE.MeshStandardMaterial).emissive.setHex(0xFFD700); // Dourado/Amarelo
+            (material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5;
           }
 
-          // Set highlight color (green glow) on the cloned material
-          const currentMaterial = child.material as THREE.MeshStandardMaterial;
-          currentMaterial.emissive.setHex(0x00ff00);
-          currentMaterial.emissiveIntensity = 0.3;
+          child.material = material;
         }
       }
     });
@@ -1185,6 +1373,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   closeInfoPanel(): void {
     this.clearSelection();
     this.selectedObjectInfo = null;
+    this.infoPanelVisible = false;
   }
 
   /**
@@ -1308,18 +1497,19 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.selectedPhase = phase;
     console.log('Selected visit:', visit, 'Phase:', phase);
 
-    // Clear previous animations
+    // Clear previous selection and camera animations to avoid conflicts
+    this.clearSelection();
+    this.selectedObjectInfo = null;
+    this.infoPanelVisible = false;
     this.clearCargoAnimations();
+    this.stopCameraFollow();
 
     // Update lighting based on time of day
     const dateTime = phase === 'arrival' ? visit.expectedArrival : visit.expectedDeparture;
     this.updateSceneLighting(dateTime);
 
-    // Focus camera on the dock
-    this.focusOnDock(visit.assignedDock);
-
     if (phase === 'arrival') {
-      // Show vessel arriving and docking
+      // Show vessel arriving and docking with cinematic camera
       this.showVesselAtDock(visit);
 
       // Start cargo operations after vessel docks (12 seconds + 2 second delay)
@@ -1339,6 +1529,102 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         this.animateVesselDeparture(visit);
       }, 18000);
     }
+  }
+
+  /**
+   * Stop camera follow animation
+   */
+  private stopCameraFollow(): void {
+    if (this.cameraFollowAnimationId !== null) {
+      cancelAnimationFrame(this.cameraFollowAnimationId);
+      this.cameraFollowAnimationId = null;
+    }
+    this.cameraFollowTarget = null;
+  }
+
+  /**
+   * Start cinematic camera that follows the vessel
+   * US 4.2.2: Camera moves horizontally to focus on the center of the selected element
+   * The user can still control the camera during the animation
+   */
+  private startCinematicCamera(vessel: THREE.Object3D, _dockPosition: THREE.Vector3, phase: 'arrival' | 'departure'): void {
+    if (!this.camera || !this.camera.object) return;
+
+    this.cameraFollowTarget = vessel;
+
+    // Get current camera direction to maintain viewing angle
+    const currentPos = this.camera.object.position.clone();
+    const currentTarget = this.camera.controls ? this.camera.controls.target.clone() : new THREE.Vector3(0, 0, 0);
+    const currentDirection = currentPos.clone().sub(currentTarget).normalize();
+    const currentDistance = currentPos.distanceTo(currentTarget);
+
+    // Use a good viewing distance for the vessel animation
+    const viewDistance = Math.max(currentDistance, phase === 'arrival' ? 150 : 120);
+
+    // Initial camera setup - move to see the vessel from current angle
+    const vesselStartPos = vessel.position.clone();
+    const initialCameraPos = vesselStartPos.clone().add(currentDirection.multiplyScalar(viewDistance));
+
+    // Ensure camera is above ground
+    if (initialCameraPos.y < 30) initialCameraPos.y = 30;
+
+    // Smooth initial transition to viewing position
+    const startPos = this.camera.object.position.clone();
+    const startTarget = currentTarget.clone();
+    const transitionDuration = 1500;
+    const transitionStart = Date.now();
+
+    const initialTransition = () => {
+      const elapsed = Date.now() - transitionStart;
+      const progress = Math.min(elapsed / transitionDuration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      // Move camera to initial viewing position
+      this.camera.object.position.lerpVectors(startPos, initialCameraPos, eased);
+
+      // Move target to vessel
+      if (this.camera.controls) {
+        this.camera.controls.target.lerpVectors(startTarget, vesselStartPos, eased);
+        this.camera.controls.update();
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(initialTransition);
+      } else {
+        // After initial transition, start following the vessel (target only)
+        this.startTargetFollow();
+      }
+    };
+
+    initialTransition();
+  }
+
+  /**
+   * Follow the vessel by updating only the orbit controls target
+   * This allows the user to freely move the camera while the target follows the vessel
+   */
+  private startTargetFollow(): void {
+    if (!this.cameraFollowTarget || !this.camera || !this.camera.controls) return;
+
+    const followTarget = () => {
+      if (!this.cameraFollowTarget || !this.camera || !this.camera.controls) {
+        return;
+      }
+
+      // Get vessel's current position
+      const vesselPos = this.cameraFollowTarget.position.clone();
+      vesselPos.y += 5; // Look at vessel center, not base
+
+      // Smoothly update orbit controls target to follow vessel
+      // Use a gentle lerp so user can still control the camera
+      this.camera.controls.target.lerp(vesselPos, 0.05);
+      this.camera.controls.update();
+
+      // Continue following
+      this.cameraFollowAnimationId = requestAnimationFrame(followTarget);
+    };
+
+    followTarget();
   }
 
   /**
@@ -1369,6 +1655,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Remove any existing vessel for this visit
     const existingVessel = this.sceneManager.scene.getObjectByName(`vessel_${visit.notificationId}`);
     if (existingVessel) {
+      this.objectPicker.removeObject(visit.notificationId);
       this.sceneManager.scene.remove(existingVessel);
     }
 
@@ -1476,8 +1763,20 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Add to scene
     this.sceneManager.scene.add(vesselGroup);
 
+    // Register vessel as pickable object (US 4.2.2)
+    this.objectPicker.registerObject({
+      type: 'vessel',
+      id: visit.notificationId,
+      name: visit.vesselName || visit.vesselIMO,
+      mesh: vesselGroup,
+      data: visit
+    });
+
     // Add label
     this.addVesselLabel(vesselGroup, visit.vesselName || visit.vesselIMO);
+
+    // Start cinematic camera to follow the vessel during arrival
+    this.startCinematicCamera(vesselGroup, dockPos, 'arrival');
 
     console.log('🚢 Vessel approaching dock:', visit.assignedDock);
     console.log('  Dock position:', dockPos);
@@ -1516,6 +1815,8 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log('✓ Vessel docked at:', visit.assignedDock);
         console.log('  Final position:', vesselGroup.position);
         console.log('  Final rotation:', vesselGroup.rotation.y);
+        // Stop camera follow after docking is complete
+        this.stopCameraFollow();
       }
     };
 
@@ -1622,6 +1923,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Remove any existing vessel for this visit
     const existingVessel = this.sceneManager.scene.getObjectByName(`vessel_${visit.notificationId}`);
     if (existingVessel) {
+      this.objectPicker.removeObject(visit.notificationId);
       this.sceneManager.scene.remove(existingVessel);
     }
 
@@ -1645,10 +1947,75 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Add to scene
     this.sceneManager.scene.add(vesselGroup);
 
+    // Register vessel as pickable object (US 4.2.2)
+    this.objectPicker.registerObject({
+      type: 'vessel',
+      id: visit.notificationId,
+      name: visit.vesselName || visit.vesselIMO,
+      mesh: vesselGroup,
+      data: visit
+    });
+
     // Add label
     this.addVesselLabel(vesselGroup, visit.vesselName || visit.vesselIMO);
 
+    // Focus camera on the docked vessel (smooth transition)
+    this.focusCameraOnVessel(vesselGroup, dockPos);
+
     console.log('🚢 Vessel spawned docked at:', visit.assignedDock);
+  }
+
+  /**
+   * Focus camera on a vessel with smooth horizontal movement
+   * US 4.2.2: Camera moves horizontally to focus on the center of the selected element
+   * Maintains current viewing angle
+   */
+  private focusCameraOnVessel(vessel: THREE.Object3D, _dockPos: THREE.Vector3): void {
+    if (!this.camera || !this.camera.object) return;
+
+    const vesselPos = vessel.position.clone();
+    vesselPos.y += 5; // Look at vessel center
+
+    // Get current camera direction to maintain viewing angle
+    const currentPos = this.camera.object.position.clone();
+    const currentTarget = this.camera.controls ? this.camera.controls.target.clone() : new THREE.Vector3(0, 0, 0);
+    const currentDirection = currentPos.clone().sub(currentTarget).normalize();
+    const currentDistance = currentPos.distanceTo(currentTarget);
+
+    // Use appropriate distance for vessel viewing
+    const viewDistance = Math.max(currentDistance, 100);
+
+    // Calculate new camera position maintaining current viewing angle
+    const targetCameraPos = vesselPos.clone().add(currentDirection.multiplyScalar(viewDistance));
+
+    // Ensure camera is above ground
+    if (targetCameraPos.y < 25) targetCameraPos.y = 25;
+
+    const startPos = this.camera.object.position.clone();
+    const startTarget = currentTarget.clone();
+    const duration = 1200;
+    const startTime = Date.now();
+
+    const animateCameraFocus = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
+
+      // Smoothly move camera position
+      this.camera.object.position.lerpVectors(startPos, targetCameraPos, eased);
+
+      // Smoothly move orbit controls target to vessel
+      if (this.camera.controls) {
+        this.camera.controls.target.lerpVectors(startTarget, vesselPos, eased);
+        this.camera.controls.update();
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animateCameraFocus);
+      }
+    };
+
+    animateCameraFocus();
   }
 
   /**
@@ -1704,6 +2071,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Final rotation - pointing away from dock (perpendicular departure)
     const finalRotation = Math.atan2(dockWidth.x, dockWidth.z);
 
+    // Start cinematic camera to follow the vessel during departure
+    this.startCinematicCamera(vesselGroup, dockPos, 'departure');
+
     console.log('🚢 Vessel departing from dock:', visit.assignedDock);
     console.log('  Start position (berthed):', startPosition);
     console.log('  End position (far at sea):', endPosition);
@@ -1736,6 +2106,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log('✓ Vessel departed from:', visit.assignedDock);
         console.log('  Final position:', vesselGroup.position);
         console.log('  Final rotation:', vesselGroup.rotation.y);
+
+        // Stop camera follow after departure is complete
+        this.stopCameraFollow();
 
         // Remove vessel after departure
         setTimeout(() => {
@@ -1857,10 +2230,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.visualizationApi.getApprovedVesselVisits().subscribe({
       next: (visits) => {
         this.vesselVisits = visits;
+        this.checkedVisits = true;
         console.log('Loaded vessel visits:', visits.length);
       },
       error: (error) => {
         console.error('Failed to load vessel visits:', error);
+        this.checkedVisits = true;
       }
     });
   }
@@ -1896,15 +2271,6 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     }
 
     const textureManager = new TextureManager();
-
-    // Apply textures to ground
-    if (this.groundMesh) {
-      const groundConfig = this.textureConfigs.get('container_yard');
-      if (groundConfig) {
-        console.log('Applying ground textures...');
-        await textureManager.applyTexturesToMesh(this.groundMesh, groundConfig);
-      }
-    }
 
     // Apply textures to docks
     if (this.portInfrastructure && this.portInfrastructure.docks) {
@@ -2478,16 +2844,16 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     const textureLoader = new THREE.TextureLoader();
 
-    // Create terrain same width as ocean (3000)
-    const terrainWidth = 3000; // Same as ocean width
-    const terrainDepth = 1200; // Deep
+    // Create terrain same width as ocean (6000) for larger port
+    const terrainWidth = 6000; // Same as ocean width
+    const terrainDepth = 2400; // Deep (doubled for larger port)
     const terrainGeometry = new THREE.PlaneGeometry(terrainWidth, terrainDepth, 40, 30);
 
     // Load grass texture
     const grassTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
     grassTexture.wrapS = THREE.RepeatWrapping;
     grassTexture.wrapT = THREE.RepeatWrapping;
-    grassTexture.repeat.set(90, 40);
+    grassTexture.repeat.set(180, 80);
 
     const terrainMaterial = new THREE.MeshStandardMaterial({
       map: grassTexture,
@@ -2498,7 +2864,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
     terrain.rotation.x = -Math.PI / 2;
-    terrain.position.set(0, -2, -850); // Behind port
+    terrain.position.set(0, -2, -1700); // Behind port (adjusted for larger port)
     terrain.receiveShadow = false;
     this.sceneManager.addObject(terrain);
 
@@ -2515,12 +2881,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const treeGroup = new THREE.Group();
     treeGroup.name = 'Forest';
 
-    // Forest area same width as ocean (3000 / 2 = 1500 on each side)
+    // Forest area same width as ocean (6000 / 2 = 3000 on each side)
     const forestArea = {
-      xMin: -1500,  // Same as ocean width
-      xMax: 1500,   // Same as ocean width
-      zMin: -1400,  // Far back
-      zMax: -300    // Just behind port
+      xMin: -3000,  // Same as ocean width
+      xMax: 3000,   // Same as ocean width
+      zMin: -2800,  // Far back (doubled)
+      zMax: -600    // Just behind port (adjusted)
     };
 
     // Calculate number of trees
