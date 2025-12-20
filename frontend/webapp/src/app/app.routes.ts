@@ -311,6 +311,57 @@ export const routes: Routes = [
 				]
 			},
 
+			// --- INCIDENT TYPES (US 4.1.12) ---
+			{
+				path: 'incident-types',
+				loadComponent: () =>
+					import('./features/incident-types/manage-incident-types.component')
+						.then(m => m.ManageIncidentTypesComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
+			// --- COMPLEMENTARY TASKS (US 4.1.15) ---
+			{
+				path: 'complementary-tasks',
+				loadComponent: () =>
+					import('./features/complementary-tasks/manage-complementary-tasks.component')
+						.then(m => m.ManageComplementaryTasksComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
+			},
+
+			// --- INCIDENTS (US 4.1.13) ---
+			{
+				path: 'incidents',
+				loadComponent: () =>
+					import('./features/incidents/incidents-list.component')
+						.then(m => m.IncidentsListComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
+			// --- OPERATION PLANS (US 4.1.2) ---
+			{
+				path: 'operation-plans',
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] },
+				children: [
+					{
+						path: '',
+						loadComponent: () =>
+							import('./features/operation-plans/operation-plans-list.component')
+								.then(m => m.OperationPlansListComponent)
+					},
+					{
+						path: 'missing',
+						loadComponent: () =>
+							import('./features/operation-plans/missing/operation-plans-missing.component')
+								.then(m => m.OperationPlansMissingComponent)
+					}
+				]
+			},
+
 			// --- SCHEDULING ---
 			{
 				path: 'scheduling',
@@ -319,6 +370,16 @@ export const routes: Routes = [
 						.then(m => m.Scheduling),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
+			},
+
+			// --- VVE SEARCH (US 4.1.10) ---
+			{
+				path: 'vve-search',
+				loadComponent: () =>
+					import('./features/vve-search/vve-search.component')
+						.then(m => m.VveSearchComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR'] }
 			},
 
 			// --- VISUALIZATION ---
@@ -367,7 +428,14 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/resend-activation/resend-activation')
 								.then(m => m.ResendActivation)
+					},
+					{
+						path: 'privacy-policy',
+						loadComponent: () =>
+							import('./features/privacy-policy/privacy-policy-admin.component')
+								.then(m => m.PrivacyPolicyAdminComponent)
 					}
+
 				]
 			},
 
@@ -379,6 +447,18 @@ export const routes: Routes = [
 						.then(m => m.CompleteActivationComponent)
 			},
 
+			// --- PROFILE / USER DATA (US 4.5.3) ---
+			{
+				path: 'profile',
+				children: [
+					{
+						path: 'data-rights',
+						loadComponent: () =>
+							import('./features/profile/data-rights/data-rights.component')
+								.then(m => m.DataRightsComponent)
+					}
+				]
+			}
 		]
 	},
 
@@ -390,5 +470,13 @@ export const routes: Routes = [
 				.then(m => m.ActivateComponent)
 	},
 
-  { path: '**', redirectTo: '' }
+	// --- PRIVACY POLICY (US 4.5.1) - PUBLIC ACCESS ---
+	{
+		path: 'privacy-policy',
+		loadComponent: () =>
+			import('./features/privacy-policy/privacy-policy-view.component')
+				.then(m => m.PrivacyPolicyViewComponent)
+	},
+
+	{ path: '**', redirectTo: '' }
 ];

@@ -1,0 +1,103 @@
+<div class="p-8 max-w-7xl mx-auto space-y-8">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold tracking-tight text-foreground">Complementary Tasks</h1>
+            <p class="text-muted-foreground mt-2">Manage non-cargo activities and track operational impact.</p>
+        </div>
+        <button (click)="openCreateModal()"
+            class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+            <ng-icon name="lucidePlus" class="mr-2 h-4 w-4"></ng-icon>
+            Log New Task
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-card rounded-lg border shadow-sm p-4 flex flex-wrap gap-4 items-end">
+        <div class="grid gap-2">
+            <label
+                class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Vessel
+                Visit ID</label>
+            <input
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="Enter VVE ID..." [(ngModel)]="filterVesselId" (keyup.enter)="searchTasks()" />
+        </div>
+
+        <div class="grid gap-2">
+            <label
+                class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Status</label>
+            <select
+                class="w-40 flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                [(ngModel)]="filterStatus" (change)="applyFilters()">
+                <option value="">All Statuses</option>
+                <option value="Planned">Planned</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+
+        <button (click)="searchTasks()"
+            class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-10 px-4 py-2">
+            <ng-icon name="lucideSearch" class="mr-2 h-4 w-4"></ng-icon>
+            Search
+        </button>
+    </div>
+
+    <!-- Table -->
+    <div class="rounded-md border overflow-hidden">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-muted/50 text-muted-foreground font-medium">
+                <tr class="border-b">
+                    <th class="h-12 px-4 align-middle w-[200px]">Category</th>
+                    <th class="h-12 px-4 align-middle">Responsible</th>
+                    <th class="h-12 px-4 align-middle">Time Window</th>
+                    <th class="h-12 px-4 align-middle">Impact</th>
+                    <th class="h-12 px-4 align-middle">Status</th>
+                    <th class="h-12 px-4 align-middle text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let task of filteredTasks" class="border-b transition-colors hover:bg-muted/50"
+                    [class.bg-red-50]="isImpacting(task)">
+                    <td class="p-4 align-middle font-medium">{{ task.categoryName }}</td>
+                    <td class="p-4 align-middle">{{ task.responsible }}</td>
+                    <td class="p-4 align-middle text-muted-foreground">
+                        <div class="flex flex-col">
+                            <span>{{ task.startTime | date:'short' }}</span>
+                            <span class="text-xs">to {{ task.endTime | date:'shortTime' }}</span>
+                        </div>
+                    </td>
+                    <td class="p-4 align-middle">
+                        <div class="flex items-center gap-2" *ngIf="task.impact === 'Suspend'; else parallel">
+                            <ng-icon name="lucideAlertTriangle" class="text-red-500 h-4 w-4"></ng-icon>
+                            <span class="text-red-700 font-medium">Suspends Ops</span>
+                        </div>
+                        <ng-template #parallel>
+                            <span class="text-muted-foreground">Parallel</span>
+                        </ng-template>
+                    </td>
+                    <td class="p-4 align-middle">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                            [ngClass]="getStatusColor(task.status)">
+                            {{ task.status }}
+                        </span>
+                    </td>
+                    <td class="p-4 align-middle text-right">
+                        <button
+                            class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-9 px-3">
+                            Edit
+                        </button>
+                    </td>
+                </tr>
+
+                <tr *ngIf="filteredTasks.length === 0 && !loading">
+                    <td colspan="6" class="p-4 align-middle h-24 text-center text-muted-foreground">
+                        No tasks found. Enter a Vessel Visit ID to search.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

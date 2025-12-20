@@ -1,0 +1,98 @@
+<div class="p-6 max-w-7xl mx-auto">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <a routerLink="/" hlmBtn variant="ghost" class="mb-4 pl-0 gap-2 text-muted-foreground hover:text-foreground">
+      <ng-icon hlm name="lucideArrowLeft" class="h-4 w-4" />
+      Back to Application
+    </a>
+    
+    <h1 class="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
+      <ng-icon hlm name="lucideShield" class="h-8 w-8 text-primary" />
+      Privacy Policy
+    </h1>
+    <p class="text-muted-foreground mt-2">
+      Transparency about how we handle your data.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-6" *ngIf="!loading; else loader">
+
+    <!-- Sidebar: Version History -->
+    <div class="col-span-1 space-y-4">
+      <div class="bg-card rounded-lg border shadow-sm p-4">
+        <h3 class="font-semibold mb-4 flex items-center gap-2 text-foreground">
+          <ng-icon hlm name="lucideHistory" class="h-4 w-4" />
+          Version History
+        </h3>
+
+        <div class="space-y-2">
+          <div *ngFor="let policy of policyHistory" (click)="selectPolicy(policy)"
+            class="p-3 rounded-md cursor-pointer transition-colors border text-sm"
+            [class.bg-primary-50]="selectedPolicy?.id === policy.id"
+            [class.border-primary]="selectedPolicy?.id === policy.id"
+            [class.border-transparent]="selectedPolicy?.id !== policy.id"
+            [class.hover:bg-muted]="selectedPolicy?.id !== policy.id">
+
+            <div class="flex justify-between items-start mb-1">
+              <span class="font-medium text-foreground">v{{ policy.version }}</span>
+              <span *ngIf="policy.isActive"
+                class="bg-green-100 text-green-800 text-xs px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+                Active
+              </span>
+            </div>
+
+            <div class="text-muted-foreground text-xs flex items-center gap-1">
+              <ng-icon hlm name="lucideCalendar" class="h-3 w-3" />
+              {{ policy.effectiveDate | date:'mediumDate' }}
+            </div>
+          </div>
+
+          <div *ngIf="policyHistory.length === 0" class="text-muted-foreground text-sm italic text-center py-4">
+            No history available.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="md:col-span-3">
+
+      <!-- Error Message -->
+      <div *ngIf="error"
+        class="bg-blue-50 text-blue-800 p-4 rounded-lg flex items-center gap-3 mb-6 border border-blue-100">
+        <ng-icon hlm name="lucideAlertCircle" class="h-5 w-5" />
+        {{ error }}
+      </div>
+
+      <!-- Policy Content -->
+      <div *ngIf="selectedPolicy" class="bg-card rounded-lg border shadow-sm overflow-hidden">
+
+        <!-- Document Header -->
+        <div class="border-b bg-muted/40 p-6">
+          <div class="flex flex-wrap justify-between items-start gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-foreground mb-1">{{ selectedPolicy.title }}</h2>
+              <div class="text-sm text-muted-foreground flex gap-4">
+                <span>Effective Date: <strong>{{ selectedPolicy.effectiveDate | date:'longDate' }}</strong></span>
+                <span *ngIf="!selectedPolicy.isActive">(Archived Version)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Document Body -->
+        <div class="p-8 prose prose-slate max-w-none text-foreground" [innerHTML]="sanitizedContent"></div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<ng-template #loader>
+  <div class="flex flex-col items-center justify-center py-20 rounded-lg border bg-card m-6">
+    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4"></div>
+    <p class="text-muted-foreground">Loading privacy policy...</p>
+  </div>
+</ng-template>

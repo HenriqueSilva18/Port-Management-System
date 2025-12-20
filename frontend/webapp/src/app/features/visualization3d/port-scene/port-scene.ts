@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, ViewChil
 import { FormsModule } from '@angular/forms';
 import { CommonModule, DatePipe } from '@angular/common';
 import * as THREE from 'three';
+import { Subscription } from 'rxjs';
 import { SceneManager } from '../scene-manager';
 import { Camera } from '../camera';
 import Lights from '../lights';
@@ -17,12 +18,15 @@ import { PhysicalResourcesService } from '../services/physical-resources.service
 import { PhysicalResourceDto, NotificationDto } from '../../../api/models';
 import { VesselVisitDto } from '../models';
 import { TextureManager } from '../texture-manager';
-import { string } from 'three/src/nodes/TSL.js';
+import { VesselStatusService } from '../services/vessel-status.service';
+import { StatusTooltipComponent } from '../status-tooltip/status-tooltip.component';
+import { StatusLegendComponent } from '../status-legend/status-legend.component';
+import { VesselOperationalStatus } from '../models/vessel-status.enum';
 
 @Component({
   selector: 'app-port-scene',
   standalone: true,
-  imports: [InfoPanelComponent, FormsModule, CommonModule, DatePipe],
+  imports: [InfoPanelComponent, FormsModule, CommonModule, DatePipe, StatusTooltipComponent, StatusLegendComponent],
   templateUrl: './port-scene.html',
   styleUrls: ['./port-scene.scss']
 })
@@ -44,16 +48,27 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private visualizationApi = inject(VisualizationApiService);
   private notificationService = inject(NotificationService);
   private physicalResourcesService = inject(PhysicalResourcesService);
+  private vesselStatusService = inject(VesselStatusService);
   private textureConfigs: Map<string, any> = new Map();
   private groundMesh: THREE.Mesh | null = null;
+  private statusPollingSubscription?: Subscription;
 
   // Info panel state
   selectedObjectInfo: InfoPanelData | null = null;
+
+  // Status tooltip state
+  tooltipVisible = false;
+  tooltipX = 0;
+  tooltipY = 0;
+  tooltipStatus: VesselOperationalStatus | null = null;
+  tooltipVesselIMO: string | null = null;
+  tooltipLastUpdated: Date | null = null;
 
   // Simulation controls
   vesselVisits: VesselVisitDto[] = [];
   selectedVisit: VesselVisitDto | null = null;
   selectedPhase: 'arrival' | 'departure' | null = null;
+  controlPanelCollapsed = false;
 
   // Cargo animation
   private cargoTrucks: THREE.Group[] = [];
@@ -73,6 +88,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Stop status polling
+    if (this.statusPollingSubscription) {
+      this.statusPollingSubscription.unsubscribe();
+    }
+
     // Clean up resources when component is destroyed
     if (this.uiControls) {
       this.uiControls.dispose();
@@ -367,6 +387,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
         // Update dock labels to show which docks are occupied
         this.updateDockLabelsForOccupancy();
+
+        // Start polling for vessel status updates
+        this.startStatusPolling();
 
         // Load cranes after vessels
         this.loadCranesFromAPI();
@@ -780,6 +803,58 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     });
 
     // Note: registerClickableObjects() is now called after API data loads in loadPortLayoutFromAPI()
+  }
+
+  /**
+   * Start polling for vessel status updates
+   */
+  private startStatusPolling(): void {
+    console.log('Starting vessel status polling...');
+
+    this.statusPollingSubscription = this.vesselStatusService.startPolling().subscribe({
+      next: (statusMap) => {
+        // Update vessel visual indicators based on status
+        statusMap.forEach((statusInfo, notificationId) => {
+          if (this.vessels) {
+            this.vessels.updateVesselStatus(notificationId, statusInfo.status);
+          }
+        });
+      },
+      error: (error) => {
+        console.error('Error in status polling:', error);
+      }
+    });
+  }
+
+  /**
+   * Handle mouse move for tooltip display
+   */
+  onMouseMove(event: MouseEvent): void {
+    const canvas = this.canvasRef.nativeElement;
+    const pickedObject = this.objectPicker.pickObject(
+      event.clientX,
+      event.clientY,
+      this.camera.object,
+      canvas
+    );
+
+    if (pickedObject && pickedObject.type === 'vessel') {
+      // Show tooltip for vessel
+      const notificationId = pickedObject.id;
+      const statusInfo = this.vesselStatusService.getVesselStatus(notificationId);
+
+      if (statusInfo) {
+        this.tooltipVisible = true;
+        this.tooltipX = event.clientX + 15;
+        this.tooltipY = event.clientY + 15;
+        this.tooltipStatus = statusInfo.status;
+        this.tooltipVesselIMO = statusInfo.vesselIMO;
+        this.tooltipLastUpdated = statusInfo.lastUpdated;
+      }
+    } else {
+      // Hide tooltip
+      this.tooltipVisible = false;
+    }
   }
 
   /**
@@ -2511,5 +2586,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     tree.add(foliage);
 
     return tree;
+  }
+
+  /**
+   * Toggle the control panel collapsed state
+   */
+  toggleControlPanel(): void {
+    this.controlPanelCollapsed = !this.controlPanelCollapsed;
   }
 }

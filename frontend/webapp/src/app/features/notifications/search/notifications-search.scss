@@ -107,3 +107,20 @@ mat-chip {
 		color: #616161;
 	}
 }
+
+
+.success-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  margin-top: 1rem;
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+  border-radius: 4px;
+
+  mat-icon {
+    color: #28a745;
+  }
+}

@@ -1,0 +1,60 @@
+/* Scoped styles for the inner HTML content to ensure readability */
+/* Using ::ng-deep to target the injected HTML content */
+.prose {
+  ::ng-deep {
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      color: #1e293b;
+      /* slate-800 */
+      font-weight: 600;
+      margin-top: 1.5em;
+      margin-bottom: 0.5em;
+    }
+
+    h1 {
+      font-size: 1.875rem;
+      line-height: 2.25rem;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      line-height: 2rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.5rem;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+    }
+
+    p {
+      margin-bottom: 1rem;
+      line-height: 1.75;
+      color: #334155;
+      /* slate-700 */
+    }
+
+    ul,
+    ol {
+      margin-bottom: 1rem;
+      padding-left: 1.5rem;
+      list-style-type: disc;
+    }
+
+    li {
+      margin-bottom: 0.5rem;
+    }
+
+    strong {
+      font-weight: 600;
+      color: #0f172a;
+      /* slate-900 */
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Ignore test results and logs
+test-results/
+*.log
+*.tmp
+
+# Ignore test tokens (security)
+tokens.txt
+.env.test
+
+# Keep documentation
+!docs/

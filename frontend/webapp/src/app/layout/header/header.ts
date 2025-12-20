@@ -3,13 +3,14 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatButtonModule } from '@angular/material/button';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, MatToolbarModule, MatSlideToggleModule, MatButtonModule],
+  imports: [CommonModule, MatToolbarModule, MatSlideToggleModule, MatButtonModule, RouterLink],
   templateUrl: './header.html',
   styleUrl: './header.scss'
 })

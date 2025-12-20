@@ -1,0 +1,9 @@
+.incident-types-container {
+  min-height: 100vh;
+  background: white;
+}
+
+// Hierarchy indentation visual
+tr[class*="pl-8"] td:first-child {
+  padding-left: 2rem;
+}

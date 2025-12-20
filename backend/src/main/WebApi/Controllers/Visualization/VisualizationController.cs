@@ -7,7 +7,7 @@ using Application.DTO.Visualization;
 
 /// <summary>
 /// API Controller for 3D visualization layout data
-/// Provides port infrastructure positioning for 3D rendering
+/// Provides port infrastructure positioning for 3D rendering.
 /// </summary>
 [Route("api/[controller]")]
 [ApiController]

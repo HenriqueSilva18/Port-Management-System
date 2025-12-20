@@ -13,6 +13,9 @@ using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
 using Application.Services.Visualization;
+// using Application.Services.PrivacyPolicy;
+
+
 
 using WebApi.Authorization;
 
@@ -26,6 +29,8 @@ using DataModel.Repository.VisitNotification;
 using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
 using DataModel.Repository.Resource;
+// using DataModel.Repository.PrivacyPolicy;
+
 
 using DataModel.Mapper.Dock;
 using DataModel.Mapper.Vessel;
@@ -58,6 +63,9 @@ using Domain.IRepository.VisitNotification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
+// using Domain.IRepository.PrivacyPolicy;
+
+
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -170,6 +178,12 @@ builder.Services.AddTransient<SafetyOfficerMapper>();
 builder.Services.AddTransient<DecisionLogEntryMapper>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+// VisitExecution
+builder.Services.AddScoped<IVisitExecutionRepository, VisitExecutionRepository>();
+builder.Services.AddScoped<IVisitExecutionFactory, VisitExecutionFactory>();
+builder.Services.AddTransient<VisitExecutionMapper>();
+builder.Services.AddScoped<IVisitExecutionService, VisitExecutionService>();
+
 // Qualification
 builder.Services.AddScoped<IQualificationRepository, QualificationRepository>();
 builder.Services.AddScoped<IQualificationFactory, QualificationFactory>();
@@ -203,6 +217,16 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IVisualizationService, VisualizationService>();
 builder.Services.AddScoped<DataModel.Repository.Visualization.ITextureRepository, DataModel.Repository.Visualization.TextureRepository>();
 builder.Services.AddScoped<ITextureService, TextureService>();
+
+// Privacy Policy (US 4.5.1)    
+// builder.Services.AddScoped<IPrivacyPolicyRepository, PrivacyPolicyRepository>();
+// builder.Services.AddScoped<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
+// builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
+
+// Complementary Tasks - Moved to OEM Backend
+// builder.Services.AddScoped<IComplementaryTaskRepository, ComplementaryTaskRepository>();
+// builder.Services.AddScoped<IComplementaryTaskService, ComplementaryTaskService>();
+
 
 // Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();
@@ -294,7 +318,7 @@ app.UseExceptionHandler(appErr =>
     });
 });
 
-app.Use(async (context, next) =>
+app.Use(async (HttpContext context, Func<Task> next) =>
 {
     await next(); // Deixa o pedido ir aos controllers e voltar
 

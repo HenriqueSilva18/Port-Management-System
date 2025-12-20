@@ -16,6 +16,9 @@ using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
 using DataModel.Model.HumanResource;
 using DataModel.Model.Visualization;
+// using DataModel.Model.PrivacyPolicy;
+
+
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +47,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<ManifestDataModel> Manifests { get; set; }
     public virtual DbSet<ManifestEntryDataModel> ManifestEntries { get; set; }
     public virtual DbSet<NotificationDataModel> Notifications { get; set; }
+    public virtual DbSet<VisitExecutionDataModel> VisitExecutions { get; set; }
     public virtual DbSet<SafetyOfficerDataModel> SafetyOfficers { get; set; }
     public virtual DbSet<DecisionLogEntryDataModel> DecisionLog { get; set; }
     public virtual DbSet<QualificationDataModel> Qualifications { get; set; }
@@ -52,6 +56,15 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<PhysicalResourceRequiredStaffDataModel> PhysicalResourceRequiredStaff { get; set; }
     public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
     public virtual DbSet<TextureDataModel> Textures { get; set; }
+    
+    // Privacy Policy
+    // public virtual DbSet<PrivacyPolicyDataModel> PrivacyPolicies { get; set; }
+    // public virtual DbSet<UserPolicyAcceptanceDataModel> UserPolicyAcceptances { get; set; }
+
+    // Complementary Tasks
+    // public virtual DbSet<ComplementaryTaskDataModel> ComplementaryTasks { get; set; }
+    // public virtual DbSet<ComplementaryTaskCategoryDataModel> ComplementaryTaskCategories { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -63,6 +76,7 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
         modelBuilder.ApplyConfiguration(new ManifestEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new ManifestEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new NotificationEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new VisitExecutionEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DecisionLogEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new QualificationEntityTypeConfiguration());
         //modelBuilder.ApplyConfiguration(new PhysicalResourceEntityTypeConfiguration());
@@ -212,6 +226,32 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
             entity.Property(e => e.Status)
                 .HasConversion<string>();
         });
+
+        /*
+        modelBuilder.Entity<ComplementaryTaskDataModel>(entity =>
+        {
+            entity.ToTable("ComplementaryTasks");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Responsible).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.Impact).HasMaxLength(20).IsRequired();
+        });
+
+        modelBuilder.Entity<ComplementaryTaskCategoryDataModel>(entity =>
+        {
+            entity.ToTable("ComplementaryTaskCategories");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).HasMaxLength(100).IsRequired();
+
+            entity.HasData(
+                new ComplementaryTaskCategoryDataModel { Id = "11111111-1111-1111-1111-111111111111", Name = "Cleaning" },
+                new ComplementaryTaskCategoryDataModel { Id = "22222222-2222-2222-2222-222222222222", Name = "Maintenance" },
+                new ComplementaryTaskCategoryDataModel { Id = "33333333-3333-3333-3333-333333333333", Name = "Inspection" },
+                new ComplementaryTaskCategoryDataModel { Id = "44444444-4444-4444-4444-444444444444", Name = "Fuelling" },
+                new ComplementaryTaskCategoryDataModel { Id = "55555555-5555-5555-5555-555555555555", Name = "Security" }
+            );
+        });
+        */
         
     }
 }

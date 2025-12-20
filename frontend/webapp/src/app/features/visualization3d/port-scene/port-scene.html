@@ -1,15 +1,21 @@
 <div class="scene-container">
   <canvas #canvasRef 
     (mousedown)="onMouseDown($event)" 
-    (mouseup)="onMouseUp($event)">
+    (mouseup)="onMouseUp($event)"
+    (mousemove)="onMouseMove($event)">
   </canvas>
   
   <!-- Control Panel -->
-  <div class="control-panel">
-    <h3>Vessel Visits</h3>
+  <div class="control-panel" [class.collapsed]="controlPanelCollapsed">
+    <div class="panel-header">
+      <h3>Vessel Visits</h3>
+      <button class="toggle-panel-btn" (click)="toggleControlPanel()" [title]="controlPanelCollapsed ? 'Expand panel' : 'Collapse panel'">
+        {{ controlPanelCollapsed ? '▶' : '◀' }}
+      </button>
+    </div>
     
     <!-- Vessel Visits List -->
-    <div class="control-group">
+    <div class="control-group" *ngIf="!controlPanelCollapsed">
       <div class="visits-list">
         @if (vesselVisits.length === 0) {
           <p class="no-visits">No approved visits</p>
@@ -55,4 +61,17 @@
     [data]="selectedObjectInfo" 
     (close)="closeInfoPanel()">
   </app-info-panel>
+
+  <!-- Status Tooltip -->
+  <app-status-tooltip
+    [visible]="tooltipVisible"
+    [x]="tooltipX"
+    [y]="tooltipY"
+    [status]="tooltipStatus"
+    [vesselIMO]="tooltipVesselIMO"
+    [lastUpdated]="tooltipLastUpdated">
+  </app-status-tooltip>
+
+  <!-- Status Legend -->
+  <app-status-legend></app-status-legend>
 </div>

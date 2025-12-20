@@ -1,0 +1,30 @@
+﻿{
+    "test_execution":  {
+                           "scenario":  "database_failure",
+                           "end_time":  "2025-12-05 12:59:36",
+                           "total_duration_seconds":  21,
+                           "start_time":  "2025-12-05 12:59:14"
+                       },
+    "mbco_metrics":  {
+                         "rpo":  {
+                                     "target_seconds":  900,
+                                     "actual_formatted":  "00:10:00",
+                                     "actual_seconds":  600,
+                                     "target_formatted":  "00:15:00",
+                                     "passed":  true
+                                 },
+                         "rto":  {
+                                     "target_seconds":  14400,
+                                     "actual_formatted":  "00:00:15",
+                                     "actual_seconds":  15,
+                                     "target_formatted":  "04:00:00",
+                                     "passed":  true
+                                 }
+                     },
+    "validation":  {
+                       "all_services_operational":  true,
+                       "data_integrity_verified":  true,
+                       "performance_acceptable":  true
+                   },
+    "overall_result":  "PASS"
+}

@@ -1,10 +1,19 @@
   {
     "/api/iarti": {
-    "target": "http://vsgate-http.dei.isep.ipp.pt:10841",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
-  },
+      "target": "https://vs-gate.dei.isep.ipp.pt:10841",
+      "secure": false,
+      "changeOrigin": true,
+      "logLevel": "debug"
+    },
+    "/api/oem": {
+      "target": "http://localhost:3000",
+      "secure": false,
+      "changeOrigin": true,
+      "pathRewrite": {
+        "^/api/oem": "/api"
+      },
+      "logLevel": "debug"
+    },
     "/api": {
       "target": "http://localhost:5005",
       "secure": false,

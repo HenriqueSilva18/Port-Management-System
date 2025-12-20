@@ -1,0 +1,126 @@
+/**
+ * Mapper for Vessel Visit Execution
+ * Converts between domain entities and DTOs
+ */
+
+import {
+  VesselVisitExecution,
+  ExecutedOperation,
+  ExecutionStatus,
+  ComparisonResult
+} from '../../domain/entities/VesselVisitExecution';
+import { VesselVisitExecutionId } from '../../domain/value-objects/VesselVisitExecutionId';
+import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
+import {
+  VesselVisitExecutionDTO,
+  CreateVesselVisitExecutionDTO,
+  ExecutedOperationDTO,
+  ExecutionStatusDTO,
+  ComparisonResultDTO
+} from '../dtos/VesselVisitExecutionDTO';
+
+export class VesselVisitExecutionMapper {
+  /**
+   * Convert domain entity to DTO
+   */
+  static toDTO(entity: VesselVisitExecution): VesselVisitExecutionDTO {
+    return {
+      id: entity.getId().getValue(),
+      vesselId: entity.getVesselId(),
+      notificationId: entity.getNotificationId(),
+      operationPlanId: entity.getOperationPlanId()?.getValue() || null,
+      actualArrival: entity.getActualArrival().toISOString(),
+      actualDeparture: entity.getActualDeparture()?.toISOString() || null,
+      executedOperations: entity.getExecutedOperations().map(op => this.executedOperationToDTO(op)),
+      status: this.executionStatusToDTO(entity.getStatus()),
+      author: entity.getAuthor(),
+      createdAt: entity.getCreatedAt().toISOString(),
+      updatedAt: entity.getUpdatedAt().toISOString()
+    };
+  }
+
+  /**
+   * Convert DTO to domain entity
+   */
+  static toDomain(dto: CreateVesselVisitExecutionDTO, id: VesselVisitExecutionId, author: string): VesselVisitExecution {
+    return new VesselVisitExecution({
+      id,
+      vesselId: dto.vesselId,
+      notificationId: dto.notificationId,
+      operationPlanId: dto.operationPlanId ? new OperationPlanId(dto.operationPlanId) : null,
+      actualArrival: new Date(dto.actualArrival),
+      actualDeparture: dto.actualDeparture ? new Date(dto.actualDeparture) : null,
+      executedOperations: dto.executedOperations?.map(op => this.executedOperationToDomain(op)) || [],
+      status: dto.status ? this.executionStatusToDomain(dto.status) : ExecutionStatus.IN_PROGRESS,
+      author: author
+    });
+  }
+
+  /**
+   * Convert ExecutedOperation to DTO
+   */
+  private static executedOperationToDTO(operation: ExecutedOperation): ExecutedOperationDTO {
+    return {
+      operationId: operation.operationId,
+      cargoType: operation.cargoType,
+      quantity: operation.quantity,
+      actualDuration: operation.actualDuration,
+      resourcesUsed: [...operation.resourcesUsed],
+      actualStart: operation.actualStart.toISOString(),
+      actualEnd: operation.actualEnd.toISOString()
+    };
+  }
+
+  /**
+   * Convert ExecutedOperationDTO to domain object
+   */
+  private static executedOperationToDomain(dto: ExecutedOperationDTO): ExecutedOperation {
+    return {
+      operationId: dto.operationId,
+      cargoType: dto.cargoType,
+      quantity: dto.quantity,
+      actualDuration: dto.actualDuration,
+      resourcesUsed: [...dto.resourcesUsed],
+      actualStart: new Date(dto.actualStart),
+      actualEnd: new Date(dto.actualEnd)
+    };
+  }
+
+  /**
+   * Convert ExecutionStatus to DTO
+   */
+  private static executionStatusToDTO(status: ExecutionStatus): ExecutionStatusDTO {
+    return status as unknown as ExecutionStatusDTO;
+  }
+
+  /**
+   * Convert ExecutionStatusDTO to domain enum
+   */
+  private static executionStatusToDomain(status: ExecutionStatusDTO): ExecutionStatus {
+    return status as unknown as ExecutionStatus;
+  }
+
+  /**
+   * Convert ComparisonResult to DTO
+   */
+  static comparisonResultToDTO(result: ComparisonResult): ComparisonResultDTO {
+    return {
+      arrivalDeviation: result.arrivalDeviation,
+      departureDeviation: result.departureDeviation,
+      operationDeviations: result.operationDeviations.map(dev => ({
+        operationId: dev.operationId,
+        durationDeviation: dev.durationDeviation,
+        quantityDeviation: dev.quantityDeviation,
+        startDeviation: dev.startDeviation
+      })),
+      totalDurationDeviation: result.totalDurationDeviation
+    };
+  }
+
+  /**
+   * Convert array of entities to DTOs
+   */
+  static toDTOArray(entities: VesselVisitExecution[]): VesselVisitExecutionDTO[] {
+    return entities.map(entity => this.toDTO(entity));
+  }
+}

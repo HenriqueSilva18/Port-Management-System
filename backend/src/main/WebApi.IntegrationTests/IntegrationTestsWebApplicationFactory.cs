@@ -31,8 +31,10 @@ using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
 using Domain.Factory.Resource; 
 
+
 // DataModel Models
 using DataModel.Model.Qualification;
+
 
 namespace WebApi.IntegrationTests
 {
@@ -97,6 +99,7 @@ namespace WebApi.IntegrationTests
                 services.AddScoped<IPhysicalResourceService, PhysicalResourceService>();
 
                 services.AddScoped<IUnitOfWork, UnitOfWork>();
+
             });
 
             builder.UseEnvironment("Development");

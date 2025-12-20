@@ -1,0 +1,188 @@
+<div class="vve-search-container p-6 max-w-7xl mx-auto bg-white">
+  <!-- Header -->
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-semibold text-foreground mb-2">Vessel Visit Executions</h1>
+      <p class="text-muted-foreground text-sm">Search and review execution history and performance metrics</p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="search()" [disabled]="loading()">
+        <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4" [class.animate-spin]="loading()" />
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="mb-4 p-4 rounded-lg bg-muted/50 border flex flex-wrap items-end gap-4">
+    <!-- Vessel ID -->
+    <div class="flex-1 min-w-[200px]">
+      <label class="mb-2 block text-sm font-medium">Vessel ID</label>
+      <input type="text"
+        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        [ngModel]="vesselIdInput()" (ngModelChange)="vesselIdInput.set($event)" (keyup.enter)="search()"
+        placeholder="Search by vessel..." />
+    </div>
+
+    <!-- Arrival After -->
+    <div class="min-w-[150px]">
+      <label class="mb-2 block text-sm font-medium">Arrival After</label>
+      <input type="date"
+        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        [ngModel]="arrivalAfterInput()" (ngModelChange)="arrivalAfterInput.set($event)" />
+    </div>
+
+    <!-- Arrival Before -->
+    <div class="min-w-[150px]">
+      <label class="mb-2 block text-sm font-medium">Arrival Before</label>
+      <input type="date"
+        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        [ngModel]="arrivalBeforeInput()" (ngModelChange)="arrivalBeforeInput.set($event)" />
+    </div>
+
+    <!-- Status -->
+    <div class="min-w-[150px]">
+      <label class="mb-2 block text-sm font-medium">Status</label>
+      <brn-select placeholder="All Statuses" [ngModel]="statusInput()" (ngModelChange)="statusInput.set($event)">
+        <hlm-select-trigger class="w-full">
+          <hlm-select-value />
+        </hlm-select-trigger>
+        <hlm-select-content>
+          <hlm-option value="">All Statuses</hlm-option>
+          @for (option of statusOptions; track option.value) {
+          <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+          }
+        </hlm-select-content>
+      </brn-select>
+    </div>
+
+    <!-- Filter Actions -->
+    <div class="flex gap-2">
+      <button hlmBtn (click)="search()" [disabled]="loading()">
+        <ng-icon hlm name="lucideSearch" class="mr-2 h-4 w-4" />
+        Search
+      </button>
+      <button hlmBtn variant="outline" (click)="clearFilters()" [disabled]="loading()">
+        <ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  @if (error()) {
+  <div class="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 flex items-center gap-3">
+    <span class="text-red-700">{{ error() }}</span>
+  </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading()) {
+  <div class="flex flex-col items-center justify-center py-16 gap-4">
+    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+    <p class="text-muted-foreground">Loading...</p>
+  </div>
+  }
+
+  <!-- Results Table -->
+  @if (!loading()) {
+  @if (executions().length === 0) {
+  <!-- Empty State -->
+  <div class="flex flex-col items-center justify-center py-16 gap-4 bg-white rounded-lg border">
+    <ng-icon hlm name="lucideSearch" class="h-16 w-16 text-muted-foreground/50" />
+    <h3 class="text-lg font-medium text-foreground">No executions found</h3>
+    <p class="text-muted-foreground">Try adjusting your filters to see more results.</p>
+  </div>
+  } @else {
+  <!-- Spartan Table -->
+  <div hlmTableContainer class="rounded-lg border">
+    <table hlmTable>
+      <thead hlmTHead class="bg-gray-100">
+        <tr hlmTr>
+          <th hlmTh>VVE ID</th>
+          <th hlmTh>Vessel ID</th>
+          <th hlmTh>Actual Arrival</th>
+          <th hlmTh>Actual Departure</th>
+          <th hlmTh>Status</th>
+          <th hlmTh>Author</th>
+          <th hlmTh>Turnaround</th>
+          <th hlmTh>Arr. Delay</th>
+          <th hlmTh>Dep. Delay</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (execution of executions(); track execution.id) {
+        <tr hlmTr class="hover:bg-muted/50">
+          <td hlmTd>
+            <span class="font-mono text-sm">{{ execution.id }}</span>
+          </td>
+          <td hlmTd>{{ execution.vesselId }}</td>
+          <td hlmTd>{{ execution.actualArrival | date:'short' }}</td>
+          <td hlmTd>{{ execution.actualDeparture ? (execution.actualDeparture | date:'short') : 'N/A' }}</td>
+          <td hlmTd>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+              [class]="getStatusClass(execution.status)">
+              {{ execution.status }}
+            </span>
+          </td>
+          <td hlmTd>{{ execution.author || 'Unknown' }}</td>
+          <td hlmTd>{{ formatDuration(execution.metrics?.turnaroundTime ?? null) }}</td>
+          <td hlmTd [class.text-red-600]="(execution.metrics?.arrivalDelay ?? 0) > 0"
+            [class.text-green-600]="(execution.metrics?.arrivalDelay ?? 0) < 0">
+            {{ formatDelay(execution.metrics?.arrivalDelay ?? null) }}
+          </td>
+          <td hlmTd [class.text-red-600]="(execution.metrics?.departureDelay ?? 0) > 0"
+            [class.text-green-600]="(execution.metrics?.departureDelay ?? 0) < 0">
+            {{ formatDelay(execution.metrics?.departureDelay ?? null) }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div class="mt-4 flex items-center justify-between flex-wrap gap-4">
+    <!-- Page Size Selector -->
+    <div class="flex items-center gap-2">
+      <span class="text-sm text-muted-foreground">Rows per page:</span>
+      <brn-select [placeholder]="pageSize().toString()" [ngModel]="pageSize()"
+        (ngModelChange)="onPageSizeChange($event)">
+        <hlm-select-trigger class="w-20 h-9">
+          <hlm-select-value />
+        </hlm-select-trigger>
+        <hlm-select-content>
+          @for (size of pageSizeOptions; track size) {
+          <hlm-option [value]="size">{{ size }}</hlm-option>
+          }
+        </hlm-select-content>
+      </brn-select>
+    </div>
+
+    <!-- Page Info -->
+    <div class="text-sm text-muted-foreground">
+      Showing {{ pageInfo().start }} - {{ pageInfo().end }} of {{ pageInfo().total }}
+    </div>
+
+    <!-- Page Navigation -->
+    <div class="flex items-center gap-1">
+      <button hlmBtn variant="outline" size="icon" class="h-9 w-9" [disabled]="currentPage() === 1"
+        (click)="prevPage()">
+        <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+      </button>
+
+      <div class="flex items-center justify-center min-w-[32px]">
+        <span class="text-sm font-medium">{{ currentPage() }}</span>
+      </div>
+
+      <button hlmBtn variant="outline" size="icon" class="h-9 w-9"
+        [disabled]="currentPage() === totalPages() || totalPages() === 0" (click)="nextPage()">
+        <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+  }
+  }
+</div>

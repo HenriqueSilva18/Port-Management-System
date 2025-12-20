@@ -1,0 +1,84 @@
+.data-rights-container {
+    max-width: 800px;
+    margin: 30px auto;
+    padding: 0 20px;
+
+    h1 {
+        margin-bottom: 24px;
+        color: #333;
+    }
+
+    .section-card {
+        margin-bottom: 24px;
+    }
+
+    .full-width {
+        width: 100%;
+        margin-bottom: 16px;
+    }
+
+    .actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .id-col {
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #999;
+        }
+    }
+
+    .status-badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+
+        &.pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        &.in_progress {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+
+        &.completed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        &.rejected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    }
+
+    .no-requests {
+        text-align: center;
+        padding: 20px;
+        color: #999;
+        font-style: italic;
+    }
+}

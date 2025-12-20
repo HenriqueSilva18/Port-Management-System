@@ -28,6 +28,7 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "styles": [
+              "src/tailwind.css",
               "src/styles.scss"
             ]
           },

@@ -1,0 +1,256 @@
+<div class="generate-plan-content p-6 min-w-[800px]">
+    <!-- Dialog Header -->
+    <hlm-dialog-header>
+        <h3 hlmDialogTitle class="text-xl font-semibold">
+            @if (currentStep() === 'input') {
+            {{ t.translate('generate_operation_plan') }}
+            } @else if (currentStep() === 'preview') {
+            {{ t.translate('review_plan') }}
+            } @else {
+            {{ t.translate('saving_plan') }}
+            }
+        </h3>
+        <p hlmDialogDescription class="text-muted-foreground">
+            @if (currentStep() === 'input') {
+            {{ t.translate('generate_plan_description') }}
+            }
+        </p>
+    </hlm-dialog-header>
+
+    <!-- Step 1: Input Form -->
+    @if (currentStep() === 'input') {
+    <div class="py-6 space-y-6">
+        <!-- Form Row: Date and Algorithm side by side -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Target Date -->
+            <div class="space-y-2">
+                <label class="text-sm font-medium text-foreground">
+                    {{ t.translate('target_date') }}
+                </label>
+                <hlm-date-picker [min]="minDate" (dateChange)="onDateChange($event)">
+                    <span>{{ t.translate('select_date') }}</span>
+                </hlm-date-picker>
+            </div>
+
+            <!-- Algorithm Selection -->
+            <div class="space-y-2">
+                <label class="text-sm font-medium text-foreground">
+                    {{ t.translate('algorithm_type') }}
+                </label>
+                <brn-select class="w-full" [placeholder]="t.translate('select_algorithm')" [ngModel]="algorithmType()"
+                    (valueChange)="onAlgorithmChange($event)">
+                    <hlm-select-trigger class="w-full">
+                        <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content class="w-full">
+                        @for (option of algorithmOptions; track option.value) {
+                        <hlm-option [value]="option.value">{{ t.translate(option.label) }}</hlm-option>
+                        }
+                    </hlm-select-content>
+                </brn-select>
+                <p class="text-xs text-muted-foreground">{{ t.translate('algorithm_hint') }}</p>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        @if (errorMessage()) {
+        <div class="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center gap-3">
+            <ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5 text-destructive" />
+            <span class="text-destructive">{{ errorMessage() }}</span>
+        </div>
+        }
+    </div>
+    }
+
+    <!-- Step 2: Preview -->
+    @if (currentStep() === 'preview' && generatedPlan()) {
+    <div class="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
+        <!-- Plan Summary -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('plan_id') }}</span>
+                <span class="font-medium text-foreground">{{ generatedPlan()?.id }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('target_date') }}</span>
+                <span class="font-medium text-foreground">{{ formatDate(generatedPlan()?.targetDate || '') }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('vessels_count') }}</span>
+                <span class="font-medium text-foreground">{{ generatedPlan()?.vvnCount }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('operations_count') }}</span>
+                <span class="font-medium text-foreground">{{ generatedPlan()?.plannedOperations?.length }}</span>
+            </div>
+        </div>
+
+        <!-- Warnings -->
+        @if (generatedPlan()?.warnings && generatedPlan()!.warnings.length > 0) {
+        <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
+            <div class="flex items-center gap-2 mb-2">
+                <ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5 text-amber-600" />
+                <span class="font-medium text-amber-800">{{ t.translate('warnings') }}</span>
+            </div>
+            <ul class="list-disc list-inside text-sm text-amber-700">
+                @for (warning of generatedPlan()!.warnings; track warning) {
+                <li>{{ warning }}</li>
+                }
+            </ul>
+        </div>
+        }
+
+        <!-- Scheduled Vessels -->
+        <div class="space-y-2">
+            <h4 class="font-medium flex items-center gap-2 text-foreground">
+                <ng-icon hlm name="lucideShip" class="h-4 w-4" />
+                {{ t.translate('scheduled_vessels') }} ({{ generatedPlan()?.vvnSummaries?.length }})
+            </h4>
+            <div hlmTableContainer class="rounded-lg border">
+                <table hlmTable>
+                    <thead hlmTHead>
+                        <tr hlmTr>
+                            <th hlmTh>{{ t.translate('vessel_id') }}</th>
+                            <th hlmTh>{{ t.translate('arrival') }}</th>
+                            <th hlmTh>{{ t.translate('departure') }}</th>
+                            <th hlmTh>{{ t.translate('berth') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody hlmTBody>
+                        @for (vvn of generatedPlan()?.vvnSummaries; track vvn.vvnId) {
+                        <tr hlmTr>
+                            <td hlmTd>{{ vvn.vesselId }}</td>
+                            <td hlmTd>{{ formatDateTime(vvn.estimatedArrival) }}</td>
+                            <td hlmTd>{{ formatDateTime(vvn.estimatedDeparture) }}</td>
+                            <td hlmTd>{{ vvn.berthId }}</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Planned Operations -->
+        <div class="space-y-2">
+            <h4 class="font-medium flex items-center gap-2 text-foreground">
+                <ng-icon hlm name="lucideCalendar" class="h-4 w-4" />
+                {{ t.translate('planned_operations') }} ({{ generatedPlan()?.plannedOperations?.length }})
+            </h4>
+            <div hlmTableContainer class="rounded-lg border">
+                <table hlmTable>
+                    <thead hlmTHead>
+                        <tr hlmTr>
+                            <th hlmTh>{{ t.translate('operation_id') }}</th>
+                            <th hlmTh>{{ t.translate('cargo_type') }}</th>
+                            <th hlmTh>{{ t.translate('quantity') }}</th>
+                            <th hlmTh>{{ t.translate('scheduled_time') }}</th>
+                            <th hlmTh>{{ t.translate('resources') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody hlmTBody>
+                        @for (op of paginatedOperations(); track op.operationId) {
+                        <tr hlmTr>
+                            <td hlmTd class="font-medium">{{ op.operationId }}</td>
+                            <td hlmTd>{{ op.cargoType }}</td>
+                            <td hlmTd>{{ op.quantity }}</td>
+                            <td hlmTd>{{ formatDateTime(op.scheduledStart) }} - {{ formatDateTime(op.scheduledEnd) }}
+                            </td>
+                            <td hlmTd>
+                                <div class="flex flex-wrap gap-1">
+                                    @for (res of op.assignedResources; track res) {
+                                    <span
+                                        class="inline-block px-2 py-0.5 text-xs rounded bg-secondary text-secondary-foreground">{{
+                                        res }}</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Operations Pagination -->
+            @if (totalOperationPages() > 1) {
+            <nav hlmPagination class="mt-2">
+                <ul hlmPaginationContent>
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(operationsPage() - 1)"
+                            [disabled]="operationsPage() === 0">
+                            <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+                        </button>
+                    </li>
+                    @for (page of operationsPageNumbers(); track page) {
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(page)"
+                            [isActive]="operationsPage() === page">
+                            {{ page + 1 }}
+                        </button>
+                    </li>
+                    }
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(operationsPage() + 1)"
+                            [disabled]="operationsPage() + 1 >= totalOperationPages()">
+                            <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+            }
+        </div>
+
+        <!-- Error Message -->
+        @if (errorMessage()) {
+        <div class="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center gap-3">
+            <ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5 text-destructive" />
+            <span class="text-destructive">{{ errorMessage() }}</span>
+        </div>
+        }
+    </div>
+    }
+
+    <!-- Step 3: Saving -->
+    @if (currentStep() === 'saving') {
+    <div class="py-16 flex flex-col items-center justify-center gap-4">
+        <ng-icon hlm name="lucideLoader2" class="h-10 w-10 animate-spin text-primary" />
+        <p class="text-muted-foreground">{{ t.translate('saving_plan_message') }}</p>
+    </div>
+    }
+
+    <!-- Dialog Footer -->
+    <hlm-dialog-footer class="mt-6 flex gap-2 justify-end">
+        @if (currentStep() === 'input') {
+        <button hlmBtn variant="outline" brnDialogClose (click)="onCancel()">
+            {{ t.translate('cancel') }}
+        </button>
+        <button hlmBtn (click)="onGeneratePreview()" [disabled]="!targetDate() || loading()">
+            @if (loading()) {
+            <ng-icon hlm name="lucideLoader2" class="mr-2 h-4 w-4 animate-spin" />
+            } @else {
+            <ng-icon hlm name="lucideCalendar" class="mr-2 h-4 w-4" />
+            }
+            {{ t.translate('preview_plan') }}
+        </button>
+        }
+
+        @if (currentStep() === 'preview') {
+        <button hlmBtn variant="outline" (click)="onBackToInput()">
+            <ng-icon hlm name="lucideArrowLeft" class="mr-2 h-4 w-4" />
+            {{ t.translate('back') }}
+        </button>
+        <button hlmBtn variant="outline" brnDialogClose (click)="onCancel()">
+            {{ t.translate('cancel') }}
+        </button>
+        <button hlmBtn (click)="onSavePlan()" [disabled]="loading() || !generatedPlan()?.plannedOperations?.length">
+            <ng-icon hlm name="lucideSave" class="mr-2 h-4 w-4" />
+            {{ t.translate('confirm_save') }}
+        </button>
+        }
+
+        @if (currentStep() === 'saving') {
+        <button hlmBtn variant="outline" disabled>
+            {{ t.translate('saving') }}...
+        </button>
+        }
+    </hlm-dialog-footer>
+</div>

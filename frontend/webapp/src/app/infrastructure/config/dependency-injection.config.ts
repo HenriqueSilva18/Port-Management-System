@@ -2,6 +2,7 @@ import { Provider } from '@angular/core';
 import { VesselRepositoryAdapter } from '../adapters/http/vessel.repository.adapter';
 import { VesselTypeRepositoryAdapter } from '../adapters/http/vessel-type.repository.adapter';
 import { NotificationRepositoryAdapter } from '../adapters/http/notification.repository.adapter';
+import { VisitExecutionRepositoryAdapter } from '../adapters/http/visit-execution.repository.adapter';
 import { DockRepositoryAdapter } from '../adapters/http/dock.repository.adapter';
 import { StorageRepositoryAdapter } from '../adapters/http/storage.repository.adapter';
 import { ResourceRepositoryAdapter } from '../adapters/http/resource.repository.adapter';
@@ -27,6 +28,10 @@ export const REPOSITORY_PROVIDERS: Provider[] = [
   {
     provide: 'INotificationRepository',
     useClass: NotificationRepositoryAdapter
+  },
+  {
+    provide: 'IVisitExecutionRepository',
+    useClass: VisitExecutionRepositoryAdapter
   },
   {
     provide: 'IDockRepository',

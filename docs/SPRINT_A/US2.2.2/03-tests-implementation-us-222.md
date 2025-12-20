@@ -1,4 +1,4 @@
-﻿# US222 - Manage Vessel Records
+# US222 - Manage Vessel Records
 
 ## 1. Tests
 
