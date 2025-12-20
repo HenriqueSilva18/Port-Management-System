@@ -73,6 +73,7 @@ export class NotificationsSearch implements OnInit {
 	loading = signal(false);
 	errorMessage = signal<string | null>(null);
 	successMessage = signal<string | null>(null);
+	showOrganization = signal<boolean>(false);
 
 	// --- Form ---
 	searchForm: FormGroup;
