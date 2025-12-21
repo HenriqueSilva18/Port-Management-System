@@ -79,9 +79,9 @@ jobs:
           
           sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt <<'ENDSSH'
           set -e
-          cd /root/PiraeusPort/src/main
+          cd /root/PiraeusPort/src/main || exit 1
           echo "[REMOTE] Removing old source code..."
-          find . -type f $ -name "*.cs" -o -name "*.csproj" -o -name "*.sln" -o -name "*.json" $ -delete
+          find . -type f \( -name "*.cs" -o -name "*.csproj" -o -name "*.sln" -o -name "*.json" \) -delete
           find . -type d $ -name "bin" -o -name "obj" -o -name "publish" $ -exec rm -rf {} + 2>/dev/null || true
           ENDSSH
           
