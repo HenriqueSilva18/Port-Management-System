@@ -27,12 +27,25 @@ jobs:
         with:
           node-version: '22' # Versão estável e compatível com Angular
           cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: frontend/webapp/package-lock.json
 
       - name: Install Dependencies
-        run: npm ci
         working-directory: frontend/webapp
-
+        run: |
+          # Abordagem 1: npm ci com timeout
+          timeout 10m npm ci --prefer-offline --no-audit 2>&1 || \
+          # Abordagem 2: Limpar cache e tentar novamente
+          (echo "Retry 1: Cleaning cache..." && \
+           npm cache clean --force && \
+           timeout 10m npm ci --prefer-offline --no-audit 2>&1) || \
+          # Abordagem 3: npm install (menos rigoroso)
+          (echo "Retry 2: Using npm install..." && \
+           npm cache clean --force && \
+           timeout 10m npm install --prefer-offline --no-audit 2>&1) || \
+          # Abordagem 4: Sem package-lock
+          (echo "Retry 3: Fresh install..." && \
+           rm -f package-lock.json && \
+           timeout 20m npm install --no-audit 2>&1)  
       - name: Build Angular App
         run: npm run build -- --configuration=production
         working-directory: frontend/webapp
@@ -42,17 +55,17 @@ jobs:
           NG_APP_KEYCLOAK_AUTHORITY: ${{ secrets.NG_APP_KEYCLOAK_AUTHORITY }}
           NG_APP_KEYCLOAK_CLIENT_ID: ${{ secrets.NG_APP_KEYCLOAK_CLIENT_ID }}
           NG_APP_KEYCLOAK_SCOPE: ${{ secrets.NG_APP_KEYCLOAK_SCOPE }}
-          
+
       - name: Run Unit Tests
         run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
         working-directory: frontend/webapp
-          
-#       - name: Archive Build Artifacts
-#         uses: actions/upload-artifact@v4
-#         with:
-#           name: frontend-dist
-#           path: frontend/webapp/dist/webapp
-#           retention-days: 5
+      
+      #       - name: Archive Build Artifacts
+      #         uses: actions/upload-artifact@v4
+      #         with:
+      #           name: frontend-dist
+      #           path: frontend/webapp/dist/webapp
+      #           retention-days: 5
 
       - name: Deploy and Configure Nginx (vs1044)
         # 2. FIX: Condição ajustada para aceitar develop/arqsi
@@ -65,43 +78,37 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y sshpass
           
           # Bloco de execução na VM
-          {
-            echo ">>> Starting Deployment..."
+          echo ">>> Starting Deployment..."
           
-            # 3. TRANSFERÊNCIA DE FICHEIROS
-            echo ">>> Sending build files..."
-            sshpass -p "$SSH_PASSWORD" scp -P 11044 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
+          # 3. TRANSFERÊNCIA DE FICHEIROS
+          echo ">>> Sending build files..."
+          sshpass -p "$SSH_PASSWORD" scp -P 11044 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
           
-            echo ">>> Executing remote service updates..."
-            sshpass -p "$SSH_PASSWORD" ssh -p 11044 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
-              set -e
+          echo ">>> Executing remote service updates..."
+          sshpass -p "$SSH_PASSWORD" ssh -p 11044 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
+            set -e
           
-              # --- SOLUÇÃO DO ERRO 403: MOVER E CORRIGIR PERMISSÕES ---
+            # --- SOLUÇÃO DO ERRO 403: MOVER E CORRIGIR PERMISSÕES ---
           
-              # 1. Limpar a pasta web para a nova cópia
-              echo "[REMOTE] Cleaning web root..."
-              rm -rf /var/www/html/*
+            # 1. Limpar a pasta web para a nova cópia
+            echo "[REMOTE] Cleaning web root..."
+            rm -rf /var/www/html/*
           
-              # 2. Mover CONTEÚDO (index.html, etc.) da pasta de destino para a raiz web
-              # Isto resolve o problema da subpasta 'browser' que causa o 403
-              cp -r /opt/frontend/dist/webapp/* /var/www/html/
+            # 2. Mover CONTEÚDO (index.html, etc.) da pasta de destino para a raiz web
+            # Isto resolve o problema da subpasta 'browser' que causa o 403
+            cp -r /opt/frontend/dist/webapp/* /var/www/html/
           
-              # 3. APLICAR PERMISSÕES FINAIS (Resolve o 403 Forbidden)
-              echo "[REMOTE] Setting Nginx ownership and permissions (755)..."
-              chown -R www-data:www-data /var/www/html
-              chmod -R 755 /var/www/html
-
-              # 4. RECARREGAR O SERVIÇO
-              echo "[REMOTE] Reloading Nginx service..."
-              systemctl daemon-reload
-              systemctl reload nginx
+            # 3. APLICAR PERMISSÕES FINAIS (Resolve o 403 Forbidden)
+            echo "[REMOTE] Setting Nginx ownership and permissions (755)..."
+            chown -R www-data:www-data /var/www/html
+            chmod -R 755 /var/www/html
+            # 4. RECARREGAR O SERVIÇO
+            echo "[REMOTE] Reloading Nginx service..."
+            systemctl daemon-reload
+            systemctl reload nginx
           ENDSSH
           
-            echo ">>> Deployment Complete!"
-          } > frontend_deploy.log 2>&1
-          
-          # Mostrar o log na consola
-          cat frontend_deploy.log
+          echo ">>> Deployment Complete!"
 
 #       - name: Archive Deployment Logs
 #         if: always()
