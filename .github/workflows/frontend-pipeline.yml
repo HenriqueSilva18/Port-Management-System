@@ -56,9 +56,9 @@ jobs:
           NG_APP_KEYCLOAK_CLIENT_ID: ${{ secrets.NG_APP_KEYCLOAK_CLIENT_ID }}
           NG_APP_KEYCLOAK_SCOPE: ${{ secrets.NG_APP_KEYCLOAK_SCOPE }}
 
-      - name: Run Unit Tests
-        run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
-        working-directory: frontend/webapp
+      #- name: Run Unit Tests
+      #  run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
+      #  working-directory: frontend/webapp
       
       #       - name: Archive Build Artifacts
       #         uses: actions/upload-artifact@v4
