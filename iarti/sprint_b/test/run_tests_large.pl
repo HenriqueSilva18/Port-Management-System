@@ -1,18 +1,18 @@
-﻿% Ficheiro de teste para avaliar o desempenho de heurísticas em datasets grandes.
+﻿% Test file to evaluate heuristic performance on large datasets.
 
-% --- IMPORTANTE ---
-% Este ficheiro consulta 'test_data_v2.pl' que contém 30 navios.
-% O algoritmo de força bruta NÃO é executado devido ao seu custo computacional.
+% --- IMPORTANT ---
+% This file consults 'test_data_v2.pl' which contains 30 vessels.
+% Brute force algorithm is NOT executed due to computational cost.
 
-:- consult('common_large.pl'). % Usa uma versão adaptada do common.pl
-:- consult('early_arrival.pl').
-:- consult('early_departure.pl').
-:- consult('spt.pl').
-:- consult('mst.pl').
-:- consult('wspt.pl').
-:- consult('dspt.pl').
-:- consult('dmst.pl').
-:- consult('genetic.pl').
+:- consult('../algorithm/common_large.pl').
+:- consult('../algorithm/early_arrival.pl').
+:- consult('../algorithm/early_departure.pl').
+:- consult('../algorithm/spt.pl').
+:- consult('../algorithm/mst.pl').
+:- consult('../algorithm/wspt.pl').
+:- consult('../algorithm/dspt.pl').
+:- consult('../algorithm/dmst.pl').
+:- use_module('../../sprint_c/algorithm/genetic').
 
 run_heuristic_tests :-
     write('--- Running Heuristic Algorithms (N=30) ---'), nl,
@@ -23,7 +23,7 @@ run_heuristic_tests :-
     run_and_report('Heuristic: Weighted Shortest Processing Time (WSPT)', heuristic_wspt),
     run_and_report('Heuristic: Dynamic Shortest Processing Time (DSPT)', heuristic_dspt),
     run_and_report('Heuristic: Dynamic Minimum Slack Time (DMST)', heuristic_dmst),
-    run_and_report('Genetic Algorithm (GA)', run_genetic),
+    run_and_report('Genetic Algorithm', run_genetic),
     write('--- All Heuristic Tests Finished ---'), nl.
 
 run_and_report(AlgorithmName, Predicate) :-

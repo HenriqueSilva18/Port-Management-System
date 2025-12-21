@@ -1,7 +1,7 @@
 ﻿% Predicados comuns para os algoritmos de agendamento de navios.
 % Versão para carregar o dataset grande.
 
-:- consult('test_data_v2.pl'). % Carrega o dataset com 30 navios.
+:- consult('../data/test_data_v2.pl'). % Carrega o dataset com 30 navios.
 
 % --- Predicados Partilhados ---
 

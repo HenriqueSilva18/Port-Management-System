@@ -1,13 +1,13 @@
-﻿:- consult('common.pl').
-:- consult('brute_force.pl').
-:- consult('early_arrival.pl').
-:- consult('early_departure.pl').
-:- consult('spt.pl').
-:- consult('mst.pl').
-:- consult('wspt.pl').
-:- consult('dspt.pl').
-:- consult('dmst.pl').
-:- consult('genetic.pl').
+﻿:- consult('../algorithm/common.pl').
+:- consult('../algorithm/brute_force.pl').
+:- consult('../algorithm/early_arrival.pl').
+:- consult('../algorithm/early_departure.pl').
+:- consult('../algorithm/spt.pl').
+:- consult('../algorithm/mst.pl').
+:- consult('../algorithm/wspt.pl').
+:- consult('../algorithm/dspt.pl').
+:- consult('../algorithm/dmst.pl').
+:- use_module('../../sprint_c/algorithm/genetic').
 
 run_all_tests :-
     write('--- Running All Algorithms ---'), nl,
@@ -19,9 +19,7 @@ run_all_tests :-
     run_and_report('Heuristic: Weighted Shortest Processing Time (WSPT)', heuristic_wspt),
     run_and_report('Heuristic: Dynamic Shortest Processing Time (DSPT)', heuristic_dspt),
     run_and_report('Heuristic: Dynamic Minimum Slack Time (DMST)', heuristic_dmst),
-    
-    % Algoritmo Genético
-    run_and_report('Genetic Algorithm (GA)', run_genetic),
+    run_and_report('Genetic Algorithm', run_genetic),
     
     write('--- All Tests Finished ---'), nl.
 

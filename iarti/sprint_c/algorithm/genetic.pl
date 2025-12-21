@@ -1,4 +1,4 @@
-﻿:- module(genetic, [run_genetic/2, generate/0]).
+:- module(genetic, [run_genetic/2, generate/0]).
 
 :- dynamic generations/1.
 :- dynamic population/1.

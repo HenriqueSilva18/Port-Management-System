@@ -3,8 +3,8 @@
 % --- IMPORTANTE ---
 % Este ficheiro consulta 'test_data_v1.pl' que contém 11 navios.
 
-:- consult('common.pl'). % Usa a versão padrão do common.pl para 11 navios
-:- consult('multi_crane.pl').
+:- consult('../algorithm/common.pl'). % Usa a versão padrão do common.pl para 11 navios
+:- consult('../algorithm/multi_crane.pl').
 
 % Ponto de entrada principal para o teste iterativo de guindastes.
 run_mc_heuristic_test :-

@@ -1,8 +1,8 @@
-﻿% Predicados comuns para os algoritmos de agendamento de navios.
+% Predicados comuns para os algoritmos de agendamento de navios.
 
 % Predicados comuns para os algoritmos de agendamento de navios.
 
-:- consult('test_data.pl'). % Commented out for API usage
+% :- consult('../data/test_data.pl'). % Commented out - vessel data loaded dynamically by test files
 :- dynamic vessel/5.
 
 % --- Predicados Partilhados ---
