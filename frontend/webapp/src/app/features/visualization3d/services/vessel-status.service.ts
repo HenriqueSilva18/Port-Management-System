@@ -3,7 +3,7 @@ import { Observable, interval, BehaviorSubject } from 'rxjs';
 import { switchMap, map, catchError } from 'rxjs/operators';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NotificationDto } from '../../../api/models';
-import { VesselOperationalStatus } from '../models/vessel-status.enum';
+import { VesselOperationalStatus, VESSEL_STATUS_CONFIGS } from '../models/vessel-status.enum';
 
 /**
  * Vessel status information
@@ -29,30 +29,38 @@ export class VesselStatusService {
 
   public status$ = this.statusSubject.asObservable();
 
-  constructor(private notificationService: NotificationService) {}
+  constructor(private notificationService: NotificationService) { }
 
   /**
    * Start polling for vessel status updates
+   * Returns an observable that immediately emits current cache and then updates periodically
    */
   startPolling(): Observable<Map<string, VesselStatusInfo>> {
-    return interval(this.POLL_INTERVAL).pipe(
+    // Start interval but the actual data comes from the BehaviorSubject
+    const pollingInterval = interval(this.POLL_INTERVAL).pipe(
       switchMap(() => this.fetchVesselStatuses()),
-      map(statuses => {
-        this.updateStatusCache(statuses);
-        return this.statusCache;
-      }),
       catchError(error => {
         console.error('Error polling vessel statuses:', error);
-        return [this.statusCache];
+        return [[]]; // Return empty array to keep stream alive
       })
-    );
+    ).subscribe(statuses => {
+      this.updateStatusCache(statuses);
+    });
+
+    // Also do one immediate fetch
+    this.fetchVesselStatuses().subscribe(statuses => {
+      this.updateStatusCache(statuses);
+    });
+
+    return this.status$;
   }
 
   /**
    * Fetch current vessel statuses from backend
+   * We search for all notifications to find any relevant vessel in the harbor
    */
   private fetchVesselStatuses(): Observable<VesselStatusInfo[]> {
-    return this.notificationService.searchNotifications({ status: 1 }).pipe(
+    return this.notificationService.searchNotifications({}).pipe(
       map((notifications: NotificationDto[]) => {
         return notifications
           .filter(n => n.id && n.vesselIMO)
@@ -66,8 +74,50 @@ export class VesselStatusService {
    */
   private mapNotificationToStatus(notification: NotificationDto): VesselStatusInfo {
     const now = new Date();
-    const arrivalTime = notification.expectedArrival ? new Date(notification.expectedArrival) : null;
-    const departureTime = notification.expectedDeparture ? new Date(notification.expectedDeparture) : null;
+
+    // Robust date parsing for formats like "10/11/2025, 14:00:00" or "11/10/25, 2:00 PM"
+    const parseDate = (dateStr: any) => {
+      if (!dateStr) return null;
+      if (dateStr instanceof Date) return dateStr;
+
+      const str = String(dateStr);
+      if (str.includes('/')) {
+        try {
+          const parts = str.split(',');
+          const dateParts = parts[0].trim().split('/');
+          if (dateParts.length === 3) {
+            let day = parseInt(dateParts[0]);
+            let month = parseInt(dateParts[1]) - 1;
+            let year = parseInt(dateParts[2]);
+
+            // Handle 2-digit years
+            if (year < 100) year += 2000;
+
+            let hours = 0, minutes = 0, seconds = 0;
+            if (parts[1]) {
+              const timeStr = parts[1].trim().toLowerCase();
+              const timeParts = timeStr.replace(/[ap]m/g, '').trim().split(':');
+              hours = parseInt(timeParts[0]) || 0;
+              minutes = parseInt(timeParts[1]) || 0;
+              seconds = parseInt(timeParts[2]) || 0;
+
+              if (timeStr.includes('pm') && hours < 12) hours += 12;
+              if (timeStr.includes('am') && hours === 12) hours = 0;
+            }
+
+            const d = new Date(year, month, day, hours, minutes, seconds);
+            if (!isNaN(d.getTime())) return d;
+          }
+        } catch (e) {
+          console.warn(`Robust parse failed for: ${str}`, e);
+        }
+      }
+      const attempt = new Date(str);
+      return isNaN(attempt.getTime()) ? null : attempt;
+    };
+
+    const arrivalTime = parseDate(notification.expectedArrival);
+    const departureTime = parseDate(notification.expectedDeparture);
 
     let status: VesselOperationalStatus;
 
@@ -78,31 +128,30 @@ export class VesselStatusService {
       status = VesselOperationalStatus.DEPARTING;
     } else if (notification.assignedDock) {
       // If vessel has a dock and is between arrival and departure
-      // Determine if loading or unloading based on cargo operations
-      // For now, we'll use a simple heuristic:
-      // - First half of stay: UNLOADING
-      // - Second half of stay: LOADING
       if (arrivalTime && departureTime) {
         const totalStay = departureTime.getTime() - arrivalTime.getTime();
         const elapsed = now.getTime() - arrivalTime.getTime();
         const progress = elapsed / totalStay;
 
+        // Sequence: Waiting (0-10%) -> Unloading (10-40%) -> Waiting (40-90%) -> Loading (90-100%)
         if (progress < 0.1) {
-          status = VesselOperationalStatus.DOCKED;
-        } else if (progress < 0.5) {
+          status = VesselOperationalStatus.WAITING;
+        } else if (progress < 0.4) {
           status = VesselOperationalStatus.UNLOADING;
         } else if (progress < 0.9) {
-          status = VesselOperationalStatus.LOADING;
+          status = VesselOperationalStatus.WAITING;
         } else {
-          status = VesselOperationalStatus.DOCKED;
+          status = VesselOperationalStatus.LOADING;
         }
       } else {
-        status = VesselOperationalStatus.DOCKED;
+        status = VesselOperationalStatus.WAITING;
       }
     } else {
       // No dock assigned - waiting
       status = VesselOperationalStatus.WAITING;
     }
+
+    console.log(`Vessel ${notification.id} status mapped to: ${status}. Arrival: ${arrivalTime}, Departure: ${departureTime}, Now: ${now}`);
 
     return {
       notificationId: notification.id!,

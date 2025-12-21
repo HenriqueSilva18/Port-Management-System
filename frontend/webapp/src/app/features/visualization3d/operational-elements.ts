@@ -20,7 +20,7 @@ export class OperationalElements {
   ) {
     console.log('\n=== Initializing Operational Elements ===');
     console.log(`Input: ${vesselData.length} vessels, ${resourceData.length} resources`);
-    
+
     // Log vessel details for debugging
     if (vesselData.length > 0) {
       console.log('[VESSEL] Vessel data received:');
@@ -28,7 +28,7 @@ export class OperationalElements {
         console.log(`  ${index + 1}. ${v.vesselName || v.notificationId} (IMO: ${v.vesselIMO}) → Dock: ${v.assignedDock || 'NONE'}`);
       });
     }
-    
+
     // Initialize the main group to hold all operational elements
     this.object = new THREE.Group();
     this.object.name = 'OperationalElements';
@@ -44,7 +44,7 @@ export class OperationalElements {
         cranesPerDock.set(resource.assignedArea, (cranesPerDock.get(resource.assignedArea) || 0) + 1);
       }
     });
-    
+
     console.log('[CRANE] Cranes per dock/area:', Array.from(cranesPerDock.entries()));
 
     // Track crane index per dock for positioning
@@ -53,7 +53,7 @@ export class OperationalElements {
     // Create vessels from vesselData
     let vesselsCreated = 0;
     let vesselsSkipped = 0;
-    
+
     vesselData.forEach((vessel) => {
       // Validate vessel has required data
       if (!vessel.notificationId) {
@@ -100,7 +100,7 @@ export class OperationalElements {
     // Create cranes from resourceData
     let cranesCreated = 0;
     let cranesSkipped = 0;
-    
+
     resourceData.forEach((resource) => {
       // Validate resource has required data
       if (!resource.code) {
@@ -121,11 +121,11 @@ export class OperationalElements {
         const dockId = resource.assignedArea;
         const craneIndex = craneIndexPerDock.get(dockId) || 0;
         const totalCranes = cranesPerDock.get(dockId) || 1;
-        
+
         console.log(`[CRANE] Creating crane: ${resource.code} at ${resource.assignedArea} (crane ${craneIndex + 1}/${totalCranes})`);
-        
+
         craneIndexPerDock.set(dockId, craneIndex + 1);
-        
+
         const crane = this.createCrane(resource, dockLayouts, storageAreaLayouts, craneIndex, totalCranes);
         if (crane) {
           this.resources.set(resource.code, crane);
@@ -157,7 +157,7 @@ export class OperationalElements {
     dockLayout: DockLayoutDto
   ): THREE.Group | null {
     const vesselGroup = new THREE.Group();
-    vesselGroup.name = vessel.vesselName || vessel.notificationId;
+    vesselGroup.name = `vessel_${vessel.notificationId}`;
 
     // Determine vessel dimensions based on type (reduced by ~25%)
     const vesselType = vessel.vesselTypeName?.toLowerCase() || '';
@@ -187,14 +187,49 @@ export class OperationalElements {
     }
 
     // Create vessel components
-    // 1. Hull (main body)
+    // Create vessel components (Hull)
     const hullGeometry = new THREE.BoxGeometry(length, height, width);
-    const hullMaterial = new THREE.MeshStandardMaterial({
-      color: vesselColor,
-      roughness: 0.7,
-      metalness: 0.3
+
+    // Load textures using TextureLoader
+    const textureLoader = new THREE.TextureLoader();
+    const hullTex = textureLoader.load('assets/texture/vessel/hull.png');
+    const deckTex = textureLoader.load('assets/texture/vessel/deck.png');
+
+    // Configure texture wrapping and tiling
+    hullTex.wrapS = hullTex.wrapT = THREE.RepeatWrapping;
+    hullTex.repeat.set(length / 20, height / 10);
+
+    deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
+    deckTex.repeat.set(length / 40, width / 20);
+
+    const hullMat = new THREE.MeshStandardMaterial({
+      map: hullTex,
+      color: 0x883333, // Rusted iron base color
+      roughness: 0.6,
+      metalness: 0.4
     });
-    const hull = new THREE.Mesh(hullGeometry, hullMaterial);
+
+    const deckMat = new THREE.MeshStandardMaterial({
+      map: deckTex,
+      color: 0x777777, // Industrial grey base color
+      roughness: 0.7,
+      metalness: 0.2
+    });
+
+    const bottomMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+    // 0:Right, 1:Left, 2:Top, 3:Bottom, 4:Front, 5:Back
+    // For BoxGeometry(length, height, width): px(+x), nx(-x), py(+y), ny(-y), pz(+z), nz(-z)
+    const materials = [
+      hullMat, // px
+      hullMat, // nx
+      deckMat, // py (top)
+      bottomMat, // ny (bottom)
+      hullMat, // pz
+      hullMat  // nz
+    ];
+
+    const hull = new THREE.Mesh(hullGeometry, materials);
     hull.position.y = height / 2; // Position hull above water
     hull.castShadow = true;
     hull.receiveShadow = true;
@@ -233,7 +268,22 @@ export class OperationalElements {
     funnel.receiveShadow = true;
     vesselGroup.add(funnel);
 
-    // 4. Add vessel name label
+    // 4. Add Status Indicator (US 4.2.4)
+    const indicatorGeometry = new THREE.SphereGeometry(Math.min(width, length) * 0.15, 16, 16);
+    const indicatorMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffa500, // Default Waiting
+      emissive: 0xffa500,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.9
+    });
+    const indicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
+    indicator.name = 'StatusIndicator';
+    indicator.position.y = 40; // Above the ship, high enough to clear labels
+    indicator.userData['pulsePhase'] = Math.random() * Math.PI * 2;
+    vesselGroup.add(indicator);
+
+    // 5. Add vessel name label
     const label = this.createTextLabel(
       vessel.vesselName || 'VESSEL',
       64,
@@ -248,11 +298,11 @@ export class OperationalElements {
       // Calculate offset based on dock rotation to move vessel away from dock
       const offsetDistance = 30; // Distance from dock (reduced from 50)
       const rotationY = dockLayout.rotation.y;
-      
+
       // Calculate offset in world space based on dock rotation
       const offsetX = Math.sin(rotationY) * offsetDistance;
       const offsetZ = Math.cos(rotationY) * offsetDistance;
-      
+
       vesselGroup.position.set(
         dockLayout.berthPosition.x + offsetX,
         dockLayout.berthPosition.y,
@@ -391,28 +441,28 @@ export class OperationalElements {
         const dockLength = dockLayout.length || (dockLayout.scale.x * 100) || 100;
         const spacing = dockLength / (totalCranes + 1); // Divide dock into sections
         const offset = spacing * (craneIndex + 1) - dockLength / 2; // Position along dock
-        
+
         console.log(`[CRANE] Dock ${assignedArea} length: ${dockLength}, spacing: ${spacing}, offset for crane ${craneIndex + 1}: ${offset}`);
-        
+
         // Calculate position based on dock rotation
         const rotationY = dockLayout.rotation.y;
         const offsetX = Math.cos(rotationY) * offset;
         const offsetZ = -Math.sin(rotationY) * offset;
-        
+
         // Position crane along the dock
         craneGroup.position.set(
           dockLayout.berthPosition.x + offsetX,
           dockLayout.berthPosition.y,
           dockLayout.berthPosition.z + offsetZ
         );
-        
+
         // Apply dock rotation to align crane
         craneGroup.rotation.set(
           dockLayout.rotation.x,
           dockLayout.rotation.y,
           dockLayout.rotation.z
         );
-        
+
         positioned = true;
         console.log(`[CRANE] Positioned crane ${resource.code} (${craneIndex + 1}/${totalCranes}) at dock ${assignedArea} (${craneGroup.position.x.toFixed(1)}, ${craneGroup.position.y.toFixed(1)}, ${craneGroup.position.z.toFixed(1)})`);
       } catch (error) {

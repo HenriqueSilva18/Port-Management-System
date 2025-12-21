@@ -16,5 +16,19 @@
       <span class="info-label">{{ entry.key }}:</span>
       <span class="info-value">{{ entry.value }}</span>
     </div>
+
+    <!-- Status Legend for Vessels -->
+    <ng-container *ngIf="data.type === 'vessel'">
+      <div class="info-divider"></div>
+      <div class="status-legend-title">Operational Status Legend</div>
+      <div class="status-legend-grid">
+        <div class="status-legend-item" *ngFor="let status of statusList">
+          <div class="status-swatch"
+            [style.background-color]="'#' + statusConfigs[status].color.toString(16).padStart(6, '0')"></div>
+          <span class="status-icon" title="{{statusConfigs[status].description}}">{{statusConfigs[status].icon}}</span>
+          <span class="status-label">{{statusConfigs[status].label}}</span>
+        </div>
+      </div>
+    </ng-container>
   </div>
 </div>

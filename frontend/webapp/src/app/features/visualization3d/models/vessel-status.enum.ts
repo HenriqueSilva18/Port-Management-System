@@ -6,7 +6,6 @@ export enum VesselOperationalStatus {
   WAITING = 'WAITING',
   LOADING = 'LOADING',
   UNLOADING = 'UNLOADING',
-  DOCKED = 'DOCKED',
   DEPARTING = 'DEPARTING',
   ARRIVING = 'ARRIVING'
 }
@@ -42,12 +41,6 @@ export const VESSEL_STATUS_CONFIGS: Record<VesselOperationalStatus, VesselStatus
     icon: '📤',
     label: 'Unloading',
     description: 'Cargo is being unloaded from the vessel'
-  },
-  [VesselOperationalStatus.DOCKED]: {
-    color: 0xffff00, // Yellow
-    icon: '⚓',
-    label: 'Docked',
-    description: 'Vessel is docked and idle'
   },
   [VesselOperationalStatus.DEPARTING]: {
     color: 0xff0000, // Red

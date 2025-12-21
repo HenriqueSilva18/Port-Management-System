@@ -21,13 +21,18 @@ import { VesselVisitDto } from '../models';
 import { TextureManager } from '../texture-manager';
 import { VesselStatusService } from '../services/vessel-status.service';
 import { StatusTooltipComponent } from '../status-tooltip/status-tooltip.component';
-import { StatusLegendComponent } from '../status-legend/status-legend.component';
-import { VesselOperationalStatus } from '../models/vessel-status.enum';
+import { VesselOperationalStatus, VESSEL_STATUS_CONFIGS } from '../models/vessel-status.enum';
 
 @Component({
   selector: 'app-port-scene',
   standalone: true,
-  imports: [InfoPanelComponent, FormsModule, CommonModule, DatePipe, StatusTooltipComponent, StatusLegendComponent],
+  imports: [
+    InfoPanelComponent,
+    FormsModule,
+    CommonModule,
+    DatePipe,
+    StatusTooltipComponent
+  ],
   templateUrl: './port-scene.html',
   styleUrls: ['./port-scene.scss']
 })
@@ -93,8 +98,19 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private outlinePass: any = null;
 
   // Camera follow animation
+  private isFollowingVessel: boolean = false;
+  private followTargetId: string | null = null;
+  private cameraFollowVessel: THREE.Object3D | null = null;
+
+  // Cinematic status overrides (US 4.2.4)
+  private statusOverrides: Map<string, VesselOperationalStatus> = new Map();
   private cameraFollowTarget: THREE.Object3D | null = null;
   private cameraFollowAnimationId: number | null = null;
+
+  // Spotlight smooth transition state (US 4.2.5)
+  private currentSpotlightPos: THREE.Vector3 = new THREE.Vector3(0, 200, 0);
+  private targetSpotlightPos: THREE.Vector3 = new THREE.Vector3(0, 200, 0);
+  private currentSpotlightTarget: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
 
   ngAfterViewInit(): void {
     this.initScene();
@@ -895,6 +911,20 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       // Update camera controls (required for damping)
       this.camera.update();
 
+      // Ensure camera stays above ground/water (Y=2)
+      if (this.camera && this.camera.object) {
+        if (this.camera.object.position.y < 2) {
+          this.camera.object.position.y = 2;
+        }
+      }
+
+      // Ensure orbit controls target stays at or above ground level (Y=0)
+      if (this.camera && this.camera.controls) {
+        if (this.camera.controls.target.y < 0) {
+          this.camera.controls.target.y = 0;
+        }
+      }
+
       // Update ocean animation
       if (this.ocean) {
         this.ocean.update(delta);
@@ -919,6 +949,50 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
           this.uiControls.updateSceneInfo(this.sceneManager.scene, this.sceneManager.renderer);
         }
       }
+
+      // Pulse all status indicators in the scene (US 4.2.4)
+      this.sceneManager.scene.traverse((obj) => {
+        if (obj.name === 'StatusIndicator' && obj instanceof THREE.Mesh) {
+          const material = obj.material as THREE.MeshStandardMaterial;
+          const phase = obj.userData['pulsePhase'] || 0;
+          const pulse = Math.sin(phase + Date.now() * 0.003) * 0.3 + 0.7;
+          material.emissiveIntensity = pulse;
+          obj.rotation.y += delta * 0.5;
+        }
+      });
+
+      // Update selection spotlight (US 4.2.5)
+      if (this.lights) {
+        if (this.selectedObjectInfo && this.selectedObjectInfo.position) {
+          const pos = this.selectedObjectInfo.position;
+
+          // Target position is 200 units above object center
+          const intendedPos = new THREE.Vector3(pos.x, pos.y + 200, pos.z);
+          this.targetSpotlightPos.copy(intendedPos);
+
+          // Smoothly interpolate current position to target (Traveling effect)
+          // Reduced lerp factor to 0.05 for smoother, heavier feel (like the camera)
+          this.currentSpotlightPos.lerp(this.targetSpotlightPos, 0.05);
+
+          // Also interpolate the TARGET aim point so it doesn't snap instantly
+          const intendedTarget = new THREE.Vector3(pos.x, pos.y, pos.z);
+          this.currentSpotlightTarget.lerp(intendedTarget, 0.05);
+
+          this.lights.updateSelectionSpotlight(
+            this.currentSpotlightPos,
+            this.currentSpotlightTarget,
+            true
+          );
+        } else {
+          // If no selection, keep spotlight "parked" above camera but inactive
+          // Or just keep it at last known position to prevent jumping
+          this.lights.updateSelectionSpotlight(
+            this.camera.object.position,
+            new THREE.Vector3(0, 0, 0),
+            false
+          );
+        }
+      }
     });
 
     // Note: registerClickableObjects() is now called after API data loads in loadPortLayoutFromAPI()
@@ -932,17 +1006,96 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     this.statusPollingSubscription = this.vesselStatusService.startPolling().subscribe({
       next: (statusMap) => {
+        console.log(`Polling update: Received status for ${statusMap.size} vessels.`);
+
         // Update vessel visual indicators based on status
         statusMap.forEach((statusInfo, notificationId) => {
           if (this.vessels) {
-            this.vessels.updateVesselStatus(notificationId, statusInfo.status);
+            // Check for override (US 4.2.4)
+            const actualStatus = this.statusOverrides.get(notificationId) || statusInfo.status;
+            this.vessels.updateVesselStatus(notificationId, actualStatus);
           }
+
+          // If current tooltip is for this vessel, update tooltip data in real-time
+          if (this.tooltipVisible && this.tooltipVesselIMO === statusInfo.vesselIMO) {
+            const status = this.statusOverrides.get(notificationId) || statusInfo.status;
+            this.tooltipStatus = status;
+            this.tooltipLastUpdated = statusInfo.lastUpdated;
+          }
+
+          // If current Info Panel is for this vessel, update its details in real-time (US 4.2.4)
+          const isSelected = this.selectedObjectInfo &&
+            (this.selectedObjectInfo.id.toLowerCase() === notificationId.toLowerCase());
+
+          if (this.infoPanelVisible && isSelected) {
+            // Check for override first - normalize ID for case-insensitivity
+            const status = this.statusOverrides.get(notificationId.toLowerCase()) || statusInfo.status;
+            const config = VESSEL_STATUS_CONFIGS[status];
+            // Immutable update for reactivity
+            this.selectedObjectInfo = {
+              ...this.selectedObjectInfo!,
+              details: {
+                ...this.selectedObjectInfo!.details,
+                'Operational Status': `${config.icon} ${config.label}`,
+                'Status Description': config.description
+              }
+            };
+          }
+
+          // Update ALL vessel indicators in the scene
+          this.sceneManager.scene.traverse((obj) => {
+            if (obj.name.toLowerCase() === `vessel_${notificationId.toLowerCase()}`) {
+              const indicator = obj.getObjectByName('StatusIndicator') as THREE.Mesh;
+              if (indicator && indicator.material) {
+                // Check for override first - normalize ID for case-insensitivity
+                const status = this.statusOverrides.get(notificationId.toLowerCase()) || statusInfo.status;
+                const config = VESSEL_STATUS_CONFIGS[status];
+                const mat = indicator.material as THREE.MeshStandardMaterial;
+                mat.color.setHex(config.color);
+                mat.emissive.setHex(config.color);
+              }
+            }
+          });
         });
       },
       error: (error) => {
         console.error('Error in status polling:', error);
       }
     });
+  }
+
+  /**
+   * Helper to update vessel status visually and in info panel (US 4.2.4)
+   */
+  private updateVesselVisualStatus(vesselId: string, status: VesselOperationalStatus): void {
+    this.statusOverrides.set(vesselId.toLowerCase(), status);
+
+    // Find the indicator in the scene and update it IMMEDIATELY
+    this.sceneManager.scene.traverse((obj) => {
+      if (obj.name.toLowerCase() === `vessel_${vesselId.toLowerCase()}`) {
+        const indicator = obj.getObjectByName('StatusIndicator') as THREE.Mesh;
+        if (indicator && indicator.material) {
+          const config = VESSEL_STATUS_CONFIGS[status];
+          const mat = indicator.material as THREE.MeshStandardMaterial;
+          mat.color.setHex(config.color);
+          mat.emissive.setHex(config.color);
+        }
+      }
+    });
+
+    // Also update Info Panel if open
+    if (this.infoPanelVisible && this.selectedObjectInfo &&
+      (this.selectedObjectInfo.id.toLowerCase() === vesselId.toLowerCase())) {
+      const config = VESSEL_STATUS_CONFIGS[status];
+      this.selectedObjectInfo = {
+        ...this.selectedObjectInfo,
+        details: {
+          ...this.selectedObjectInfo.details,
+          'Operational Status': `${config.icon} ${config.label}`,
+          'Status Description': config.description
+        }
+      };
+    }
   }
 
   /**
@@ -966,7 +1119,8 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         this.tooltipVisible = true;
         this.tooltipX = event.clientX + 15;
         this.tooltipY = event.clientY + 15;
-        this.tooltipStatus = statusInfo.status;
+        // Check for override (US 4.2.4) - normalize ID for case-insensitivity
+        this.tooltipStatus = this.statusOverrides.get(notificationId.toLowerCase()) || statusInfo.status;
         this.tooltipVesselIMO = statusInfo.vesselIMO;
         this.tooltipLastUpdated = statusInfo.lastUpdated;
       }
@@ -1098,14 +1252,45 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
       this.focusOnObject(pickedObject.mesh);
 
+      // Calculate Visual Center for precise spotlighting (US 4.2.5)
+      const box = new THREE.Box3().setFromObject(pickedObject.mesh);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
       // Store selected object info (but don't show panel yet - wait for "i" key)
       this.selectedObjectInfo = {
         type: pickedObject.type,
         id: pickedObject.id,
         name: pickedObject.name,
-        position: pickedObject.mesh.position,
+        position: center, // Use calculated center instead of mesh position
         details: this.getObjectDetails(pickedObject)
       };
+
+      // Add status to info panel if it's a vessel
+      if (pickedObject.type === 'vessel') {
+        const vesselId = pickedObject.id;
+        const statusInfo = this.vesselStatusService.getVesselStatus(vesselId);
+
+        // Check for override (US 4.2.4) - normalize for case-insensitivity
+        const currentStatus = this.statusOverrides.get(vesselId.toLowerCase()) || (statusInfo ? statusInfo.status : null);
+
+        if (currentStatus !== null) {
+          const config = VESSEL_STATUS_CONFIGS[currentStatus];
+          // Use immutable update for the whole object to ensure Angular sees it
+          this.selectedObjectInfo = {
+            ...this.selectedObjectInfo,
+            details: {
+              ...this.selectedObjectInfo.details,
+              'Operational Status': `${config.icon} ${config.label}`,
+              'Status Description': config.description
+            }
+          };
+        } else {
+          // Fallback if status not in cache yet
+          this.selectedObjectInfo.details['Operational Status'] = '⏳ Synchronizing...';
+          this.selectedObjectInfo.details['Status Description'] = 'Fetching real-time status from harbor authority...';
+        }
+      }
 
       console.log(`Selected ${pickedObject.type}: ${pickedObject.name} (press 'i' to view info)`);
     } else {
@@ -1170,6 +1355,14 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
       // Smoothly move camera position
       this.camera.object.position.lerpVectors(startPos, targetCameraPos, eased);
+
+      // Safety: Prevent camera from going under the world
+      // US 4.2.7: Camera Y-limit for better spatial context
+      if (this.camera && this.camera.object) {
+        if (this.camera.object.position.y < 2) {
+          this.camera.object.position.y = 2;
+        }
+      }
 
       // Smoothly move orbit controls target to object center
       if (this.camera.controls) {
@@ -1513,18 +1706,27 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     this.updateSceneLighting(dateTime);
 
     if (phase === 'arrival') {
-      // Show vessel arriving and docking with cinematic camera
+      // Show vessel arriving and docking with cinematic camera (US 4.2.4)
+      this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.ARRIVING);
       this.showVesselAtDock(visit);
 
       // Start cargo operations after vessel docks (12 seconds + 2 second delay)
       setTimeout(() => {
+        this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.UNLOADING);
         this.startCargoUnloading(visit);
+
+        // Return to Waiting after unloading finishes (approx 15-20s)
+        setTimeout(() => {
+          this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.WAITING);
+        }, 15000);
       }, 14000);
     } else {
       // Show vessel already docked (instantaneous)
+      this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.WAITING);
       this.showVesselDocked(visit);
 
       // Start cargo loading before vessel departs
+      this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.LOADING);
       this.startCargoLoading(visit);
 
       // Show vessel departing after cargo is loaded
@@ -1663,72 +1865,8 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       this.sceneManager.scene.remove(existingVessel);
     }
 
-    // Create vessel group
-    const vesselGroup = new THREE.Group();
-    vesselGroup.name = `vessel_${visit.notificationId}`;
-    vesselGroup.userData['visitId'] = visit.notificationId;
-    vesselGroup.userData['vesselName'] = visit.vesselName || visit.vesselIMO;
-
-    // Hull (main body)
-    const hullGeometry = new THREE.BoxGeometry(18, 6, 50);
-    const hullMaterial = new THREE.MeshStandardMaterial({
-      color: 0xc0392b, // Red hull
-      metalness: 0.4,
-      roughness: 0.6
-    });
-    const hull = new THREE.Mesh(hullGeometry, hullMaterial);
-    hull.name = 'hull'; // Name for texture application
-    hull.position.y = 3;
-    vesselGroup.add(hull);
-
-    // Deck (top part)
-    const deckGeometry = new THREE.BoxGeometry(16, 2, 48);
-    const deckMaterial = new THREE.MeshStandardMaterial({
-      color: 0xecf0f1, // Light gray deck
-      metalness: 0.2,
-      roughness: 0.8
-    });
-    const deck = new THREE.Mesh(deckGeometry, deckMaterial);
-    deck.name = 'deck';
-    deck.position.y = 7;
-    vesselGroup.add(deck);
-
-    // Bridge/Superstructure
-    const bridgeGeometry = new THREE.BoxGeometry(10, 8, 12);
-    const bridgeMaterial = new THREE.MeshStandardMaterial({
-      color: 0xffffff, // White bridge
-      metalness: 0.1,
-      roughness: 0.7
-    });
-    const bridge = new THREE.Mesh(bridgeGeometry, bridgeMaterial);
-    bridge.name = 'bridge';
-    bridge.position.set(0, 12, -15);
-    vesselGroup.add(bridge);
-
-    // Funnel/Chimney
-    const funnelGeometry = new THREE.CylinderGeometry(2, 2.5, 6, 8);
-    const funnelMaterial = new THREE.MeshStandardMaterial({
-      color: 0xe74c3c, // Red funnel
-      metalness: 0.3,
-      roughness: 0.6
-    });
-    const funnel = new THREE.Mesh(funnelGeometry, funnelMaterial);
-    funnel.name = 'funnel';
-    funnel.position.set(0, 19, -15);
-    vesselGroup.add(funnel);
-
-    // Bow (front pointed part)
-    const bowGeometry = new THREE.ConeGeometry(9, 15, 4);
-    const bowMaterial = new THREE.MeshStandardMaterial({
-      color: 0xc0392b,
-      metalness: 0.4,
-      roughness: 0.6
-    });
-    const bow = new THREE.Mesh(bowGeometry, bowMaterial);
-    bow.name = 'bow';
-    bow.position.set(0, 3, 32);
-    bow.rotation.x = Math.PI / 2;
-    vesselGroup.add(bow);
+    // Create vessel group using unified method
+    const vesselGroup = this.createVesselGroup(visit);
 
     // Calculate positions and rotations for realistic docking maneuver
     const dockPos = dock.position.clone();
@@ -1821,6 +1959,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         console.log('  Final rotation:', vesselGroup.rotation.y);
         // Stop camera follow after docking is complete
         this.stopCameraFollow();
+
+        // Transition to Waiting status after docking (US 4.2.4)
+        this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.WAITING);
       }
     };
 
@@ -1897,6 +2038,29 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     bow.rotation.x = Math.PI / 2;
     vesselGroup.add(bow);
 
+    // Add Status Indicator (US 4.2.4)
+    const indicatorGeometry = new THREE.SphereGeometry(3, 16, 16);
+    const indicatorMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffa500, // Default Waiting
+      emissive: 0xffa500,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.9
+    });
+    const indicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
+    indicator.name = 'StatusIndicator';
+    indicator.position.y = 40; // Above the ship, high enough to clear labels
+    indicator.userData['pulsePhase'] = Math.random() * Math.PI * 2;
+    vesselGroup.add(indicator);
+
+    // Initial status check
+    const statusInfo = this.vesselStatusService.getVesselStatus(visit.notificationId);
+    if (statusInfo) {
+      const config = VESSEL_STATUS_CONFIGS[statusInfo.status];
+      indicatorMaterial.color.setHex(config.color);
+      indicatorMaterial.emissive.setHex(config.color);
+    }
+
     return vesselGroup;
   }
 
@@ -1942,7 +2106,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     dockWidth.applyEuler(dock.rotation);
 
     // Position vessel already berthed
-    const dockedPosition = dockPos.clone().add(dockWidth.clone().multiplyScalar(25));
+    const dockedPosition = dockPos.clone().add(dockWidth.clone().multiplyScalar(40));
     const dockedRotation = Math.atan2(dockLength.x, dockLength.z);
 
     vesselGroup.position.copy(dockedPosition);
@@ -2084,6 +2248,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     console.log('  Start rotation (parallel):', startRotation);
     console.log('  Final rotation (perpendicular):', finalRotation);
 
+    // Transition to Departing status (US 4.2.4)
+    this.updateVesselVisualStatus(visit.notificationId, VesselOperationalStatus.DEPARTING);
+
     // Animate vessel departure with rotation
     const duration = 15000; // 15 seconds for longer departure
     const startTime = Date.now();
@@ -2117,6 +2284,7 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
         // Remove vessel after departure
         setTimeout(() => {
           this.sceneManager.scene.remove(vesselGroup);
+          this.statusOverrides.delete(visit.notificationId);
         }, 2000);
       }
     };

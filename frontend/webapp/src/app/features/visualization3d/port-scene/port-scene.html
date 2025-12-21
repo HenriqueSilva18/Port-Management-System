@@ -1,5 +1,5 @@
 <div class="scene-container">
-  <canvas #canvasRef (mousedown)="onMouseDown($event)" (mouseup)="onMouseUp($event)">
+  <canvas #canvasRef (mousedown)="onMouseDown($event)" (mouseup)="onMouseUp($event)" (mousemove)="onMouseMove($event)">
   </canvas>
 
   <!-- Toggle Button (visible when panel is hidden) -->
@@ -49,7 +49,7 @@
         </div>
         }
         @if (vesselVisits.length === 0 && checkedVisits) {
-          <p class="no-visits">No approved visits.</p>
+        <p class="no-visits">No approved visits.</p>
         }
       </div>
     </div>
@@ -68,15 +68,8 @@
   </app-info-panel>
 
   <!-- Status Tooltip -->
-  <app-status-tooltip
-    [visible]="tooltipVisible"
-    [x]="tooltipX"
-    [y]="tooltipY"
-    [status]="tooltipStatus"
-    [vesselIMO]="tooltipVesselIMO"
-    [lastUpdated]="tooltipLastUpdated">
+  <app-status-tooltip [visible]="tooltipVisible" [x]="tooltipX" [y]="tooltipY" [status]="tooltipStatus"
+    [vesselIMO]="tooltipVesselIMO" [lastUpdated]="tooltipLastUpdated">
   </app-status-tooltip>
 
-  <!-- Status Legend -->
-  <app-status-legend></app-status-legend>
 </div>

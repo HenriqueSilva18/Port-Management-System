@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { NotificationDto } from '../../api/models/notification-dto';
 import { DockLayoutDto } from './models/port-layout.interface';
 import { VesselOperationalStatus, VESSEL_STATUS_CONFIGS } from './models/vessel-status.enum';
@@ -10,7 +9,7 @@ import { VesselOperationalStatus, VESSEL_STATUS_CONFIGS } from './models/vessel-
 export enum VesselAnimationState {
   AT_SPAWN,
   ARRIVING,
-  DOCKED,
+  AT_DOCK,
   DEPARTING,
   GONE
 }
@@ -46,8 +45,10 @@ export class Vessels {
   private dockLayouts: Map<string, DockLayoutDto>;
   private defaultAnchoragePosition: THREE.Vector3;
 
-  private static vesselModelCache: THREE.Group | null = null;
-  private static vesselModelLoading: Promise<THREE.Group> | null = null;
+  // Texture loading for ship aesthetics
+  private static hullTexture: THREE.Texture | null = null;
+  private static deckTexture: THREE.Texture | null = null;
+  private static texturesLoaded = false;
 
   private readonly SPAWN_POINT = new THREE.Vector3(1200, 7, 0);
   private readonly DEPART_POINT = new THREE.Vector3(-1200, 7, 0);
@@ -67,8 +68,30 @@ export class Vessels {
     this.dockLayouts = dockLayouts;
     this.defaultAnchoragePosition = defaultAnchoragePosition;
 
+    // Pre-load textures if not already loaded
+    this.loadTextures();
+
     // Add event listener to save state before the page is unloaded
     window.addEventListener('beforeunload', () => this.saveVesselStates());
+  }
+
+  private loadTextures(): void {
+    if (Vessels.texturesLoaded) return;
+
+    const loader = new THREE.TextureLoader();
+    Vessels.hullTexture = loader.load('assets/texture/vessel/hull.png');
+    Vessels.deckTexture = loader.load('assets/texture/vessel/deck.png');
+
+    if (Vessels.hullTexture) {
+      Vessels.hullTexture.wrapS = THREE.RepeatWrapping;
+      Vessels.hullTexture.wrapT = THREE.RepeatWrapping;
+    }
+    if (Vessels.deckTexture) {
+      Vessels.deckTexture.wrapS = THREE.RepeatWrapping;
+      Vessels.deckTexture.wrapT = THREE.RepeatWrapping;
+    }
+
+    Vessels.texturesLoaded = true;
   }
 
   createVesselsFromNotifications(notifications: NotificationDto[]): number {
@@ -78,18 +101,14 @@ export class Vessels {
     const activeNotifications = notifications.filter(notification => {
       if (!notification.id) return false;
 
-      // Keep the notification if the vessel was on screen before a refresh.
       if (savedStates && savedStates[notification.id]) {
         return true;
       }
 
-      // Otherwise, only create new vessels if their departure time is in the future.
       if (!notification.expectedDeparture) return true;
       const departureTime = new Date(notification.expectedDeparture);
       return departureTime > now;
     });
-
-    console.log(`Displaying ${activeNotifications.length} active vessel visits.`);
 
     activeNotifications.forEach(notification => {
       if (notification.id) {
@@ -109,44 +128,75 @@ export class Vessels {
     const vesselGroup = new THREE.Group();
     vesselGroup.name = `Vessel_${notification.id}`;
 
+    // Dimensions based on cargo volume
     const cargoVolume = notification.cargoVolume || 1000;
-    const scale = Math.min(2.0, Math.max(0.5, cargoVolume / 1000));
+    const length = Math.min(200, Math.max(80, cargoVolume / 8));
+    const width = length / 5;
+    const height = width * 0.6;
 
-    if (Vessels.vesselModelCache) {
-      const model = Vessels.vesselModelCache.clone();
-      this.setupVesselModel(model, vesselGroup, notification, scale);
-    } else if (Vessels.vesselModelLoading) {
-      Vessels.vesselModelLoading.then(cachedModel => {
-        const model = cachedModel.clone();
-        this.setupVesselModel(model, vesselGroup, notification, scale);
-      });
-    } else {
-      Vessels.vesselModelLoading = new Promise((resolve, reject) => {
-        new GLTFLoader().load(
-          '/assets/models/cargo_ship.glb',
-          gltf => {
-            Vessels.vesselModelCache = gltf.scene;
-            Vessels.vesselModelLoading = null;
-            const model = gltf.scene.clone();
-            this.setupVesselModel(model, vesselGroup, notification, scale);
-            resolve(gltf.scene);
-          },
-          undefined,
-          error => {
-            console.error(`Error loading vessel model:`, error);
-            Vessels.vesselModelLoading = null;
-            this.createFallbackVessel(vesselGroup, notification);
-            reject(error);
-          }
-        );
-      });
+    // Create textured box mesh
+    const geometry = new THREE.BoxGeometry(length, height, width);
+
+    // Material array: 0:Right, 1:Left, 2:Top, 3:Bottom, 4:Front, 5:Back
+    // Standard Three.js Box order: px, nx, py, ny, pz, nz
+    // Our ship orientation: Long side is X, Height is Y, Width is Z
+    // Front/Back are sides, Right/Left are ends?
+    // Actually: px/nx are sides (Length), py/ny are Top/Bottom, pz/nz are ends (Width)
+
+    // We want the hull on sides and ends, and deck on top.
+    const hullMat = new THREE.MeshStandardMaterial({
+      map: (Vessels.hullTexture ? Vessels.hullTexture.clone() : null),
+      color: 0x883333, // Rusted iron base color
+      roughness: 0.6,
+      metalness: 0.4
+    });
+    const deckMat = new THREE.MeshStandardMaterial({
+      map: (Vessels.deckTexture ? Vessels.deckTexture.clone() : null),
+      color: 0x777777, // Industrial grey base color
+      roughness: 0.7,
+      metalness: 0.2
+    });
+    const bottomMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+    // Adjust tiling for side textures
+    if (hullMat.map) {
+      hullMat.map.wrapS = THREE.RepeatWrapping;
+      hullMat.map.wrapT = THREE.RepeatWrapping;
+      hullMat.map.repeat.set(length / 20, height / 10);
+      hullMat.map.needsUpdate = true;
+    }
+    if (deckMat.map) {
+      deckMat.map.wrapS = THREE.RepeatWrapping;
+      deckMat.map.wrapT = THREE.RepeatWrapping;
+      deckMat.map.repeat.set(length / 40, width / 20);
+      deckMat.map.needsUpdate = true;
     }
 
+    const materials = [
+      hullMat, // px
+      hullMat, // nx
+      deckMat, // py (top)
+      bottomMat, // ny (bottom)
+      hullMat, // pz
+      hullMat  // nz
+    ];
+
+    const mesh = new THREE.Mesh(geometry, materials);
+    mesh.position.y = height / 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    vesselGroup.add(mesh);
+
+    // Add labels and indicators
+    const labelText = notification.vesselIMO || notification.id || 'Unknown';
+    this.createTextLabel(labelText, vesselGroup, height + 5);
+
     if (notification.id) {
+      this.createStatusIndicator(vesselGroup, notification.id, height + 15);
+
       this.vessels.set(notification.id, vesselGroup);
       this.vesselNotifications.set(notification.id, notification);
 
-      // Restore state from localStorage or set to default
       const savedState = this.loadVesselState(notification.id);
       if (savedState) {
         vesselGroup.position.set(savedState.position.x, savedState.position.y, savedState.position.z);
@@ -160,63 +210,6 @@ export class Vessels {
 
     this.object.add(vesselGroup);
     return vesselGroup;
-  }
-
-  private setupVesselModel(model: THREE.Group, vesselGroup: THREE.Group, notification: NotificationDto, scale: number): void {
-    model.name = 'VesselModel';
-    const box = new THREE.Box3().setFromObject(model);
-    const modelSize = new THREE.Vector3();
-    box.getSize(modelSize);
-    const center = new THREE.Vector3();
-    box.getCenter(center);
-
-    const targetLength = 220;
-    const currentLength = Math.max(modelSize.x, modelSize.y, modelSize.z);
-    const baseScale = targetLength / currentLength;
-    const finalScale = baseScale * scale;
-    model.scale.set(finalScale, finalScale, finalScale);
-    model.position.set(-center.x * finalScale, -center.y * finalScale, -center.z * finalScale);
-
-    model.traverse(child => {
-      if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    vesselGroup.add(model);
-
-    const scaledBox = new THREE.Box3().setFromObject(model);
-    const height = scaledBox.getSize(new THREE.Vector3()).y;
-    const labelText = notification.vesselIMO || notification.id || 'Unknown';
-    this.createTextLabel(labelText, vesselGroup, height + 5);
-    
-    // Create status indicator
-    if (notification.id) {
-      this.createStatusIndicator(vesselGroup, notification.id, height + 15);
-    }
-  }
-
-  private createFallbackVessel(vesselGroup: THREE.Group, notification: NotificationDto): void {
-    const cargoVolume = notification.cargoVolume || 1000;
-    const length = Math.min(200, Math.max(50, cargoVolume / 10));
-    const width = length / 6;
-    const height = width * 0.8;
-
-    const geometry = new THREE.BoxGeometry(length, height, width);
-    const material = new THREE.MeshStandardMaterial({ color: 0x2C3E50 });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = 'FallbackVessel';
-    mesh.position.y = height / 2;
-    vesselGroup.add(mesh);
-
-    const labelText = notification.vesselIMO || notification.id || 'Unknown';
-    this.createTextLabel(labelText, vesselGroup, height + 10);
-    
-    // Create status indicator for fallback vessel
-    if (notification.id) {
-      this.createStatusIndicator(vesselGroup, notification.id, height + 20);
-    }
   }
 
   private getTargetPosition(notification: NotificationDto): THREE.Vector3 {
@@ -251,7 +244,7 @@ export class Vessels {
         this.vesselAnimationState.set(id, state);
         this.updateVesselStatus(id, VesselOperationalStatus.ARRIVING);
       }
-      if (departureTime && now >= departureTime && state === VesselAnimationState.DOCKED) {
+      if (departureTime && now >= departureTime && state === VesselAnimationState.AT_DOCK) {
         state = VesselAnimationState.DEPARTING;
         this.vesselAnimationState.set(id, state);
         this.updateVesselStatus(id, VesselOperationalStatus.DEPARTING);
@@ -271,8 +264,8 @@ export class Vessels {
                 vesselGroup.rotation.y = dockLayout.rotation.y - Math.PI / 2;
               }
             }
-            this.vesselAnimationState.set(id, VesselAnimationState.DOCKED);
-            this.updateVesselStatus(id, VesselOperationalStatus.DOCKED);
+            this.vesselAnimationState.set(id, VesselAnimationState.AT_DOCK);
+            this.updateVesselStatus(id, VesselOperationalStatus.WAITING);
           } else {
             const direction = new THREE.Vector3().subVectors(targetPosition, vesselGroup.position).normalize();
             vesselGroup.position.add(direction.multiplyScalar(this.ANIMATION_SPEED * delta));
@@ -289,35 +282,34 @@ export class Vessels {
             vesselGroup.position.add(direction.multiplyScalar(this.ANIMATION_SPEED * delta));
           }
           break;
-        case VesselAnimationState.DOCKED:
-          // Update operational status based on time in dock
+        case VesselAnimationState.AT_DOCK:
           if (arrivalTime && departureTime) {
             const totalStay = departureTime.getTime() - arrivalTime.getTime();
             const elapsed = now.getTime() - arrivalTime.getTime();
             const progress = elapsed / totalStay;
 
+            // Arriving (polled already) -> Waiting (0-10%) -> Unloading (10-40%) -> Waiting (40-90%) -> Loading (90-100%)
             if (progress < 0.1) {
-              this.updateVesselStatus(id, VesselOperationalStatus.DOCKED);
-            } else if (progress < 0.5) {
+              this.updateVesselStatus(id, VesselOperationalStatus.WAITING);
+            } else if (progress < 0.4) {
               this.updateVesselStatus(id, VesselOperationalStatus.UNLOADING);
             } else if (progress < 0.9) {
-              this.updateVesselStatus(id, VesselOperationalStatus.LOADING);
+              this.updateVesselStatus(id, VesselOperationalStatus.WAITING);
             } else {
-              this.updateVesselStatus(id, VesselOperationalStatus.DOCKED);
+              this.updateVesselStatus(id, VesselOperationalStatus.LOADING);
             }
           }
           break;
       }
     });
 
-    // Update status indicator animations
     this.updateStatusIndicators(delta);
   }
 
   public getOccupiedDocks(): Set<string> {
     const occupiedDocks = new Set<string>();
     this.vesselAnimationState.forEach((state, notificationId) => {
-      if (state === VesselAnimationState.DOCKED) {
+      if (state === VesselAnimationState.AT_DOCK) {
         const notification = this.vesselNotifications.get(notificationId);
         if (notification && notification.assignedDock) {
           occupiedDocks.add(notification.assignedDock);
@@ -374,72 +366,50 @@ export class Vessels {
     parent.add(sprite);
   }
 
-  /**
-   * Create a visual status indicator for a vessel
-   */
   private createStatusIndicator(parent: THREE.Group, notificationId: string, height: number): void {
-    // Create a glowing sphere as status indicator
     const geometry = new THREE.SphereGeometry(3, 16, 16);
     const material = new THREE.MeshStandardMaterial({
-      color: 0xffa500, // Default orange (waiting)
+      color: 0xffa500,
       emissive: 0xffa500,
       emissiveIntensity: 0.8,
       transparent: true,
       opacity: 0.9
     });
-    
+
     const indicator = new THREE.Mesh(geometry, material);
-    indicator.position.set(0, height + 10, 0);
+    indicator.position.set(0, 40, 0); // Above the ship, high enough to clear labels
     indicator.name = 'StatusIndicator';
-    
-    // Add pulsing animation data
     indicator.userData['pulsePhase'] = Math.random() * Math.PI * 2;
-    
+
     parent.add(indicator);
     this.statusIndicators.set(notificationId, indicator);
-
-    // Initialize with WAITING status
     this.vesselOperationalStatus.set(notificationId, VesselOperationalStatus.WAITING);
   }
 
-  /**
-   * Update vessel operational status and visual indicator
-   */
   public updateVesselStatus(notificationId: string, status: VesselOperationalStatus): void {
     const indicator = this.statusIndicators.get(notificationId);
     if (!indicator || !indicator.material) return;
-
     const config = VESSEL_STATUS_CONFIGS[status];
     const material = indicator.material as THREE.MeshStandardMaterial;
-    
     material.color.setHex(config.color);
     material.emissive.setHex(config.color);
-    
     this.vesselOperationalStatus.set(notificationId, status);
+
+    // Also update the tooltip status if this vessel is being hovered/selected
+    // (This will be handled by the update loop in port-scene.ts)
   }
 
-  /**
-   * Get current operational status of a vessel
-   */
   public getVesselStatus(notificationId: string): VesselOperationalStatus | undefined {
     return this.vesselOperationalStatus.get(notificationId);
   }
 
-  /**
-   * Update status indicators with pulsing animation
-   */
   private updateStatusIndicators(delta: number): void {
-    this.statusIndicators.forEach((indicator, notificationId) => {
+    this.statusIndicators.forEach((indicator) => {
       if (!indicator.material) return;
-      
       const material = indicator.material as THREE.MeshStandardMaterial;
       const phase = indicator.userData['pulsePhase'] || 0;
-      
-      // Pulsing effect
       const pulse = Math.sin(phase + Date.now() * 0.003) * 0.3 + 0.7;
       material.emissiveIntensity = pulse;
-      
-      // Gentle rotation
       indicator.rotation.y += delta * 0.5;
     });
   }
