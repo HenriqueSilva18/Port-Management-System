@@ -16,6 +16,7 @@ using DataModel.Configuration.Qualification;
 using DataModel.Model.Qualification;
 using DataModel.Model.HumanResource;
 using DataModel.Model.Visualization;
+using DataModel.Model.ComplementaryTaskCategory;
 // using DataModel.Model.PrivacyPolicy;
 
 
@@ -56,6 +57,9 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
     public virtual DbSet<PhysicalResourceRequiredStaffDataModel> PhysicalResourceRequiredStaff { get; set; }
     public virtual DbSet<ResourceStatusHistoryDataModel> ResourceStatusHistories { get; set; }
     public virtual DbSet<TextureDataModel> Textures { get; set; }
+    
+    // Complementary Task Categories (US 4.1.14)
+    public virtual DbSet<ComplementaryTaskCategoryDataModel> ComplementaryTaskCategories { get; set; }
     
     // Privacy Policy
     // public virtual DbSet<PrivacyPolicyDataModel> PrivacyPolicies { get; set; }
@@ -225,6 +229,27 @@ public class PiraeusPortContext : DbContext, IPiraeusPortContext
 
             entity.Property(e => e.Status)
                 .HasConversion<string>();
+        });
+
+        // Complementary Task Categories (US 4.1.14)
+        modelBuilder.Entity<ComplementaryTaskCategoryDataModel>(entity =>
+        {
+            entity.ToTable("ComplementaryTaskCategories");
+            entity.HasKey(e => e.Code);
+            entity.Property(e => e.Code).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.Name).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.DefaultDurationMinutes);
+
+            // Seed data with example categories
+            entity.HasData(
+                new ComplementaryTaskCategoryDataModel { Code = "CTC001", Name = "Onboard Security Check", Description = "Security inspection of vessel and cargo areas", DefaultDurationMinutes = 60 },
+                new ComplementaryTaskCategoryDataModel { Code = "CTC002", Name = "Customs Inspection", Description = "Official customs verification and documentation check", DefaultDurationMinutes = 120 },
+                new ComplementaryTaskCategoryDataModel { Code = "CTC003", Name = "Hull Repair", Description = "Maintenance and repair of vessel hull", DefaultDurationMinutes = 240 },
+                new ComplementaryTaskCategoryDataModel { Code = "CTC004", Name = "Equipment Calibration", Description = "Calibration of navigation and safety equipment", DefaultDurationMinutes = 90 },
+                new ComplementaryTaskCategoryDataModel { Code = "CTC005", Name = "Deck Cleaning", Description = "Cleaning and maintenance of deck areas", DefaultDurationMinutes = 45 },
+                new ComplementaryTaskCategoryDataModel { Code = "CTC006", Name = "Waste Removal", Description = "Collection and disposal of vessel waste", DefaultDurationMinutes = 30 }
+            );
         });
 
         /*

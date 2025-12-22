@@ -13,6 +13,7 @@ using Application.Services.Resource;
 using Application.Services.User;
 using Application.Services.Email;
 using Application.Services.Visualization;
+using Application.Services.ComplementaryTaskCategory;
 // using Application.Services.PrivacyPolicy;
 
 
@@ -29,6 +30,7 @@ using DataModel.Repository.VisitNotification;
 using DataModel.Repository.HumanResource;
 using DataModel.Repository.Qualification;
 using DataModel.Repository.Resource;
+using DataModel.Repository.ComplementaryTaskCategory;
 // using DataModel.Repository.PrivacyPolicy;
 
 
@@ -53,6 +55,7 @@ using Domain.Factory.VisitNotification;
 using Domain.Factory.HumanResource;
 using Domain.Factory.Qualification;
 using Domain.Factory.Resource;
+using Domain.Factory.ComplementaryTaskCategory;
 using Domain.IRepository;
 using Domain.IRepository.Dock;
 using Domain.IRepository.StorageArea;
@@ -63,6 +66,7 @@ using Domain.IRepository.VisitNotification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.Qualification;
 using Domain.IRepository.Resource;
+using Domain.IRepository.ComplementaryTaskCategory;
 // using Domain.IRepository.PrivacyPolicy;
 
 
@@ -227,6 +231,11 @@ builder.Services.AddScoped<ITextureService, TextureService>();
 // builder.Services.AddScoped<IComplementaryTaskRepository, ComplementaryTaskRepository>();
 // builder.Services.AddScoped<IComplementaryTaskService, ComplementaryTaskService>();
 
+// Complementary Task Categories (US 4.1.14) - Moved to OEM Backend
+// builder.Services.AddScoped<IComplementaryTaskCategoryRepository, ComplementaryTaskCategoryRepository>();
+// builder.Services.AddScoped<IComplementaryTaskCategoryFactory, ComplementaryTaskCategoryFactory>();
+// builder.Services.AddScoped<IComplementaryTaskCategoryService, ComplementaryTaskCategoryService>();
+
 
 // Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();
@@ -273,6 +282,9 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("RequireRole_ADMIN_PORT_AUTHORITY_OFFICER",
         policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "PORT_AUTHORITY_OFFICER")));
+
+    options.AddPolicy("RequireRole_ADMIN_PORT_OPERATIONS_SUPERVISOR",
+        policy => policy.Requirements.Add(new RoleRequirement("ADMIN", "PORT_OPERATIONS_SUPERVISOR")));
 });
 
 // ============================================

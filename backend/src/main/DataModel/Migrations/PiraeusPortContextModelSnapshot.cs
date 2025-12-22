@@ -128,6 +128,7 @@ namespace DataModel.Migrations
                         });
                 });
 
+
             modelBuilder.Entity("DataModel.Model.ComplementaryTask.ComplementaryTaskDataModel", b =>
                 {
                     b.Property<string>("Id")

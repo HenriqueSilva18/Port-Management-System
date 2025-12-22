@@ -25,6 +25,7 @@ export const routes: Routes = [
 						'PORT_AUTHORITY_OFFICER',
 						'LOGISTICS_OPERATOR',
 						'SHIPPING_AGENT_REPRESENTATIVE',
+						'PORT_OPERATIONS_SUPERVISOR',
 						'TESTER'
 					]
 				}
@@ -319,6 +320,16 @@ export const routes: Routes = [
 						.then(m => m.ManageIncidentTypesComponent),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
+			// --- TASK CATEGORIES (US 4.1.14) ---
+			{
+				path: 'task-categories',
+				loadComponent: () =>
+					import('./features/task-categories/manage-task-categories.component')
+						.then(m => m.ManageTaskCategoriesComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'PORT_OPERATIONS_SUPERVISOR', 'TESTER'] }
 			},
 
 			// --- COMPLEMENTARY TASKS (US 4.1.15) ---

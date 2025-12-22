@@ -12,7 +12,7 @@ export class TaskCategoryService {
   constructor(
     private readonly taskCategoryRepo: TaskCategoryRepository,
     private readonly logger: Logger
-  ) {}
+  ) { }
 
   /**
    * Create a new task category
@@ -29,17 +29,17 @@ export class TaskCategoryService {
         id,
         name: dto.name,
         description: dto.description || '',
-        type: dto.type,
+        defaultDurationMinutes: dto.defaultDurationMinutes ?? undefined,
         createdAt: new Date()
       });
 
       this.logger.info('Task category created successfully', { id: savedCategory.id });
 
       return {
-        id: savedCategory.id,
+        code: savedCategory.id,
         name: savedCategory.name,
         description: savedCategory.description || '',
-        type: savedCategory.type as any,
+        defaultDurationMinutes: savedCategory.defaultDurationMinutes ?? null,
         createdAt: savedCategory.createdAt.toISOString()
       };
     } catch (error) {
@@ -62,10 +62,10 @@ export class TaskCategoryService {
       }
 
       return {
-        id: taskCategory.id,
+        code: taskCategory.id,
         name: taskCategory.name,
         description: taskCategory.description || '',
-        type: taskCategory.type as any,
+        defaultDurationMinutes: taskCategory.defaultDurationMinutes ?? null,
         createdAt: taskCategory.createdAt.toISOString()
       };
     } catch (error) {
@@ -83,10 +83,10 @@ export class TaskCategoryService {
     try {
       const taskCategories = await this.taskCategoryRepo.findAll();
       return taskCategories.map(category => ({
-        id: category.id,
+        code: category.id,
         name: category.name,
         description: category.description || '',
-        type: category.type as any,
+        defaultDurationMinutes: category.defaultDurationMinutes ?? null,
         createdAt: category.createdAt.toISOString()
       }));
     } catch (error) {
@@ -113,21 +113,36 @@ export class TaskCategoryService {
         id: existingCategory.id,
         name: dto.name || existingCategory.name,
         description: dto.description !== undefined ? dto.description : existingCategory.description,
-        type: dto.type || existingCategory.type,
+        defaultDurationMinutes: dto.defaultDurationMinutes !== undefined ? (dto.defaultDurationMinutes ?? undefined) : existingCategory.defaultDurationMinutes,
         createdAt: existingCategory.createdAt
       });
 
       this.logger.info('Task category updated successfully', { id });
 
       return {
-        id: updatedCategory.id,
+        code: updatedCategory.id,
         name: updatedCategory.name,
         description: updatedCategory.description || '',
-        type: updatedCategory.type as any,
+        defaultDurationMinutes: updatedCategory.defaultDurationMinutes ?? null,
         createdAt: updatedCategory.createdAt.toISOString()
       };
     } catch (error) {
       this.logger.error('Error updating task category', error as Error, { id, dto });
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a task category
+   */
+  async deleteTaskCategory(id: string): Promise<void> {
+    this.logger.info('Deleting task category', { id });
+
+    try {
+      await this.taskCategoryRepo.delete(id);
+      this.logger.info('Task category deleted successfully', { id });
+    } catch (error) {
+      this.logger.error('Error deleting task category', error as Error, { id });
       throw error;
     }
   }
@@ -142,3 +157,4 @@ export class TaskCategoryService {
     return `TCAT${nextNumber.toString().padStart(4, '0')}`;
   }
 }
+

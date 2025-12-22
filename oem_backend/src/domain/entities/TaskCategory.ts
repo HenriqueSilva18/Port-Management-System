@@ -1,39 +1,29 @@
 import { ValidationError } from '../../shared/errors';
 
 /**
- * Task type enum
- */
-export enum TaskType {
-  INSPECTION = 'INSPECTION',
-  MAINTENANCE = 'MAINTENANCE',
-  CLEANING = 'CLEANING',
-  SECURITY = 'SECURITY',
-  OTHER = 'OTHER'
-}
-
-/**
  * Task Category Entity
  * Represents a classification of complementary tasks
  * Domain entity with business logic - framework independent
+ * US 4.1.14 - Complementary Task Categories
  */
 export class TaskCategory {
   private id: string;
   private name: string;
   private description: string;
-  private type: TaskType;
+  private defaultDurationMinutes?: number;
   private createdAt: Date;
 
   constructor(props: {
     id: string;
     name: string;
     description: string;
-    type: TaskType;
+    defaultDurationMinutes?: number;
     createdAt?: Date;
   }) {
     this.id = props.id;
     this.name = props.name;
     this.description = props.description;
-    this.type = props.type;
+    this.defaultDurationMinutes = props.defaultDurationMinutes;
     this.createdAt = props.createdAt || new Date();
 
     this.validate();
@@ -47,10 +37,10 @@ export class TaskCategory {
       throw new ValidationError('id', 'Task category ID is required');
     }
 
-    // Validate ID format: TCAT followed by 4 digits
-    const pattern = /^TCAT\d{4}$/;
+    // Validate ID format: TCAT or CTC followed by digits
+    const pattern = /^(TCAT|CTC)\d{3,4}$/;
     if (!pattern.test(this.id)) {
-      throw new ValidationError('id', 'Task category ID must follow format TCAT0001');
+      throw new ValidationError('id', 'Task category ID must follow format TCAT0001 or CTC001');
     }
 
     if (!this.name || this.name.trim().length === 0) {
@@ -65,8 +55,8 @@ export class TaskCategory {
       throw new ValidationError('description', 'Description cannot exceed 500 characters');
     }
 
-    if (!Object.values(TaskType).includes(this.type)) {
-      throw new ValidationError('type', `Type must be one of: ${Object.values(TaskType).join(', ')}`);
+    if (this.defaultDurationMinutes !== undefined && this.defaultDurationMinutes < 1) {
+      throw new ValidationError('defaultDurationMinutes', 'Default duration must be at least 1 minute');
     }
   }
 
@@ -83,8 +73,8 @@ export class TaskCategory {
     return this.description;
   }
 
-  getType(): TaskType {
-    return this.type;
+  getDefaultDurationMinutes(): number | undefined {
+    return this.defaultDurationMinutes;
   }
 
   getCreatedAt(): Date {
