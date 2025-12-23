@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { injectable, inject } from 'inversify';
 import { AuthenticatedRequest } from '../../infrastructure/auth/JwtMiddleware';
 import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
 import { AuditEventType } from '../../domain/entities/AuditLog';
@@ -10,10 +11,11 @@ import logger from '../../shared/logger/logger';
  * Provides endpoints for querying audit logs.
  * Access restricted to ADMIN and AUDITOR roles.
  */
+@injectable()
 export class AuditLogController {
   constructor(
-    private auditLogRepo: AuditLogRepository
-  ) { }
+    @inject('AuditLogRepository') private auditLogRepo: AuditLogRepository
+  ) {}
 
   /**
    * Get own audit logs
