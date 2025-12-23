@@ -79,6 +79,14 @@ jobs:
           # {
             echo ">>> Starting Backend Deployment..."
           
+            echo ">>> Cleaning old source files on remote..."
+            sshpass -p "$SSH_PASSWORD" ssh -p 10926 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'CLEANEOF'
+              # Remove old source directories to ensure deleted files don't persist
+              cd /root/PiraeusPort/src/main
+              rm -rf Domain DataModel Application WebApi
+              rm -rf Domain.Tests Application.Tests WebApi.IntegrationTests
+            CLEANEOF
+          
             echo ">>> Copying files..."
             sshpass -p "$SSH_PASSWORD" scp -P 10926 -o StrictHostKeyChecking=no -r backend/src/main/* root@vsgate-ssh.dei.isep.ipp.pt:/root/PiraeusPort/src/main/
           
