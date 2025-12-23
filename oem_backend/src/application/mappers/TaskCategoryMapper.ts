@@ -1,16 +1,13 @@
 /**
  * Mapper for Task Category
  * Converts between domain entities and DTOs
+ * Updated for US 4.1.14 - removed TaskType, added defaultDurationMinutes
  */
 
-import {
-  TaskCategory,
-  TaskType
-} from '../../domain/entities/TaskCategory';
+import { TaskCategory } from '../../domain/entities/TaskCategory';
 import {
   TaskCategoryDTO,
-  CreateTaskCategoryDTO,
-  TaskTypeDTO
+  CreateTaskCategoryDTO
 } from '../dtos/TaskCategoryDTO';
 
 export class TaskCategoryMapper {
@@ -19,10 +16,10 @@ export class TaskCategoryMapper {
    */
   static toDTO(entity: TaskCategory): TaskCategoryDTO {
     return {
-      id: entity.getId(),
+      code: entity.getId(),
       name: entity.getName(),
       description: entity.getDescription(),
-      type: this.taskTypeToDTO(entity.getType()),
+      defaultDurationMinutes: entity.getDefaultDurationMinutes() ?? null,
       createdAt: entity.getCreatedAt().toISOString()
     };
   }
@@ -30,27 +27,13 @@ export class TaskCategoryMapper {
   /**
    * Convert DTO to domain entity
    */
-  static toDomain(dto: CreateTaskCategoryDTO): TaskCategory {
+  static toDomain(dto: CreateTaskCategoryDTO & { id: string }): TaskCategory {
     return new TaskCategory({
       id: dto.id,
       name: dto.name,
-      description: dto.description,
-      type: this.taskTypeToDomain(dto.type)
+      description: dto.description || '',
+      defaultDurationMinutes: dto.defaultDurationMinutes ?? undefined
     });
-  }
-
-  /**
-   * Convert TaskType to DTO
-   */
-  private static taskTypeToDTO(type: TaskType): TaskTypeDTO {
-    return type as unknown as TaskTypeDTO;
-  }
-
-  /**
-   * Convert TaskTypeDTO to domain enum
-   */
-  private static taskTypeToDomain(type: TaskTypeDTO): TaskType {
-    return type as unknown as TaskType;
   }
 
   /**
@@ -60,3 +43,4 @@ export class TaskCategoryMapper {
     return entities.map(entity => this.toDTO(entity));
   }
 }
+

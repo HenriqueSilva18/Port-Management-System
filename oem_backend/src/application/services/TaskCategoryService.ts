@@ -109,11 +109,16 @@ export class TaskCategoryService {
       }
 
       // Update with new values
+      // Treat 0 as clearing the duration (null/undefined)
+      const newDuration = dto.defaultDurationMinutes !== undefined
+        ? (dto.defaultDurationMinutes === 0 || dto.defaultDurationMinutes === null ? undefined : dto.defaultDurationMinutes)
+        : existingCategory.defaultDurationMinutes;
+
       const updatedCategory = await this.taskCategoryRepo.update({
         id: existingCategory.id,
         name: dto.name || existingCategory.name,
         description: dto.description !== undefined ? dto.description : existingCategory.description,
-        defaultDurationMinutes: dto.defaultDurationMinutes !== undefined ? (dto.defaultDurationMinutes ?? undefined) : existingCategory.defaultDurationMinutes,
+        defaultDurationMinutes: newDuration,
         createdAt: existingCategory.createdAt
       });
 

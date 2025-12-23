@@ -59,9 +59,9 @@
             <div class="grid grid-cols-4 items-center gap-4">
               <label class="text-right text-sm font-medium">{{ t.translate('default_duration') }}</label>
               <div class="col-span-3 flex items-center gap-2">
-                <input type="number" min="1"
+                <input type="number" min="0"
                   class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  [ngModel]="formDefaultDuration()" (ngModelChange)="formDefaultDuration.set($event)"
+                  [ngModel]="formDefaultDuration()" (ngModelChange)="formDefaultDuration.set($event || null)"
                   [placeholder]="t.translate('duration_in_minutes')" />
                 <span class="text-sm text-muted-foreground whitespace-nowrap">{{ t.translate('minutes') }}</span>
               </div>
@@ -225,9 +225,9 @@
                     <div class="grid grid-cols-4 items-center gap-4">
                       <label class="text-right text-sm font-medium">{{ t.translate('default_duration') }}</label>
                       <div class="col-span-3 flex items-center gap-2">
-                        <input type="number" min="1"
+                        <input type="number" min="0"
                           class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          [ngModel]="formDefaultDuration()" (ngModelChange)="formDefaultDuration.set($event)" />
+                          [ngModel]="formDefaultDuration()" (ngModelChange)="formDefaultDuration.set($event || null)" />
                         <span class="text-sm text-muted-foreground whitespace-nowrap">{{ t.translate('minutes') }}</span>
                       </div>
                     </div>

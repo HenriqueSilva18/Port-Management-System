@@ -22,8 +22,8 @@ const createTaskCategorySchema = Joi.object({
 
 const updateTaskCategorySchema = Joi.object({
   name: Joi.string().max(100).optional(),
-  description: Joi.string().max(500).optional(),
-  defaultDurationMinutes: Joi.number().integer().min(1).optional().allow(null)
+  description: Joi.string().max(500).optional().allow(''),
+  defaultDurationMinutes: Joi.number().integer().min(1).optional().allow(null, 0)
 }).min(1); // At least one field must be provided
 
 const idParamSchema = Joi.object({
