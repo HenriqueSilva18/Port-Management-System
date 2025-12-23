@@ -8,7 +8,6 @@ using Domain.IRepository.Qualification;
 using Domain.IRepository.HumanResource;
 using Domain.IRepository.ShippingAgent;
 // using Domain.IRepository.PrivacyPolicy;
-// using Domain.IRepository.ComplementaryTask;
 
 
 namespace DataModel.UnitOfWork;
@@ -36,7 +35,6 @@ public interface IUnitOfWork : IDisposable
     // Privacy Policy repositories (US 4.5.1)
     // IPrivacyPolicyRepository PrivacyPolicies { get; }
     // IUserPolicyAcceptanceRepository UserPolicyAcceptances { get; }
-    // IComplementaryTaskRepository ComplementaryTasks { get; }
  
     
     

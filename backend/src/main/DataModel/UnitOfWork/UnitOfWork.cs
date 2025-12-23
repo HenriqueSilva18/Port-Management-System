@@ -43,7 +43,6 @@ namespace DataModel.UnitOfWork
         // Privacy Policy repositories (US 4.5.1)
         // public IPrivacyPolicyRepository PrivacyPolicies { get; private set; }
         // public IUserPolicyAcceptanceRepository UserPolicyAcceptances { get; private set; }
-    // public IComplementaryTaskRepository ComplementaryTasks { get; private set; }
 
         public UnitOfWork(
             PiraeusPortContext context,
@@ -62,8 +61,7 @@ namespace DataModel.UnitOfWork
             IRepresentativeRepository representativeRepository,
             IVesselRecordRepository vesselRecordRepository)
             // IPrivacyPolicyRepository privacyPolicyRepository,
-            // IUserPolicyAcceptanceRepository userPolicyAcceptanceRepository,
-            // IComplementaryTaskRepository complementaryTaskRepository)
+            // IUserPolicyAcceptanceRepository userPolicyAcceptanceRepository)
         {
             _context = context;
             
@@ -84,7 +82,6 @@ namespace DataModel.UnitOfWork
             VesselRecordRepository = vesselRecordRepository;
             // PrivacyPolicies = privacyPolicyRepository;
             // UserPolicyAcceptances = userPolicyAcceptanceRepository;
-            // ComplementaryTasks = complementaryTaskRepository;
         }
 
         public async Task<int> CompleteAsync()

@@ -4,24 +4,12 @@
  */
 
 /**
- * Task type enum DTO
- */
-export enum TaskTypeDTO {
-  INSPECTION = 'INSPECTION',
-  MAINTENANCE = 'MAINTENANCE',
-  CLEANING = 'CLEANING',
-  SECURITY = 'SECURITY',
-  OTHER = 'OTHER'
-}
-
-/**
  * DTO for creating a new task category
  */
 export interface CreateTaskCategoryDTO {
-  id: string; // TCAT0001 format
   name: string;
-  description: string;
-  type: TaskTypeDTO;
+  description?: string;
+  defaultDurationMinutes?: number | null;
 }
 
 /**
@@ -30,17 +18,17 @@ export interface CreateTaskCategoryDTO {
 export interface UpdateTaskCategoryDTO {
   name?: string;
   description?: string;
-  type?: TaskTypeDTO;
+  defaultDurationMinutes?: number | null;
 }
 
 /**
  * Complete task category DTO (response)
  */
 export interface TaskCategoryDTO {
-  id: string;
+  code: string;
   name: string;
   description: string;
-  type: TaskTypeDTO;
+  defaultDurationMinutes: number | null;
   createdAt: string; // ISO 8601 date string
 }
 
@@ -48,7 +36,6 @@ export interface TaskCategoryDTO {
  * Filters for listing task categories
  */
 export interface TaskCategoryFilters {
-  type?: TaskTypeDTO;
   name?: string; // partial match
 }
 

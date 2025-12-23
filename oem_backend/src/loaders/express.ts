@@ -9,6 +9,8 @@ import routes from '../api';
 import { swaggerSpec, swaggerUiOptions, getBaseUrl, KEYCLOAK_CLIENT_ID, KEYCLOAK_SCOPE } from '../api/swagger/swagger.config';
 import { requestLogger } from '../api/middlewares/requestLogger';
 import { errorHandler } from '../api/middlewares/errorHandler';
+import { auditLoggerMiddleware } from '../api/middlewares/auditLogger';
+import { AuditLogRepository } from '../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
 import logger from '../shared/logger/logger';
 
 export default async ({ app }: { app: express.Application }) => {
@@ -36,6 +38,10 @@ export default async ({ app }: { app: express.Application }) => {
     app.use(bodyParser.json());
     app.use(bodyParser.urlencoded({ extended: true }));
     app.use(requestLogger);
+
+    // Audit logging middleware - logs all access attempts for GDPR compliance
+    const auditLogRepo = new AuditLogRepository();
+    app.use(auditLoggerMiddleware(auditLogRepo));
 
     // ==================== SWAGGER AUTH ====================
 

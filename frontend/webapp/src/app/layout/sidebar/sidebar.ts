@@ -46,7 +46,7 @@ export class Sidebar {
 		},
 		{
 			label: 'operations',
-			roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'],
+			roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'PORT_AUTHORITY_OFFICER', 'PORT_OPERATIONS_SUPERVISOR', 'TESTER'],
 			children: [
 				{ label: 'resources', route: '/resources', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'qualifications', route: '/qualifications', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
@@ -55,7 +55,8 @@ export class Sidebar {
 				{ label: 'scheduling', route: '/scheduling', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'vve_search', route: '/vve-search', roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
 				{ label: 'incident_types', route: '/incident-types', roles: ['PORT_AUTHORITY_OFFICER', 'ADMIN', 'TESTER'] },
-				{ label: 'incidents_management', route: '/incidents', roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+				{ label: 'incidents_management', route: '/incidents', roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
+				{ label: 'task_categories', route: '/task-categories', roles: ['ADMIN', 'PORT_OPERATIONS_SUPERVISOR', 'TESTER'] }
 			]
 		},
 		{
@@ -84,7 +85,7 @@ export class Sidebar {
 		{
 			label: 'privacy_policy',
 			route: '/privacy-policy',
-			roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'TESTER']
+			roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'PORT_OPERATIONS_SUPERVISOR', 'TESTER']
 		}
 	];
 

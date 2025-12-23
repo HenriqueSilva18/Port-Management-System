@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { Container } from 'inversify';
 import { AuditLogController } from '../controllers/AuditLogController';
+import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
 import { jwtAuthMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
 
@@ -17,9 +17,12 @@ import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
  * - GET /api/audit-logs/statistics - Get statistics (ADMIN, AUDITOR)
  * - GET /api/audit-logs/resource/:resourceType/:resourceId - Get logs by resource (ADMIN, AUDITOR)
  */
-export default (container: Container): Router => {
-  const router = Router();
-  const controller = container.get<AuditLogController>(AuditLogController);
+export default (app: Router) => {
+  const route = Router();
+
+  // Initialize dependencies (same pattern as other routes)
+  const auditLogRepo = new AuditLogRepository();
+  const controller = new AuditLogController(auditLogRepo);
 
   /**
    * @swagger
@@ -43,7 +46,7 @@ export default (container: Container): Router => {
    *       401:
    *         description: Unauthorized
    */
-  router.get(
+  route.get(
     '/me',
     jwtAuthMiddleware,
     (req, res) => controller.getOwnLogs(req, res)
@@ -75,7 +78,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden - Insufficient permissions
    */
-  router.get(
+  route.get(
     '/',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -108,7 +111,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/user/:userId',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -141,7 +144,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/failed',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -169,7 +172,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/statistics',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -207,12 +210,12 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/resource/:resourceType/:resourceId',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
     (req, res) => controller.getLogsByResource(req, res)
   );
 
-  return router;
+  app.use('/audit-logs', route);
 };
