@@ -85,7 +85,13 @@ format_schedule_item(RawItem, FormattedItem) :-
 % Converts the raw aggregated data into a list of tasks.
 % Each task represents a single loading/unloading operation for a vessel.
 prepare_tasks(AggregatedData, Tasks) :-
-    Vessels = AggregatedData.approvedVessels,
+    % Support both 'notifications' and 'approvedVessels' keys for backwards compatibility
+    (   get_dict(notifications, AggregatedData, Vessels)
+    ->  true
+    ;   get_dict(approvedVessels, AggregatedData, Vessels)
+    ->  true
+    ;   Vessels = []
+    ),
     
     % Debug: Print the number of vessels
     length(Vessels, NumVessels),
@@ -94,21 +100,33 @@ prepare_tasks(AggregatedData, Tasks) :-
     findall(Task, 
             (   member(Vessel, Vessels),
                 
-                % Create Unload Task if needed
-                (   Vessel.containersUnload > 0
-                ->  OperationType = 1, % Unload
-                    ContainerCount = Vessel.containersUnload,
+                % Check which data format we have
+                (   get_dict(containersUnload, Vessel, _)
+                ->  % Old format with containersUnload/containersLoad
+                    (   Vessel.containersUnload > 0
+                    ->  OperationType = 1, % Unload
+                        ContainerCount = Vessel.containersUnload,
+                        create_task(Vessel, OperationType, ContainerCount, Task)
+                    ;   fail
+                    )
+                ;   get_dict(cargoVolume, Vessel, CargoVol)
+                ->  % New format with cargoVolume and cargoType
+                    CargoVol > 0,
+                    (   get_dict(cargoType, Vessel, CargoType)
+                    ->  OperationType = CargoType  % 1=Unload, 2=Load
+                    ;   OperationType = 1  % Default to Unload
+                    ),
+                    ContainerCount = CargoVol,
                     create_task(Vessel, OperationType, ContainerCount, Task)
                 ;   fail
                 )
             ;   member(Vessel, Vessels),
-                % Create Load Task if needed
-                (   Vessel.containersLoad > 0
-                ->  OperationType = 2, % Load
-                    ContainerCount = Vessel.containersLoad,
-                    create_task(Vessel, OperationType, ContainerCount, Task)
-                ;   fail
-                )
+                % Load task for old format
+                get_dict(containersLoad, Vessel, LoadCount),
+                LoadCount > 0,
+                OperationType = 2, % Load
+                ContainerCount = LoadCount,
+                create_task(Vessel, OperationType, ContainerCount, Task)
             ),
             Tasks),
     
@@ -121,8 +139,10 @@ create_task(Vessel, OperationType, ContainerCount, Task) :-
     RoundedHours is round(ContainerCount / 30),
     (RoundedHours < 1, ContainerCount > 0 -> DurationMinutes = 60 ; DurationMinutes is RoundedHours * 60),
     
-    % Parse date/time strings
-    (   (get_dict(hoursArrival, Vessel, ArrivalStr), parse_iso_datetime(ArrivalStr, ArrivalTime))
+    % Parse date/time strings - support both 'expectedArrival' and 'hoursArrival'
+    (   (get_dict(expectedArrival, Vessel, ArrivalStr), parse_iso_datetime(ArrivalStr, ArrivalTime))
+    ->  true
+    ;   (get_dict(hoursArrival, Vessel, ArrivalStr2), parse_iso_datetime(ArrivalStr2, ArrivalTime))
     ->  true
     ;   ArrivalTime = 0
     ),
@@ -177,8 +197,21 @@ compare_tasks_by_departure(Result, Task1, Task2) :-
 % Initializes the resource availability state.
 % This will include docks, cranes, and staff, with their operational windows.
 prepare_resources(AggregatedData, Resources) :-
-    Cranes = AggregatedData.availableCranes,
-    Staff = AggregatedData.availableStaff,
+    % Support both 'cranes' and 'availableCranes' keys
+    (   get_dict(cranes, AggregatedData, Cranes)
+    ->  true
+    ;   get_dict(availableCranes, AggregatedData, Cranes)
+    ->  true
+    ;   Cranes = []
+    ),
+    
+    % Support both 'staff' and 'availableStaff' keys
+    (   get_dict(staff, AggregatedData, Staff)
+    ->  true
+    ;   get_dict(availableStaff, AggregatedData, Staff)
+    ->  true
+    ;   Staff = []
+    ),
     
     % For now, assume all docks are available. We'll need to extract actual dock IDs.
     % This is a placeholder for a more sophisticated dock management.
@@ -251,7 +284,8 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     
     % Try to find a valid crane and staff assignment
     member(SelectedCrane, AvailableCranes),
-    format(user_error, '[DEBUG] find_best_slot: Selected crane ~w~n', [SelectedCrane.id]),
+    get_resource_id(SelectedCrane, SelectedCraneId),
+    format(user_error, '[DEBUG] find_best_slot: Selected crane ~w~n', [SelectedCraneId]),
     
     % Get staff that work on this day
     Staff = CurrentResources.staff,
@@ -298,19 +332,31 @@ find_best_slot(Task, CurrentResources, ScheduledTask, UpdatedResources) :-
     
     % Create the scheduled task with assigned resources
     ScheduledTask = Task.put(_{
-        assignedCrane: SelectedCrane.id,
+        assignedCrane: SelectedCraneId,
         assignedStaff: AssignedStaffList,
         scheduledStart: StartTime,
         scheduledEnd: EndTime
     }),
     
     % Update resources to mark crane and staff as busy during this time slot
-    update_resource_availability(CurrentResources, SelectedCrane.id, AssignedStaffList,
+    update_resource_availability(CurrentResources, SelectedCraneId, AssignedStaffList,
                                  StartTime, EndTime, UpdatedResources).
 
 % ============================================
 % Resource Availability Helpers
 % ============================================
+
+% get_resource_id(+Resource, -Id)
+% Gets the ID of a resource, supporting both 'code' and 'id' fields
+get_resource_id(Resource, Id) :-
+    (   get_dict(code, Resource, Id)
+    ->  true
+    ;   get_dict(id, Resource, Id)
+    ->  true
+    ;   get_dict(mecanographicNumber, Resource, Id)  % For staff
+    ->  true
+    ;   Id = unknown
+    ).
 
 % crane_available_on_day(+Crane, +DayOfWeek)
 % Checks if a crane has operational windows on the given day
@@ -371,8 +417,9 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
     ),
     
     % Check if crane is available at this time (not busy with another task)
+    get_resource_id(Crane, CraneId),
     (   get_dict(busySlots, Resources, BusySlots)
-    ->  crane_free_at_time(Crane.id, CandidateStart, Task.duration, BusySlots, ActualStart)
+    ->  crane_free_at_time(CraneId, CandidateStart, Task.duration, BusySlots, ActualStart)
     ;   ActualStart = CandidateStart
     ),
     
@@ -389,9 +436,9 @@ find_earliest_start_time(Task, Crane, AvailableStaff, Resources, _DayOfWeek,
         fail  % Can't fit in this window
     ),
     
-    % Assign staff (simplified - just take first available)
     (   AvailableStaff = [FirstStaff | _]
-    ->  AssignedStaffList = [FirstStaff.id]
+    ->  get_resource_id(FirstStaff, FirstStaffId),
+        AssignedStaffList = [FirstStaffId]
     ;   AssignedStaffList = []
     ).
 

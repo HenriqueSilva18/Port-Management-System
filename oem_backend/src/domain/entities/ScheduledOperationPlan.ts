@@ -5,7 +5,7 @@ import { PlannedOperation } from './OperationPlan';
 /**
  * Algorithm types available for scheduling
  */
-export type AlgorithmType = 'simple' | 'optimal';
+export type AlgorithmType = 'simple' | 'optimal' | 'heuristic' | 'genetic';
 
 /**
  * Metadata for a scheduled operation plan
@@ -85,7 +85,7 @@ export class ScheduledOperationPlan {
             throw new ValidationError('metadata.authorId', 'Author ID is required');
         }
 
-        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal'];
+        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal', 'heuristic', 'genetic'];
         if (!validAlgorithms.includes(this.metadata.algorithmUsed)) {
             throw new ValidationError('metadata.algorithmUsed', `Algorithm must be one of: ${validAlgorithms.join(', ')}`);
         }

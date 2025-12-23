@@ -4,13 +4,13 @@ on:
   schedule:
     - cron: '0 2 * * 0'
   push:
-    branches: [ main, develop, arqsi ]
+    branches: [ main ]
     paths:
       - 'backend/src/main/**'
       - '.github/workflows/backend-pipeline.yml'
 
   pull_request:
-    branches: [ main, develop, arqsi ]
+    branches: [ main ]
     paths:
       - 'backend/src/main/**'
       - '.github/workflows/backend-pipeline.yml'

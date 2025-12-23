@@ -104,7 +104,7 @@ export class GeneratePlanUseCase {
             throw new ValidationError('targetDate', 'Target date is required');
         }
 
-        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal'];
+        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal', 'heuristic', 'genetic'];
         if (!validAlgorithms.includes(request.algorithmType)) {
             throw new ValidationError('algorithmType', `Algorithm type must be one of: ${validAlgorithms.join(', ')}`);
         }

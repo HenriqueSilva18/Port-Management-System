@@ -4,12 +4,12 @@ on:
   schedule:
     - cron: '30 2 * * 0' # Corre aos domingos às 02:30 AM
   push:
-    branches: [ main, develop, arqsi, sgrai ]
+    branches: [ main ]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
   pull_request:
-    branches: [ main, develop, arqsi, sgrai ]
+    branches: [ main ]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-pipeline.yml'
