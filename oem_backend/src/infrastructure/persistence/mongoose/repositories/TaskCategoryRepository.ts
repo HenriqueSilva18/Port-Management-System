@@ -97,24 +97,15 @@ export class TaskCategoryRepository {
    */
   async update(category: TaskCategory): Promise<TaskCategory> {
     try {
-      // Build update document - use $unset for undefined fields
-      const updateDoc: any = {
-        $set: {
-          name: category.name,
-          description: category.description,
-        }
+      const document = {
+        name: category.name,
+        description: category.description,
+        defaultDurationMinutes: category.defaultDurationMinutes,
       };
-
-      // Handle defaultDurationMinutes: if undefined, unset it; otherwise set it
-      if (category.defaultDurationMinutes === undefined) {
-        updateDoc.$unset = { defaultDurationMinutes: 1 };
-      } else {
-        updateDoc.$set.defaultDurationMinutes = category.defaultDurationMinutes;
-      }
 
       const updatedDoc = await TaskCategoryModel.findByIdAndUpdate(
         category.id,
-        updateDoc,
+        document,
         { new: true, runValidators: true }
       ).exec();
 

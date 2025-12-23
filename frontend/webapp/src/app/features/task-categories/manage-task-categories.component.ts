@@ -301,16 +301,10 @@ export class ManageTaskCategoriesComponent implements OnInit {
         this.formSubmitting.set(true);
         this.errorMessage.set(null);
 
-        // Handle the duration: if empty/null/undefined/0, send 0 to indicate clearing
-        const durationValue = this.formDefaultDuration();
-        const durationToSend = (durationValue === null || durationValue === undefined || durationValue === 0 || isNaN(durationValue))
-            ? 0
-            : durationValue;
-
         const request: UpdateComplementaryTaskCategoryRequest = {
             name: this.formName(),
             description: this.formDescription(),
-            defaultDurationMinutes: durationToSend
+            defaultDurationMinutes: this.formDefaultDuration()
         };
 
         this.categoryService.updateCategory(selected.code, request)
