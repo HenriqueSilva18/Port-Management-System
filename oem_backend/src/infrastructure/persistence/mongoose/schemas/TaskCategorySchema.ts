@@ -7,7 +7,7 @@ export interface ITaskCategoryDocument extends Omit<Document, '_id'> {
   _id: string;
   name: string;
   description?: string;
-  defaultDurationMinutes?: number;
+  type: 'INSPECTION' | 'MAINTENANCE' | 'CLEANING' | 'SECURITY' | 'OTHER';
   createdAt: Date;
 }
 
@@ -25,7 +25,12 @@ const TaskCategorySchema = new Schema<ITaskCategoryDocument>(
       index: true,
     },
     description: { type: String, maxlength: 500 },
-    defaultDurationMinutes: { type: Number, min: 1 },
+    type: {
+      type: String,
+      required: true,
+      enum: ['INSPECTION', 'MAINTENANCE', 'CLEANING', 'SECURITY', 'OTHER'],
+      index: true,
+    },
   },
   {
     collection: 'task_categories',

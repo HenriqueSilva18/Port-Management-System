@@ -8,7 +8,7 @@ import { TaskCategoryService } from '../../application/services/TaskCategoryServ
 import { CreateTaskCategoryDTO, UpdateTaskCategoryDTO } from '../../application/dtos/TaskCategoryDTO';
 
 export class TaskCategoryController {
-  constructor(private readonly taskCategoryService: TaskCategoryService) { }
+  constructor(private readonly taskCategoryService: TaskCategoryService) {}
 
   /**
    * Create a new task category
@@ -70,20 +70,4 @@ export class TaskCategoryController {
       next(error);
     }
   };
-
-  /**
-   * Delete a task category
-   * DELETE /api/task-categories/:id
-   */
-  delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const { id } = req.params;
-      await this.taskCategoryService.deleteTaskCategory(id);
-
-      res.status(204).send();
-    } catch (error) {
-      next(error);
-    }
-  };
 }
-

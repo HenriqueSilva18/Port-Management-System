@@ -41,7 +41,7 @@ export class CreateUser {
   error = signal<string | null>(null);
   success = signal(false);
 
-  roles = ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'PORT_OPERATIONS_SUPERVISOR', 'GUEST', 'TESTER'];
+  roles = ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'LOGISTICS_OPERATOR', 'SHIPPING_AGENT_REPRESENTATIVE', 'GUEST', 'TESTER'];
 
   constructor() {
     this.createForm = this.fb.group({

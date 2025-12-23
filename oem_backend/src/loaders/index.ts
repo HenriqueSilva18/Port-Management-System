@@ -1,7 +1,6 @@
 ﻿import expressLoader from './express';
 import mongooseLoader from './mongoose';
-import { PrivacyPolicySeeder } from '../../seed_privacy_policy_logic';
-import { TaskCategorySeeder } from '../scripts/seed_task_categories';
+import { PrivacyPolicySeeder } from '../../seed_privacy_policy_logic'; // Refactored to logic file
 
 export default async ({ expressApp }: { expressApp: any }) => {
     // 1. Ligar ao Mongo
@@ -16,15 +15,7 @@ export default async ({ expressApp }: { expressApp: any }) => {
         console.error('⚠️  Privacy Policy seeding failed:', err);
     }
 
-    // 3. Auto-seed Task Categories (US 4.1.14)
-    try {
-        await TaskCategorySeeder.seed();
-        console.log('✌️  Task Categories checked/updated');
-    } catch (err) {
-        console.error('⚠️  Task Categories seeding failed:', err);
-    }
-
-    // 4. Carregar configurações do Express (Cors, BodyParser, Rotas)
+    // 3. Carregar configurações do Express (Cors, BodyParser, Rotas)
     await expressLoader({ app: expressApp });
     console.log('✌️  Express loaded');
 };

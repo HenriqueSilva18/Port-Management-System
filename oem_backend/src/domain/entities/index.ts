@@ -11,4 +11,4 @@ export {
 export { Incident, IncidentStatus, IncidentNote } from './Incident';
 export { IncidentType } from './IncidentType';
 export { ComplementaryTask, TaskStatus } from './ComplementaryTask';
-export { TaskCategory } from './TaskCategory';
+export { TaskCategory, TaskType } from './TaskCategory';

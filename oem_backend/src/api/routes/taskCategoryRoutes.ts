@@ -17,17 +17,17 @@ import logger from '../../shared/logger/logger';
 const createTaskCategorySchema = Joi.object({
   name: Joi.string().max(100).required(),
   description: Joi.string().max(500).optional(),
-  defaultDurationMinutes: Joi.number().integer().min(1).optional().allow(null)
+  type: Joi.string().valid('INSPECTION', 'MAINTENANCE', 'CLEANING', 'SECURITY', 'OTHER').required()
 });
 
 const updateTaskCategorySchema = Joi.object({
   name: Joi.string().max(100).optional(),
   description: Joi.string().max(500).optional(),
-  defaultDurationMinutes: Joi.number().integer().min(1).optional().allow(null)
+  type: Joi.string().valid('INSPECTION', 'MAINTENANCE', 'CLEANING', 'SECURITY', 'OTHER').optional()
 }).min(1); // At least one field must be provided
 
 const idParamSchema = Joi.object({
-  id: Joi.string().pattern(/^(TCAT\d{4}|CTC\d{3,4})$/).required()
+  id: Joi.string().pattern(/^TCAT\d{4}$/).required()
 });
 
 export default (app: Router) => {
@@ -88,19 +88,5 @@ export default (app: Router) => {
     controller.update
   );
 
-  /**
-   * @route   DELETE /api/task-categories/:id
-   * @desc    Delete a task category
-   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
-   */
-  route.delete(
-    '/:id',
-    jwtMiddleware,
-    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
-    validateParams(idParamSchema),
-    controller.delete
-  );
-
   app.use('/task-categories', route);
 };
-

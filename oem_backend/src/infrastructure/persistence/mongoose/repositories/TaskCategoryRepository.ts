@@ -9,7 +9,7 @@ export interface TaskCategory {
   id: string;
   name: string;
   description?: string;
-  defaultDurationMinutes?: number;
+  type: 'INSPECTION' | 'MAINTENANCE' | 'CLEANING' | 'SECURITY' | 'OTHER';
   createdAt: Date;
 }
 
@@ -17,6 +17,7 @@ export interface TaskCategory {
  * Filters for querying task categories
  */
 export interface TaskCategoryFilters {
+  type?: string;
   name?: string;
 }
 
@@ -33,7 +34,7 @@ export class TaskCategoryRepository {
         _id: category.id,
         name: category.name,
         description: category.description,
-        defaultDurationMinutes: category.defaultDurationMinutes,
+        type: category.type,
         createdAt: category.createdAt,
       };
 
@@ -42,6 +43,7 @@ export class TaskCategoryRepository {
       logger.info('Task category saved', {
         id: savedDoc._id,
         name: savedDoc.name,
+        type: savedDoc.type,
       });
 
       return this.toDomain(savedDoc);
@@ -100,7 +102,7 @@ export class TaskCategoryRepository {
       const document = {
         name: category.name,
         description: category.description,
-        defaultDurationMinutes: category.defaultDurationMinutes,
+        type: category.type,
       };
 
       const updatedDoc = await TaskCategoryModel.findByIdAndUpdate(
@@ -174,6 +176,10 @@ export class TaskCategoryRepository {
       return query;
     }
 
+    if (filters.type) {
+      query.type = filters.type;
+    }
+
     if (filters.name) {
       query.name = { $regex: filters.name, $options: 'i' }; // Case-insensitive search
     }
@@ -189,7 +195,7 @@ export class TaskCategoryRepository {
       id: document._id.toString(),
       name: document.name,
       description: document.description,
-      defaultDurationMinutes: document.defaultDurationMinutes,
+      type: document.type,
       createdAt: new Date(document.createdAt),
     };
   }

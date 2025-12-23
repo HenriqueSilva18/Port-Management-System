@@ -51,7 +51,6 @@ export class ChangeRole {
     { value: 'PORT_AUTHORITY_OFFICER', label: 'PORT_AUTHORITY_OFFICER' },
     { value: 'LOGISTICS_OPERATOR', label: 'LOGISTICS_OPERATOR' },
     { value: 'SHIPPING_AGENT_REPRESENTATIVE', label: 'SHIPPING_AGENT_REPRESENTATIVE' },
-    { value: 'PORT_OPERATIONS_SUPERVISOR', label: 'PORT_OPERATIONS_SUPERVISOR' },
     { value: 'TESTER', label: 'TESTER' },
     { value: 'GUEST', label: 'GUEST' }
   ];
@@ -137,7 +136,6 @@ export class ChangeRole {
       'PORT_AUTHORITY_OFFICER': 'primary',
       'LOGISTICS_OPERATOR': 'accent',
       'SHIPPING_AGENT_REPRESENTATIVE': 'primary',
-      'PORT_OPERATIONS_SUPERVISOR': 'accent',
       'GUEST': '',
       'TESTER': 'accent'
     };
