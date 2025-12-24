@@ -532,5 +532,17 @@
 	"no_vessel_types_found": "Nenhum Tipo de Navio Encontrado",
 	"no_vessel_types_description": "Ainda não existem tipos de navio. Crie um para começar.",
 	"edit_vessel_type": "Editar Tipo de Navio",
-	"edit_vessel_type_description": "Editar os detalhes de um tipo de navio existente."
+	"edit_vessel_type_description": "Editar os detalhes de um tipo de navio existente.",
+	"filter_plans": "Filtros",
+	"start_date": "Data de Início",
+	"end_date": "Data de Fim",
+	"vessel_name_filter": "Nome do Navio",
+	"status_filter": "Estado",
+	"clear_filters": "Limpar Filtros",
+	"apply_filters": "Aplicar Filtros",
+	"status_DRAFT": "Rascunho",
+	"status_SAVED": "Guardado",
+	"status_ACTIVE": "Ativo",
+	"status_COMPLETED": "Concluído",
+	"check_missing_plans": "Ver Planos em Falta"
 }

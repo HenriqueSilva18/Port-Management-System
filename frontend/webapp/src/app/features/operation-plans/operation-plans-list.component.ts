@@ -1,7 +1,7 @@
 /**
  * Operation Plans List Component
  * Main page for viewing and managing operation plans
- * User Story 4.1.2 - Using Spartan UI Components
+ * User Story 4.1.2 & 4.1.3 - Using Spartan UI Components
  */
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -19,10 +19,14 @@ import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { BrnSelectImports } from '@spartan-ng/brain/select';
 import { provideIcons } from '@ng-icons/core';
-import { lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle } from '@ng-icons/lucide';
+import {
+    lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight,
+    lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle, lucideFilter, lucideX,
+    lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown
+} from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
-import { PlanningService } from '@app/core/services/planning.service';
+import { PlanningService, SearchPlansParams } from '@app/core/services/planning.service';
 import { OperationPlan, PlanStatus, PaginatedPlansResponse } from '@app/domain/models/operation-plan/operation-plan.model';
 import { GeneratePlanDialogComponent } from './generate-plan-dialog/generate-plan-dialog.component';
 import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.component';
@@ -45,7 +49,11 @@ import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.com
         ViewPlanDialogComponent
     ],
     providers: [
-        provideIcons({ lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle })
+        provideIcons({
+            lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight,
+            lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle, lucideFilter, lucideX,
+            lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown
+        })
     ],
     templateUrl: './operation-plans-list.component.html',
     styleUrls: ['./operation-plans-list.component.scss']
@@ -66,12 +74,32 @@ export class OperationPlansListComponent implements OnInit {
     viewDialogOpen = signal(false);
     selectedPlan = signal<OperationPlan | null>(null);
 
+    // Filter signals (User Story 4.1.3)
+    showFilters = signal(false);
+    filterStartDate = signal('');
+    filterEndDate = signal('');
+    filterVesselName = signal('');
+    filterStatuses = signal<string[]>([]);
+    sortBy = signal<'startTime' | 'vesselName' | 'createdAt'>('createdAt');
+    sortOrder = signal<'asc' | 'desc'>('desc');
+
+    // Available status options (must match frontend PlanStatus type)
+    statusOptions: string[] = ['DRAFT', 'SAVED', 'ACTIVE', 'COMPLETED'];
+
     // Pagination
     currentPage = signal(1);
     pageSize = signal(10);
     totalRecords = signal(0);
     totalPages = signal(0);
     pageSizeOptions = [5, 10, 20, 50];
+
+    // Computed: check if any filters are active
+    hasActiveFilters = computed(() =>
+        this.filterStartDate() !== '' ||
+        this.filterEndDate() !== '' ||
+        this.filterVesselName() !== '' ||
+        this.filterStatuses().length > 0
+    );
 
     // Computed: page info for display
     pageInfo = computed(() => {
@@ -102,13 +130,40 @@ export class OperationPlansListComponent implements OnInit {
     }
 
     /**
-     * Load operation plans from backend
+     * Load operation plans from backend with current filters
+     * Uses searchPlans for User Story 4.1.3
      */
     loadPlans(): void {
         this.errorMessage.set(null);
         this.loading.set(true);
 
-        this.planningService.getPlans(this.currentPage(), this.pageSize())
+        // Build search params from current filter state
+        const params: SearchPlansParams = {
+            page: this.currentPage(),
+            limit: this.pageSize(),
+            sortBy: this.sortBy(),
+            sortOrder: this.sortOrder()
+        };
+
+        // Add date filters if set
+        if (this.filterStartDate()) {
+            params.startDate = this.filterStartDate();
+        }
+        if (this.filterEndDate()) {
+            params.endDate = this.filterEndDate();
+        }
+
+        // Add vessel name filter if set
+        if (this.filterVesselName()) {
+            params.vesselName = this.filterVesselName();
+        }
+
+        // Add status filter if set
+        if (this.filterStatuses().length > 0) {
+            params.statuses = this.filterStatuses().join(',');
+        }
+
+        this.planningService.searchPlans(params)
             .pipe(finalize(() => this.loading.set(false)))
             .subscribe({
                 next: (response: PaginatedPlansResponse) => {
@@ -122,6 +177,70 @@ export class OperationPlansListComponent implements OnInit {
                     this.plans.set([]);
                 }
             });
+    }
+
+    /**
+     * Toggle filter panel visibility
+     */
+    toggleFilters(): void {
+        this.showFilters.set(!this.showFilters());
+    }
+
+    /**
+     * Apply filters and search
+     */
+    applyFilters(): void {
+        this.currentPage.set(1);
+        this.loadPlans();
+    }
+
+    /**
+     * Clear all filters
+     */
+    clearFilters(): void {
+        this.filterStartDate.set('');
+        this.filterEndDate.set('');
+        this.filterVesselName.set('');
+        this.filterStatuses.set([]);
+        this.currentPage.set(1);
+        this.loadPlans();
+    }
+
+    /**
+     * Toggle status in filter
+     */
+    toggleStatusFilter(status: string): void {
+        const current = this.filterStatuses();
+        if (current.includes(status)) {
+            this.filterStatuses.set(current.filter(s => s !== status));
+        } else {
+            this.filterStatuses.set([...current, status]);
+        }
+    }
+
+    /**
+     * Toggle sort column
+     */
+    toggleSort(column: 'startTime' | 'vesselName' | 'createdAt'): void {
+        if (this.sortBy() === column) {
+            // Toggle order
+            this.sortOrder.set(this.sortOrder() === 'asc' ? 'desc' : 'asc');
+        } else {
+            // New column, default to ascending
+            this.sortBy.set(column);
+            this.sortOrder.set('asc');
+        }
+        this.loadPlans();
+    }
+
+    /**
+     * Get sort icon for column
+     */
+    getSortIcon(column: 'startTime' | 'vesselName' | 'createdAt'): string {
+        if (this.sortBy() !== column) {
+            return 'lucideArrowUpDown';
+        }
+        return this.sortOrder() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown';
     }
 
     /**

@@ -4,6 +4,10 @@
 export {
   IOperationPlanRepository,
   PlanFilters,
+  EnhancedPlanFilters,
+  SortOptions,
+  EnhancedPagination,
+  PlanStatus,
   Pagination as OperationPlanPagination
 } from './IOperationPlanRepository';
 export {

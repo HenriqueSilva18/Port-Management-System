@@ -104,6 +104,17 @@ const OperationPlanSchema = new Schema<IOperationPlanDocument>(
 OperationPlanSchema.index({ createdAt: -1 });
 OperationPlanSchema.index({ updatedAt: -1 });
 
+// Indexes for search functionality (Task 4: operation-plan-search)
+// Single field indexes
+OperationPlanSchema.index({ 'vvnSummaries.vesselId': 1 });
+OperationPlanSchema.index({ 'vvnSummaries.vesselName': 1 });
+OperationPlanSchema.index({ 'vvnSummaries.berthId': 1 });
+OperationPlanSchema.index({ 'plannedOperations.scheduledStart': 1 });
+
+// Compound indexes for common query patterns
+OperationPlanSchema.index({ targetDate: 1, 'vvnSummaries.vesselId': 1 });
+OperationPlanSchema.index({ targetDate: 1, 'vvnSummaries.berthId': 1 });
+
 // Export model
 export const OperationPlanModel = model<IOperationPlanDocument>(
   'OperationPlan',

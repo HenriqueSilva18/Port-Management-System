@@ -532,5 +532,17 @@
 	"no_vessel_types_found": "No Vessel Types Found",
 	"no_vessel_types_description": "There are no vessel types yet. Create one to get started.",
 	"edit_vessel_type": "Edit Vessel Type",
-	"edit_vessel_type_description": "Edit the details of an existing vessel type."
+	"edit_vessel_type_description": "Edit the details of an existing vessel type.",
+	"filter_plans": "Filters",
+	"start_date": "Start Date",
+	"end_date": "End Date",
+	"vessel_name_filter": "Vessel Name",
+	"status_filter": "Status",
+	"clear_filters": "Clear Filters",
+	"apply_filters": "Apply Filters",
+	"status_DRAFT": "Draft",
+	"status_SAVED": "Saved",
+	"status_ACTIVE": "Active",
+	"status_COMPLETED": "Completed",
+	"check_missing_plans": "Check Missing Plans"
 }

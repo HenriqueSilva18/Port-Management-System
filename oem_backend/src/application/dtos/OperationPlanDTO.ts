@@ -94,3 +94,49 @@ export interface PaginatedOperationPlansDTO {
     totalPages: number;
   };
 }
+
+/**
+ * DTO for searching and filtering operation plans
+ * Supports advanced query parameters for date range, vessel, dock, and status filtering
+ */
+export interface SearchOperationPlansDTO {
+  // Date range filters (DD-MM-YYYY format)
+  startDate?: string; // Start of date range
+  endDate?: string;   // End of date range
+  date?: string;      // Single date (shorthand for startDate=endDate)
+  
+  // Vessel filters
+  vesselId?: string;      // Exact vessel ID match
+  vesselName?: string;    // Partial vessel name match (case-insensitive)
+  
+  // Dock filters
+  dockIds?: string;       // Comma-separated list of dock IDs
+  
+  // Status filters
+  statuses?: string;      // Comma-separated list of status values
+  
+  // Sorting options
+  sortBy?: 'startTime' | 'vesselName' | 'expectedDelay' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
+  
+  // Pagination
+  page?: number;          // Page number (1-indexed)
+  limit?: number;         // Items per page (max 100)
+}
+
+/**
+ * Operation plan summary DTO for list views
+ * Lightweight version with essential information
+ */
+export interface OperationPlanSummaryDTO {
+  id: string;
+  vesselId: string;
+  vesselName: string;
+  dockId: string;
+  startTime: string;      // ISO 8601 date string
+  endTime: string;        // ISO 8601 date string
+  assignedResources: string[];
+  status: string;         // PlanStatus enum value
+  expectedDelay?: number; // in minutes
+  operationCount: number;
+}

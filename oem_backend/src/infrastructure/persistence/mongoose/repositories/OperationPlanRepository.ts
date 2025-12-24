@@ -2,6 +2,9 @@ import {
   IOperationPlanRepository,
   PlanFilters,
   Pagination,
+  EnhancedPlanFilters,
+  EnhancedPagination,
+  SortOptions,
 } from '../../../../domain/repositories/IOperationPlanRepository';
 import { OperationPlan, PlannedOperation } from '../../../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../../../domain/value-objects/OperationPlanId';
@@ -83,11 +86,15 @@ export class OperationPlanRepository implements IOperationPlanRepository {
    * Find all operation plans with optional filters and pagination
    */
   async findAll(
-    filters?: PlanFilters,
-    pagination?: Pagination
+    filters?: PlanFilters | EnhancedPlanFilters,
+    pagination?: Pagination | EnhancedPagination
   ): Promise<OperationPlan[]> {
     try {
-      const query = this.buildQuery(filters);
+      // Use enhanced query builder if enhanced filters are provided
+      const query = this.isEnhancedFilters(filters) 
+        ? this.buildEnhancedQuery(filters)
+        : this.buildQuery(filters);
+      
       let queryBuilder = OperationPlanModel.find(query);
 
       // Apply pagination
@@ -96,8 +103,9 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         queryBuilder = queryBuilder.skip(skip).limit(pagination.limit);
       }
 
-      // Sort by creation date (newest first)
-      queryBuilder = queryBuilder.sort({ createdAt: -1 });
+      // Apply sorting
+      const sortOptions = this.buildSortOptions(pagination);
+      queryBuilder = queryBuilder.sort(sortOptions);
 
       const documents = await queryBuilder.exec();
 
@@ -168,9 +176,13 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   /**
    * Count total operation plans matching filters
    */
-  async count(filters?: PlanFilters): Promise<number> {
+  async count(filters?: PlanFilters | EnhancedPlanFilters): Promise<number> {
     try {
-      const query = this.buildQuery(filters);
+      // Use enhanced query builder if enhanced filters are provided
+      const query = this.isEnhancedFilters(filters)
+        ? this.buildEnhancedQuery(filters)
+        : this.buildQuery(filters);
+      
       const count = await OperationPlanModel.countDocuments(query).exec();
 
       logger.debug('Operation plans counted', {
@@ -183,6 +195,23 @@ export class OperationPlanRepository implements IOperationPlanRepository {
       logger.error('Error counting operation plans', error instanceof Error ? error : undefined);
       throw error;
     }
+  }
+
+  /**
+   * Type guard to check if filters are EnhancedPlanFilters
+   */
+  private isEnhancedFilters(filters?: PlanFilters | EnhancedPlanFilters): filters is EnhancedPlanFilters {
+    if (!filters) return false;
+    
+    const enhanced = filters as EnhancedPlanFilters;
+    return !!(
+      enhanced.targetDateStart ||
+      enhanced.targetDateEnd ||
+      enhanced.vesselId ||
+      enhanced.vesselName ||
+      enhanced.dockIds ||
+      enhanced.statuses
+    );
   }
 
   /**
@@ -207,6 +236,108 @@ export class OperationPlanRepository implements IOperationPlanRepository {
       if (filters.createdBefore) {
         query.createdAt.$lte = filters.createdBefore;
       }
+    }
+
+    return query;
+  }
+
+  /**
+   * Build sort options for MongoDB query
+   * Supports sorting by startTime, vesselName, expectedDelay, and createdAt
+   * 
+   * @param pagination - Pagination options that may include sort preferences
+   * @returns MongoDB sort object
+   */
+  private buildSortOptions(pagination?: Pagination | EnhancedPagination): any {
+    const enhancedPagination = pagination as EnhancedPagination;
+    
+    // If enhanced pagination with sortBy is provided, use it
+    if (enhancedPagination?.sortBy) {
+      const { field, order } = enhancedPagination.sortBy;
+      const sortDirection = order === 'desc' ? -1 : 1;
+      
+      // Map sort fields to MongoDB document fields
+      switch (field) {
+        case 'startTime':
+          return { 'plannedOperations.scheduledStart': sortDirection };
+        case 'vesselName':
+          return { 'vvnSummaries.vesselName': sortDirection };
+        case 'expectedDelay':
+          // Note: expectedDelay would need to be calculated or stored
+          // For now, we'll sort by createdAt as a fallback
+          return { createdAt: sortDirection };
+        case 'createdAt':
+          return { createdAt: sortDirection };
+        default:
+          return { 'plannedOperations.scheduledStart': 1 }; // Default ascending
+      }
+    }
+    
+    // Default sort: by startTime ascending
+    return { 'plannedOperations.scheduledStart': 1 };
+  }
+
+  /**
+   * Build enhanced MongoDB query from filters
+   * Supports date range, vessel, dock, and status filtering
+   * 
+   * @param filters - Enhanced filter options
+   * @returns MongoDB query object
+   */
+  private buildEnhancedQuery(filters?: EnhancedPlanFilters): any {
+    const query: any = {};
+
+    if (!filters) {
+      return query;
+    }
+
+    // Base filters (from PlanFilters)
+    if (filters.vesselVisitId) {
+      query.vesselVisitId = filters.vesselVisitId;
+    }
+
+    if (filters.createdAfter || filters.createdBefore) {
+      query.createdAt = {};
+      if (filters.createdAfter) {
+        query.createdAt.$gte = filters.createdAfter;
+      }
+      if (filters.createdBefore) {
+        query.createdAt.$lte = filters.createdBefore;
+      }
+    }
+
+    // Date range filtering on targetDate
+    if (filters.targetDateStart || filters.targetDateEnd) {
+      query.targetDate = {};
+      if (filters.targetDateStart) {
+        query.targetDate.$gte = filters.targetDateStart;
+      }
+      if (filters.targetDateEnd) {
+        query.targetDate.$lte = filters.targetDateEnd;
+      }
+    }
+
+    // Vessel ID exact matching
+    if (filters.vesselId) {
+      query['vvnSummaries.vesselId'] = filters.vesselId;
+    }
+
+    // Vessel name partial matching (case-insensitive regex)
+    if (filters.vesselName) {
+      query['vvnSummaries.vesselName'] = {
+        $regex: filters.vesselName,
+        $options: 'i'
+      };
+    }
+
+    // Dock filtering with multiple values support
+    if (filters.dockIds && filters.dockIds.length > 0) {
+      query['vvnSummaries.berthId'] = { $in: filters.dockIds };
+    }
+
+    // Status filtering with multiple values support
+    if (filters.statuses && filters.statuses.length > 0) {
+      query.status = { $in: filters.statuses };
     }
 
     return query;

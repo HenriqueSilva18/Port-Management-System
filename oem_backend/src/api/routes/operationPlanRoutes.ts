@@ -11,6 +11,7 @@ import { OperationPlanRepository } from '../../infrastructure/persistence/mongoo
 import { validateBody, validateQuery, validateParams } from '../middlewares/validator';
 import { jwtAuthMiddleware as jwtMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
+import { searchOperationPlansQuerySchema } from '../validation/searchOperationPlansSchema';
 
 import logger from '../../shared/logger/logger';
 import { VvnRestClient } from '../../infrastructure/http/VvnRestClient';
@@ -101,7 +102,7 @@ export default (app: Router) => {
   route.get(
     '/',
     jwtMiddleware,
-    validateQuery(listQuerySchema),
+    validateQuery(searchOperationPlansQuerySchema),
     controller.list
   );
 

@@ -2,6 +2,16 @@ import { OperationPlan } from '../entities/OperationPlan';
 import { OperationPlanId } from '../value-objects/OperationPlanId';
 
 /**
+ * Plan status enum
+ */
+export enum PlanStatus {
+  DRAFT = 'DRAFT',
+  SAVED = 'SAVED',
+  ACTIVE = 'ACTIVE',
+  COMPLETED = 'COMPLETED'
+}
+
+/**
  * Filters for querying operation plans
  */
 export interface PlanFilters {
@@ -11,11 +21,47 @@ export interface PlanFilters {
 }
 
 /**
+ * Enhanced filters for advanced operation plan queries
+ * Extends base PlanFilters with date range, vessel, dock, and status filters
+ */
+export interface EnhancedPlanFilters extends PlanFilters {
+  // Date range filters
+  targetDateStart?: Date;
+  targetDateEnd?: Date;
+
+  // Vessel filters
+  vesselId?: string;
+  vesselName?: string; // Partial match support
+
+  // Dock filters
+  dockIds?: string[]; // Support multiple docks
+
+  // Status filters
+  statuses?: PlanStatus[];
+}
+
+/**
+ * Sort options for flexible sorting
+ */
+export interface SortOptions {
+  field: 'startTime' | 'vesselName' | 'expectedDelay' | 'createdAt';
+  order: 'asc' | 'desc';
+}
+
+/**
  * Pagination parameters
  */
 export interface Pagination {
   page: number;
   limit: number;
+}
+
+/**
+ * Enhanced pagination with sorting support
+ * Extends base Pagination with optional sort options
+ */
+export interface EnhancedPagination extends Pagination {
+  sortBy?: SortOptions;
 }
 
 /**
