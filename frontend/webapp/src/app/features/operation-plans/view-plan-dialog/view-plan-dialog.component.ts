@@ -72,11 +72,22 @@ export class ViewPlanDialogComponent {
         return Math.ceil(p.operations.length / this.operationsPageSize());
     });
 
-    // Computed: page numbers for operations
+    // Computed: page numbers for operations (centered around current page)
     operationsPageNumbers = computed(() => {
         const total = this.totalOperationPages();
+        const current = this.operationsPage();
         const pages: number[] = [];
-        for (let i = 0; i < Math.min(total, 5); i++) {
+
+        // Show up to 5 pages centered around current page
+        let start = Math.max(0, current - 2);
+        let end = Math.min(total, start + 5);
+
+        // Adjust start if we're near the end
+        if (end - start < 5) {
+            start = Math.max(0, end - 5);
+        }
+
+        for (let i = start; i < end; i++) {
             pages.push(i);
         }
         return pages;

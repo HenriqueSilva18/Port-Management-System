@@ -35,6 +35,7 @@ export interface PlanSummaryDTO {
         creationDate: string;
         author: string;
         authorId: string;
+        authorEmail: string;
         algorithmUsed: string;
     };
     status: string;
@@ -146,6 +147,7 @@ export class ListPlansUseCase {
                 creationDate: metadata.creationDate.toISOString(),
                 author: metadata.author,
                 authorId: metadata.authorId,
+                authorEmail: metadata.authorEmail,
                 algorithmUsed: metadata.algorithmUsed
             },
             status: plan.isComplete() ? 'COMPLETED' : 'ACTIVE',

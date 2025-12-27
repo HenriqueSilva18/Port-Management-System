@@ -29,7 +29,9 @@ const operationSchema = Joi.object({
     'TO_START_DELAYED',
     'STARTED',
     'COMPLETE'
-  ).required()
+  ).required(),
+  assignedCrane: Joi.string().allow(null, '').optional(),
+  assignedStaff: Joi.array().items(Joi.string()).optional().default([])
 });
 
 const createOperationPlanSchema = Joi.object({
@@ -37,7 +39,8 @@ const createOperationPlanSchema = Joi.object({
   operations: Joi.array().items(operationSchema).min(1).required(),
   metadata: Joi.object({
     author: Joi.string().required(),
-    authorId: Joi.string().required(),
+    authorId: Joi.string().allow('', null).optional(),
+    authorEmail: Joi.string().allow('', null).optional().default('iarti@system'),
     algorithmUsed: Joi.string().required()
   }).required()
 });
@@ -122,15 +125,15 @@ const notificationIdParamSchema = Joi.object({
  *           type: object
  *           required:
  *             - author
- *             - authorId
+ *             - authorEmail
  *             - algorithmUsed
  *           properties:
  *             author:
  *               type: string
  *               example: test@example.com
- *             authorId:
+ *             authorEmail:
  *               type: string
- *               example: user-123
+ *               example: user@example.com
  *             algorithmUsed:
  *               type: string
  *               example: simple
@@ -155,7 +158,7 @@ const notificationIdParamSchema = Joi.object({
  *               format: date-time
  *             author:
  *               type: string
- *             authorId:
+ *             authorEmail:
  *               type: string
  *             algorithmUsed:
  *               type: string

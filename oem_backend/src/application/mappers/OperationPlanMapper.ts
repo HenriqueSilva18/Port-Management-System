@@ -26,6 +26,7 @@ export class OperationPlanMapper {
         creationDate: metadata.creationDate.toISOString(),
         author: metadata.author,
         authorId: metadata.authorId,
+        authorEmail: metadata.authorEmail,
         algorithmUsed: metadata.algorithmUsed
       },
       createdAt: entity.getCreatedAt().toISOString(),
@@ -45,6 +46,7 @@ export class OperationPlanMapper {
         creationDate: new Date(),
         author: dto.metadata.author,
         authorId: dto.metadata.authorId,
+        authorEmail: dto.metadata.authorEmail || 'iarti@system',
         algorithmUsed: dto.metadata.algorithmUsed
       }
     });

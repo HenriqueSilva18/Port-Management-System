@@ -218,6 +218,7 @@ export class GeneratePlanDialogComponent implements OnInit {
             metadata: {
                 author: plan.metadata.author,
                 authorId: plan.metadata.authorId,
+                authorEmail: plan.metadata.authorEmail,
                 algorithmUsed: plan.metadata.algorithmUsed
             }
         };

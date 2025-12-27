@@ -34,6 +34,7 @@ export interface PlanMetadataDTO {
   creationDate: string; // ISO 8601 date string
   author: string;
   authorId: string;
+  authorEmail: string;
   algorithmUsed: string;
 }
 
@@ -46,6 +47,7 @@ export interface CreateOperationPlanDTO {
   metadata: {
     author: string;
     authorId: string;
+    authorEmail: string;
     algorithmUsed: string;
   };
 }

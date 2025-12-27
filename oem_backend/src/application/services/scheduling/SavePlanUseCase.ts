@@ -106,6 +106,11 @@ export class SavePlanUseCase {
             throw new ValidationError('plan.metadata.authorId', 'Author ID is required');
         }
 
+        // Email is optional for save (can come from legacy plans)
+        if (!plan.metadata.authorEmail) {
+            this.logger.debug('Plan missing authorEmail');
+        }
+
         if (!plan.plannedOperations || plan.plannedOperations.length === 0) {
             throw new ValidationError('plan.plannedOperations', 'At least one planned operation is required');
         }
@@ -154,6 +159,7 @@ export class SavePlanUseCase {
             creationDate: new Date(dto.metadata.creationDate),
             author: dto.metadata.author,
             authorId: dto.metadata.authorId,
+            authorEmail: dto.metadata.authorEmail || 'iarti@system',
             algorithmUsed: dto.metadata.algorithmUsed as AlgorithmType
         };
 
@@ -198,6 +204,7 @@ export class SavePlanUseCase {
                 creationDate: metadata.creationDate,
                 author: metadata.author,
                 authorId: metadata.authorId,
+                authorEmail: metadata.authorEmail,
                 algorithmUsed: metadata.algorithmUsed
             }
         });
@@ -215,6 +222,7 @@ export class SavePlanUseCase {
             savedPlanId: result.savedPlanId,
             targetDate: plan.getTargetDate().toISOString(),
             authorId: metadata.authorId,
+            authorEmail: metadata.authorEmail,
             author: metadata.author,
             algorithmUsed: metadata.algorithmUsed,
             creationDate: metadata.creationDate.toISOString(),

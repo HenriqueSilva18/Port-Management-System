@@ -82,12 +82,14 @@ export class SchedulingController {
 
             // Extract author info from authenticated user
             const authorId = (req as any).user?.sub || 'system';
-            const authorName = (req as any).user?.email || (req as any).user?.name || (req as any).user?.preferred_username || 'System';
+            const authorEmail = (req as any).user?.email || (req as any).user?.preferred_username || (req as any).user?.name || 'iarti@system';
+            const authorName = (req as any).user?.name || (req as any).user?.preferred_username || 'System';
 
             const request: GeneratePlanRequestDTO = {
                 targetDate: req.body.targetDate,
                 algorithmType: req.body.algorithmType,
                 authorId,
+                authorEmail,
                 authorName
             };
 

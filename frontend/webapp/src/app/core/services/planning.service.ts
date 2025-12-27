@@ -1,9 +1,3 @@
-/**
- * Planning Service
- * Handles API communication for operation plan generation and saving
- * User Story 4.1.2 & 4.1.3
- * Updated to match new backend Operation Plan structure
- */
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
@@ -19,6 +13,7 @@ import {
     Operation,
     CreateOperationPlanRequest
 } from '../../domain/models/operation-plan/operation-plan.model';
+import { AuthService } from '../auth.service';
 
 /**
  * Search parameters for operation plans (User Story 4.1.3)
@@ -52,6 +47,7 @@ export interface SearchPlansParams {
 })
 export class PlanningService {
     private http = inject(HttpClient);
+    private authService = inject(AuthService);
 
     // OEM Backend API base URL (proxied via /api/oem -> localhost:3000/api)
     private readonly baseUrl = '/api/oem';
@@ -133,6 +129,7 @@ export class PlanningService {
                 creationDate: plan.metadata?.creationDate || plan.createdAt,
                 author: plan.metadata?.author || 'System',
                 authorId: plan.metadata?.authorId || 'system',
+                authorEmail: plan.metadata?.authorEmail || 'system@system',
                 algorithmUsed: plan.metadata?.algorithmUsed || 'simple'
             },
             status: this.deriveStatus(operations),
@@ -239,11 +236,19 @@ export class PlanningService {
      * Generate operation plans for a specific date via IARTI
      * This calls the Prolog scheduling engine which fetches notifications
      * from the C# backend and generates plans for each.
+     * Sends the logged-in user's email as the author.
      */
     generateOperationPlansForDate(date: string): Observable<GenerateOperationPlansResponse> {
+        // Get user info from auth service (Signals need to be invoked with ())
+        const author = this.authService.userName() || 'IARTI System';
+        const authorId = this.authService.userId() || 'iarti-scheduler';
+        const authorEmail = this.authService.userEmail() || 'iarti@system';
+
+        console.log('[PLANNING] Generating plans with author info:', { author, authorId, authorEmail });
+
         return this.http.post<GenerateOperationPlansResponse>(
             `${this.iartiUrl}/generate-operation-plans`,
-            { date }
+            { date, author, authorId, authorEmail }
         ).pipe(
             map(response => ({
                 ...response,
@@ -268,13 +273,13 @@ export class PlanningService {
         }));
 
         return {
-            id: '', // Will be assigned when saved
             notificationId: plan.notificationId,
             operations: operations,
             metadata: {
                 creationDate: new Date().toISOString(),
                 author: plan.metadata?.author || 'IARTI',
                 authorId: plan.metadata?.authorId || 'iarti-scheduler',
+                authorEmail: plan.metadata?.authorEmail || 'iarti@scheduler',
                 algorithmUsed: plan.metadata?.algorithmUsed || 'operation-plan-generator'
             },
             status: 'TO_START_NO_DELAY',
@@ -282,7 +287,8 @@ export class PlanningService {
             updatedAt: new Date().toISOString(),
             operationsCount: operations.length,
             loadingCount: operations.filter((op: any) => op.type === 'LOADING').length,
-            unloadingCount: operations.filter((op: any) => op.type === 'UNLOADING').length
+            unloadingCount: operations.filter((op: any) => op.type === 'UNLOADING').length,
+            id: '' // Will be assigned when saved
         };
     }
 }

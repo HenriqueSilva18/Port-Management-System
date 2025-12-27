@@ -7,7 +7,7 @@
 % Assigns available resources (Cranes and Staff) based on operational windows
 
 :- module(operation_plan_generator, [
-    generate_operation_plans/3,
+    generate_operation_plans/6,
     fetch_notifications_for_date/3
 ]).
 
@@ -23,10 +23,19 @@ csharp_backend_base('http://host.docker.internal:5005/api').
 % Main Generator Predicate
 % ============================================
 
-% generate_operation_plans(+Date, +Token, -Result)
+% generate_operation_plans(+Date, +Token, +Author, +AuthorEmail, -Result)
 % Generates operation plans for all notifications on a given date
-generate_operation_plans(Date, Token, Result) :-
+generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result) :-
+    % Debug: Log received values
+    format(user_error, '[OPGEN] Received - Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [Author, AuthorId, AuthorEmail]),
+    
+    % Use values directly (already validated in server.pl)
+    SafeAuthor = Author,
+    SafeAuthorId = AuthorId,
+    SafeAuthorEmail = AuthorEmail,
+    
     format(user_error, '[OPGEN] Generating operation plans for date: ~w~n', [Date]),
+    format(user_error, '[OPGEN] Using Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [SafeAuthor, SafeAuthorId, SafeAuthorEmail]),
     
     % Get start of day timestamp
     get_time(Now),
@@ -40,10 +49,20 @@ generate_operation_plans(Date, Token, Result) :-
     fetch_active_cranes(Token, Cranes),
     length(Cranes, CraneCount),
     format(user_error, '[OPGEN] Found ~w active cranes~n', [CraneCount]),
+    % Debug: show first crane structure
+    (   Cranes = [FirstCrane|_]
+    ->  format(user_error, '[OPGEN] First crane: ~w~n', [FirstCrane])
+    ;   true
+    ),
 
     fetch_active_staff(Token, StaffMembers),
     length(StaffMembers, StaffCount),
     format(user_error, '[OPGEN] Found ~w active staff members~n', [StaffCount]),
+    % Debug: show first staff member structure
+    (   StaffMembers = [FirstStaff|_]
+    ->  format(user_error, '[OPGEN] First staff member: ~w~n', [FirstStaff])
+    ;   true
+    ),
     
     % Determine Day of Week for resource availability check
     parse_date_string(Date, Year, Month, Day),
@@ -52,7 +71,7 @@ generate_operation_plans(Date, Token, Result) :-
     format(user_error, '[OPGEN] Date ~w is a ~w~n', [Date, DayName]),
 
     % Generate operation plans for each notification (fetching their manifests and assigning resources)
-    maplist(generate_plan_for_notification(Date, DayName, Token, Cranes, StaffMembers), Notifications, Plans),
+    maplist(generate_plan_for_notification(Date, DayName, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail), Notifications, Plans),
     
     % Calculate computation time
     get_time(End),
@@ -97,7 +116,7 @@ fetch_notifications_for_date(Date, Token, Notifications) :-
 % fetch_active_cranes(+Token, -Cranes)
 fetch_active_cranes(Token, Cranes) :-
     csharp_backend_base(Base),
-    format(atom(URL), '~w/PhysicalResource?type=CRANE&status=ACTIVE', [Base]),
+    format(atom(URL), '~w/PhysicalResource?type=STS_CRANE&status=ACTIVE', [Base]),
     format(user_error, '[OPGEN] Fetching cranes from: ~w~n', [URL]),
     make_http_request(URL, Token, Response),
     (is_list(Response) -> Cranes = Response ; Cranes = []).
@@ -105,7 +124,7 @@ fetch_active_cranes(Token, Cranes) :-
 % fetch_active_staff(+Token, -StaffMembers)
 fetch_active_staff(Token, StaffMembers) :-
     csharp_backend_base(Base),
-    format(atom(URL), '~w/StaffMember?status=ACTIVE', [Base]),
+    format(atom(URL), '~w/StaffMember?status=Available', [Base]),
     format(user_error, '[OPGEN] Fetching staff from: ~w~n', [URL]),
     make_http_request(URL, Token, Response),
     (is_list(Response) -> StaffMembers = Response ; StaffMembers = []).
@@ -139,8 +158,8 @@ make_http_request(URL, Token, Response) :-
 % Generate Plan for Single Notification
 % ============================================
 
-% generate_plan_for_notification(+Date, +DayName, +Token, +Cranes, +Staff, +Notification, -Plan)
-generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Notification, Plan) :-
+% generate_plan_for_notification(+Date, +DayName, +Token, +Cranes, +Staff, +Author, +AuthorId, +AuthorEmail, +Notification, -Plan)
+generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Notification, Plan) :-
     (get_dict(id, Notification, NotifId) -> true ; NotifId = "UNKNOWN"),
     
     format(user_error, '[OPGEN] Processing ~w~n', [NotifId]),
@@ -156,8 +175,9 @@ generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Notification
         notificationId: NotifId,
         operations: Operations,
         metadata: _{
-            author: "IARTI System",
-            authorId: "iarti-scheduler",
+            author: Author,
+            authorId: AuthorId,
+            authorEmail: AuthorEmail,
             algorithmUsed: "operation-plan-generator-v2"
         }
     }.
@@ -210,16 +230,19 @@ create_operations_from_entries(Date, DayName, [Entry|Rest], Type, Cranes, Staff,
     
     % --- RESOURCE ASSIGNMENT ---
     % Find first available crane
+    format(user_error, '[OPGEN] Looking for available crane for op ~w (Day: ~w, Time: ~w:~w - ~w:~w)~n', [Seq, DayName, StartHour, StartMin, EndHour, EndMin]),
     (   find_available_crane(Cranes, DayName, StartHour, StartMin, EndHour, EndMin, CraneCode)
     ->  AssignedCrane = CraneCode
     ;   AssignedCrane = null
     ),
+    format(user_error, '[OPGEN] Assigned crane: ~w~n', [AssignedCrane]),
     
     % Find available staff (up to 3)
     (   find_available_staff_list(Staff, DayName, StartHour, StartMin, EndHour, EndMin, 3, AssignedStaff)
     ->  true
     ;   AssignedStaff = []
     ),
+    format(user_error, '[OPGEN] Assigned staff: ~w~n', [AssignedStaff]),
     
     Op = _{
         type: Type,
@@ -240,33 +263,37 @@ create_operations_from_entries(Date, DayName, [Entry|Rest], Type, Cranes, Staff,
 % ============================================
 
 % Check if a resource is available at a given time on a given day
+% If no operationalWindows defined, assume available (fallback)
 is_available_at_time(Resource, DayName, StartH, StartM, EndH, EndM) :-
-    get_dict(operationalWindows, Resource, Windows),
-    is_list(Windows),
-    member(Window, Windows),
-    get_dict(day, Window, WinDay),
-    WinDay == DayName, % Case-sensitive match expected
-    
-    % Parse window times "HH:MM"
-    get_dict(startTime, Window, WinStartStr),
-    get_dict(endTime, Window, WinEndStr),
-    
-    split_string(WinStartStr, ":", "", [WinSHStr, WinSMStr]),
-    split_string(WinEndStr, ":", "", [WinEHStr, WinEMStr]),
-    number_string(WinSH, WinSHStr),
-    number_string(WinSM, WinSMStr),
-    number_string(WinEH, WinEHStr),
-    number_string(WinEM, WinEMStr),
-    
-    % Convert all to minutes from midnight
-    OpStartMins is StartH * 60 + StartM,
-    OpEndMins is EndH * 60 + EndM,
-    WinStartMins is WinSH * 60 + WinSM,
-    WinEndMins is WinEH * 60 + WinEM,
-    
-    % Check if operation fits entirely within window
-    OpStartMins >= WinStartMins,
-    OpEndMins =< WinEndMins.
+    (   get_dict(operationalWindows, Resource, Windows), is_list(Windows), Windows \= []
+    ->  % Has operational windows - check if available
+        member(Window, Windows),
+        get_dict(day, Window, WinDay),
+        WinDay == DayName,
+        
+        % Parse window times "HH:MM"
+        get_dict(startTime, Window, WinStartStr),
+        get_dict(endTime, Window, WinEndStr),
+        
+        split_string(WinStartStr, ":", "", [WinSHStr, WinSMStr|_]),
+        split_string(WinEndStr, ":", "", [WinEHStr, WinEMStr|_]),
+        number_string(WinSH, WinSHStr),
+        number_string(WinSM, WinSMStr),
+        number_string(WinEH, WinEHStr),
+        number_string(WinEM, WinEMStr),
+        
+        % Convert all to minutes from midnight
+        OpStartMins is StartH * 60 + StartM,
+        OpEndMins is EndH * 60 + EndM,
+        WinStartMins is WinSH * 60 + WinSM,
+        WinEndMins is WinEH * 60 + WinEM,
+        
+        % Check if operation fits entirely within window
+        OpStartMins >= WinStartMins,
+        OpEndMins =< WinEndMins
+    ;   % No operational windows defined - assume always available
+        true
+    ).
 
 find_available_crane([], _, _, _, _, _, null).
 find_available_crane([Crane|Rest], DayName, SH, SM, EH, EM, Code) :-
@@ -278,13 +305,13 @@ find_available_crane([Crane|Rest], DayName, SH, SM, EH, EM, Code) :-
 % Find N available staff members
 find_available_staff_list(_, _, _, _, _, _, 0, []) :- !.
 find_available_staff_list([], _, _, _, _, _, _, []).
-find_available_staff_list([Staff|Rest], DayName, SH, SM, EH, EM, N, [Id|ids]) :-
+find_available_staff_list([Staff|Rest], DayName, SH, SM, EH, EM, N, [Id|RestIds]) :-
     N > 0,
     is_available_at_time(Staff, DayName, SH, SM, EH, EM),
     !,
     get_dict(mecanographicNumber, Staff, Id),
     N1 is N - 1,
-    find_available_staff_list(Rest, DayName, SH, SM, EH, EM, N1, ids).
+    find_available_staff_list(Rest, DayName, SH, SM, EH, EM, N1, RestIds).
 find_available_staff_list([_|Rest], DayName, SH, SM, EH, EM, N, Ids) :-
     find_available_staff_list(Rest, DayName, SH, SM, EH, EM, N, Ids).
 

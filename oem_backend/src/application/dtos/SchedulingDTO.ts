@@ -13,6 +13,7 @@ export interface GeneratePlanRequestDTO {
     targetDate: string;  // ISO 8601 date string (YYYY-MM-DD)
     algorithmType: AlgorithmType;
     authorId: string;
+    authorEmail: string;
     authorName: string;
 }
 
@@ -61,6 +62,7 @@ export interface PlanMetadataDTO {
     creationDate: string;  // ISO 8601 date string
     author: string;
     authorId: string;
+    authorEmail: string;
     algorithmUsed: AlgorithmType;
 }
 

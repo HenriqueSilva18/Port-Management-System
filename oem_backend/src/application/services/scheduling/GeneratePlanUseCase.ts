@@ -113,6 +113,11 @@ export class GeneratePlanUseCase {
             throw new ValidationError('authorId', 'Author ID is required');
         }
 
+        if (!request.authorEmail || request.authorEmail.trim().length === 0) {
+            this.logger.warn('Author email missing in request, defaulting to system');
+            // Allow missing email for now, will default later
+        }
+
         if (!request.authorName || request.authorName.trim().length === 0) {
             throw new ValidationError('authorName', 'Author name is required');
         }
@@ -261,6 +266,7 @@ export class GeneratePlanUseCase {
             creationDate: new Date(),
             author: request.authorName,
             authorId: request.authorId,
+            authorEmail: request.authorEmail || 'iarti@system',
             algorithmUsed: request.algorithmType
         };
 

@@ -19,6 +19,11 @@ export interface IAuthenticationService {
   readonly userName: Signal<string | null>;
 
   /**
+   * Signal containing the authenticated user's email
+   */
+  readonly userEmail: Signal<string | null>;
+
+  /**
    * Signal containing the authenticated user's ID (CitizenId)
    */
   readonly userId: Signal<string | null>;

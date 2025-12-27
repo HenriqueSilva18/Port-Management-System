@@ -78,6 +78,7 @@ export interface PlanMetadata {
     creationDate: string;
     author: string;
     authorId: string;
+    authorEmail: string;
     algorithmUsed: string;
 }
 
@@ -175,6 +176,7 @@ export interface CreateOperationPlanRequest {
     metadata: {
         author: string;
         authorId: string;
+        authorEmail: string;
         algorithmUsed: string;
     };
 }

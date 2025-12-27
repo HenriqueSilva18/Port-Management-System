@@ -333,6 +333,7 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         creationDate: metadata.creationDate,
         author: metadata.author,
         authorId: metadata.authorId,
+        authorEmail: metadata.authorEmail,
         algorithmUsed: metadata.algorithmUsed
       },
       createdAt: plan.getCreatedAt(),
@@ -363,6 +364,8 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         creationDate: new Date(document.metadata.creationDate),
         author: document.metadata.author,
         authorId: document.metadata.authorId,
+        // Fallback for legacy documents that don't have authorEmail yet
+        authorEmail: document.metadata.authorEmail || 'iarti@system',
         algorithmUsed: document.metadata.algorithmUsed
       },
       createdAt: new Date(document.createdAt),

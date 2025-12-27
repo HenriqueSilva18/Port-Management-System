@@ -218,6 +218,7 @@ generatedSpec.components.schemas.PlanMetadata = {
         creationDate: { type: 'string', format: 'date-time' },
         author: { type: 'string', example: 'Operator Name' },
         authorId: { type: 'string', example: 'user-123' },
+        authorEmail: { type: 'string', example: 'user-123@example.com' },
         algorithmUsed: { type: 'string', enum: ['simple', 'optimal'], example: 'simple' }
     }
 };

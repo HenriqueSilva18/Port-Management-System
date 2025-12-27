@@ -374,14 +374,38 @@ handle_generate_operation_plans(Request) :-
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
 
-            % Get Authorization header
-            (   member(authorization(Token), Request)
-            ->  true
+            % Get Authorization header (try multiple formats)
+            (   memberchk(authorization(AuthValue), Request)
+            ->  (   atom_concat('Bearer ', Token, AuthValue)
+                ->  true
+                ;   Token = AuthValue  % Already without Bearer prefix
+                )
             ;   Token = ''
             ),
+            format(user_error, '[IARTI] Token extracted: ~w~n', [Token]),
 
-            % Call the operation plan generator
-            generate_operation_plans(Date, Token, Result),
+            % Get author (name) and authorEmail from input (sent by frontend)
+            format(user_error, '[IARTI] Input received: ~w~n', [Input]),
+            
+            (   get_dict(author, Input, AuthorRaw), AuthorRaw \= null, AuthorRaw \= '', AuthorRaw \= ""
+            ->  Author = AuthorRaw
+            ;   Author = "IARTI System"
+            ),
+            
+            (   get_dict(authorId, Input, AuthorIdRaw), AuthorIdRaw \= null, AuthorIdRaw \= '', AuthorIdRaw \= ""
+            ->  AuthorId = AuthorIdRaw
+            ;   AuthorId = "iarti-scheduler"
+            ),
+            
+            (   get_dict(authorEmail, Input, AuthorEmailRaw), AuthorEmailRaw \= null, AuthorEmailRaw \= '', AuthorEmailRaw \= ""
+            ->  AuthorEmail = AuthorEmailRaw
+            ;   AuthorEmail = "iarti@system"
+            ),
+            
+            format(user_error, '[IARTI] Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [Author, AuthorId, AuthorEmail]),
+
+            % Call the operation plan generator with author info
+            generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result),
             
             reply_json_dict(Result)
         ),

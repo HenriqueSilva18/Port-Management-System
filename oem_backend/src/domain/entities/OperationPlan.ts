@@ -40,6 +40,7 @@ export interface PlanMetadata {
   creationDate: Date;
   author: string;
   authorId: string;
+  authorEmail: string;
   algorithmUsed: string;
 }
 
@@ -96,6 +97,11 @@ export class OperationPlan {
 
     if (!this.metadata.authorId || this.metadata.authorId.trim().length === 0) {
       throw new ValidationError('metadata.authorId', 'Author ID is required');
+    }
+
+    // authorEmail is optional for compatibility
+    if (!this.metadata.authorEmail) {
+      // Defaulting happens in Use Case or Repository
     }
 
     if (!this.metadata.algorithmUsed || this.metadata.algorithmUsed.trim().length === 0) {

@@ -104,6 +104,7 @@ export class OemRestClient implements IOemApiClient {
                 creationDate: plainPlan.metadata.creationDate,
                 author: plainPlan.metadata.author,
                 authorId: plainPlan.metadata.authorId,
+                authorEmail: plainPlan.metadata.authorEmail,
                 algorithmUsed: plainPlan.metadata.algorithmUsed,
                 targetDate: plainPlan.targetDate,
                 sourceScheduleId: plainPlan.id

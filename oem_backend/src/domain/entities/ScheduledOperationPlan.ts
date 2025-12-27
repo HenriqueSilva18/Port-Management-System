@@ -13,6 +13,7 @@ export interface ScheduledPlanMetadata {
     creationDate: Date;
     author: string;
     authorId: string;
+    authorEmail: string;
     algorithmUsed: AlgorithmType;
 }
 
@@ -93,6 +94,8 @@ export class ScheduledOperationPlan {
             throw new ValidationError('metadata.authorId', 'Author ID is required');
         }
 
+        // authorEmail is optional for compatibility
+
         const validAlgorithms: AlgorithmType[] = ['simple', 'optimal', 'heuristic', 'genetic'];
         if (!validAlgorithms.includes(this.metadata.algorithmUsed)) {
             throw new ValidationError('metadata.algorithmUsed', `Algorithm must be one of: ${validAlgorithms.join(', ')}`);
@@ -167,6 +170,7 @@ export class ScheduledOperationPlan {
             creationDate: string;
             author: string;
             authorId: string;
+            authorEmail: string;
             algorithmUsed: AlgorithmType;
         };
     } {
@@ -195,6 +199,7 @@ export class ScheduledOperationPlan {
                 creationDate: this.metadata.creationDate.toISOString(),
                 author: this.metadata.author,
                 authorId: this.metadata.authorId,
+                authorEmail: this.metadata.authorEmail,
                 algorithmUsed: this.metadata.algorithmUsed
             }
         };

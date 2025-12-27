@@ -76,6 +76,7 @@ const metadataSchema = Joi.object({
     creationDate: Joi.string().isoDate().required(),
     author: Joi.string().required(),
     authorId: Joi.string().required(),
+    authorEmail: Joi.string().allow('', null).optional(),
     algorithmUsed: Joi.string().valid('simple', 'optimal', 'heuristic', 'genetic').required()
 });
 

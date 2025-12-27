@@ -21,6 +21,7 @@ export interface IPlanMetadata {
   creationDate: Date;
   author: string;
   authorId: string;
+  authorEmail: string;
   algorithmUsed: string;
 }
 
@@ -106,6 +107,7 @@ const OperationPlanSchema = new Schema<IOperationPlanDocument>(
       creationDate: { type: Date, required: true },
       author: { type: String, required: true },
       authorId: { type: String, required: true },
+      authorEmail: { type: String, required: false }, // Optional for backward compatibility
       algorithmUsed: { type: String, required: true }
     }
   },
