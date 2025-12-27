@@ -9,6 +9,7 @@ import { VesselVisitExecutionController } from '../controllers/VesselVisitExecut
 import { VesselVisitExecutionService } from '../../application/services/VesselVisitExecutionService';
 import { VesselVisitExecutionRepository } from '../../infrastructure/persistence/mongoose/repositories/VesselVisitExecutionRepository';
 import { OperationPlanRepository } from '../../infrastructure/persistence/mongoose/repositories/OperationPlanRepository';
+import { VveUpdateLogRepository } from '../../infrastructure/persistence/mongoose/repositories/VveUpdateLogRepository';
 import { validateBody, validateQuery, validateParams } from '../middlewares/validator';
 import { jwtAuthMiddleware as jwtMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
@@ -50,6 +51,11 @@ const recordDepartureSchema = Joi.object({
   departureTime: Joi.string().isoDate().required()
 });
 
+const recordBerthSchema = Joi.object({
+  arrivalTime: Joi.string().isoDate().required(),
+  dockId: Joi.string().required()
+});
+
 const listQuerySchema = Joi.object({
   vesselId: Joi.string().optional(),
   operationPlanId: Joi.string().pattern(/^OPL\d{7}$/).optional(),
@@ -70,7 +76,8 @@ export default (app: Router) => {
   // Initialize dependencies
   const vveRepo = new VesselVisitExecutionRepository();
   const operationPlanRepo = new OperationPlanRepository();
-  const vveService = new VesselVisitExecutionService(vveRepo, operationPlanRepo, logger);
+  const vveUpdateLogRepo = new VveUpdateLogRepository();
+  const vveService = new VesselVisitExecutionService(vveRepo, operationPlanRepo, vveUpdateLogRepo, logger);
   const controller = new VesselVisitExecutionController(vveService);
 
   /**
@@ -165,6 +172,33 @@ export default (app: Router) => {
     requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     validateParams(idParamSchema),
     controller.compareWithPlan
+  );
+
+  /**
+   * @route   PATCH /api/vessel-visit-executions/:id/berth-dock
+   * @desc    Record berth time and dock (US 4.1.8)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.patch(
+    '/:id/berth-dock',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateParams(idParamSchema),
+    validateBody(recordBerthSchema),
+    controller.recordBerth
+  );
+
+  /**
+   * @route   GET /api/vessel-visit-executions/:id/update-logs
+   * @desc    Get update logs for a VVE (US 4.1.8)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.get(
+    '/:id/update-logs',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateParams(idParamSchema),
+    controller.getUpdateLogs
   );
 
   app.use('/vessel-visit-executions', route);

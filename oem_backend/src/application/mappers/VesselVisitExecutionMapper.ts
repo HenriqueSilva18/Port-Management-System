@@ -16,8 +16,11 @@ import {
   CreateVesselVisitExecutionDTO,
   ExecutedOperationDTO,
   ExecutionStatusDTO,
-  ComparisonResultDTO
+  ComparisonResultDTO,
+  VveUpdateLogDTO,
+  DockDiscrepancyDTO
 } from '../dtos/VesselVisitExecutionDTO';
+import { VveUpdateLog } from '../../domain/entities/VveUpdateLog';
 
 export class VesselVisitExecutionMapper {
   /**
@@ -31,6 +34,7 @@ export class VesselVisitExecutionMapper {
       operationPlanId: entity.getOperationPlanId()?.getValue() || null,
       actualArrival: entity.getActualArrival().toISOString(),
       actualDeparture: entity.getActualDeparture()?.toISOString() || null,
+      actualDockId: entity.getActualDockId(),
       executedOperations: entity.getExecutedOperations().map(op => this.executedOperationToDTO(op)),
       status: this.executionStatusToDTO(entity.getStatus()),
       author: entity.getAuthor(),
@@ -122,5 +126,37 @@ export class VesselVisitExecutionMapper {
    */
   static toDTOArray(entities: VesselVisitExecution[]): VesselVisitExecutionDTO[] {
     return entities.map(entity => this.toDTO(entity));
+  }
+
+  /**
+   * Convert VveUpdateLog entity to DTO
+   */
+  static updateLogToDTO(log: VveUpdateLog): VveUpdateLogDTO {
+    const discrepancy = log.getDockDiscrepancy();
+    const dockDiscrepancy: DockDiscrepancyDTO | undefined = discrepancy
+      ? {
+        plannedDockId: discrepancy.plannedDockId,
+        actualDockId: discrepancy.actualDockId,
+        warning: discrepancy.warning,
+      }
+      : undefined;
+
+    return {
+      id: log.getId(),
+      vveId: log.getVveId(),
+      updateType: log.getUpdateType(),
+      previousValues: log.getPreviousValues(),
+      newValues: log.getNewValues(),
+      dockDiscrepancy,
+      author: log.getAuthor(),
+      timestamp: log.getTimestamp().toISOString(),
+    };
+  }
+
+  /**
+   * Convert array of VveUpdateLog entities to DTOs
+   */
+  static updateLogsToDTOArray(logs: VveUpdateLog[]): VveUpdateLogDTO[] {
+    return logs.map(log => this.updateLogToDTO(log));
   }
 }

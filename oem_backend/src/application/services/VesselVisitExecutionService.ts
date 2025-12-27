@@ -8,9 +8,11 @@ import {
   IVesselVisitExecutionRepository,
   IOperationPlanRepository,
   ExecutionFilters,
-  VesselVisitExecutionPagination
+  VesselVisitExecutionPagination,
+  IVveUpdateLogRepository
 } from '../../domain/repositories';
-import { VesselVisitExecution } from '../../domain/entities/VesselVisitExecution';
+import { VesselVisitExecution, ExecutionStatus } from '../../domain/entities/VesselVisitExecution';
+import { VveUpdateLog, VveUpdateType, DockDiscrepancy } from '../../domain/entities/VveUpdateLog';
 import { VesselVisitExecutionId } from '../../domain/value-objects/VesselVisitExecutionId';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
 import { Logger } from '../../shared/logger/logger';
@@ -21,16 +23,20 @@ import {
   UpdateVesselVisitExecutionDTO,
   RecordArrivalDTO,
   RecordDepartureDTO,
+  RecordBerthDTO,
   ComparisonResultDTO,
   PaginatedVesselVisitExecutionsDTO,
-  VesselVisitExecutionFilters
+  VesselVisitExecutionFilters,
+  VveUpdateLogDTO
 } from '../dtos/VesselVisitExecutionDTO';
 import { VesselVisitExecutionMapper } from '../mappers/VesselVisitExecutionMapper';
+import { v4 as uuidv4 } from 'uuid';
 
 export class VesselVisitExecutionService {
   constructor(
     private readonly vveRepo: IVesselVisitExecutionRepository,
     private readonly operationPlanRepo: IOperationPlanRepository,
+    private readonly vveUpdateLogRepo: IVveUpdateLogRepository,
     private readonly logger: Logger
   ) { }
 
@@ -414,5 +420,131 @@ export class VesselVisitExecutionService {
     const nextNumber = count + 1;
     const id = `VVE${nextNumber.toString().padStart(7, '0')}`;
     return new VesselVisitExecutionId(id);
+  }
+
+  /**
+   * Record berth time and dock for a VVE (US 4.1.8)
+   * Automatically detects dock discrepancies from planned dock
+   */
+  async recordBerthAndDock(id: string, dto: RecordBerthDTO, author: string): Promise<VesselVisitExecutionDTO> {
+    this.logger.info('Recording berth time and dock', { id, arrivalTime: dto.arrivalTime, dockId: dto.dockId });
+
+    try {
+      const executionId = new VesselVisitExecutionId(id);
+
+      // Fetch existing execution
+      const execution = await this.vveRepo.findById(executionId);
+
+      if (!execution) {
+        throw new NotFoundError('Vessel Visit Execution', id);
+      }
+
+      // Validate VVE is in progress
+      if (execution.getStatus() !== ExecutionStatus.IN_PROGRESS) {
+        throw new BusinessRuleError('Can only update berth/dock for in-progress vessel visit executions');
+      }
+
+      // Store previous values for audit log
+      const previousValues = {
+        actualArrival: execution.getActualArrival()?.toISOString() || null,
+        actualDockId: execution.getActualDockId(),
+      };
+
+      // Record berth and dock
+      execution.recordBerthAndDock(new Date(dto.arrivalTime), dto.dockId);
+
+      // Check for dock discrepancy against planned dock from Notification
+      let dockDiscrepancy: DockDiscrepancy | null = null;
+      const notificationId = execution.getNotificationId();
+      if (notificationId) {
+        try {
+          // Fetch notification from external API to get planned dock
+          const masterDataApiUrl = process.env.MASTER_DATA_API_URL || 'http://localhost:5005/api';
+          const response = await fetch(`${masterDataApiUrl}/Notification/${notificationId}`);
+
+          if (response.ok) {
+            const notificationData = await response.json() as { assignedDock?: string };
+
+            if (notificationData && notificationData.assignedDock) {
+              const plannedDock = notificationData.assignedDock;
+
+              if (plannedDock !== dto.dockId) {
+                dockDiscrepancy = {
+                  plannedDockId: plannedDock,
+                  actualDockId: dto.dockId,
+                  warning: `Dock discrepancy detected: Planned dock was "${plannedDock}" but actual dock is "${dto.dockId}"`,
+                };
+                this.logger.warn('Dock discrepancy detected', {
+                  vveId: id,
+                  notificationId,
+                  plannedDockId: plannedDock,
+                  actualDockId: dto.dockId,
+                });
+              }
+            }
+          }
+        } catch (notificationError) {
+          this.logger.warn('Could not check dock discrepancy: notification fetch failed', {
+            notificationId,
+            error: notificationError instanceof Error ? notificationError.message : 'Unknown error',
+          });
+        }
+      } else {
+        this.logger.debug('No notificationId linked to VVE, skipping dock discrepancy check', { vveId: id });
+      }
+
+      // Save updated execution
+      const updatedExecution = await this.vveRepo.update(execution);
+
+      // Create audit log entry
+      const updateLog = new VveUpdateLog({
+        id: uuidv4(),
+        vveId: id,
+        updateType: VveUpdateType.BERTH_DOCK,
+        previousValues,
+        newValues: {
+          actualArrival: dto.arrivalTime,
+          actualDockId: dto.dockId,
+        },
+        dockDiscrepancy,
+        author,
+      });
+
+      await this.vveUpdateLogRepo.save(updateLog);
+
+      this.logger.info('Berth and dock recorded successfully', {
+        id,
+        hasDockDiscrepancy: dockDiscrepancy !== null,
+      });
+
+      const result = VesselVisitExecutionMapper.toDTO(updatedExecution);
+
+      // Add dock discrepancy info to response if applicable
+      if (dockDiscrepancy) {
+        (result as any).dockDiscrepancyWarning = dockDiscrepancy.warning;
+        (result as any).plannedDockId = dockDiscrepancy.plannedDockId;
+      }
+
+      return result;
+    } catch (error) {
+      this.logger.error('Error recording berth and dock', error as Error, { id, dto });
+      throw error;
+    }
+  }
+
+  /**
+   * Get update logs for a VVE (US 4.1.8)
+   * Returns all audit log entries for a specific VVE
+   */
+  async getUpdateLogs(vveId: string): Promise<VveUpdateLogDTO[]> {
+    this.logger.info('Fetching update logs', { vveId });
+
+    try {
+      const logs = await this.vveUpdateLogRepo.findByVveId(vveId);
+      return VesselVisitExecutionMapper.updateLogsToDTOArray(logs);
+    } catch (error) {
+      this.logger.error('Error fetching update logs', error as Error, { vveId });
+      throw error;
+    }
   }
 }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, ExecutedOperationDto } from '../../api/models/vve.models';
+import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -41,6 +41,21 @@ export class VveService {
         return this.http.post<VesselVisitExecutionDto>(`${this.apiUrl}/${id}/arrival`, {
             arrivalTime
         });
+    }
+
+    /**
+     * US 4.1.8: Record berth time and dock
+     * Automatically detects dock discrepancy from planned dock
+     */
+    recordBerthAndDock(id: string, request: RecordBerthRequest): Observable<VesselVisitExecutionDto> {
+        return this.http.patch<VesselVisitExecutionDto>(`${this.apiUrl}/${id}/berth-dock`, request);
+    }
+
+    /**
+     * US 4.1.8: Get update logs for a VVE (audit trail)
+     */
+    getUpdateLogs(id: string): Observable<VveUpdateLogDto[]> {
+        return this.http.get<VveUpdateLogDto[]>(`${this.apiUrl}/${id}/update-logs`);
     }
 
     /**

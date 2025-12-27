@@ -231,6 +231,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       operationPlanId: execution.getOperationPlanId()?.getValue(),
       actualArrival: execution.getActualArrival(),
       actualDeparture: execution.getActualDeparture() || undefined,
+      actualDockId: execution.getActualDockId() || undefined,
       executedOperations: execution.getExecutedOperations().map((op) => ({
         operationId: op.operationId,
         cargoType: op.cargoType,
@@ -272,6 +273,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       actualDeparture: document.actualDeparture
         ? new Date(document.actualDeparture)
         : null,
+      actualDockId: document.actualDockId || null,
       executedOperations,
       status: document.status as ExecutionStatus,
       author: document.author || 'Unknown', // Fallback for existing records (though migration is better)

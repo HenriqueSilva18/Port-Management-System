@@ -6,8 +6,12 @@ import { VveService } from '../../core/services/vve.service';
 import {
     VesselVisitExecutionDto,
     VveFilters,
-    ExecutionStatus
+    ExecutionStatus,
+    RecordBerthRequest
 } from '../../api/models/vve.models';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
+import { Dock } from '@app/domain/models/dock/dock.entity';
 
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -22,7 +26,9 @@ import {
     lucideRefreshCw,
     lucideChevronLeft,
     lucideChevronRight,
-    lucideFilter
+    lucideFilter,
+    lucideEdit,
+    lucideAnchor
 } from '@ng-icons/lucide';
 
 /**
@@ -49,7 +55,9 @@ import {
             lucideRefreshCw,
             lucideChevronLeft,
             lucideChevronRight,
-            lucideFilter
+            lucideFilter,
+            lucideEdit,
+            lucideAnchor
         })
     ],
     templateUrl: './vve-search.component.html',
@@ -57,6 +65,12 @@ import {
 })
 export class VveSearchComponent implements OnInit {
     private vveService = inject(VveService);
+    private listDocksUseCase = inject(ListDocksUseCase);
+    t = inject(TRANSLATION_SERVICE_TOKEN);
+
+    // Docks for dropdown
+    docks = signal<Dock[]>([]);
+    docksLoading = signal(false);
 
     // Filter signals
     vesselIdInput = signal('');
@@ -74,6 +88,20 @@ export class VveSearchComponent implements OnInit {
     pageSize = signal(10);
     totalRecords = signal(0);
     totalPages = signal(0);
+
+    // Selection and modal signals (US 4.1.8)
+    selectedVve = signal<VesselVisitExecutionDto | null>(null);
+    showUpdateModal = signal(false);
+    updateLoading = signal(false);
+    arrivalTimeInput = signal('');
+    dockIdInput = signal('');
+    updateError = signal<string | null>(null);
+    updateSuccess = signal<string | null>(null);
+
+    // Dock discrepancy warning modal
+    discrepancyWarning = signal<string | null>(null);
+    discrepancyPlannedDock = signal<string | null>(null);
+    discrepancyActualDock = signal<string | null>(null);
 
     pageSizeOptions = [5, 10, 20, 50];
 
@@ -96,6 +124,7 @@ export class VveSearchComponent implements OnInit {
 
     ngOnInit(): void {
         this.search();
+        this.loadDocks();
     }
 
     /**
@@ -225,5 +254,123 @@ export class VveSearchComponent implements OnInit {
             default:
                 return 'bg-gray-100 text-gray-800';
         }
+    }
+
+    // === US 4.1.8: Berth & Dock Update ===
+
+    /**
+     * Select a VVE row
+     */
+    selectVve(vve: VesselVisitExecutionDto): void {
+        if (this.selectedVve()?.id === vve.id) {
+            this.selectedVve.set(null);
+        } else {
+            this.selectedVve.set(vve);
+        }
+    }
+
+    /**
+     * Check if VVE is selected
+     */
+    isSelected(vve: VesselVisitExecutionDto): boolean {
+        return this.selectedVve()?.id === vve.id;
+    }
+
+    /**
+     * Open update modal for selected VVE
+     */
+    openUpdateModal(): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        // Pre-fill with existing values if available
+        this.arrivalTimeInput.set(vve.actualArrival ? vve.actualArrival.slice(0, 16) : '');
+        this.dockIdInput.set(vve.actualDockId || '');
+        this.updateError.set(null);
+        this.updateSuccess.set(null);
+        this.showUpdateModal.set(true);
+
+    }
+
+    /**
+     * Load available docks for dropdown
+     */
+    private loadDocks(): void {
+        this.docksLoading.set(true);
+        this.listDocksUseCase.execute()
+            .pipe(finalize(() => this.docksLoading.set(false)))
+            .subscribe({
+                next: (docks) => {
+                    this.docks.set(docks);
+                },
+                error: (err) => {
+                    console.error('Error loading docks:', err);
+                }
+            });
+    }
+
+    /**
+     * Close update modal
+     */
+    closeUpdateModal(): void {
+        this.showUpdateModal.set(false);
+        this.updateError.set(null);
+        this.updateSuccess.set(null);
+    }
+
+    /**
+     * Submit berth and dock update
+     */
+    submitBerthDockUpdate(): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        const arrivalTime = this.arrivalTimeInput();
+        const dockId = this.dockIdInput().trim();
+
+        if (!arrivalTime || !dockId) {
+            this.updateError.set('Both arrival time and dock ID are required.');
+            return;
+        }
+
+        this.updateLoading.set(true);
+        this.updateError.set(null);
+
+        const request: RecordBerthRequest = {
+            arrivalTime: new Date(arrivalTime).toISOString(),
+            dockId
+        };
+
+        this.vveService.recordBerthAndDock(vve.id, request)
+            .pipe(finalize(() => this.updateLoading.set(false)))
+            .subscribe({
+                next: (updated) => {
+                    console.log('API Response:', updated);
+                    console.log('dockDiscrepancyWarning:', updated.dockDiscrepancyWarning);
+                    if (updated.dockDiscrepancyWarning && updated.plannedDockId) {
+                        // Show persistent discrepancy warning modal with dock IDs for translation
+                        console.log('Setting discrepancy warning:', updated.dockDiscrepancyWarning);
+                        this.discrepancyWarning.set(updated.dockDiscrepancyWarning);
+                        this.discrepancyPlannedDock.set(updated.plannedDockId);
+                        this.discrepancyActualDock.set(updated.actualDockId);
+                    }
+                    this.updateSuccess.set(this.t.translate('update_success'));
+                    // Refresh the list to show changes
+                    this.search();
+                    // Close update modal (but not discrepancy warning)
+                    this.showUpdateModal.set(false);
+                },
+                error: (err) => {
+                    console.error('Error updating berth/dock:', err);
+                    this.updateError.set(err.error?.message || this.t.translate('update_error'));
+                }
+            });
+    }
+
+    /**
+     * Dismiss discrepancy warning modal
+     */
+    dismissDiscrepancyWarning(): void {
+        this.discrepancyWarning.set(null);
     }
 }

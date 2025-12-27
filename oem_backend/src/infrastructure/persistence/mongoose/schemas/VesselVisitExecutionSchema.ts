@@ -23,6 +23,7 @@ export interface IVesselVisitExecutionDocument extends Omit<Document, '_id'> {
   operationPlanId?: string;
   actualArrival: Date;
   actualDeparture?: Date;
+  actualDockId?: string;
   executedOperations: IExecutedOperationDocument[];
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   author: string;
@@ -57,6 +58,7 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
     operationPlanId: { type: String, ref: 'OperationPlan', index: true },
     actualArrival: { type: Date, required: true, index: true },
     actualDeparture: { type: Date },
+    actualDockId: { type: String, index: true },
     executedOperations: {
       type: [ExecutedOperationSchema],
       default: [],

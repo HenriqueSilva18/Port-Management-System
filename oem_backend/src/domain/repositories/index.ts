@@ -33,3 +33,4 @@ export {
   IncidentTypePagination,
   PaginatedIncidentTypes
 } from './IIncidentTypeRepository';
+export { IVveUpdateLogRepository } from './IVveUpdateLogRepository';

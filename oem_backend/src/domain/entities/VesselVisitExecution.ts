@@ -52,6 +52,7 @@ export class VesselVisitExecution {
   private operationPlanId: OperationPlanId | null;
   private actualArrival: Date;
   private actualDeparture: Date | null;
+  private actualDockId: string | null;
   private executedOperations: ExecutedOperation[];
   private status: ExecutionStatus;
   private author: string;
@@ -65,6 +66,7 @@ export class VesselVisitExecution {
     operationPlanId?: OperationPlanId | null;
     actualArrival: Date;
     actualDeparture?: Date | null;
+    actualDockId?: string | null;
     executedOperations?: ExecutedOperation[];
     status?: ExecutionStatus;
     author: string;
@@ -77,6 +79,7 @@ export class VesselVisitExecution {
     this.operationPlanId = props.operationPlanId || null;
     this.actualArrival = props.actualArrival;
     this.actualDeparture = props.actualDeparture || null;
+    this.actualDockId = props.actualDockId || null;
     this.executedOperations = props.executedOperations || [];
     this.status = props.status || ExecutionStatus.IN_PROGRESS;
     this.author = props.author;
@@ -275,6 +278,28 @@ export class VesselVisitExecution {
 
   getActualDeparture(): Date | null {
     return this.actualDeparture ? new Date(this.actualDeparture) : null;
+  }
+
+  getActualDockId(): string | null {
+    return this.actualDockId;
+  }
+
+  /**
+   * Record berth time (actualArrival) and dock used (US 4.1.8)
+   */
+  recordBerthAndDock(berthTime: Date, dockId: string): void {
+    if (!(berthTime instanceof Date) || isNaN(berthTime.getTime())) {
+      throw new ValidationError('berthTime', 'Berth time must be a valid date');
+    }
+
+    if (!dockId || dockId.trim().length === 0) {
+      throw new ValidationError('dockId', 'Dock ID is required');
+    }
+
+    // Update actualArrival with berth time
+    this.actualArrival = berthTime;
+    this.actualDockId = dockId;
+    this.updatedAt = new Date();
   }
 
   getExecutedOperations(): ExecutedOperation[] {

@@ -33,8 +33,11 @@ export interface VesselVisitExecutionDto {
     notificationId?: string; // Associated Notification ID
     vesselId: string;
     operationPlanId: string | null;
-    actualArrival: string; // ISO 8601 date string
+    actualArrival: string; // ISO 8601 date string (also used as berth time)
     actualDeparture: string | null; // ISO 8601 date string
+    actualDockId: string | null; // Actual dock used (US 4.1.8)
+    dockDiscrepancyWarning?: string; // Warning if dock differs from planned
+    plannedDockId?: string; // Planned dock ID (when there's a discrepancy)
     executedOperations: ExecutedOperationDto[];
     status: ExecutionStatus;
     author: string;
@@ -82,5 +85,36 @@ export interface UpdateVveRequest {
     actualDeparture?: string;
     executedOperations?: ExecutedOperationDto[];
     status?: ExecutionStatus;
+}
+
+/**
+ * US 4.1.8: Request to record berth time (arrival) and dock
+ */
+export interface RecordBerthRequest {
+    arrivalTime: string; // ISO 8601 date string (used as berth time)
+    dockId: string;
+}
+
+/**
+ * Dock discrepancy information in update logs
+ */
+export interface DockDiscrepancyDto {
+    plannedDockId: string;
+    actualDockId: string;
+    warning: string;
+}
+
+/**
+ * VVE Update Log DTO (US 4.1.8)
+ */
+export interface VveUpdateLogDto {
+    id: string;
+    vveId: string;
+    updateType: 'BERTH_DOCK' | 'ARRIVAL' | 'DEPARTURE' | 'OPERATIONS' | 'STATUS';
+    previousValues: Record<string, any>;
+    newValues: Record<string, any>;
+    dockDiscrepancy?: DockDiscrepancyDto;
+    author: string;
+    timestamp: string; // ISO 8601 date string
 }
 

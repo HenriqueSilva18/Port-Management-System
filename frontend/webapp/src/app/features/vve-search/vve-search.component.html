@@ -2,15 +2,20 @@
   <!-- Header -->
   <div class="flex justify-between items-start mb-6">
     <div>
-      <h1 class="text-2xl font-semibold text-foreground mb-2">Vessel Visit Executions</h1>
-      <p class="text-muted-foreground text-sm">Search and review execution history and performance metrics</p>
+      <h1 class="text-2xl font-semibold text-foreground mb-2">{{ t.translate('vve_page_title') }}</h1>
+      <p class="text-muted-foreground text-sm">{{ t.translate('vve_page_description') }}</p>
     </div>
 
     <!-- Action Buttons -->
     <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="openUpdateModal()"
+        [disabled]="loading() || !selectedVve() || selectedVve()?.status !== 'IN_PROGRESS'">
+        <ng-icon hlm name="lucideEdit" class="mr-2 h-4 w-4" />
+        {{ t.translate('update_berth_dock') }}
+      </button>
       <button hlmBtn variant="outline" (click)="search()" [disabled]="loading()">
         <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4" [class.animate-spin]="loading()" />
-        Refresh
+        {{ t.translate('refresh') }}
       </button>
     </div>
   </div>
@@ -19,16 +24,16 @@
   <div class="mb-4 p-4 rounded-lg bg-muted/50 border flex flex-wrap items-end gap-4">
     <!-- Vessel ID -->
     <div class="flex-1 min-w-[200px]">
-      <label class="mb-2 block text-sm font-medium">Vessel ID</label>
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('vessel_id') }}</label>
       <input type="text"
         class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         [ngModel]="vesselIdInput()" (ngModelChange)="vesselIdInput.set($event)" (keyup.enter)="search()"
-        placeholder="Search by vessel..." />
+        [placeholder]="t.translate('search_by_vessel')" />
     </div>
 
     <!-- Arrival After -->
     <div class="min-w-[150px]">
-      <label class="mb-2 block text-sm font-medium">Arrival After</label>
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('arrival_after') }}</label>
       <input type="date"
         class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         [ngModel]="arrivalAfterInput()" (ngModelChange)="arrivalAfterInput.set($event)" />
@@ -36,7 +41,7 @@
 
     <!-- Arrival Before -->
     <div class="min-w-[150px]">
-      <label class="mb-2 block text-sm font-medium">Arrival Before</label>
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('arrival_before') }}</label>
       <input type="date"
         class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         [ngModel]="arrivalBeforeInput()" (ngModelChange)="arrivalBeforeInput.set($event)" />
@@ -44,13 +49,14 @@
 
     <!-- Status -->
     <div class="min-w-[150px]">
-      <label class="mb-2 block text-sm font-medium">Status</label>
-      <brn-select placeholder="All Statuses" [ngModel]="statusInput()" (ngModelChange)="statusInput.set($event)">
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('status') }}</label>
+      <brn-select [placeholder]="t.translate('all_statuses')" [ngModel]="statusInput()"
+        (ngModelChange)="statusInput.set($event)">
         <hlm-select-trigger class="w-full">
           <hlm-select-value />
         </hlm-select-trigger>
         <hlm-select-content>
-          <hlm-option value="">All Statuses</hlm-option>
+          <hlm-option value="">{{ t.translate('all_statuses') }}</hlm-option>
           @for (option of statusOptions; track option.value) {
           <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
           }
@@ -62,11 +68,11 @@
     <div class="flex gap-2">
       <button hlmBtn (click)="search()" [disabled]="loading()">
         <ng-icon hlm name="lucideSearch" class="mr-2 h-4 w-4" />
-        Search
+        {{ t.translate('search') }}
       </button>
       <button hlmBtn variant="outline" (click)="clearFilters()" [disabled]="loading()">
         <ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />
-        Clear
+        {{ t.translate('clear') }}
       </button>
     </div>
   </div>
@@ -82,7 +88,7 @@
   @if (loading()) {
   <div class="flex flex-col items-center justify-center py-16 gap-4">
     <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
-    <p class="text-muted-foreground">Loading...</p>
+    <p class="text-muted-foreground">{{ t.translate('loading') }}...</p>
   </div>
   }
 
@@ -92,8 +98,8 @@
   <!-- Empty State -->
   <div class="flex flex-col items-center justify-center py-16 gap-4 bg-white rounded-lg border">
     <ng-icon hlm name="lucideSearch" class="h-16 w-16 text-muted-foreground/50" />
-    <h3 class="text-lg font-medium text-foreground">No executions found</h3>
-    <p class="text-muted-foreground">Try adjusting your filters to see more results.</p>
+    <h3 class="text-lg font-medium text-foreground">{{ t.translate('no_vve_found') }}</h3>
+    <p class="text-muted-foreground">{{ t.translate('no_vve_hint') }}</p>
   </div>
   } @else {
   <!-- Spartan Table -->
@@ -101,20 +107,21 @@
     <table hlmTable>
       <thead hlmTHead class="bg-gray-100">
         <tr hlmTr>
-          <th hlmTh>VVE ID</th>
-          <th hlmTh>Vessel ID</th>
-          <th hlmTh>Actual Arrival</th>
-          <th hlmTh>Actual Departure</th>
-          <th hlmTh>Status</th>
-          <th hlmTh>Author</th>
-          <th hlmTh>Turnaround</th>
-          <th hlmTh>Arr. Delay</th>
-          <th hlmTh>Dep. Delay</th>
+          <th hlmTh>{{ t.translate('vve_id') }}</th>
+          <th hlmTh>{{ t.translate('vessel_id') }}</th>
+          <th hlmTh>{{ t.translate('actual_arrival') }}</th>
+          <th hlmTh>{{ t.translate('actual_departure') }}</th>
+          <th hlmTh>{{ t.translate('status') }}</th>
+          <th hlmTh>{{ t.translate('author') }}</th>
+          <th hlmTh>{{ t.translate('dock') }}</th>
+          <th hlmTh>{{ t.translate('turnaround') }}</th>
+          <th hlmTh>{{ t.translate('arr_delay') }}</th>
         </tr>
       </thead>
       <tbody hlmTBody>
         @for (execution of executions(); track execution.id) {
-        <tr hlmTr class="hover:bg-muted/50">
+        <tr hlmTr class="cursor-pointer transition-colors" [class.bg-blue-50]="isSelected(execution)"
+          [class.hover:bg-muted/50]="!isSelected(execution)" (click)="selectVve(execution)">
           <td hlmTd>
             <span class="font-mono text-sm">{{ execution.id }}</span>
           </td>
@@ -128,14 +135,17 @@
             </span>
           </td>
           <td hlmTd>{{ execution.author || 'Unknown' }}</td>
+          <td hlmTd>
+            @if (execution.actualDockId) {
+            <span class="text-sm">{{ execution.actualDockId }}</span>
+            } @else {
+            <span class="text-muted-foreground">N/A</span>
+            }
+          </td>
           <td hlmTd>{{ formatDuration(execution.metrics?.turnaroundTime ?? null) }}</td>
           <td hlmTd [class.text-red-600]="(execution.metrics?.arrivalDelay ?? 0) > 0"
             [class.text-green-600]="(execution.metrics?.arrivalDelay ?? 0) < 0">
             {{ formatDelay(execution.metrics?.arrivalDelay ?? null) }}
-          </td>
-          <td hlmTd [class.text-red-600]="(execution.metrics?.departureDelay ?? 0) > 0"
-            [class.text-green-600]="(execution.metrics?.departureDelay ?? 0) < 0">
-            {{ formatDelay(execution.metrics?.departureDelay ?? null) }}
           </td>
         </tr>
         }
@@ -147,7 +157,7 @@
   <div class="mt-4 flex items-center justify-between flex-wrap gap-4">
     <!-- Page Size Selector -->
     <div class="flex items-center gap-2">
-      <span class="text-sm text-muted-foreground">Rows per page:</span>
+      <span class="text-sm text-muted-foreground">{{ t.translate('rows_per_page') }}:</span>
       <brn-select [placeholder]="pageSize().toString()" [ngModel]="pageSize()"
         (ngModelChange)="onPageSizeChange($event)">
         <hlm-select-trigger class="w-20 h-9">
@@ -163,7 +173,8 @@
 
     <!-- Page Info -->
     <div class="text-sm text-muted-foreground">
-      Showing {{ pageInfo().start }} - {{ pageInfo().end }} of {{ pageInfo().total }}
+      {{ t.translate('showing') }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of') }} {{
+      pageInfo().total }}
     </div>
 
     <!-- Page Navigation -->
@@ -186,3 +197,111 @@
   }
   }
 </div>
+
+<!-- Update Berth/Dock Modal -->
+@if (showUpdateModal()) {
+<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" (click)="closeUpdateModal()">
+  <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6" (click)="$event.stopPropagation()">
+    <div class="flex items-center gap-3 mb-4">
+      <ng-icon hlm name="lucideAnchor" class="h-6 w-6 text-primary" />
+      <h2 class="text-xl font-semibold">{{ t.translate('update_berth_dock') }}</h2>
+    </div>
+
+    <p class="text-sm text-muted-foreground mb-4">
+      {{ t.translate('updating_vve') }}: <strong class="font-mono">{{ selectedVve()?.id }}</strong>
+    </p>
+
+    <!-- Error Message -->
+    @if (updateError()) {
+    <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+      {{ updateError() }}
+    </div>
+    }
+
+    <!-- Success Message -->
+    @if (updateSuccess()) {
+    <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm">
+      {{ updateSuccess() }}
+    </div>
+    }
+
+    <!-- Form -->
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-2">{{ t.translate('arrival_berth_time') }}</label>
+        <input type="datetime-local"
+          class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          [ngModel]="arrivalTimeInput()" (ngModelChange)="arrivalTimeInput.set($event)" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-2">{{ t.translate('dock_id') }}</label>
+        @if (docksLoading()) {
+        <div
+          class="flex h-10 w-full items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground">
+          {{ t.translate('loading') }}...
+        </div>
+        } @else {
+        <brn-select [placeholder]="t.translate('select_dock')" [ngModel]="dockIdInput()"
+          (ngModelChange)="dockIdInput.set($event)">
+          <hlm-select-trigger class="w-full">
+            <hlm-select-value />
+          </hlm-select-trigger>
+          <hlm-select-content>
+            @for (dock of docks(); track dock.id) {
+            <hlm-option [value]="dock.id">{{ dock.name }} ({{ dock.id }})</hlm-option>
+            }
+          </hlm-select-content>
+        </brn-select>
+        }
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-3 mt-6">
+      <button hlmBtn variant="outline" (click)="closeUpdateModal()" [disabled]="updateLoading()">
+        {{ t.translate('cancel') }}
+      </button>
+      <button hlmBtn (click)="submitBerthDockUpdate()" [disabled]="updateLoading()">
+        @if (updateLoading()) {
+        <span class="animate-spin mr-2">⏳</span>
+        }
+        {{ t.translate('save_changes') }}
+      </button>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Dock Discrepancy Warning Modal -->
+@if (discrepancyWarning()) {
+<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="flex-shrink-0 w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center">
+        <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.27 16.5c-.77.833.192 2.5 1.732 2.5z" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-semibold text-amber-700">{{ t.translate('dock_discrepancy_warning') }}</h2>
+    </div>
+
+    <div class="mb-6 p-4 rounded-lg bg-amber-50 border border-amber-200">
+      <p class="text-amber-800 font-medium mb-2">{{ t.translate('dock_discrepancy_message') }}</p>
+      <p class="text-amber-700">{{ t.translate('planned_dock') }}: <strong>{{ discrepancyPlannedDock() }}</strong></p>
+      <p class="text-amber-700">{{ t.translate('new_dock') }}: <strong>{{ discrepancyActualDock() }}</strong></p>
+    </div>
+
+    <p class="text-sm text-muted-foreground mb-4">
+      {{ t.translate('update_success') }}
+    </p>
+
+    <div class="flex justify-end">
+      <button hlmBtn (click)="dismissDiscrepancyWarning()">
+        {{ t.translate('understood') }}
+      </button>
+    </div>
+  </div>
+</div>
+}
