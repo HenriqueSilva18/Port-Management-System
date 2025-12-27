@@ -193,20 +193,20 @@ export class SchedulingController {
         try {
             const page = parseInt(req.query.page as string) || 1;
             const limit = parseInt(req.query.limit as string) || 10;
-            const vesselVisitId = req.query.vesselVisitId as string;
+            const notificationId = req.query.notificationId as string;
             const createdAfter = req.query.createdAfter as string;
             const createdBefore = req.query.createdBefore as string;
 
             this.logger.info('Received list plans request', {
                 page,
                 limit,
-                vesselVisitId
+                notificationId
             });
 
             const request: ListPlansRequestDTO = {
                 page,
                 limit,
-                vesselVisitId,
+                notificationId,
                 createdAfter,
                 createdBefore
             };

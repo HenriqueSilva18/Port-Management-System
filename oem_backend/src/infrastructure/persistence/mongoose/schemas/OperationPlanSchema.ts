@@ -1,16 +1,17 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model, Document } from 'mongoose';
 
 /**
- * Planned Operation subdocument interface
+ * Operation subdocument interface
  */
-export interface IPlannedOperationDocument {
-  operationId: string;
-  cargoType: string;
-  quantity: number;
-  estimatedDuration: number;
-  assignedResources: string[];
-  scheduledStart: Date;
-  scheduledEnd: Date;
+export interface IOperationDocument {
+  type: 'LOADING' | 'UNLOADING';
+  containerIso: string;
+  sequenceNumber: number;
+  startTime: Date;
+  endTime: Date;
+  status: 'TO_START_NO_DELAY' | 'TO_START_DELAYED' | 'STARTED' | 'COMPLETE';
+  assignedCrane?: string;
+  assignedStaff?: string[];
 }
 
 /**
@@ -28,35 +29,55 @@ export interface IPlanMetadata {
  */
 export interface IOperationPlanDocument extends Omit<Document, '_id'> {
   _id: string;
-  targetDate: Date;
-  vesselVisitId: string;
-  vvnCount: number;
-  vvnSummaries: Array<{
-    vvnId: string;
-    vesselId: string;
-    vesselName: string;
-    estimatedArrival: Date;
-    estimatedDeparture: Date;
-    berthId: string;
-  }>;
-  plannedOperations: IPlannedOperationDocument[];
+  notificationId: string;
+  operations: IOperationDocument[];
   metadata: IPlanMetadata;
   createdAt: Date;
   updatedAt: Date;
 }
 
 /**
- * Planned Operation subdocument schema
+ * Operation subdocument schema
  */
-const PlannedOperationSchema = new Schema<IPlannedOperationDocument>(
+const OperationSchema = new Schema<IOperationDocument>(
   {
-    operationId: { type: String, required: true },
-    cargoType: { type: String, required: true },
-    quantity: { type: Number, required: true, min: 0 },
-    estimatedDuration: { type: Number, required: true, min: 0 },
-    assignedResources: [{ type: String }],
-    scheduledStart: { type: Date, required: true },
-    scheduledEnd: { type: Date, required: true },
+    type: {
+      type: String,
+      enum: ['LOADING', 'UNLOADING'],
+      required: true
+    },
+    containerIso: {
+      type: String,
+      required: true
+    },
+    sequenceNumber: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    startTime: {
+      type: Date,
+      required: true
+    },
+    endTime: {
+      type: Date,
+      required: true
+    },
+    status: {
+      type: String,
+      enum: ['TO_START_NO_DELAY', 'TO_START_DELAYED', 'STARTED', 'COMPLETE'],
+      required: true,
+      default: 'TO_START_NO_DELAY'
+    },
+    assignedCrane: {
+      type: String,
+      required: false
+    },
+    assignedStaff: {
+      type: [String],
+      required: false,
+      default: []
+    }
   },
   { _id: false }
 );
@@ -67,53 +88,40 @@ const PlannedOperationSchema = new Schema<IPlannedOperationDocument>(
 const OperationPlanSchema = new Schema<IOperationPlanDocument>(
   {
     _id: { type: String, required: true },
-    targetDate: { type: Date, required: true, index: true },
-    vesselVisitId: { type: String, required: true, index: true },
-    vvnCount: { type: Number, required: true, default: 0 },
-    vvnSummaries: [{
-      vvnId: { type: String, required: true },
-      vesselId: { type: String, required: true },
-      vesselName: { type: String, required: true },
-      estimatedArrival: { type: Date, required: true },
-      estimatedDeparture: { type: Date, required: true },
-      berthId: { type: String, required: true }
-    }],
-    plannedOperations: {
-      type: [PlannedOperationSchema],
+    notificationId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true
+    },
+    operations: {
+      type: [OperationSchema],
       required: true,
       validate: {
-        validator: (v: IPlannedOperationDocument[]) => v && v.length > 0,
-        message: 'At least one planned operation is required',
-      },
+        validator: (v: IOperationDocument[]) => v && v.length > 0,
+        message: 'At least one operation is required'
+      }
     },
     metadata: {
       creationDate: { type: Date, required: true },
       author: { type: String, required: true },
       authorId: { type: String, required: true },
-      algorithmUsed: { type: String, required: true },
+      algorithmUsed: { type: String, required: true }
     }
   },
   {
     collection: 'operation_plans',
-    timestamps: true,
+    timestamps: true
   }
 );
 
 // Indexes for performance
-// OperationPlanSchema.index({ vesselVisitId: 1 }); // Removed duplicate index
 OperationPlanSchema.index({ createdAt: -1 });
 OperationPlanSchema.index({ updatedAt: -1 });
-
-// Indexes for search functionality (Task 4: operation-plan-search)
-// Single field indexes
-OperationPlanSchema.index({ 'vvnSummaries.vesselId': 1 });
-OperationPlanSchema.index({ 'vvnSummaries.vesselName': 1 });
-OperationPlanSchema.index({ 'vvnSummaries.berthId': 1 });
-OperationPlanSchema.index({ 'plannedOperations.scheduledStart': 1 });
-
-// Compound indexes for common query patterns
-OperationPlanSchema.index({ targetDate: 1, 'vvnSummaries.vesselId': 1 });
-OperationPlanSchema.index({ targetDate: 1, 'vvnSummaries.berthId': 1 });
+OperationPlanSchema.index({ 'metadata.creationDate': -1 });
+OperationPlanSchema.index({ 'metadata.author': 1 });
+OperationPlanSchema.index({ 'operations.status': 1 });
+OperationPlanSchema.index({ 'operations.type': 1 });
 
 // Export model
 export const OperationPlanModel = model<IOperationPlanDocument>(

@@ -26,6 +26,7 @@
 :- use_module('lapr5/rc_genetic_lapr').
 :- use_module('lapr5/rc_optimal_lapr').
 :- use_module('lapr5/data/planning_data').
+:- use_module('scheduling/operation_plan_generator').
 
 :- dynamic vessel/6.
 
@@ -49,6 +50,7 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 :- http_handler('/api/iarti/schedule-rc-dspt', handle_rc_dspt_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-rc-genetic', handle_rc_genetic_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
+:- http_handler('/api/iarti/generate-operation-plans', handle_generate_operation_plans, [methods([post, options])]).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
 :- http_handler('/swagger/', serve_swagger_ui, [prefix]).
@@ -342,6 +344,46 @@ handle_rc_optimal_schedule(Request) :-
                 totalDelay: TotalDelay, 
                 computationTime: ComputationTime
             })
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Generate Operation Plans Endpoint
+% ============================================
+
+handle_generate_operation_plans(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_generate_operation_plans(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = ''
+            ),
+
+            % Call the operation plan generator
+            generate_operation_plans(Date, Token, Result),
+            
+            reply_json_dict(Result)
         ),
         Error,
         (

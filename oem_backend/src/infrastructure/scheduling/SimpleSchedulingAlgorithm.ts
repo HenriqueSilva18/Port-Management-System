@@ -14,8 +14,7 @@ import {
 } from '../../domain/services/ISchedulingAlgorithm';
 import { VesselVisitNotification, CargoOperation } from '../../domain/entities/VesselVisitNotification';
 import { ResourceAssignment, ResourceType } from '../../domain/value-objects/ResourceAssignment';
-import { PlannedOperation } from '../../domain/entities/OperationPlan';
-import { AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
+import { PlannedOperation, AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
 import { v4 as uuidv4 } from 'uuid';
 
 /**

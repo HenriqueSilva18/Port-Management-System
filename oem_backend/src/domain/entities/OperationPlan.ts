@@ -2,27 +2,40 @@ import { OperationPlanId } from '../value-objects/OperationPlanId';
 import { ValidationError, BusinessRuleError } from '../../shared/errors';
 
 /**
- * Represents a planned operation within an operation plan
+ * Operation type enum - loading or unloading containers
  */
-export interface PlannedOperation {
-  operationId: string;
-  cargoType: string;
-  quantity: number;
-  estimatedDuration: number; // in seconds
-  assignedResources: string[];
-  scheduledStart: Date;
-  scheduledEnd: Date;
+export enum OperationType {
+  LOADING = 'LOADING',
+  UNLOADING = 'UNLOADING'
 }
 
-export interface VvnSummary {
-  vvnId: string;
-  vesselId: string;
-  vesselName: string;
-  estimatedArrival: Date;
-  estimatedDeparture: Date;
-  berthId: string;
+/**
+ * Operation status enum
+ */
+export enum OperationStatus {
+  TO_START_NO_DELAY = 'TO_START_NO_DELAY',
+  TO_START_DELAYED = 'TO_START_DELAYED',
+  STARTED = 'STARTED',
+  COMPLETE = 'COMPLETE'
 }
 
+/**
+ * Represents a single operation within an operation plan
+ */
+export interface Operation {
+  type: OperationType;
+  containerIso: string;
+  sequenceNumber: number;
+  startTime: Date;
+  endTime: Date;
+  status: OperationStatus;
+  assignedCrane?: string;
+  assignedStaff?: string[];
+}
+
+/**
+ * Audit metadata for the operation plan
+ */
 export interface PlanMetadata {
   creationDate: Date;
   author: string;
@@ -30,35 +43,31 @@ export interface PlanMetadata {
   algorithmUsed: string;
 }
 
+/**
+ * Operation Plan Entity
+ * Represents a plan with a 1:1 relationship to a notification
+ * Contains a list of operations (loading/unloading) with sequence numbers
+ */
 export class OperationPlan {
-  private id: OperationPlanId;
-  private vesselVisitId: string;
-  private targetDate: Date; // Added
-  private metadata: PlanMetadata; // Added
-  private vvnCount: number; // Added
-  private vvnSummaries: VvnSummary[]; // Added
-  private plannedOperations: PlannedOperation[];
-  private createdAt: Date;
+  private readonly id: OperationPlanId;
+  private readonly notificationId: string;
+  private operations: Operation[];
+  private readonly metadata: PlanMetadata;
+  private readonly createdAt: Date;
   private updatedAt: Date;
 
   constructor(props: {
     id: OperationPlanId;
-    vesselVisitId: string;
-    targetDate: Date; // Added
-    metadata: PlanMetadata; // Added
-    vvnCount?: number; // Added
-    vvnSummaries?: VvnSummary[]; // Added
-    plannedOperations: PlannedOperation[];
+    notificationId: string;
+    operations: Operation[];
+    metadata: PlanMetadata;
     createdAt?: Date;
     updatedAt?: Date;
   }) {
     this.id = props.id;
-    this.vesselVisitId = props.vesselVisitId;
-    this.targetDate = props.targetDate; // Added
-    this.metadata = props.metadata; // Added
-    this.vvnCount = props.vvnCount || 0; // Added
-    this.vvnSummaries = props.vvnSummaries || []; // Added
-    this.plannedOperations = props.plannedOperations || [];
+    this.notificationId = props.notificationId;
+    this.operations = props.operations || [];
+    this.metadata = props.metadata;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
 
@@ -67,98 +76,159 @@ export class OperationPlan {
 
   /**
    * Validate the operation plan data
-   * Ensures business rules are met
    */
-  validate(): void {
-    if (!this.vesselVisitId || this.vesselVisitId.trim().length === 0) {
-      throw new ValidationError('vesselVisitId', 'Vessel Visit ID is required');
+  private validate(): void {
+    if (!this.notificationId || this.notificationId.trim().length === 0) {
+      throw new ValidationError('notificationId', 'Notification ID is required');
     }
 
-    if (!this.plannedOperations || this.plannedOperations.length === 0) {
-      throw new ValidationError('plannedOperations', 'At least one planned operation is required');
+    if (!this.operations || this.operations.length === 0) {
+      throw new ValidationError('operations', 'At least one operation is required');
     }
 
-    // Validate each planned operation
-    this.plannedOperations.forEach((op, index) => {
-      this.validatePlannedOperation(op, index);
+    if (!this.metadata) {
+      throw new ValidationError('metadata', 'Plan metadata is required');
+    }
+
+    if (!this.metadata.author || this.metadata.author.trim().length === 0) {
+      throw new ValidationError('metadata.author', 'Author is required');
+    }
+
+    if (!this.metadata.authorId || this.metadata.authorId.trim().length === 0) {
+      throw new ValidationError('metadata.authorId', 'Author ID is required');
+    }
+
+    if (!this.metadata.algorithmUsed || this.metadata.algorithmUsed.trim().length === 0) {
+      throw new ValidationError('metadata.algorithmUsed', 'Algorithm used is required');
+    }
+
+    // Validate each operation
+    this.operations.forEach((op, index) => {
+      this.validateOperation(op, index);
     });
+
+    // Validate sequence numbers are unique and sequential
+    this.validateSequenceNumbers();
   }
 
   /**
-   * Validate a single planned operation
+   * Validate a single operation
    */
-  private validatePlannedOperation(operation: PlannedOperation, index: number): void {
-    if (!operation.operationId || operation.operationId.trim().length === 0) {
-      throw new ValidationError(`plannedOperations[${index}].operationId`, 'Operation ID is required');
+  private validateOperation(operation: Operation, index: number): void {
+    if (!Object.values(OperationType).includes(operation.type)) {
+      throw new ValidationError(
+        `operations[${index}].type`,
+        `Invalid operation type. Must be one of: ${Object.values(OperationType).join(', ')}`
+      );
     }
 
-    if (!operation.cargoType || operation.cargoType.trim().length === 0) {
-      throw new ValidationError(`plannedOperations[${index}].cargoType`, 'Cargo type is required');
+    if (!operation.containerIso || operation.containerIso.trim().length === 0) {
+      throw new ValidationError(`operations[${index}].containerIso`, 'Container ISO is required');
     }
 
-    if (operation.quantity <= 0) {
-      throw new ValidationError(`plannedOperations[${index}].quantity`, 'Quantity must be positive');
+    if (!Number.isInteger(operation.sequenceNumber) || operation.sequenceNumber < 1) {
+      throw new ValidationError(`operations[${index}].sequenceNumber`, 'Sequence number must be a positive integer');
     }
 
-    if (operation.estimatedDuration <= 0) {
-      throw new ValidationError(`plannedOperations[${index}].estimatedDuration`, 'Estimated duration must be positive');
+    if (!operation.startTime || !(operation.startTime instanceof Date) || isNaN(operation.startTime.getTime())) {
+      throw new ValidationError(`operations[${index}].startTime`, 'Start time must be a valid date');
     }
 
-    if (!operation.scheduledStart || !(operation.scheduledStart instanceof Date)) {
-      throw new ValidationError(`plannedOperations[${index}].scheduledStart`, 'Scheduled start must be a valid date');
+    if (!operation.endTime || !(operation.endTime instanceof Date) || isNaN(operation.endTime.getTime())) {
+      throw new ValidationError(`operations[${index}].endTime`, 'End time must be a valid date');
     }
 
-    if (!operation.scheduledEnd || !(operation.scheduledEnd instanceof Date)) {
-      throw new ValidationError(`plannedOperations[${index}].scheduledEnd`, 'Scheduled end must be a valid date');
+    if (operation.startTime >= operation.endTime) {
+      throw new BusinessRuleError(`Operation at index ${index}: start time must be before end time`);
     }
 
-    if (operation.scheduledStart >= operation.scheduledEnd) {
-      throw new BusinessRuleError(`Planned operation ${operation.operationId}: scheduled start must be before scheduled end`);
+    if (!Object.values(OperationStatus).includes(operation.status)) {
+      throw new ValidationError(
+        `operations[${index}].status`,
+        `Invalid operation status. Must be one of: ${Object.values(OperationStatus).join(', ')}`
+      );
     }
   }
 
   /**
-   * Add a new planned operation
+   * Validate that sequence numbers are unique
    */
-  addPlannedOperation(operation: PlannedOperation): void {
-    this.validatePlannedOperation(operation, this.plannedOperations.length);
-    this.plannedOperations.push(operation);
+  private validateSequenceNumbers(): void {
+    const sequenceNumbers = this.operations.map(op => op.sequenceNumber);
+    const uniqueSequenceNumbers = new Set(sequenceNumbers);
+
+    if (sequenceNumbers.length !== uniqueSequenceNumbers.size) {
+      throw new BusinessRuleError('Sequence numbers must be unique across all operations');
+    }
+  }
+
+  /**
+   * Add a new operation
+   */
+  addOperation(operation: Operation): void {
+    this.validateOperation(operation, this.operations.length);
+
+    // Check for duplicate sequence number
+    if (this.operations.some(op => op.sequenceNumber === operation.sequenceNumber)) {
+      throw new BusinessRuleError(`Operation with sequence number ${operation.sequenceNumber} already exists`);
+    }
+
+    this.operations.push(operation);
     this.updatedAt = new Date();
   }
 
   /**
-   * Update an existing planned operation
+   * Update an operation by sequence number
    */
-  updatePlannedOperation(operationId: string, updatedOperation: PlannedOperation): void {
-    const index = this.plannedOperations.findIndex(op => op.operationId === operationId);
+  updateOperation(sequenceNumber: number, updatedOperation: Partial<Operation>): void {
+    const index = this.operations.findIndex(op => op.sequenceNumber === sequenceNumber);
 
     if (index === -1) {
-      throw new BusinessRuleError(`Planned operation with ID ${operationId} not found`);
+      throw new BusinessRuleError(`Operation with sequence number ${sequenceNumber} not found`);
     }
 
-    this.validatePlannedOperation(updatedOperation, index);
-    this.plannedOperations[index] = updatedOperation;
+    const currentOperation = this.operations[index];
+    const newOperation: Operation = {
+      ...currentOperation,
+      ...updatedOperation
+    };
+
+    this.validateOperation(newOperation, index);
+    this.operations[index] = newOperation;
     this.updatedAt = new Date();
   }
 
   /**
-   * Remove a planned operation
+   * Update operation status
    */
-  removePlannedOperation(operationId: string): void {
-    const index = this.plannedOperations.findIndex(op => op.operationId === operationId);
+  updateOperationStatus(sequenceNumber: number, status: OperationStatus): void {
+    this.updateOperation(sequenceNumber, { status });
+  }
+
+  /**
+   * Remove an operation by sequence number
+   */
+  removeOperation(sequenceNumber: number): void {
+    const index = this.operations.findIndex(op => op.sequenceNumber === sequenceNumber);
 
     if (index === -1) {
-      throw new BusinessRuleError(`Planned operation with ID ${operationId} not found`);
+      throw new BusinessRuleError(`Operation with sequence number ${sequenceNumber} not found`);
     }
 
-    this.plannedOperations.splice(index, 1);
+    this.operations.splice(index, 1);
 
-    // Ensure at least one operation remains
-    if (this.plannedOperations.length === 0) {
-      throw new BusinessRuleError('Cannot remove last planned operation. Operation plan must have at least one operation');
+    if (this.operations.length === 0) {
+      throw new BusinessRuleError('Cannot remove last operation. Operation plan must have at least one operation');
     }
 
     this.updatedAt = new Date();
+  }
+
+  /**
+   * Get operations sorted by sequence number
+   */
+  getOperationsSorted(): Operation[] {
+    return [...this.operations].sort((a, b) => a.sequenceNumber - b.sequenceNumber);
   }
 
   // Getters
@@ -166,29 +236,19 @@ export class OperationPlan {
     return this.id;
   }
 
-  getVesselVisitId(): string {
-    return this.vesselVisitId;
+  getNotificationId(): string {
+    return this.notificationId;
   }
 
-  getTargetDate(): Date {
-    return new Date(this.targetDate);
+  getOperations(): Operation[] {
+    return [...this.operations];
   }
 
   getMetadata(): PlanMetadata {
-    return { ...this.metadata };
-  }
-
-  getVvnCount(): number {
-    return this.vvnCount;
-  }
-
-  getVvnSummaries(): VvnSummary[] {
-    return [...this.vvnSummaries];
-  }
-
-  getPlannedOperations(): PlannedOperation[] {
-    // Return a copy to maintain immutability
-    return [...this.plannedOperations];
+    return {
+      ...this.metadata,
+      creationDate: new Date(this.metadata.creationDate)
+    };
   }
 
   getCreatedAt(): Date {
@@ -200,16 +260,44 @@ export class OperationPlan {
   }
 
   /**
-   * Get a specific planned operation by ID
+   * Get operation by sequence number
    */
-  getPlannedOperationById(operationId: string): PlannedOperation | undefined {
-    return this.plannedOperations.find(op => op.operationId === operationId);
+  getOperationBySequence(sequenceNumber: number): Operation | undefined {
+    return this.operations.find(op => op.sequenceNumber === sequenceNumber);
   }
 
   /**
-   * Get total estimated duration of all operations
+   * Get total number of operations
    */
-  getTotalEstimatedDuration(): number {
-    return this.plannedOperations.reduce((total, op) => total + op.estimatedDuration, 0);
+  getOperationCount(): number {
+    return this.operations.length;
+  }
+
+  /**
+   * Get operations by type
+   */
+  getOperationsByType(type: OperationType): Operation[] {
+    return this.operations.filter(op => op.type === type);
+  }
+
+  /**
+   * Get operations by status
+   */
+  getOperationsByStatus(status: OperationStatus): Operation[] {
+    return this.operations.filter(op => op.status === status);
+  }
+
+  /**
+   * Check if all operations are complete
+   */
+  isComplete(): boolean {
+    return this.operations.every(op => op.status === OperationStatus.COMPLETE);
+  }
+
+  /**
+   * Get the next operation to start (first non-complete by sequence)
+   */
+  getNextOperation(): Operation | undefined {
+    return this.getOperationsSorted().find(op => op.status !== OperationStatus.COMPLETE);
   }
 }

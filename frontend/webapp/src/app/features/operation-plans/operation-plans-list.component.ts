@@ -27,7 +27,7 @@ import {
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { PlanningService, SearchPlansParams } from '@app/core/services/planning.service';
-import { OperationPlan, PlanStatus, PaginatedPlansResponse } from '@app/domain/models/operation-plan/operation-plan.model';
+import { OperationPlan, PlanStatus, OperationStatus, PaginatedPlansResponse } from '@app/domain/models/operation-plan/operation-plan.model';
 import { GeneratePlanDialogComponent } from './generate-plan-dialog/generate-plan-dialog.component';
 import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.component';
 
@@ -78,13 +78,13 @@ export class OperationPlansListComponent implements OnInit {
     showFilters = signal(false);
     filterStartDate = signal('');
     filterEndDate = signal('');
-    filterVesselName = signal('');
+    filterNotificationId = signal('');
     filterStatuses = signal<string[]>([]);
-    sortBy = signal<'startTime' | 'vesselName' | 'createdAt'>('createdAt');
+    sortBy = signal<'startTime' | 'createdAt' | 'sequenceNumber'>('createdAt');
     sortOrder = signal<'asc' | 'desc'>('desc');
 
-    // Available status options (must match frontend PlanStatus type)
-    statusOptions: string[] = ['DRAFT', 'SAVED', 'ACTIVE', 'COMPLETED'];
+    // Available status options (matches backend OperationStatus enum)
+    statusOptions: OperationStatus[] = ['TO_START_NO_DELAY', 'TO_START_DELAYED', 'STARTED', 'COMPLETE'];
 
     // Pagination
     currentPage = signal(1);
@@ -97,7 +97,7 @@ export class OperationPlansListComponent implements OnInit {
     hasActiveFilters = computed(() =>
         this.filterStartDate() !== '' ||
         this.filterEndDate() !== '' ||
-        this.filterVesselName() !== '' ||
+        this.filterNotificationId() !== '' ||
         this.filterStatuses().length > 0
     );
 
@@ -153,9 +153,9 @@ export class OperationPlansListComponent implements OnInit {
             params.endDate = this.filterEndDate();
         }
 
-        // Add vessel name filter if set
-        if (this.filterVesselName()) {
-            params.vesselName = this.filterVesselName();
+        // Add notification ID filter if set
+        if (this.filterNotificationId()) {
+            params.notificationId = this.filterNotificationId();
         }
 
         // Add status filter if set
@@ -200,7 +200,7 @@ export class OperationPlansListComponent implements OnInit {
     clearFilters(): void {
         this.filterStartDate.set('');
         this.filterEndDate.set('');
-        this.filterVesselName.set('');
+        this.filterNotificationId.set('');
         this.filterStatuses.set([]);
         this.currentPage.set(1);
         this.loadPlans();
@@ -221,7 +221,7 @@ export class OperationPlansListComponent implements OnInit {
     /**
      * Toggle sort column
      */
-    toggleSort(column: 'startTime' | 'vesselName' | 'createdAt'): void {
+    toggleSort(column: 'startTime' | 'createdAt' | 'sequenceNumber'): void {
         if (this.sortBy() === column) {
             // Toggle order
             this.sortOrder.set(this.sortOrder() === 'asc' ? 'desc' : 'asc');
@@ -236,7 +236,7 @@ export class OperationPlansListComponent implements OnInit {
     /**
      * Get sort icon for column
      */
-    getSortIcon(column: 'startTime' | 'vesselName' | 'createdAt'): string {
+    getSortIcon(column: 'startTime' | 'createdAt' | 'sequenceNumber'): string {
         if (this.sortBy() !== column) {
             return 'lucideArrowUpDown';
         }
@@ -318,8 +318,7 @@ export class OperationPlansListComponent implements OnInit {
      */
     viewPlan(plan: OperationPlan): void {
         console.log('Viewing Plan Details:', plan);
-        console.log('VVN Summaries:', plan.vvnSummaries);
-        console.log('Planned Operations:', plan.plannedOperations);
+        console.log('Operations:', plan.operations);
 
         this.selectedPlan.set(plan);
         this.viewDialogOpen.set(true);
@@ -338,13 +337,13 @@ export class OperationPlansListComponent implements OnInit {
      */
     getStatusClass(status: PlanStatus): string {
         switch (status) {
-            case 'DRAFT':
-                return 'bg-orange-100 text-orange-800';
-            case 'SAVED':
-                return 'bg-blue-100 text-blue-800';
-            case 'ACTIVE':
+            case 'TO_START_NO_DELAY':
                 return 'bg-green-100 text-green-800';
-            case 'COMPLETED':
+            case 'TO_START_DELAYED':
+                return 'bg-orange-100 text-orange-800';
+            case 'STARTED':
+                return 'bg-blue-100 text-blue-800';
+            case 'COMPLETE':
                 return 'bg-purple-100 text-purple-800';
             default:
                 return 'bg-gray-100 text-gray-800';

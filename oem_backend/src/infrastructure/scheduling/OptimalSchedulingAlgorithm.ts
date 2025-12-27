@@ -14,8 +14,7 @@ import {
 } from '../../domain/services/ISchedulingAlgorithm';
 import { VesselVisitNotification } from '../../domain/entities/VesselVisitNotification';
 import { ResourceAssignment, ResourceType } from '../../domain/value-objects/ResourceAssignment';
-import { PlannedOperation } from '../../domain/entities/OperationPlan';
-import { AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
+import { PlannedOperation, AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
 
 /**
  * Interface for IARTI API Response

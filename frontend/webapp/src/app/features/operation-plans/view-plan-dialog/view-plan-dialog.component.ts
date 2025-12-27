@@ -1,6 +1,7 @@
 /**
  * View Plan Dialog Component
  * Displays details of a saved operation plan
+ * Updated for new Operation structure
  */
 import { Component, inject, signal, computed, output, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,9 +14,10 @@ import { HlmPaginationImports } from '@spartan-ng/helm/pagination';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { provideIcons } from '@ng-icons/core';
-import { lucideShip, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideX } from '@ng-icons/lucide';
+import { lucideShip, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideX, lucidePackage } from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { OperationPlan, Operation } from '@app/domain/models/operation-plan/operation-plan.model';
 
 @Component({
     selector: 'app-view-plan-dialog',
@@ -30,7 +32,7 @@ import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.se
         ...BrnDialogImports
     ],
     providers: [
-        provideIcons({ lucideShip, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideX })
+        provideIcons({ lucideShip, lucideCalendar, lucideChevronLeft, lucideChevronRight, lucideX, lucidePackage })
     ],
     templateUrl: './view-plan-dialog.component.html',
     styles: [`
@@ -48,7 +50,7 @@ export class ViewPlanDialogComponent {
 
     // Dialog context and Input Plan
     context = input<any>(null);
-    plan = input<any>(null); // Accepts the plan object
+    plan = input<OperationPlan | null>(null);
 
     // Pagination for operations
     operationsPage = signal(0);
@@ -57,17 +59,17 @@ export class ViewPlanDialogComponent {
     // Computed: paginated operations
     paginatedOperations = computed(() => {
         const p = this.plan();
-        if (!p || !p.plannedOperations) return [];
+        if (!p || !p.operations) return [];
         const start = this.operationsPage() * this.operationsPageSize();
         const end = start + this.operationsPageSize();
-        return p.plannedOperations.slice(start, end);
+        return p.operations.slice(start, end);
     });
 
     // Computed: total operation pages
     totalOperationPages = computed(() => {
         const p = this.plan();
-        if (!p || !p.plannedOperations) return 0;
-        return Math.ceil(p.plannedOperations.length / this.operationsPageSize());
+        if (!p || !p.operations) return 0;
+        return Math.ceil(p.operations.length / this.operationsPageSize());
     });
 
     // Computed: page numbers for operations
@@ -78,6 +80,19 @@ export class ViewPlanDialogComponent {
             pages.push(i);
         }
         return pages;
+    });
+
+    // Computed: operations by type
+    loadingOperations = computed(() => {
+        const p = this.plan();
+        if (!p || !p.operations) return [];
+        return p.operations.filter(op => op.type === 'LOADING');
+    });
+
+    unloadingOperations = computed(() => {
+        const p = this.plan();
+        if (!p || !p.operations) return [];
+        return p.operations.filter(op => op.type === 'UNLOADING');
     });
 
     /**
@@ -96,6 +111,33 @@ export class ViewPlanDialogComponent {
      */
     goToOperationsPage(page: number): void {
         this.operationsPage.set(page);
+    }
+
+    /**
+     * Get status badge class
+     */
+    getStatusClass(status: string): string {
+        switch (status) {
+            case 'TO_START_NO_DELAY':
+                return 'bg-green-100 text-green-800';
+            case 'TO_START_DELAYED':
+                return 'bg-orange-100 text-orange-800';
+            case 'STARTED':
+                return 'bg-blue-100 text-blue-800';
+            case 'COMPLETE':
+                return 'bg-purple-100 text-purple-800';
+            default:
+                return 'bg-gray-100 text-gray-800';
+        }
+    }
+
+    /**
+     * Get operation type badge class
+     */
+    getTypeClass(type: string): string {
+        return type === 'LOADING'
+            ? 'bg-green-100 text-green-800'
+            : 'bg-orange-100 text-orange-800';
     }
 
     /**

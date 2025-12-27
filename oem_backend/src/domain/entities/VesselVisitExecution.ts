@@ -1,7 +1,8 @@
 import { VesselVisitExecutionId } from '../value-objects/VesselVisitExecutionId';
 import { OperationPlanId } from '../value-objects/OperationPlanId';
 import { ValidationError, BusinessRuleError } from '../../shared/errors';
-import { OperationPlan, PlannedOperation } from './OperationPlan';
+import { OperationPlan, Operation } from './OperationPlan';
+import { PlannedOperation } from './ScheduledOperationPlan';
 
 /**
  * Execution status enum
@@ -199,31 +200,33 @@ export class VesselVisitExecution {
 
   /**
    * Compare this execution with the operation plan
+   * Note: Uses the new Operation structure from OperationPlan
    */
   compareWithPlan(plan: OperationPlan): ComparisonResult {
     if (!this.operationPlanId || !this.operationPlanId.equals(plan.getId())) {
       throw new BusinessRuleError('Cannot compare with a different operation plan');
     }
 
-    const plannedOperations = plan.getPlannedOperations();
+    const operations = plan.getOperationsSorted();
 
-    // Calculate arrival deviation (we need the planned arrival from somewhere)
-    // For now, we'll use the first planned operation's scheduled start as reference
-    const firstPlannedOp = plannedOperations[0];
-    const arrivalDeviation = firstPlannedOp
-      ? Math.floor((this.actualArrival.getTime() - firstPlannedOp.scheduledStart.getTime()) / 1000)
+    // Calculate arrival deviation using first operation's start time as reference
+    const firstOp = operations[0];
+    const arrivalDeviation = firstOp
+      ? Math.floor((this.actualArrival.getTime() - firstOp.startTime.getTime()) / 1000)
       : 0;
 
     // Calculate departure deviation
     let departureDeviation: number | null = null;
-    if (this.actualDeparture && plannedOperations.length > 0) {
-      const lastPlannedOp = plannedOperations[plannedOperations.length - 1];
-      departureDeviation = Math.floor((this.actualDeparture.getTime() - lastPlannedOp.scheduledEnd.getTime()) / 1000);
+    if (this.actualDeparture && operations.length > 0) {
+      const lastOp = operations[operations.length - 1];
+      departureDeviation = Math.floor((this.actualDeparture.getTime() - lastOp.endTime.getTime()) / 1000);
     }
 
     // Calculate operation deviations
+    // Note: The new structure uses sequenceNumber instead of operationId for matching
     const operationDeviations = this.executedOperations.map(executed => {
-      const planned = plannedOperations.find(p => p.operationId === executed.operationId);
+      // Try to match by sequence or containerIso
+      const planned = operations.find((op: Operation) => op.containerIso === executed.operationId);
 
       if (!planned) {
         return {
@@ -234,16 +237,21 @@ export class VesselVisitExecution {
         };
       }
 
+      // Calculate duration from startTime to endTime for the planned operation
+      const plannedDuration = Math.floor((planned.endTime.getTime() - planned.startTime.getTime()) / 1000);
+
       return {
         operationId: executed.operationId,
-        durationDeviation: executed.actualDuration - planned.estimatedDuration,
-        quantityDeviation: executed.quantity - planned.quantity,
-        startDeviation: Math.floor((executed.actualStart.getTime() - planned.scheduledStart.getTime()) / 1000)
+        durationDeviation: executed.actualDuration - plannedDuration,
+        quantityDeviation: executed.quantity, // New structure doesn't have quantity
+        startDeviation: Math.floor((executed.actualStart.getTime() - planned.startTime.getTime()) / 1000)
       };
     });
 
     // Calculate total duration deviation
-    const totalPlannedDuration = plan.getTotalEstimatedDuration();
+    const totalPlannedDuration = operations.reduce((sum: number, op: Operation) => {
+      return sum + Math.floor((op.endTime.getTime() - op.startTime.getTime()) / 1000);
+    }, 0);
     const totalActualDuration = this.executedOperations.reduce((sum, op) => sum + op.actualDuration, 0);
     const totalDurationDeviation = totalActualDuration - totalPlannedDuration;
 

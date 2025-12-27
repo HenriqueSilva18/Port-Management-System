@@ -2,49 +2,34 @@ import { OperationPlan } from '../entities/OperationPlan';
 import { OperationPlanId } from '../value-objects/OperationPlanId';
 
 /**
- * Plan status enum
- */
-export enum PlanStatus {
-  DRAFT = 'DRAFT',
-  SAVED = 'SAVED',
-  ACTIVE = 'ACTIVE',
-  COMPLETED = 'COMPLETED'
-}
-
-/**
  * Filters for querying operation plans
  */
 export interface PlanFilters {
-  vesselVisitId?: string;
+  notificationId?: string;
   createdAfter?: Date;
   createdBefore?: Date;
 }
 
 /**
  * Enhanced filters for advanced operation plan queries
- * Extends base PlanFilters with date range, vessel, dock, and status filters
  */
 export interface EnhancedPlanFilters extends PlanFilters {
   // Date range filters
   targetDateStart?: Date;
   targetDateEnd?: Date;
 
-  // Vessel filters
-  vesselId?: string;
-  vesselName?: string; // Partial match support
-
-  // Dock filters
-  dockIds?: string[]; // Support multiple docks
-
   // Status filters
-  statuses?: PlanStatus[];
+  statuses?: string[];
+
+  // Operation type filter
+  operationType?: 'LOADING' | 'UNLOADING';
 }
 
 /**
  * Sort options for flexible sorting
  */
 export interface SortOptions {
-  field: 'startTime' | 'vesselName' | 'expectedDelay' | 'createdAt';
+  field: 'startTime' | 'createdAt' | 'sequenceNumber';
   order: 'asc' | 'desc';
 }
 
@@ -58,7 +43,6 @@ export interface Pagination {
 
 /**
  * Enhanced pagination with sorting support
- * Extends base Pagination with optional sort options
  */
 export interface EnhancedPagination extends Pagination {
   sortBy?: SortOptions;
@@ -67,7 +51,6 @@ export interface EnhancedPagination extends Pagination {
 /**
  * Repository interface for Operation Plans
  * Defines contract for persistence operations
- * Implementation will be in infrastructure layer
  */
 export interface IOperationPlanRepository {
   /**
@@ -81,9 +64,9 @@ export interface IOperationPlanRepository {
   findById(id: OperationPlanId): Promise<OperationPlan | null>;
 
   /**
-   * Find operation plan by Vessel Visit ID
+   * Find operation plan by Notification ID (1:1 relationship)
    */
-  findByVesselVisitId(vesselVisitId: string): Promise<OperationPlan | null>;
+  findByNotificationId(notificationId: string): Promise<OperationPlan | null>;
 
   /**
    * Find all operation plans with optional filters and pagination
@@ -105,3 +88,6 @@ export interface IOperationPlanRepository {
    */
   count(filters?: PlanFilters): Promise<number>;
 }
+
+// Re-export for backwards compatibility
+export { PlanFilters as OperationPlanPagination };

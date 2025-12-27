@@ -7,9 +7,17 @@ export {
   EnhancedPlanFilters,
   SortOptions,
   EnhancedPagination,
-  PlanStatus,
   Pagination as OperationPlanPagination
 } from './IOperationPlanRepository';
+
+// Legacy PlanStatus for backward compatibility with scheduling
+export enum PlanStatus {
+  DRAFT = 'DRAFT',
+  SAVED = 'SAVED',
+  ACTIVE = 'ACTIVE',
+  COMPLETED = 'COMPLETED'
+}
+
 export {
   IVesselVisitExecutionRepository,
   ExecutionFilters,

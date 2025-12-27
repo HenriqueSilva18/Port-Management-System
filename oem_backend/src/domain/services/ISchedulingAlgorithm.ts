@@ -1,7 +1,6 @@
 import { VesselVisitNotification } from '../entities/VesselVisitNotification';
 import { ResourceAssignment } from '../value-objects/ResourceAssignment';
-import { PlannedOperation } from '../entities/OperationPlan';
-import { AlgorithmType } from '../entities/ScheduledOperationPlan';
+import { PlannedOperation, AlgorithmType } from '../entities/ScheduledOperationPlan';
 
 /**
  * Resource available for scheduling

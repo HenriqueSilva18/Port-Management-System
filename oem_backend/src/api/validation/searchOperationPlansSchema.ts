@@ -1,5 +1,7 @@
 import Joi from 'joi';
-import { PlanStatus } from '../../domain/repositories/IOperationPlanRepository';
+
+// Valid status values for operation plans
+const VALID_STATUSES = ['TO_START_NO_DELAY', 'TO_START_DELAYED', 'STARTED', 'COMPLETE'];
 
 /**
  * Custom Joi validator for DD-MM-YYYY date format
@@ -16,7 +18,7 @@ const ddmmyyyyDateValidator = (value: string, helpers: Joi.CustomHelpers) => {
 
   // Parse and validate the date
   const [day, month, year] = value.split('-').map(Number);
-  
+
   // Check if month is valid
   if (month < 1 || month > 12) {
     return helpers.error('date.invalid', {
@@ -52,7 +54,7 @@ export const searchOperationPlansQuerySchema = Joi.object({
       'string.pattern.base': 'startDate must be in DD-MM-YYYY format',
       'date.invalid': 'startDate is not a valid date'
     }),
-  
+
   endDate: Joi.string()
     .custom(ddmmyyyyDateValidator, 'DD-MM-YYYY date validation')
     .optional()
@@ -60,7 +62,7 @@ export const searchOperationPlansQuerySchema = Joi.object({
       'string.pattern.base': 'endDate must be in DD-MM-YYYY format',
       'date.invalid': 'endDate is not a valid date'
     }),
-  
+
   date: Joi.string()
     .custom(ddmmyyyyDateValidator, 'DD-MM-YYYY date validation')
     .optional()
@@ -68,7 +70,7 @@ export const searchOperationPlansQuerySchema = Joi.object({
       'string.pattern.base': 'date must be in DD-MM-YYYY format',
       'date.invalid': 'date is not a valid date'
     }),
-  
+
   // Vessel filters
   vesselId: Joi.string()
     .trim()
@@ -76,14 +78,14 @@ export const searchOperationPlansQuerySchema = Joi.object({
     .messages({
       'string.base': 'vesselId must be a string'
     }),
-  
+
   vesselName: Joi.string()
     .trim()
     .optional()
     .messages({
       'string.base': 'vesselName must be a string'
     }),
-  
+
   // Dock filters (comma-separated list)
   dockIds: Joi.string()
     .trim()
@@ -91,32 +93,31 @@ export const searchOperationPlansQuerySchema = Joi.object({
     .messages({
       'string.base': 'dockIds must be a comma-separated string'
     }),
-  
+
   // Status filters (comma-separated list)
   statuses: Joi.string()
     .trim()
     .optional()
     .custom((value: string, helpers: Joi.CustomHelpers) => {
-      const statusArray = value.split(',').map(s => s.trim());
-      const validStatuses = Object.values(PlanStatus);
-      
+      const statusArray = value.split(',').map(s => s.trim().toUpperCase());
+
       const invalidStatuses = statusArray.filter(
-        status => !validStatuses.includes(status as PlanStatus)
+        status => !VALID_STATUSES.includes(status)
       );
-      
+
       if (invalidStatuses.length > 0) {
         return helpers.error('any.invalid', {
-          message: `Invalid status value(s): ${invalidStatuses.join(', ')}. Allowed values: ${validStatuses.join(', ')}`
+          message: `Invalid status value(s): ${invalidStatuses.join(', ')}. Allowed values: ${VALID_STATUSES.join(', ')}`
         });
       }
-      
+
       return value;
     })
     .messages({
       'string.base': 'statuses must be a comma-separated string',
       'any.invalid': 'Invalid status value(s)'
     }),
-  
+
   // Sorting options
   sortBy: Joi.string()
     .valid('startTime', 'vesselName', 'expectedDelay', 'createdAt')
@@ -124,14 +125,14 @@ export const searchOperationPlansQuerySchema = Joi.object({
     .messages({
       'any.only': 'sortBy must be one of: startTime, vesselName, expectedDelay, createdAt'
     }),
-  
+
   sortOrder: Joi.string()
     .valid('asc', 'desc')
     .optional()
     .messages({
       'any.only': 'sortOrder must be either asc or desc'
     }),
-  
+
   // Pagination parameters
   page: Joi.number()
     .integer()
@@ -143,7 +144,7 @@ export const searchOperationPlansQuerySchema = Joi.object({
       'number.integer': 'page must be an integer',
       'number.min': 'page must be at least 1'
     }),
-  
+
   limit: Joi.number()
     .integer()
     .min(1)
@@ -164,22 +165,22 @@ export const searchOperationPlansQuerySchema = Joi.object({
         message: 'Cannot use "date" parameter together with "startDate" or "endDate"'
       });
     }
-    
+
     // Validate that endDate is not before startDate
     if (value.startDate && value.endDate) {
       const [startDay, startMonth, startYear] = value.startDate.split('-').map(Number);
       const [endDay, endMonth, endYear] = value.endDate.split('-').map(Number);
-      
+
       const startDate = new Date(startYear, startMonth - 1, startDay);
       const endDate = new Date(endYear, endMonth - 1, endDay);
-      
+
       if (endDate < startDate) {
         return helpers.error('date.range', {
           message: 'endDate must not be before startDate'
         });
       }
     }
-    
+
     return value;
   })
   .messages({

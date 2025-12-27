@@ -365,29 +365,30 @@ export class VesselVisitExecutionService {
         const plan = await this.operationPlanRepo.findById(operationPlanId);
 
         if (plan) {
-          const plannedOps = plan.getPlannedOperations();
+          const operations = plan.getOperationsSorted();
 
-          // Calculate arrival delay (using first planned operation's scheduled start)
-          if (plannedOps.length > 0) {
-            const firstPlannedOp = plannedOps[0];
+          // Calculate arrival delay (using first operation's start time)
+          if (operations.length > 0) {
+            const firstOp = operations[0];
             arrivalDelay = Math.floor(
-              (actualArrival.getTime() - firstPlannedOp.scheduledStart.getTime()) / 1000
+              (actualArrival.getTime() - firstOp.startTime.getTime()) / 1000
             );
           }
 
-          // Calculate departure delay (using last planned operation's scheduled end)
-          if (actualDeparture && plannedOps.length > 0) {
-            const lastPlannedOp = plannedOps[plannedOps.length - 1];
+          // Calculate departure delay (using last operation's end time)
+          if (actualDeparture && operations.length > 0) {
+            const lastOp = operations[operations.length - 1];
             departureDelay = Math.floor(
-              (actualDeparture.getTime() - lastPlannedOp.scheduledEnd.getTime()) / 1000
+              (actualDeparture.getTime() - lastOp.endTime.getTime()) / 1000
             );
           }
 
           // Calculate operation delays (sum of duration differences)
           operationDelays = executedOps.reduce((sum, executed) => {
-            const planned = plannedOps.find(p => p.operationId === executed.operationId);
+            const planned = operations.find((op: any) => op.containerIso === executed.operationId);
             if (planned) {
-              return sum + (executed.actualDuration - planned.estimatedDuration);
+              const plannedDuration = Math.floor((planned.endTime.getTime() - planned.startTime.getTime()) / 1000);
+              return sum + (executed.actualDuration - plannedDuration);
             }
             return sum;
           }, 0);

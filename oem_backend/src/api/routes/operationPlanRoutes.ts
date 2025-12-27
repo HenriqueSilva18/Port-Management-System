@@ -1,6 +1,10 @@
 /**
  * Operation Plan Routes
  * Defines REST API endpoints for operation plan management
+ * @swagger
+ * tags:
+ *   name: OperationPlans
+ *   description: API for managing operation plans
  */
 
 import { Router } from 'express';
@@ -11,41 +15,46 @@ import { OperationPlanRepository } from '../../infrastructure/persistence/mongoo
 import { validateBody, validateQuery, validateParams } from '../middlewares/validator';
 import { jwtAuthMiddleware as jwtMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
-import { searchOperationPlansQuerySchema } from '../validation/searchOperationPlansSchema';
-
 import logger from '../../shared/logger/logger';
-import { VvnRestClient } from '../../infrastructure/http/VvnRestClient';
-import { SimpleSchedulingAlgorithm } from '../../infrastructure/scheduling/SimpleSchedulingAlgorithm';
-import { OptimalSchedulingAlgorithm } from '../../infrastructure/scheduling/OptimalSchedulingAlgorithm';
-import { GeneratePlanUseCase } from '../../application/services/scheduling/GeneratePlanUseCase';
-import { ISchedulingAlgorithm } from '../../domain/services/ISchedulingAlgorithm';
-import { AlgorithmType } from '../../domain/entities/ScheduledOperationPlan';
 
 // Validation schemas
-const plannedOperationSchema = Joi.object({
-  operationId: Joi.string().required(),
-  cargoType: Joi.string().required(),
-  quantity: Joi.number().positive().required(),
-  estimatedDuration: Joi.number().positive().required(),
-  assignedResources: Joi.array().items(Joi.string()).required(),
-  scheduledStart: Joi.string().isoDate().required(),
-  scheduledEnd: Joi.string().isoDate().required()
+const operationSchema = Joi.object({
+  type: Joi.string().valid('LOADING', 'UNLOADING').required(),
+  containerIso: Joi.string().required(),
+  sequenceNumber: Joi.number().integer().min(1).required(),
+  startTime: Joi.string().isoDate().required(),
+  endTime: Joi.string().isoDate().required(),
+  status: Joi.string().valid(
+    'TO_START_NO_DELAY',
+    'TO_START_DELAYED',
+    'STARTED',
+    'COMPLETE'
+  ).required()
 });
 
 const createOperationPlanSchema = Joi.object({
-  vesselVisitId: Joi.string().required(),
-  plannedOperations: Joi.array().items(plannedOperationSchema).min(1).required()
+  notificationId: Joi.string().required(),
+  operations: Joi.array().items(operationSchema).min(1).required(),
+  metadata: Joi.object({
+    author: Joi.string().required(),
+    authorId: Joi.string().required(),
+    algorithmUsed: Joi.string().required()
+  }).required()
 });
 
 const updateOperationPlanSchema = Joi.object({
-  vesselVisitId: Joi.string().optional(),
-  plannedOperations: Joi.array().items(plannedOperationSchema).min(1).optional()
-}).min(1); // At least one field must be provided
+  operations: Joi.array().items(operationSchema).min(1).optional()
+}).min(1);
 
 const listQuerySchema = Joi.object({
-  vesselVisitId: Joi.string().optional(),
-  createdAfter: Joi.string().isoDate().optional(),
-  createdBefore: Joi.string().isoDate().optional(),
+  notificationId: Joi.string().optional(),
+  startDate: Joi.string().pattern(/^\d{2}-\d{2}-\d{4}$/).optional(),
+  endDate: Joi.string().pattern(/^\d{2}-\d{2}-\d{4}$/).optional(),
+  date: Joi.string().pattern(/^\d{2}-\d{2}-\d{4}$/).optional(),
+  statuses: Joi.string().optional(),
+  operationType: Joi.string().valid('LOADING', 'UNLOADING').optional(),
+  sortBy: Joi.string().valid('startTime', 'createdAt', 'sequenceNumber').optional(),
+  sortOrder: Joi.string().valid('asc', 'desc').optional(),
   page: Joi.number().integer().min(1).optional(),
   limit: Joi.number().integer().min(1).max(100).optional()
 });
@@ -54,37 +63,143 @@ const idParamSchema = Joi.object({
   id: Joi.string().pattern(/^OPL\d{7}$/).required()
 });
 
+const notificationIdParamSchema = Joi.object({
+  notificationId: Joi.string().required()
+});
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Operation:
+ *       type: object
+ *       required:
+ *         - type
+ *         - containerIso
+ *         - sequenceNumber
+ *         - startTime
+ *         - endTime
+ *         - status
+ *       properties:
+ *         type:
+ *           type: string
+ *           enum: [LOADING, UNLOADING]
+ *           example: LOADING
+ *         containerIso:
+ *           type: string
+ *           example: MSKU1234567
+ *         sequenceNumber:
+ *           type: integer
+ *           minimum: 1
+ *           example: 1
+ *         startTime:
+ *           type: string
+ *           format: date-time
+ *           example: "2025-12-28T08:00:00.000Z"
+ *         endTime:
+ *           type: string
+ *           format: date-time
+ *           example: "2025-12-28T10:00:00.000Z"
+ *         status:
+ *           type: string
+ *           enum: [TO_START_NO_DELAY, TO_START_DELAYED, STARTED, COMPLETE]
+ *           example: TO_START_NO_DELAY
+ *     CreateOperationPlan:
+ *       type: object
+ *       required:
+ *         - notificationId
+ *         - operations
+ *         - metadata
+ *       properties:
+ *         notificationId:
+ *           type: string
+ *           example: VVN0000001
+ *         operations:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Operation'
+ *         metadata:
+ *           type: object
+ *           required:
+ *             - author
+ *             - authorId
+ *             - algorithmUsed
+ *           properties:
+ *             author:
+ *               type: string
+ *               example: test@example.com
+ *             authorId:
+ *               type: string
+ *               example: user-123
+ *             algorithmUsed:
+ *               type: string
+ *               example: simple
+ *     OperationPlan:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           example: OPL0000001
+ *         notificationId:
+ *           type: string
+ *           example: VVN0000001
+ *         operations:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/Operation'
+ *         metadata:
+ *           type: object
+ *           properties:
+ *             creationDate:
+ *               type: string
+ *               format: date-time
+ *             author:
+ *               type: string
+ *             authorId:
+ *               type: string
+ *             algorithmUsed:
+ *               type: string
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ */
+
 export default (app: Router) => {
   const route = Router();
 
   // Initialize dependencies
-  // Initialize dependencies
   const operationPlanRepo = new OperationPlanRepository();
-  const vvnApiClient = new VvnRestClient(logger);
-
-  const schedulingAlgorithms = new Map<AlgorithmType, ISchedulingAlgorithm>();
-  schedulingAlgorithms.set('simple', new SimpleSchedulingAlgorithm());
-  schedulingAlgorithms.set('optimal', new OptimalSchedulingAlgorithm());
-
-  const generatePlanUseCase = new GeneratePlanUseCase(
-    vvnApiClient,
-    schedulingAlgorithms,
-    logger
-  );
-
-  const operationPlanService = new OperationPlanService(
-    operationPlanRepo,
-    vvnApiClient,
-    generatePlanUseCase,
-    logger
-  );
-
+  const operationPlanService = new OperationPlanService(operationPlanRepo, logger);
   const controller = new OperationPlanController(operationPlanService);
 
   /**
-   * @route   POST /api/operation-plans
-   * @desc    Create a new operation plan
-   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   * @swagger
+   * /api/operation-plans:
+   *   post:
+   *     summary: Create a new operation plan
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             $ref: '#/components/schemas/CreateOperationPlan'
+   *     responses:
+   *       201:
+   *         description: Operation plan created successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/OperationPlan'
+   *       400:
+   *         $ref: '#/components/responses/ValidationError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.post(
     '/',
@@ -95,47 +210,136 @@ export default (app: Router) => {
   );
 
   /**
-   * @route   GET /api/operation-plans
-   * @desc    List all operation plans with filters and pagination
-   * @access  Private (All authenticated users)
+   * @swagger
+   * /api/operation-plans:
+   *   get:
+   *     summary: List all operation plans with filters and pagination
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: notificationId
+   *         schema:
+   *           type: string
+   *         description: Filter by notification ID
+   *       - in: query
+   *         name: page
+   *         schema:
+   *           type: integer
+   *           default: 1
+   *         description: Page number
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           default: 20
+   *         description: Items per page (max 100)
+   *       - in: query
+   *         name: statuses
+   *         schema:
+   *           type: string
+   *         description: Comma-separated list of statuses (TO_START_NO_DELAY, TO_START_DELAYED, STARTED, COMPLETE)
+   *       - in: query
+   *         name: operationType
+   *         schema:
+   *           type: string
+   *           enum: [LOADING, UNLOADING]
+   *         description: Filter by operation type
+   *     responses:
+   *       200:
+   *         description: List of operation plans
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 data:
+   *                   type: array
+   *                   items:
+   *                     $ref: '#/components/schemas/OperationPlan'
+   *                 pagination:
+   *                   type: object
+   *                   properties:
+   *                     page:
+   *                       type: integer
+   *                     limit:
+   *                       type: integer
+   *                     total:
+   *                       type: integer
+   *                     totalPages:
+   *                       type: integer
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.get(
     '/',
     jwtMiddleware,
-    validateQuery(searchOperationPlansQuerySchema),
+    validateQuery(listQuerySchema),
     controller.list
   );
 
   /**
-   * @route   GET /api/operation-plans/missing
-   * @desc    Get missing operation plans for a specific date
-   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
-   * NOTE: Must be defined BEFORE /:id route to prevent "missing" from being treated as an ID
+   * @swagger
+   * /api/operation-plans/notification/{notificationId}:
+   *   get:
+   *     summary: Get operation plan by notification ID
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: notificationId
+   *         required: true
+   *         schema:
+   *           type: string
+   *         description: The notification ID (e.g., VVN0000001)
+   *     responses:
+   *       200:
+   *         description: Operation plan found
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/OperationPlan'
+   *       404:
+   *         $ref: '#/components/responses/NotFoundError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.get(
-    '/missing',
+    '/notification/:notificationId',
     jwtMiddleware,
-    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
-    controller.getMissing
+    validateParams(notificationIdParamSchema),
+    controller.getByNotificationId
   );
 
   /**
-   * @route   POST /api/operation-plans/regenerate
-   * @desc    Regenerate operation plans for a specific date
-   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
-   * NOTE: Must be defined BEFORE /:id route to prevent "regenerate" from being treated as an ID
-   */
-  route.post(
-    '/regenerate',
-    jwtMiddleware,
-    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
-    controller.regenerate
-  );
-
-  /**
-   * @route   GET /api/operation-plans/:id
-   * @desc    Get operation plan by ID
-   * @access  Private (All authenticated users)
+   * @swagger
+   * /api/operation-plans/{id}:
+   *   get:
+   *     summary: Get operation plan by ID
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *           pattern: '^OPL\d{7}$'
+   *         description: The operation plan ID (e.g., OPL0000001)
+   *     responses:
+   *       200:
+   *         description: Operation plan found
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/OperationPlan'
+   *       404:
+   *         $ref: '#/components/responses/NotFoundError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.get(
     '/:id',
@@ -145,9 +349,43 @@ export default (app: Router) => {
   );
 
   /**
-   * @route   PUT /api/operation-plans/:id
-   * @desc    Update an operation plan
-   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   * @swagger
+   * /api/operation-plans/{id}:
+   *   put:
+   *     summary: Update an operation plan
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *           pattern: '^OPL\d{7}$'
+   *         description: The operation plan ID
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               operations:
+   *                 type: array
+   *                 items:
+   *                   $ref: '#/components/schemas/Operation'
+   *     responses:
+   *       200:
+   *         description: Operation plan updated
+   *         content:
+   *           application/json:
+   *             schema:
+   *               $ref: '#/components/schemas/OperationPlan'
+   *       404:
+   *         $ref: '#/components/responses/NotFoundError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.put(
     '/:id',
@@ -159,9 +397,28 @@ export default (app: Router) => {
   );
 
   /**
-   * @route   DELETE /api/operation-plans/:id
-   * @desc    Delete an operation plan
-   * @access  Private (ADMIN)
+   * @swagger
+   * /api/operation-plans/{id}:
+   *   delete:
+   *     summary: Delete an operation plan
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *           pattern: '^OPL\d{7}$'
+   *         description: The operation plan ID
+   *     responses:
+   *       204:
+   *         description: Operation plan deleted
+   *       404:
+   *         $ref: '#/components/responses/NotFoundError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
    */
   route.delete(
     '/:id',

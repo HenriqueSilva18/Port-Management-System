@@ -3,12 +3,12 @@
  * Converts between domain entities and DTOs
  */
 
-import { OperationPlan, PlannedOperation } from '../../domain/entities/OperationPlan';
+import { OperationPlan, Operation, OperationType, OperationStatus } from '../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
 import {
   OperationPlanDTO,
   CreateOperationPlanDTO,
-  PlannedOperationDTO
+  OperationDTO
 } from '../dtos/OperationPlanDTO';
 
 export class OperationPlanMapper {
@@ -20,16 +20,14 @@ export class OperationPlanMapper {
 
     return {
       id: entity.getId().getValue(),
-      vesselVisitId: entity.getVesselVisitId(),
-      targetDate: entity.getTargetDate().toISOString(),
+      notificationId: entity.getNotificationId(),
+      operations: entity.getOperationsSorted().map(op => this.operationToDTO(op)),
       metadata: {
         creationDate: metadata.creationDate.toISOString(),
         author: metadata.author,
         authorId: metadata.authorId,
         algorithmUsed: metadata.algorithmUsed
       },
-      vvnCount: entity.getVvnCount(),
-      plannedOperations: entity.getPlannedOperations().map(op => this.plannedOperationToDTO(op)),
       createdAt: entity.getCreatedAt().toISOString(),
       updatedAt: entity.getUpdatedAt().toISOString()
     };
@@ -41,45 +39,46 @@ export class OperationPlanMapper {
   static toDomain(dto: CreateOperationPlanDTO, id: OperationPlanId): OperationPlan {
     return new OperationPlan({
       id,
-      vesselVisitId: dto.vesselVisitId,
-      targetDate: new Date(dto.targetDate),
+      notificationId: dto.notificationId,
+      operations: dto.operations.map(op => this.operationToDomain(op)),
       metadata: {
-        creationDate: new Date(dto.metadata.creationDate),
+        creationDate: new Date(),
         author: dto.metadata.author,
         authorId: dto.metadata.authorId,
         algorithmUsed: dto.metadata.algorithmUsed
-      },
-      plannedOperations: dto.plannedOperations.map(op => this.plannedOperationToDomain(op))
+      }
     });
   }
 
   /**
-   * Convert PlannedOperation to DTO
+   * Convert Operation to DTO
    */
-  private static plannedOperationToDTO(operation: PlannedOperation): PlannedOperationDTO {
+  private static operationToDTO(operation: Operation): OperationDTO {
     return {
-      operationId: operation.operationId,
-      cargoType: operation.cargoType,
-      quantity: operation.quantity,
-      estimatedDuration: operation.estimatedDuration,
-      assignedResources: [...operation.assignedResources],
-      scheduledStart: operation.scheduledStart.toISOString(),
-      scheduledEnd: operation.scheduledEnd.toISOString()
+      type: operation.type,
+      containerIso: operation.containerIso,
+      sequenceNumber: operation.sequenceNumber,
+      startTime: operation.startTime.toISOString(),
+      endTime: operation.endTime.toISOString(),
+      status: operation.status,
+      assignedCrane: operation.assignedCrane,
+      assignedStaff: operation.assignedStaff
     };
   }
 
   /**
-   * Convert PlannedOperationDTO to domain object
+   * Convert OperationDTO to domain object
    */
-  private static plannedOperationToDomain(dto: PlannedOperationDTO): PlannedOperation {
+  private static operationToDomain(dto: OperationDTO): Operation {
     return {
-      operationId: dto.operationId,
-      cargoType: dto.cargoType,
-      quantity: dto.quantity,
-      estimatedDuration: dto.estimatedDuration,
-      assignedResources: [...dto.assignedResources],
-      scheduledStart: new Date(dto.scheduledStart),
-      scheduledEnd: new Date(dto.scheduledEnd)
+      type: dto.type as OperationType,
+      containerIso: dto.containerIso,
+      sequenceNumber: dto.sequenceNumber,
+      startTime: new Date(dto.startTime),
+      endTime: new Date(dto.endTime),
+      status: dto.status as OperationStatus,
+      assignedCrane: dto.assignedCrane,
+      assignedStaff: dto.assignedStaff
     };
   }
 

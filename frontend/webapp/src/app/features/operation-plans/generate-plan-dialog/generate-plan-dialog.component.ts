@@ -1,35 +1,34 @@
 /**
  * Generate Plan Dialog Component
- * Multi-step dialog for generating and saving operation plans
- * User Story 4.1.2 - Using Spartan UI Components
+ * Multi-step dialog for generating operation plans via IARTI
+ * Updated to use IARTI integration for generating plans from notifications
  */
 import { Component, OnInit, inject, signal, computed, output, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
-import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { HlmPaginationImports } from '@spartan-ng/helm/pagination';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { BrnSelectImports } from '@spartan-ng/brain/select';
 import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { provideIcons } from '@ng-icons/core';
-import { lucideArrowLeft, lucideSave, lucideLoader2, lucideCalendar, lucideShip, lucideAlertTriangle, lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
+import {
+    lucideArrowLeft, lucideSave, lucideLoader2, lucideCalendar,
+    lucideShip, lucideAlertTriangle, lucideChevronLeft, lucideChevronRight,
+    lucideCheck, lucideX, lucidePackage
+} from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
-import { PlanningService } from '@app/core/services/planning.service';
-import {
-    GeneratePlanRequest,
-    GeneratedPlan,
-    AlgorithmType,
-    SavePlanResponse
-} from '@app/domain/models/operation-plan/operation-plan.model';
+import { PlanningService, GenerateOperationPlansResponse } from '@app/core/services/planning.service';
+import { OperationPlan, CreateOperationPlanRequest } from '@app/domain/models/operation-plan/operation-plan.model';
 
-type DialogStep = 'input' | 'preview' | 'saving';
+type DialogStep = 'input' | 'loading' | 'preview' | 'saving' | 'success';
 
 @Component({
     selector: 'app-generate-plan-dialog',
@@ -41,14 +40,17 @@ type DialogStep = 'input' | 'preview' | 'saving';
         ...HlmTableImports,
         ...HlmSelectImports,
         ...HlmDialogImports,
-        ...HlmDatePickerImports,
         ...HlmPaginationImports,
         ...HlmIconImports,
         ...BrnSelectImports,
         ...BrnDialogImports
     ],
     providers: [
-        provideIcons({ lucideArrowLeft, lucideSave, lucideLoader2, lucideCalendar, lucideShip, lucideAlertTriangle, lucideChevronLeft, lucideChevronRight })
+        provideIcons({
+            lucideArrowLeft, lucideSave, lucideLoader2, lucideCalendar,
+            lucideShip, lucideAlertTriangle, lucideChevronLeft, lucideChevronRight,
+            lucideCheck, lucideX, lucidePackage
+        })
     ],
     templateUrl: './generate-plan-dialog.component.html',
     styleUrls: ['./generate-plan-dialog.component.scss']
@@ -68,138 +70,171 @@ export class GeneratePlanDialogComponent implements OnInit {
     currentStep = signal<DialogStep>('input');
     loading = signal(false);
     errorMessage = signal<string | null>(null);
-    generatedPlan = signal<GeneratedPlan | null>(null);
+    successMessage = signal<string | null>(null);
+
+    // Generated plans from IARTI
+    generatedPlans = signal<OperationPlan[]>([]);
+    selectedPlans = signal<Set<string>>(new Set());
+
+    // Response metadata
+    generationResponse = signal<GenerateOperationPlansResponse | null>(null);
 
     // Form values
-    targetDate = signal<Date | null>(null);
-    algorithmType = signal<AlgorithmType>('automatic');
+    targetDate = signal<string>('');
 
-    // Pagination for operations
-    operationsPage = signal(0);
-    operationsPageSize = signal(5);
+    // Saving progress
+    savingProgress = signal(0);
+    savedCount = signal(0);
 
-    // Algorithm options
-    algorithmOptions: { value: AlgorithmType; label: string }[] = [
-        { value: 'automatic', label: 'algorithm_automatic' },
-        { value: 'optimal', label: 'algorithm_optimal' },
-        { value: 'heuristic', label: 'algorithm_heuristic' },
-        { value: 'genetic', label: 'algorithm_genetic' }
-    ];
+    // Pagination for plans list
+    plansPage = signal(0);
+    plansPageSize = signal(3);
 
-    // Minimum date (null allows all dates)
-    minDate: Date | null = null;
-
-    // Computed: paginated operations
-    paginatedOperations = computed(() => {
-        const plan = this.generatedPlan();
-        if (!plan) return [];
-        const start = this.operationsPage() * this.operationsPageSize();
-        const end = start + this.operationsPageSize();
-        return plan.plannedOperations.slice(start, end);
+    // Computed: paginated plans
+    paginatedPlans = computed(() => {
+        const plans = this.generatedPlans();
+        const start = this.plansPage() * this.plansPageSize();
+        const end = start + this.plansPageSize();
+        return plans.slice(start, end);
     });
 
-    // Computed: total operation pages
-    totalOperationPages = computed(() => {
-        const plan = this.generatedPlan();
-        if (!plan) return 0;
-        return Math.ceil(plan.plannedOperations.length / this.operationsPageSize());
+    // Computed: total plan pages
+    totalPlanPages = computed(() => {
+        const plans = this.generatedPlans();
+        return Math.ceil(plans.length / this.plansPageSize());
     });
 
-    // Computed: page numbers for operations
-    operationsPageNumbers = computed(() => {
-        const total = this.totalOperationPages();
-        const pages: number[] = [];
-        for (let i = 0; i < Math.min(total, 5); i++) {
-            pages.push(i);
-        }
-        return pages;
+    // Computed: all selected?
+    allSelected = computed(() => {
+        const plans = this.generatedPlans();
+        const selected = this.selectedPlans();
+        return plans.length > 0 && plans.every(p => selected.has(p.notificationId));
     });
+
+    // Computed: selected count
+    selectedCount = computed(() => this.selectedPlans().size);
 
     ngOnInit(): void {
-        // Set default date to tomorrow
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        this.targetDate.set(tomorrow);
+        // Set default date to today
+        const today = new Date();
+        this.targetDate.set(this.formatDateForInput(today));
     }
 
     /**
-     * Handle date selection from date picker
+     * Generate plans via IARTI
      */
-    onDateChange(date: Date | null): void {
-        this.targetDate.set(date);
-    }
-
-    /**
-     * Handle algorithm selection
-     */
-    onAlgorithmChange(value: string): void {
-        this.algorithmType.set(value as AlgorithmType);
-    }
-
-    /**
-     * Generate plan preview
-     */
-    onGeneratePreview(): void {
+    onGeneratePlans(): void {
         const date = this.targetDate();
         if (!date) return;
 
         this.errorMessage.set(null);
+        this.currentStep.set('loading');
         this.loading.set(true);
 
-        const request: GeneratePlanRequest = {
-            targetDate: this.formatDateForApi(date),
-            algorithmType: this.algorithmType()
-        };
-
-        this.planningService.generatePlanPreview(request)
+        this.planningService.generateOperationPlansForDate(date)
             .subscribe({
-                next: (plan: GeneratedPlan) => {
-                    this.generatedPlan.set(plan);
+                next: (response: GenerateOperationPlansResponse) => {
+                    this.generationResponse.set(response);
+                    this.generatedPlans.set(response.plans);
+
+                    // Select all by default
+                    const allIds = new Set(response.plans.map(p => p.notificationId));
+                    this.selectedPlans.set(allIds);
+
                     this.currentStep.set('preview');
                     this.loading.set(false);
                 },
                 error: (err: unknown) => {
-                    console.error('Error generating plan:', err);
+                    console.error('Error generating plans:', err);
                     this.errorMessage.set(this.getErrorMessage(err));
+                    this.currentStep.set('input');
                     this.loading.set(false);
                 }
             });
     }
 
     /**
-     * Save the generated plan
+     * Toggle plan selection
      */
-    onSavePlan(): void {
-        const plan = this.generatedPlan();
-        if (!plan) return;
+    togglePlanSelection(notificationId: string): void {
+        const selected = new Set(this.selectedPlans());
+        if (selected.has(notificationId)) {
+            selected.delete(notificationId);
+        } else {
+            selected.add(notificationId);
+        }
+        this.selectedPlans.set(selected);
+    }
+
+    /**
+     * Toggle all selection
+     */
+    toggleAllSelection(): void {
+        if (this.allSelected()) {
+            this.selectedPlans.set(new Set());
+        } else {
+            const allIds = new Set(this.generatedPlans().map(p => p.notificationId));
+            this.selectedPlans.set(allIds);
+        }
+    }
+
+    /**
+     * Save selected plans - SEQUENTIALLY to avoid server overload
+     */
+    onSaveSelectedPlans(): void {
+        const selected = this.selectedPlans();
+        const plansToSave = this.generatedPlans().filter(p => selected.has(p.notificationId));
+
+        if (plansToSave.length === 0) {
+            this.errorMessage.set('Please select at least one plan to save');
+            return;
+        }
 
         this.errorMessage.set(null);
-        this.loading.set(true);
         this.currentStep.set('saving');
+        this.loading.set(true);
+        this.savedCount.set(0);
 
-        this.planningService.savePlan({ plan })
-            .subscribe({
-                next: (response: SavePlanResponse) => {
-                    this.loading.set(false);
-                    if (response.success) {
-                        // Close dialog and emit result
-                        this.closed.emit({ saved: true, planId: response.savedPlanId });
-                        const ctx = this.dialogContext();
-                        if (ctx && ctx.close) {
-                            ctx.close({ saved: true, planId: response.savedPlanId });
-                        }
-                    } else {
-                        this.errorMessage.set(response.message || 'Failed to save plan');
-                        this.currentStep.set('preview');
-                    }
-                },
-                error: (err: unknown) => {
-                    console.error('Error saving plan:', err);
-                    this.errorMessage.set(this.getErrorMessage(err));
-                    this.currentStep.set('preview');
-                    this.loading.set(false);
-                }
-            });
+        // Save plans sequentially to avoid overwhelming the server
+        this.saveNextPlan(plansToSave, 0);
+    }
+
+    /**
+     * Save plans one at a time recursively
+     */
+    private saveNextPlan(plans: OperationPlan[], index: number): void {
+        if (index >= plans.length) {
+            // All done!
+            this.successMessage.set(`Successfully saved ${plans.length} operation plan(s)`);
+            this.currentStep.set('success');
+            this.loading.set(false);
+            return;
+        }
+
+        const plan = plans[index];
+        const request: CreateOperationPlanRequest = {
+            notificationId: plan.notificationId,
+            operations: plan.operations,
+            metadata: {
+                author: plan.metadata.author,
+                authorId: plan.metadata.authorId,
+                algorithmUsed: plan.metadata.algorithmUsed
+            }
+        };
+
+        this.planningService.createPlan(request).subscribe({
+            next: () => {
+                this.savedCount.set(index + 1);
+                // Save next plan
+                this.saveNextPlan(plans, index + 1);
+            },
+            error: (err: unknown) => {
+                console.error(`Error saving plan ${index + 1}:`, err);
+                this.errorMessage.set(`Error saving plan ${plan.notificationId}: ${this.getErrorMessage(err)}`);
+                this.currentStep.set('preview');
+                this.loading.set(false);
+            }
+        });
     }
 
     /**
@@ -207,28 +242,33 @@ export class GeneratePlanDialogComponent implements OnInit {
      */
     onBackToInput(): void {
         this.currentStep.set('input');
-        this.generatedPlan.set(null);
+        this.generatedPlans.set([]);
+        this.selectedPlans.set(new Set());
         this.errorMessage.set(null);
     }
 
     /**
-     * Close dialog without saving
+     * Close dialog
      */
-    onCancel(): void {
-        this.closed.emit({ saved: false });
+    onClose(saved: boolean = false): void {
+        this.closed.emit({ saved });
+        const ctx = this.dialogContext();
+        if (ctx && ctx.close) {
+            ctx.close({ saved });
+        }
     }
 
     /**
-     * Handle operations pagination
+     * Handle plans pagination
      */
-    goToOperationsPage(page: number): void {
-        this.operationsPage.set(page);
+    goToPlansPage(page: number): void {
+        this.plansPage.set(page);
     }
 
     /**
-     * Format date for API (YYYY-MM-DD)
+     * Format date for input (YYYY-MM-DD)
      */
-    private formatDateForApi(date: Date): string {
+    private formatDateForInput(date: Date): string {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const day = String(date.getDate()).padStart(2, '0');
@@ -248,16 +288,21 @@ export class GeneratePlanDialogComponent implements OnInit {
     }
 
     /**
-     * Format date for display
+     * Get status badge class
      */
-    formatDate(dateString: string): string {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('pt-PT', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric'
-        });
+    getStatusClass(status: string): string {
+        switch (status) {
+            case 'TO_START_NO_DELAY':
+                return 'bg-green-100 text-green-800';
+            case 'TO_START_DELAYED':
+                return 'bg-orange-100 text-orange-800';
+            case 'STARTED':
+                return 'bg-blue-100 text-blue-800';
+            case 'COMPLETE':
+                return 'bg-purple-100 text-purple-800';
+            default:
+                return 'bg-gray-100 text-gray-800';
+        }
     }
 
     /**
@@ -266,7 +311,6 @@ export class GeneratePlanDialogComponent implements OnInit {
     private getErrorMessage(err: unknown): string {
         const error = err as any;
 
-        // Debugging: Try to extract as much info as possible
         if (error.error) {
             if (typeof error.error === 'string') return error.error;
             if (error.error.message) return error.error.message;
@@ -277,7 +321,6 @@ export class GeneratePlanDialogComponent implements OnInit {
             return error.message;
         }
 
-        // Fallback for full object inspection
         try {
             return JSON.stringify(err);
         } catch (e) {

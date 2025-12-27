@@ -7,7 +7,7 @@
 
 import { Logger } from '../../../shared/logger/logger';
 import { IOperationPlanRepository, PlanFilters, Pagination } from '../../../domain/repositories/IOperationPlanRepository';
-import { OperationPlan } from '../../../domain/entities/OperationPlan';
+import { OperationPlan, Operation } from '../../../domain/entities/OperationPlan';
 
 /**
  * Request DTO for listing plans
@@ -15,7 +15,7 @@ import { OperationPlan } from '../../../domain/entities/OperationPlan';
 export interface ListPlansRequestDTO {
     page?: number;
     limit?: number;
-    vesselVisitId?: string;
+    notificationId?: string;
     createdAfter?: string;
     createdBefore?: string;
 }
@@ -25,10 +25,10 @@ export interface ListPlansRequestDTO {
  */
 export interface PlanSummaryDTO {
     id: string;
-    targetDate: string;
-    vesselVisitId: string;
-    vvnCount: number;
+    notificationId: string;
     operationsCount: number;
+    loadingCount: number;
+    unloadingCount: number;
     createdAt: string;
     updatedAt: string;
     metadata?: {
@@ -38,22 +38,13 @@ export interface PlanSummaryDTO {
         algorithmUsed: string;
     };
     status: string;
-    vvnSummaries?: Array<{
-        vvnId: string;
-        vesselId: string;
-        vesselName: string;
-        estimatedArrival: string;
-        estimatedDeparture: string;
-        berthId: string;
-    }>;
-    plannedOperations?: Array<{
-        operationId: string;
-        cargoType: string;
-        quantity: number;
-        estimatedDuration: number;
-        assignedResources: string[];
-        scheduledStart: string;
-        scheduledEnd: string;
+    operations?: Array<{
+        type: string;
+        containerIso: string;
+        sequenceNumber: number;
+        startTime: string;
+        endTime: string;
+        status: string;
     }>;
 }
 
@@ -94,8 +85,8 @@ export class ListPlansUseCase {
 
             // Build filters
             const filters: PlanFilters = {};
-            if (request.vesselVisitId) {
-                filters.vesselVisitId = request.vesselVisitId;
+            if (request.notificationId) {
+                filters.notificationId = request.notificationId;
             }
             if (request.createdAfter) {
                 filters.createdAfter = new Date(request.createdAfter);
@@ -141,13 +132,14 @@ export class ListPlansUseCase {
      */
     private toDTO(plan: OperationPlan): PlanSummaryDTO {
         const metadata = plan.getMetadata();
+        const operations = plan.getOperations();
 
         return {
             id: plan.getId().getValue(),
-            targetDate: plan.getTargetDate().toISOString(),
-            vesselVisitId: plan.getVesselVisitId(),
-            vvnCount: plan.getVvnCount(),
-            operationsCount: plan.getPlannedOperations().length,
+            notificationId: plan.getNotificationId(),
+            operationsCount: operations.length,
+            loadingCount: operations.filter((op: Operation) => op.type === 'LOADING').length,
+            unloadingCount: operations.filter((op: Operation) => op.type === 'UNLOADING').length,
             createdAt: plan.getCreatedAt().toISOString(),
             updatedAt: plan.getUpdatedAt().toISOString(),
             metadata: {
@@ -156,23 +148,14 @@ export class ListPlansUseCase {
                 authorId: metadata.authorId,
                 algorithmUsed: metadata.algorithmUsed
             },
-            status: 'SAVED',
-            vvnSummaries: plan.getVvnSummaries().map(v => ({
-                vvnId: v.vvnId,
-                vesselId: v.vesselId,
-                vesselName: v.vesselName,
-                estimatedArrival: v.estimatedArrival.toISOString(),
-                estimatedDeparture: v.estimatedDeparture.toISOString(),
-                berthId: v.berthId
-            })),
-            plannedOperations: plan.getPlannedOperations().map(op => ({
-                operationId: op.operationId,
-                cargoType: op.cargoType,
-                quantity: op.quantity,
-                estimatedDuration: op.estimatedDuration,
-                assignedResources: op.assignedResources,
-                scheduledStart: op.scheduledStart.toISOString(),
-                scheduledEnd: op.scheduledEnd.toISOString()
+            status: plan.isComplete() ? 'COMPLETED' : 'ACTIVE',
+            operations: plan.getOperationsSorted().map((op: Operation) => ({
+                type: op.type,
+                containerIso: op.containerIso,
+                sequenceNumber: op.sequenceNumber,
+                startTime: op.startTime.toISOString(),
+                endTime: op.endTime.toISOString(),
+                status: op.status
             }))
         };
     }

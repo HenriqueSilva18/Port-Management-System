@@ -4,46 +4,57 @@
  */
 
 /**
- * Planned operation DTO
+ * Operation type values
  */
-export interface PlannedOperationDTO {
-  operationId: string;
-  cargoType: string;
-  quantity: number;
-  estimatedDuration: number; // in seconds
-  assignedResources: string[];
-  scheduledStart: string; // ISO 8601 date string
-  scheduledEnd: string; // ISO 8601 date string
+export type OperationTypeDTO = 'LOADING' | 'UNLOADING';
+
+/**
+ * Operation status values
+ */
+export type OperationStatusDTO = 'TO_START_NO_DELAY' | 'TO_START_DELAYED' | 'STARTED' | 'COMPLETE';
+
+/**
+ * Operation DTO
+ */
+export interface OperationDTO {
+  type: OperationTypeDTO;
+  containerIso: string;
+  sequenceNumber: number;
+  startTime: string; // ISO 8601 date string
+  endTime: string; // ISO 8601 date string
+  status: OperationStatusDTO;
+  assignedCrane?: string;
+  assignedStaff?: string[];
+}
+
+/**
+ * Plan metadata DTO
+ */
+export interface PlanMetadataDTO {
+  creationDate: string; // ISO 8601 date string
+  author: string;
+  authorId: string;
+  algorithmUsed: string;
 }
 
 /**
  * DTO for creating a new operation plan
  */
 export interface CreateOperationPlanDTO {
-  vesselVisitId: string;
-  targetDate: string; // ISO 8601 date string
+  notificationId: string;
+  operations: OperationDTO[];
   metadata: {
-    creationDate: string;
     author: string;
     authorId: string;
     algorithmUsed: string;
   };
-  plannedOperations: PlannedOperationDTO[];
 }
 
 /**
  * DTO for updating an operation plan
  */
 export interface UpdateOperationPlanDTO {
-  vesselVisitId?: string;
-  targetDate?: string;
-  metadata?: {
-    creationDate: string;
-    author: string;
-    authorId: string;
-    algorithmUsed: string;
-  };
-  plannedOperations?: PlannedOperationDTO[];
+  operations?: OperationDTO[];
 }
 
 /**
@@ -51,16 +62,9 @@ export interface UpdateOperationPlanDTO {
  */
 export interface OperationPlanDTO {
   id: string;
-  vesselVisitId: string;
-  targetDate: string;
-  metadata: {
-    creationDate: string;
-    author: string;
-    authorId: string;
-    algorithmUsed: string;
-  };
-  vvnCount: number;
-  plannedOperations: PlannedOperationDTO[];
+  notificationId: string;
+  operations: OperationDTO[];
+  metadata: PlanMetadataDTO;
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string
 }
@@ -69,7 +73,7 @@ export interface OperationPlanDTO {
  * Filters for listing operation plans
  */
 export interface OperationPlanFilters {
-  vesselVisitId?: string;
+  notificationId?: string;
   createdAfter?: string; // ISO 8601 date string
   createdBefore?: string; // ISO 8601 date string
 }
@@ -97,46 +101,42 @@ export interface PaginatedOperationPlansDTO {
 
 /**
  * DTO for searching and filtering operation plans
- * Supports advanced query parameters for date range, vessel, dock, and status filtering
  */
 export interface SearchOperationPlansDTO {
   // Date range filters (DD-MM-YYYY format)
-  startDate?: string; // Start of date range
-  endDate?: string;   // End of date range
-  date?: string;      // Single date (shorthand for startDate=endDate)
-  
-  // Vessel filters
-  vesselId?: string;      // Exact vessel ID match
-  vesselName?: string;    // Partial vessel name match (case-insensitive)
-  
-  // Dock filters
-  dockIds?: string;       // Comma-separated list of dock IDs
-  
+  startDate?: string;
+  endDate?: string;
+  date?: string;
+
+  // Notification filter
+  notificationId?: string;
+
   // Status filters
-  statuses?: string;      // Comma-separated list of status values
-  
+  statuses?: string; // Comma-separated list of status values
+
+  // Operation type filter
+  operationType?: OperationTypeDTO;
+
   // Sorting options
-  sortBy?: 'startTime' | 'vesselName' | 'expectedDelay' | 'createdAt';
+  sortBy?: 'startTime' | 'createdAt' | 'sequenceNumber';
   sortOrder?: 'asc' | 'desc';
-  
+
   // Pagination
-  page?: number;          // Page number (1-indexed)
-  limit?: number;         // Items per page (max 100)
+  page?: number;
+  limit?: number;
 }
 
 /**
  * Operation plan summary DTO for list views
- * Lightweight version with essential information
  */
 export interface OperationPlanSummaryDTO {
   id: string;
-  vesselId: string;
-  vesselName: string;
-  dockId: string;
-  startTime: string;      // ISO 8601 date string
-  endTime: string;        // ISO 8601 date string
-  assignedResources: string[];
-  status: string;         // PlanStatus enum value
-  expectedDelay?: number; // in minutes
+  notificationId: string;
   operationCount: number;
+  loadingCount: number;
+  unloadingCount: number;
+  completedCount: number;
+  startTime: string; // ISO 8601 - earliest operation start
+  endTime: string; // ISO 8601 - latest operation end
+  isComplete: boolean;
 }

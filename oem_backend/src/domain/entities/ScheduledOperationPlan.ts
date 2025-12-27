@@ -1,6 +1,5 @@
 import { ValidationError } from '../../shared/errors';
 import { ResourceAssignment } from '../value-objects/ResourceAssignment';
-import { PlannedOperation } from './OperationPlan';
 
 /**
  * Algorithm types available for scheduling
@@ -30,10 +29,22 @@ export interface VvnSummary {
 }
 
 /**
+ * Planned operation for scheduling (legacy compatibility)
+ */
+export interface PlannedOperation {
+    operationId: string;
+    cargoType: string;
+    quantity: number;
+    estimatedDuration: number;
+    assignedResources: string[];
+    scheduledStart: Date;
+    scheduledEnd: Date;
+}
+
+/**
  * Scheduled Operation Plan Entity
- * Represents a generated operation plan with scheduling metadata
- * This is the preview/generated plan before being saved
- * Domain entity - framework independent
+ * Used for scheduling/preview workflows
+ * Separate from OperationPlan which is for persistence
  */
 export class ScheduledOperationPlan {
     private readonly id: string;
@@ -61,9 +72,6 @@ export class ScheduledOperationPlan {
         this.validate();
     }
 
-    /**
-     * Validate the scheduled operation plan data
-     */
     private validate(): void {
         if (!this.id || this.id.trim().length === 0) {
             throw new ValidationError('id', 'Plan ID is required');
@@ -91,7 +99,6 @@ export class ScheduledOperationPlan {
         }
     }
 
-    // Getters
     getId(): string {
         return this.id;
     }
@@ -119,37 +126,22 @@ export class ScheduledOperationPlan {
         };
     }
 
-    /**
-     * Get count of VVNs in this plan
-     */
     getVvnCount(): number {
         return this.vvnSummaries.length;
     }
 
-    /**
-     * Get total number of resource assignments
-     */
     getTotalResourceAssignments(): number {
         return this.resourceAssignments.length;
     }
 
-    /**
-     * Get total number of planned operations
-     */
     getTotalPlannedOperations(): number {
         return this.plannedOperations.length;
     }
 
-    /**
-     * Get total estimated duration of all operations
-     */
     getTotalEstimatedDuration(): number {
         return this.plannedOperations.reduce((total, op) => total + op.estimatedDuration, 0);
     }
 
-    /**
-     * Convert to plain object for serialization
-     */
     toPlainObject(): {
         id: string;
         targetDate: string;

@@ -10,11 +10,10 @@ import { Logger } from '../../../shared/logger/logger';
 import { ValidationError, BusinessRuleError } from '../../../shared/errors';
 import { IOemApiClient, SavePlanResult } from '../../../domain/services/IOemApiClient';
 import { IOperationPlanRepository } from '../../../domain/repositories/IOperationPlanRepository';
-import { OperationPlan } from '../../../domain/entities/OperationPlan';
+import { OperationPlan, Operation, OperationType, OperationStatus } from '../../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../../domain/value-objects/OperationPlanId';
-import { ScheduledOperationPlan, AlgorithmType, VvnSummary, ScheduledPlanMetadata } from '../../../domain/entities/ScheduledOperationPlan';
+import { ScheduledOperationPlan, AlgorithmType, VvnSummary, ScheduledPlanMetadata, PlannedOperation } from '../../../domain/entities/ScheduledOperationPlan';
 import { ResourceAssignment } from '../../../domain/value-objects/ResourceAssignment';
-import { PlannedOperation } from '../../../domain/entities/OperationPlan';
 import {
     SavePlanRequestDTO,
     SavePlanResponseDTO,
@@ -175,18 +174,26 @@ export class SavePlanUseCase {
         const metadata = scheduledPlan.getMetadata();
         const vvnSummaries = scheduledPlan.getVvnSummaries();
 
-        // Use first VVN ID or 'MULTIPLE' if many
-        const vesselVisitId = vvnSummaries.length > 0
-            ? (vvnSummaries.length === 1 ? vvnSummaries[0].vvnId : 'MULTIPLE')
-            : 'NONE';
+        // Use first VVN ID as notificationId or generate a placeholder
+        const notificationId = vvnSummaries.length > 0
+            ? vvnSummaries[0].vvnId
+            : `SCHED-${scheduledPlan.getId()}`;
+
+        // Convert PlannedOperations from ScheduledOperationPlan to Operations for OperationPlan
+        const plannedOps = scheduledPlan.getPlannedOperations();
+        const operations: Operation[] = plannedOps.map((op: PlannedOperation, index: number) => ({
+            type: op.cargoType === 'UNLOAD' ? OperationType.UNLOADING : OperationType.LOADING,
+            containerIso: op.operationId, // Use operationId as containerIso
+            sequenceNumber: index + 1,
+            startTime: op.scheduledStart,
+            endTime: op.scheduledEnd,
+            status: OperationStatus.TO_START_NO_DELAY
+        }));
 
         return new OperationPlan({
             id: new OperationPlanId(scheduledPlan.getId()),
-            targetDate: scheduledPlan.getTargetDate(),
-            vesselVisitId: vesselVisitId,
-            vvnCount: scheduledPlan.getVvnCount(),
-            vvnSummaries: vvnSummaries,
-            plannedOperations: scheduledPlan.getPlannedOperations(),
+            notificationId: notificationId,
+            operations: operations,
             metadata: {
                 creationDate: metadata.creationDate,
                 author: metadata.author,
