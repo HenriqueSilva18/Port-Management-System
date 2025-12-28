@@ -27,6 +27,9 @@
 :- use_module('lapr5/rc_optimal_lapr').
 :- use_module('lapr5/data/planning_data').
 :- use_module('scheduling/operation_plan_generator').
+:- use_module('scheduling/optimal_plan_generator').
+:- use_module('scheduling/dspt_plan_generator').
+:- use_module('scheduling/genetic_plan_generator').
 
 :- dynamic vessel/6.
 
@@ -402,10 +405,27 @@ handle_generate_operation_plans(Request) :-
             ;   AuthorEmail = "iarti@system"
             ),
             
-            format(user_error, '[IARTI] Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [Author, AuthorId, AuthorEmail]),
+            % Get algorithm from input (new parameter)
+            (   get_dict(algorithm, Input, AlgorithmRaw), AlgorithmRaw \= null, AlgorithmRaw \= '', AlgorithmRaw \= ""
+            ->  Algorithm = AlgorithmRaw
+            ;   Algorithm = "operation-plan-generator-v2"
+            ),
+            
+            format(user_error, '[IARTI] Author: ~w, AuthorId: ~w, AuthorEmail: ~w, Algorithm: ~w~n', [Author, AuthorId, AuthorEmail, Algorithm]),
 
-            % Call the operation plan generator with author info
-            generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result),
+            % Route to appropriate algorithm based on selection
+            (   Algorithm = "optimal"
+            ->  generate_optimal_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "heuristic-dspt"
+            ->  generate_dspt_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "genetic"
+            ->  generate_genetic_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "automatic"
+            ->  % Automatic: use DSPT as default smart choice
+                generate_dspt_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   % Default: operation-plan-generator-v2
+                generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ),
             
             reply_json_dict(Result)
         ),

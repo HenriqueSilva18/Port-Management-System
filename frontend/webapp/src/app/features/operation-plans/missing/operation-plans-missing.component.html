@@ -6,24 +6,21 @@
                 <ng-icon hlm name="lucideArrowLeft" size="sm"></ng-icon>
             </button>
             <div>
-                <h1 class="text-3xl font-bold tracking-tight">Missing Operation Plans</h1>
-                <p class="text-muted-foreground">Identify vessels without an operation plan and regenerate schedules.
-                </p>
+                <h1 class="text-3xl font-bold tracking-tight">{{ t.translate('missing_operation_plans') }}</h1>
+                <p class="text-muted-foreground">{{ t.translate('missing_plans_description') }}</p>
             </div>
         </div>
     </div>
 
     <!-- Search Panel -->
-    <div class="flex items-end gap-4 p-4 border rounded-lg bg-card shadow-sm">
-        <div class="flex flex-col gap-1.5 w-64">
-            <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                for="date">Target Date</label>
-            <input
-                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                type="date" id="date" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" />
+    <div class="flex flex-wrap items-end gap-4 p-4 border rounded-lg bg-card shadow-sm overflow-visible">
+        <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium">{{ t.translate('target_date_label') }}</label>
+            <hlm-date-picker [date]="selectedDateObj()" (dateChange)="onDateChange($event)">
+            </hlm-date-picker>
         </div>
 
-        <button hlmBtn (click)="onSearch()" [disabled]="loading() || !selectedDate()">
+        <button hlmBtn type="button" (click)="onSearch()" [disabled]="loading() || !selectedDate()" class="shrink-0">
             <ng-icon hlm name="lucideSearch" class="mr-2" size="sm"></ng-icon>
             {{ t.translate('check_missing_plans') }}
         </button>
@@ -40,7 +37,7 @@
 
     <!-- Loading -->
     <div *ngIf="loading()" class="flex justify-center py-8">
-        <span class="loading-spinner text-muted-foreground">Loading data...</span>
+        <span class="loading-spinner text-muted-foreground">{{ t.translate('loading_data') }}</span>
     </div>
 
     <!-- Results -->
@@ -48,12 +45,12 @@
         <div class="flex items-center justify-between">
             <h2 class="text-xl font-semibold flex items-center gap-2">
                 <ng-icon hlm name="lucideAlertTriangle" class="text-amber-500"></ng-icon>
-                {{ missingVvns().length }} Missing Plans Found
+                {{ missingVvns().length }} {{ t.translate('missing_plans_found') }}
             </h2>
 
             <button hlmBtn variant="default" (click)="onRegenerateClick()" *ngIf="!showRegenerateConfirm()">
                 <ng-icon hlm name="lucideRefreshCw" class="mr-2" size="sm"></ng-icon>
-                Regenerate Plans
+                {{ t.translate('regenerate_plans') }}
             </button>
         </div>
 
@@ -62,11 +59,11 @@
             <table class="w-full text-sm text-left">
                 <thead class="bg-muted/50 text-muted-foreground font-medium border-b">
                     <tr>
-                        <th class="px-4 py-3">Vessel</th>
-                        <th class="px-4 py-3">Arrival</th>
-                        <th class="px-4 py-3">Departure</th>
-                        <th class="px-4 py-3">Berth</th>
-                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3">{{ t.translate('vessel') }}</th>
+                        <th class="px-4 py-3">{{ t.translate('arrival') }}</th>
+                        <th class="px-4 py-3">{{ t.translate('departure') }}</th>
+                        <th class="px-4 py-3">{{ t.translate('berth') }}</th>
+                        <th class="px-4 py-3">{{ t.translate('status') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y">
@@ -87,23 +84,21 @@
 
         <!-- Regeneration Confirmation Panel -->
         <div *ngIf="showRegenerateConfirm()" class="p-6 border border-amber-200 bg-amber-50 rounded-lg space-y-4">
-            <h3 class="text-lg font-bold text-amber-800">Confirm Regeneration</h3>
+            <h3 class="text-lg font-bold text-amber-800">{{ t.translate('confirm_regeneration') }}</h3>
             <p class="text-amber-700">
-                Warning: Regenerating plans will <strong>overwrite any existing plans</strong> for the selected date ({{
-                selectedDate() }}).
-                This action cannot be undone.
+                {{ t.translate('regeneration_warning') }}
             </p>
 
             <div class="flex flex-col gap-2 max-w-sm">
                 <label
-                    class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Select
-                    Algorithm</label>
+                    class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{
+                    t.translate('select_algorithm') }}</label>
                 <select
                     class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     [ngModel]="selectedAlgorithm()" (ngModelChange)="selectedAlgorithm.set($event)">
                     <option value="automatic">{{ t.translate('algorithm_automatic') }}</option>
                     <option value="optimal">{{ t.translate('algorithm_optimal') }}</option>
-                    <option value="heuristic">{{ t.translate('algorithm_heuristic') }}</option>
+                    <option value="heuristic-dspt">{{ t.translate('algorithm_heuristic-dspt') }}</option>
                     <option value="genetic">{{ t.translate('algorithm_genetic') }}</option>
                 </select>
             </div>
@@ -111,10 +106,10 @@
             <div class="flex gap-4 pt-4">
                 <button hlmBtn variant="destructive" (click)="onConfirmRegenerate()" [disabled]="regenerating()">
                     <span *ngIf="regenerating()" class="mr-2">...</span>
-                    Confirm & Regenerate
+                    {{ t.translate('confirm_and_regenerate') }}
                 </button>
                 <button hlmBtn variant="outline" (click)="onCancelRegenerate()" [disabled]="regenerating()">
-                    Cancel
+                    {{ t.translate('cancel') }}
                 </button>
             </div>
         </div>
@@ -123,6 +118,6 @@
     <!-- Empty State -->
     <div *ngIf="!loading() && missingVvns().length === 0 && !errorMessage() && !successMessage()"
         class="text-center py-12 text-muted-foreground">
-        <p>No missing plans found for the selected date.</p>
+        <p>{{ t.translate('no_missing_plans_found') }}</p>
     </div>
 </div>

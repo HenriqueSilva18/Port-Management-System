@@ -7,8 +7,11 @@
 % Assigns available resources (Cranes and Staff) based on operational windows
 
 :- module(operation_plan_generator, [
-    generate_operation_plans/6,
-    fetch_notifications_for_date/3
+    generate_operation_plans/7,
+    fetch_notifications_for_date/3,
+    fetch_active_cranes/2,
+    fetch_active_staff/2,
+    fetch_manifests_for_notification/3
 ]).
 
 :- use_module(library(http/http_client)).
@@ -23,19 +26,20 @@ csharp_backend_base('http://host.docker.internal:5005/api').
 % Main Generator Predicate
 % ============================================
 
-% generate_operation_plans(+Date, +Token, +Author, +AuthorEmail, -Result)
+% generate_operation_plans(+Date, +Token, +Author, +AuthorId, +AuthorEmail, +Algorithm, -Result)
 % Generates operation plans for all notifications on a given date
-generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result) :-
+generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result) :-
     % Debug: Log received values
-    format(user_error, '[OPGEN] Received - Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [Author, AuthorId, AuthorEmail]),
+    format(user_error, '[OPGEN] Received - Author: ~w, AuthorId: ~w, AuthorEmail: ~w, Algorithm: ~w~n', [Author, AuthorId, AuthorEmail, Algorithm]),
     
     % Use values directly (already validated in server.pl)
     SafeAuthor = Author,
     SafeAuthorId = AuthorId,
     SafeAuthorEmail = AuthorEmail,
+    SafeAlgorithm = Algorithm,
     
     format(user_error, '[OPGEN] Generating operation plans for date: ~w~n', [Date]),
-    format(user_error, '[OPGEN] Using Author: ~w, AuthorId: ~w, AuthorEmail: ~w~n', [SafeAuthor, SafeAuthorId, SafeAuthorEmail]),
+    format(user_error, '[OPGEN] Using Author: ~w, AuthorId: ~w, AuthorEmail: ~w, Algorithm: ~w~n', [SafeAuthor, SafeAuthorId, SafeAuthorEmail, SafeAlgorithm]),
     
     % Get start of day timestamp
     get_time(Now),
@@ -71,7 +75,7 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result) :-
     format(user_error, '[OPGEN] Date ~w is a ~w~n', [Date, DayName]),
 
     % Generate operation plans for each notification (fetching their manifests and assigning resources)
-    maplist(generate_plan_for_notification(Date, DayName, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail), Notifications, Plans),
+    maplist(generate_plan_for_notification(Date, DayName, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail, SafeAlgorithm), Notifications, Plans),
     
     % Calculate computation time
     get_time(End),
@@ -79,7 +83,7 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Result) :-
     
     Result = _{
         status: "ok",
-        algorithm: "operation-plan-generator",
+        algorithm: SafeAlgorithm,
         date: Date,
         plans: Plans,
         notificationsProcessed: NotifCount,
@@ -108,7 +112,7 @@ parse_date_string(DateStr, Year, Month, Day) :-
 % fetch_notifications_for_date(+Date, +Token, -Notifications)
 fetch_notifications_for_date(Date, Token, Notifications) :-
     csharp_backend_base(Base),
-    format(atom(URL), '~w/Notification?startDate=~w&endDate=~w', [Base, Date, Date]),
+    format(atom(URL), '~w/Notification?startDate=~w&endDate=~w&status=2', [Base, Date, Date]),
     format(user_error, '[OPGEN] Fetching notifications from: ~w~n', [URL]),
     make_http_request(URL, Token, Response),
     (is_list(Response) -> Notifications = Response ; Notifications = []).
@@ -158,8 +162,8 @@ make_http_request(URL, Token, Response) :-
 % Generate Plan for Single Notification
 % ============================================
 
-% generate_plan_for_notification(+Date, +DayName, +Token, +Cranes, +Staff, +Author, +AuthorId, +AuthorEmail, +Notification, -Plan)
-generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Notification, Plan) :-
+% generate_plan_for_notification(+Date, +DayName, +Token, +Cranes, +Staff, +Author, +AuthorId, +AuthorEmail, +Algorithm, +Notification, -Plan)
+generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, Notification, Plan) :-
     (get_dict(id, Notification, NotifId) -> true ; NotifId = "UNKNOWN"),
     
     format(user_error, '[OPGEN] Processing ~w~n', [NotifId]),
@@ -178,7 +182,7 @@ generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, Auth
             author: Author,
             authorId: AuthorId,
             authorEmail: AuthorEmail,
-            algorithmUsed: "operation-plan-generator-v2"
+            algorithmUsed: Algorithm
         }
     }.
 

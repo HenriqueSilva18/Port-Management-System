@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of, forkJoin } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 import {
     GeneratePlanRequest,
     GeneratedPlan,
@@ -133,6 +133,7 @@ export class PlanningService {
                 algorithmUsed: plan.metadata?.algorithmUsed || 'simple'
             },
             status: this.deriveStatus(operations),
+            targetDate: plan.targetDate || (operations.length > 0 ? operations[0].startTime?.split('T')[0] : new Date().toISOString().split('T')[0]),
             createdAt: plan.createdAt,
             updatedAt: plan.updatedAt,
             operationsCount: operations.length,
@@ -209,10 +210,51 @@ export class PlanningService {
 
     /**
      * Get missing operation plans for a specific date
+     * Fetches notifications for the date and compares with existing operation plans
+     * Returns notifications that don't have associated operation plans
      */
     getMissingPlans(date: string): Observable<VvnDto[]> {
-        const params = new HttpParams().set('date', date);
-        return this.http.get<VvnDto[]>(`${this.baseUrl}/operation-plans/missing`, { params });
+        console.log(`[PlanningService] getMissingPlans called for date: ${date}`);
+
+        // Fetch both notifications and operation plans for the date
+        const notificationsUrl = `/api/Notification?startDate=${date}&endDate=${date}&status=2`;
+        const plansParams: SearchPlansParams = {
+            date: date, // Pass YYYY-MM-DD directly, searchPlans will convert it
+            limit: 100
+        };
+
+        // Requests
+        const notifications$ = this.http.get<any[]>(notificationsUrl);
+        const plans$ = this.searchPlans(plansParams);
+
+        return forkJoin([notifications$, plans$]).pipe(
+            map(([notifications, plansResponse]) => {
+                const notifs = notifications || [];
+                console.log(`[PlanningService] Found ${notifs.length} approved notifications for ${date}`);
+
+                // Set of notification IDs that already have plans
+                const existingPlanNotificationIds = new Set(
+                    plansResponse.data.map((p: OperationPlan) => p.notificationId)
+                );
+
+                console.log(`[PlanningService] Found ${existingPlanNotificationIds.size} existing plans for ${date}`);
+
+                // Filter notifications that DON'T have a plan
+                const missing = notifs.filter(n => !existingPlanNotificationIds.has(n.id));
+                console.log(`[PlanningService] Missing plans count: ${missing.length}`);
+
+                // Map to DTO
+                return missing.map(notif => ({
+                    id: notif.id,
+                    vesselId: notif.vesselIMO || notif.id,
+                    vesselName: notif.vesselName || notif.vesselIMO || 'Unknown Vessel',
+                    estimatedArrival: notif.expectedArrival || notif.estimatedArrival,
+                    estimatedDeparture: notif.expectedDeparture || notif.estimatedDeparture,
+                    berthId: notif.assignedDock || notif.berthId || 'N/A',
+                    status: notif.status || 'PENDING'
+                } as VvnDto));
+            })
+        );
     }
 
     /**
@@ -237,18 +279,20 @@ export class PlanningService {
      * This calls the Prolog scheduling engine which fetches notifications
      * from the C# backend and generates plans for each.
      * Sends the logged-in user's email as the author.
+     * @param date Target date in YYYY-MM-DD format
+     * @param algorithm Optional scheduling algorithm to use (defaults to operation-plan-generator-v2)
      */
-    generateOperationPlansForDate(date: string): Observable<GenerateOperationPlansResponse> {
+    generateOperationPlansForDate(date: string, algorithm?: string): Observable<GenerateOperationPlansResponse> {
         // Get user info from auth service (Signals need to be invoked with ())
         const author = this.authService.userName() || 'IARTI System';
         const authorId = this.authService.userId() || 'iarti-scheduler';
         const authorEmail = this.authService.userEmail() || 'iarti@system';
 
-        console.log('[PLANNING] Generating plans with author info:', { author, authorId, authorEmail });
+        console.log('[PLANNING] Generating plans with author info:', { author, authorId, authorEmail, algorithm });
 
         return this.http.post<GenerateOperationPlansResponse>(
             `${this.iartiUrl}/generate-operation-plans`,
-            { date, author, authorId, authorEmail }
+            { date, author, authorId, authorEmail, algorithm: algorithm || 'operation-plan-generator-v2' }
         ).pipe(
             map(response => ({
                 ...response,
@@ -283,6 +327,7 @@ export class PlanningService {
                 algorithmUsed: plan.metadata?.algorithmUsed || 'operation-plan-generator'
             },
             status: 'TO_START_NO_DELAY',
+            targetDate: operations.length > 0 ? operations[0].startTime?.split('T')[0] : new Date().toISOString().split('T')[0],
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             operationsCount: operations.length,

@@ -15,6 +15,7 @@ import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmPaginationImports } from '@spartan-ng/helm/pagination';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { BrnSelectImports } from '@spartan-ng/brain/select';
 import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { provideIcons } from '@ng-icons/core';
@@ -42,6 +43,7 @@ type DialogStep = 'input' | 'loading' | 'preview' | 'saving' | 'success';
         ...HlmDialogImports,
         ...HlmPaginationImports,
         ...HlmIconImports,
+        ...HlmDatePickerImports,
         ...BrnSelectImports,
         ...BrnDialogImports
     ],
@@ -81,10 +83,21 @@ export class GeneratePlanDialogComponent implements OnInit {
 
     // Form values
     targetDate = signal<string>('');
+    selectedDate = signal<Date | undefined>(undefined);
 
     // Saving progress
     savingProgress = signal(0);
     savedCount = signal(0);
+
+    // Algorithm selection
+    selectedAlgorithm = signal<string>('automatic');
+    algorithmOptions = [
+        { value: 'automatic', label: 'Automatic' },
+        { value: 'optimal', label: 'Optimal' },
+        { value: 'heuristic-dspt', label: 'Heuristic DSPT' },
+        { value: 'genetic', label: 'Genetic' },
+        { value: 'operation-plan-generator-v2', label: 'Operation Plan Generator v2' }
+    ];
 
     // Pagination for plans list
     plansPage = signal(0);
@@ -118,6 +131,15 @@ export class GeneratePlanDialogComponent implements OnInit {
         // Set default date to today
         const today = new Date();
         this.targetDate.set(this.formatDateForInput(today));
+        this.selectedDate.set(today);
+    }
+
+    /**
+     * Handle date change from Spartan date-picker
+     */
+    onDateChange(date: Date): void {
+        this.selectedDate.set(date);
+        this.targetDate.set(this.formatDateForInput(date));
     }
 
     /**
@@ -131,7 +153,7 @@ export class GeneratePlanDialogComponent implements OnInit {
         this.currentStep.set('loading');
         this.loading.set(true);
 
-        this.planningService.generateOperationPlansForDate(date)
+        this.planningService.generateOperationPlansForDate(date, this.selectedAlgorithm())
             .subscribe({
                 next: (response: GenerateOperationPlansResponse) => {
                     this.generationResponse.set(response);

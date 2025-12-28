@@ -145,6 +145,7 @@ export interface OperationPlan {
     operations: Operation[];           // NEW: List of operations
     metadata: PlanMetadata;
     status: PlanStatus;
+    targetDate: string;               // Target date for the operation plan
     createdAt: string;
     updatedAt: string;
 

@@ -19,16 +19,36 @@
 
     <!-- Step 1: Input -->
     @if (currentStep() === 'input') {
-    <div class="py-6 space-y-4">
-        <div>
-            <label class="text-sm font-medium text-foreground mb-2 block">
-                {{ t.translate('select_target_date') }}
-            </label>
-            <input type="date" [ngModel]="targetDate()" (ngModelChange)="targetDate.set($event)"
-                class="w-full px-4 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
-            <p class="text-xs text-muted-foreground mt-2">
-                {{ t.translate('plans_for_date_hint') }}
-            </p>
+    <div class="py-6">
+        <div class="grid grid-cols-2 gap-6">
+            <!-- Date Picker -->
+            <div>
+                <label class="text-sm font-medium text-foreground mb-2 block">
+                    {{ t.translate('select_target_date') }}
+                </label>
+                <hlm-date-picker class="w-full" [date]="selectedDate()" (dateChange)="onDateChange($event)"
+                    [autoCloseOnSelect]="true">
+                    <span>{{ t.translate('select_target_date') }}</span>
+                </hlm-date-picker>
+            </div>
+
+            <!-- Algorithm Selection Dropdown -->
+            <div>
+                <label class="text-sm font-medium text-foreground mb-2 block">
+                    {{ t.translate('select_algorithm') || 'Select Algorithm' }}
+                </label>
+                <brn-select class="w-full" [ngModel]="selectedAlgorithm()"
+                    (ngModelChange)="selectedAlgorithm.set($event)">
+                    <hlm-select-trigger class="w-full">
+                        <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content>
+                        @for (option of algorithmOptions; track option.value) {
+                        <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+                        }
+                    </hlm-select-content>
+                </brn-select>
+            </div>
         </div>
     </div>
 
@@ -78,80 +98,86 @@
             <p class="text-muted-foreground">{{ t.translate('no_notifications_for_date') }}</p>
         </div>
         } @else {
-        <!-- Select All Header -->
-        <div class="flex items-center justify-between p-3 bg-gray-100 rounded-t-lg border border-b-0">
-            <label hlmLabel class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" hlmInput [checked]="allSelected()" (change)="toggleAllSelection()"
-                    class="h-4 w-4" />
-                <span class="text-sm font-medium">{{ t.translate('select_all') }}</span>
-            </label>
-            <span class="text-sm text-muted-foreground">
-                {{ selectedCount() }} {{ t.translate('of') }} {{ generatedPlans().length }} {{ t.translate('selected')
-                }}
-            </span>
-        </div>
+        <!-- Table with Select All Header -->
+        <div>
+            <!-- Select All Header -->
+            <div class="flex items-center justify-between p-3 bg-gray-100 rounded-t-lg border border-b-0">
+                <label hlmLabel class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" hlmInput [checked]="allSelected()" (change)="toggleAllSelection()"
+                        class="h-4 w-4" />
+                    <span class="text-sm font-medium">{{ t.translate('select_all') }}</span>
+                </label>
+                <span class="text-sm text-muted-foreground">
+                    {{ selectedCount() }} {{ t.translate('of') }} {{ generatedPlans().length }} {{
+                    t.translate('selected')
+                    }}
+                </span>
+            </div>
 
-        <!-- Plans Table -->
-        <div hlmTableContainer class="rounded-lg border border-t-0 rounded-t-none">
-            <table hlmTable>
-                <thead hlmTHead class="bg-gray-50">
-                    <tr hlmTr>
-                        <th hlmTh class="w-12"></th>
-                        <th hlmTh>{{ t.translate('notification_id') }}</th>
-                        <th hlmTh>{{ t.translate('operations') }}</th>
-                        <th hlmTh>{{ t.translate('preview') }}</th>
-                    </tr>
-                </thead>
-                <tbody hlmTBody>
-                    @for (plan of paginatedPlans(); track plan.notificationId) {
-                    <tr hlmTr class="cursor-pointer hover:bg-muted/50"
-                        [class.bg-primary/5]="selectedPlans().has(plan.notificationId)"
-                        (click)="togglePlanSelection(plan.notificationId)">
-                        <td hlmTd>
-                            <input type="checkbox" [checked]="selectedPlans().has(plan.notificationId)"
-                                (click)="$event.stopPropagation()" (change)="togglePlanSelection(plan.notificationId)"
-                                class="h-4 w-4 rounded border-gray-300" />
-                        </td>
-                        <td hlmTd>
-                            <span class="font-medium font-mono">{{ plan.notificationId }}</span>
-                        </td>
-                        <td hlmTd>
-                            <div class="flex gap-2">
-                                <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                    ↑ {{ plan.loadingCount || 0 }}
-                                </span>
-                                <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">
-                                    ↓ {{ plan.unloadingCount || 0 }}
-                                </span>
-                            </div>
-                        </td>
-                        <td hlmTd>
-                            <div class="text-xs text-muted-foreground">
-                                @for (op of plan.operations.slice(0, 2); track op.sequenceNumber) {
-                                <div>
-                                    <span class="font-medium">{{ op.sequenceNumber }}. {{ op.type }} - {{
-                                        op.containerIso }}</span>
-                                    @if (op.assignedCrane) {
-                                    <span class="ml-2 px-1 rounded bg-blue-100 text-blue-700 text-[10px]">{{
-                                        op.assignedCrane }}</span>
+            <!-- Plans Table -->
+            <div hlmTableContainer class="rounded-lg border border-t-0 rounded-t-none">
+                <table hlmTable>
+                    <thead hlmTHead class="bg-gray-50">
+                        <tr hlmTr>
+                            <th hlmTh class="w-12"></th>
+                            <th hlmTh>{{ t.translate('notification_id') }}</th>
+                            <th hlmTh>{{ t.translate('operations') }}</th>
+                            <th hlmTh>{{ t.translate('preview') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody hlmTBody>
+                        @for (plan of paginatedPlans(); track plan.notificationId) {
+                        <tr hlmTr class="cursor-pointer hover:bg-muted/50"
+                            [class.bg-primary/5]="selectedPlans().has(plan.notificationId)"
+                            (click)="togglePlanSelection(plan.notificationId)">
+                            <td hlmTd>
+                                <input type="checkbox" [checked]="selectedPlans().has(plan.notificationId)"
+                                    (click)="$event.stopPropagation()"
+                                    (change)="togglePlanSelection(plan.notificationId)"
+                                    class="h-4 w-4 rounded border-gray-300" />
+                            </td>
+                            <td hlmTd>
+                                <span class="font-medium font-mono">{{ plan.notificationId }}</span>
+                            </td>
+                            <td hlmTd>
+                                <div class="flex gap-2">
+                                    <span
+                                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                        ↑ {{ plan.loadingCount || 0 }}
+                                    </span>
+                                    <span
+                                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                        ↓ {{ plan.unloadingCount || 0 }}
+                                    </span>
+                                </div>
+                            </td>
+                            <td hlmTd>
+                                <div class="text-xs text-muted-foreground">
+                                    @for (op of plan.operations.slice(0, 2); track op.sequenceNumber) {
+                                    <div>
+                                        <span class="font-medium">{{ op.sequenceNumber }}. {{ op.type }} - {{
+                                            op.containerIso }}</span>
+                                        @if (op.assignedCrane) {
+                                        <span class="ml-2 px-1 rounded bg-blue-100 text-blue-700 text-[10px]">{{
+                                            op.assignedCrane }}</span>
+                                        }
+                                        @if (op.assignedStaff && op.assignedStaff.length > 0) {
+                                        <span class="ml-1 px-1 rounded bg-purple-100 text-purple-700 text-[10px]">{{
+                                            op.assignedStaff.length }} Staff</span>
+                                        }
+                                    </div>
                                     }
-                                    @if (op.assignedStaff && op.assignedStaff.length > 0) {
-                                    <span class="ml-1 px-1 rounded bg-purple-100 text-purple-700 text-[10px]">{{
-                                        op.assignedStaff.length }} Staff</span>
+                                    @if (plan.operations.length > 2) {
+                                    <div class="italic">+{{ plan.operations.length - 2 }} {{ t.translate('more') }}
+                                    </div>
                                     }
                                 </div>
-                                }
-                                @if (plan.operations.length > 2) {
-                                <div class="italic">+{{ plan.operations.length - 2 }} {{ t.translate('more') }}</div>
-                                }
-                            </div>
-                        </td>
-                    </tr>
-                    }
-                </tbody>
-            </table>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <!-- Pagination -->

@@ -382,14 +382,11 @@ export class OperationPlansListComponent implements OnInit {
      * Get algorithm display name
      */
     getAlgorithmLabel(algorithm: string): string {
-        switch (algorithm) {
-            case 'simple':
-                return this.t.translate('algorithm_simple');
-            case 'optimal':
-                return this.t.translate('algorithm_optimal');
-            default:
-                return algorithm;
-        }
+        // Try to get translation, fall back to algorithm name
+        const translationKey = 'algorithm_' + algorithm;
+        const translated = this.t.translate(translationKey);
+        // If translation returns the key itself, it means no translation found
+        return translated !== translationKey ? translated : algorithm;
     }
 
     /**
