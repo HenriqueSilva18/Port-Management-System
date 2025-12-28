@@ -74,8 +74,11 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, 
     day_name(DayOfWeekVal, DayName),
     format(user_error, '[OPGEN] Date ~w is a ~w~n', [Date, DayName]),
 
-    % Generate operation plans for each notification (fetching their manifests and assigning resources)
-    maplist(generate_plan_for_notification(Date, DayName, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail, SafeAlgorithm), Notifications, Plans),
+    % Generate operation plans sequentially (threading Time)
+    % Start Global Time at 0 minutes (00:00 of the requested Date)
+    StartGlobalTime = 0,
+    
+    generate_plans_sequentially(Notifications, Date, DayName, StartGlobalTime, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail, SafeAlgorithm, Plans),
     
     % Calculate computation time
     get_time(End),
@@ -89,6 +92,36 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, 
         notificationsProcessed: NotifCount,
         computationTime: ComputationTime
     }.
+
+% --- Sequential Generator Loop ---
+
+generate_plans_sequentially([], _, _, _, _, _, _, _, _, _, _, []).
+generate_plans_sequentially([Notification|Rest], Date, DayName, CurrentGlobalTime, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, [Plan|RestPlans]) :-
+    % 1. Determine Start Time for this Vessel
+    get_notification_arrival_time(Notification, Date, ArrivalMinutes),
+    
+    % Actual Start is max(CurrentGlobalTime, ArrivalMinutes)
+    % If Arrival is way earlier (yesterday?), we start at CurrentGlobalTime (which might be 00:00 today or end of prev vessel)
+    StartTime is max(CurrentGlobalTime, ArrivalMinutes),
+    
+    format(user_error, '[OPGEN] Planning Vessel ~w. Arrival: ~w, GlobalAvail: ~w -> Start: ~w~n', 
+           [Notification.id, ArrivalMinutes, CurrentGlobalTime, StartTime]),
+
+    % 2. Generate Plan for this Notification starting at StartTime
+    generate_plan_for_notification(Date, DayName, StartTime, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, Notification, Plan, EndTime),
+    
+    % 3. Recurse with new Global Time (EndTime of this vessel)
+    generate_plans_sequentially(Rest, Date, DayName, EndTime, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, RestPlans).
+
+
+% Helper: Get arrival time in minutes from Date 00:00
+get_notification_arrival_time(Notification, Date, ArrivalMinutes) :-
+    (get_dict(expectedArrival, Notification, ArrivalStr) ; get_dict(estimatedArrival, Notification, ArrivalStr)),
+    !,
+    parse_iso_to_minutes(ArrivalStr, Date, Minutes),
+    ArrivalMinutes = Minutes.
+get_notification_arrival_time(_, _, 0). % Default to 0 if missing
+
 
 % Helper to convert day of week integer to string name matching C# DTO
 day_name(1, "Monday").
@@ -162,8 +195,7 @@ make_http_request(URL, Token, Response) :-
 % Generate Plan for Single Notification
 % ============================================
 
-% generate_plan_for_notification(+Date, +DayName, +Token, +Cranes, +Staff, +Author, +AuthorId, +AuthorEmail, +Algorithm, +Notification, -Plan)
-generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, Notification, Plan) :-
+generate_plan_for_notification(Date, DayName, StartTimeIn, Token, Cranes, Staff, Author, AuthorId, AuthorEmail, Algorithm, Notification, Plan, EndTimeOut) :-
     (get_dict(id, Notification, NotifId) -> true ; NotifId = "UNKNOWN"),
     
     format(user_error, '[OPGEN] Processing ~w~n', [NotifId]),
@@ -171,8 +203,8 @@ generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, Auth
     fetch_manifests_for_notification(NotifId, Token, Manifests),
     
     (   Manifests \= []
-    ->  extract_operations_from_manifests(Date, DayName, Manifests, Cranes, Staff, Operations)
-    ;   generate_default_operations(Date, NotifId, Operations)
+    ->  extract_operations_from_manifests(Date, DayName, StartTimeIn, Manifests, Cranes, Staff, Operations, EndTimeOut)
+    ;   generate_default_operations(Date, NotifId, Operations), EndTimeOut = StartTimeIn
     ),
     
     Plan = _{
@@ -190,77 +222,125 @@ generate_plan_for_notification(Date, DayName, Token, Cranes, Staff, Author, Auth
 % Extract Operations from Manifests and Assign Resources
 % ============================================
 
-extract_operations_from_manifests(Date, DayName, Manifests, Cranes, Staff, Operations) :-
-    extract_all_operations(Date, DayName, Manifests, Cranes, Staff, 1, Operations).
+extract_operations_from_manifests(Date, DayName, StartTimeIn, Manifests, Cranes, Staff, Operations, EndTimeOut) :-
+    extract_all_operations(Date, DayName, StartTimeIn, Manifests, Cranes, Staff, 1, Operations, EndTimeOut).
 
-extract_all_operations(_, _, [], _, _, _, []).
-extract_all_operations(Date, DayName, [Manifest|Rest], Cranes, Staff, SeqStart, AllOps) :-
+extract_all_operations(_, _, CurrentTime, [], _, _, _, [], CurrentTime).
+extract_all_operations(Date, DayName, CurrentTime, [Manifest|Rest], Cranes, Staff, SeqStart, AllOps, FinalTime) :-
     (get_dict(operationType, Manifest, OpTypeNum) -> 
         (OpTypeNum == 0 -> OpType = "LOADING" ; OpType = "UNLOADING") 
     ; OpType = "UNLOADING"),
     
     (get_dict(manifestEntries, Manifest, Entries), is_list(Entries) -> true ; Entries = []),
     
-    create_operations_from_entries(Date, DayName, Entries, OpType, Cranes, Staff, SeqStart, Ops, NextSeq),
-    extract_all_operations(Date, DayName, Rest, Cranes, Staff, NextSeq, RestOps),
+    create_operations_from_entries(Date, DayName, CurrentTime, Entries, OpType, Cranes, Staff, SeqStart, Ops, NextSeq, NextTime),
+    extract_all_operations(Date, DayName, NextTime, Rest, Cranes, Staff, NextSeq, RestOps, FinalTime),
     append(Ops, RestOps, AllOps).
 
 % ============================================
 % Create Operations and Assign Resources
 % ============================================
 
-create_operations_from_entries(_, _, [], _, _, _, Seq, [], Seq).
-create_operations_from_entries(Date, DayName, [Entry|Rest], Type, Cranes, Staff, Seq, [Op|RestOps], FinalSeq) :-
+create_operations_from_entries(_, _, CurrentTime, [], _, _, _, Seq, [], Seq, CurrentTime).
+create_operations_from_entries(Date, DayName, CurrentTime, [Entry|Rest], Type, Cranes, Staff, Seq, [Op|RestOps], FinalSeq, FinalTime) :-
     % Extract container ISO
     (get_dict(containerISO, Entry, ISO) -> true ; get_dict(containerIso, Entry, ISO) -> true ; format(atom(ISO), "CONT~w", [Seq])),
     
-    % --- TIME CALCULATION (Same strict logic as before) ---
-    BaseHour is 6,
-    OperationDuration is 5, % minutes
-    StartMinutes is (Seq - 1) * OperationDuration,
-    StartTotalMinutes is BaseHour * 60 + StartMinutes,
-    StartCapped is min(StartTotalMinutes, 1430),
-    StartHour is StartCapped // 60,
-    StartMin is StartCapped mod 60,
+    % --- DYNAMIC DURATION ---
+    % 1. Find a crane to get speed
+    % Convert CurrentTime (minutes) to Hour/Min for availability check
+    calculate_datetime(Date, CurrentTime, _, StartHour, StartMin),
     
-    EndMinutes is Seq * OperationDuration,
-    EndTotalMinutes is BaseHour * 60 + EndMinutes,
-    EndCapped is min(EndTotalMinutes, 1435),
-    EndHour is EndCapped // 60,
-    EndMin is EndCapped mod 60,
+    % Find crane (check availability for at least 1 minute to validate start)
+    find_available_crane(Cranes, DayName, StartHour, StartMin, StartHour, StartMin, CraneCode, MaxCapacity),
     
-    format(atom(StartTime), "~wT~|~`0t~d~2+:~|~`0t~d~2+:00.000Z", [Date, StartHour, StartMin]),
-    format(atom(EndTime), "~wT~|~`0t~d~2+:~|~`0t~d~2+:00.000Z", [Date, EndHour, EndMin]),
+    (MaxCapacity > 0 -> ContainersPerHour = MaxCapacity ; ContainersPerHour = 20),
+    OperationDuration is round(60 / ContainersPerHour),
+    
+    % --- TIME CALCULATION ---
+    StartTotalMinutes is round(CurrentTime),
+    EndTotalMinutes is round(CurrentTime + OperationDuration),
+
+    calculate_datetime(Date, StartTotalMinutes, StartTimeISO, StartH, StartM),
+    calculate_datetime(Date, EndTotalMinutes, EndTimeISO, EndH, EndM),
     
     % --- RESOURCE ASSIGNMENT ---
-    % Find first available crane
-    format(user_error, '[OPGEN] Looking for available crane for op ~w (Day: ~w, Time: ~w:~w - ~w:~w)~n', [Seq, DayName, StartHour, StartMin, EndHour, EndMin]),
-    (   find_available_crane(Cranes, DayName, StartHour, StartMin, EndHour, EndMin, CraneCode)
-    ->  AssignedCrane = CraneCode
-    ;   AssignedCrane = null
+    % Find crane available for full duration
+    (   find_available_crane(Cranes, DayName, StartH, StartM, EndH, EndM, RealCraneCode, _)
+    ->  AssignedCrane = RealCraneCode
+    ;   AssignedCrane = null % Or CraneCode from preliminary check
     ),
-    format(user_error, '[OPGEN] Assigned crane: ~w~n', [AssignedCrane]),
     
-    % Find available staff (up to 3)
-    (   find_available_staff_list(Staff, DayName, StartHour, StartMin, EndHour, EndMin, 3, AssignedStaff)
+    % Find available staff
+    (   find_available_staff_list(Staff, DayName, StartH, StartM, EndH, EndM, 3, AssignedStaff)
     ->  true
     ;   AssignedStaff = []
     ),
-    format(user_error, '[OPGEN] Assigned staff: ~w~n', [AssignedStaff]),
     
     Op = _{
         type: Type,
         containerIso: ISO,
         sequenceNumber: Seq,
-        startTime: StartTime,
-        endTime: EndTime,
+        startTime: StartTimeISO,
+        endTime: EndTimeISO,
         status: "TO_START_NO_DELAY",
         assignedCrane: AssignedCrane,
         assignedStaff: AssignedStaff
     },
     
     NextSeq is Seq + 1,
-    create_operations_from_entries(Date, DayName, Rest, Type, Cranes, Staff, NextSeq, RestOps, FinalSeq).
+    % Recurse with new start time (EndTotalMinutes)
+    create_operations_from_entries(Date, DayName, EndTotalMinutes, Rest, Type, Cranes, Staff, NextSeq, RestOps, FinalSeq, FinalTime).
+
+
+% Parse ISO string (YYYY-MM-DDTHH:MM:SS) to minutes from base date (YYYY-MM-DD)
+parse_iso_to_minutes(IsoStr, BaseDateStr, Minutes) :-
+    % Parse base date
+    split_string(BaseDateStr, "-", "", [YStr, MStr, DStr]),
+    number_string(Year, YStr),
+    number_string(Month, MStr),
+    number_string(Day, DStr),
+    date_time_stamp(date(Year, Month, Day, 0, 0, 0, 0, -, -), BaseTimestamp),
+    
+    % Parse ISO string
+    parse_time(IsoStr, IsoTimestamp),
+    
+    DiffSeconds is IsoTimestamp - BaseTimestamp,
+    Minutes is round(DiffSeconds / 60).
+
+
+% Calculate Datetime properly handling day rollovers
+calculate_datetime(BaseDateStr, TotalMinutes, IsoDateTime, Hour, Min) :-
+    % Parse base date
+    split_string(BaseDateStr, "-", "", [YStr, MStr, DStr]),
+    number_string(Year, YStr),
+    number_string(Month, MStr),
+    number_string(Day, DStr),
+    
+    % Calculate days to add and remaining minutes
+    DaysToAdd is floor(TotalMinutes / 1440),
+    RemainingMinutes is TotalMinutes mod 1440,
+    Hour is RemainingMinutes // 60,
+    Min is round(RemainingMinutes mod 60), % Ensure integer
+    
+    % Calculate new date using date_time_stamp
+    date_time_stamp(date(Year, Month, Day, 0, 0, 0, 0, -, -), BaseTimestamp),
+    NewTimestamp is BaseTimestamp + (DaysToAdd * 86400),
+    stamp_date_time(NewTimestamp, NewDate, 'UTC'),
+    NewDate = date(NY, NM, ND, _, _, _, _, _, _),
+    
+    % Format ISO string
+    format(atom(IsoDateTime), "~d-~|~`0t~d~2+-~|~`0t~d~2+T~|~`0t~d~2+:~|~`0t~d~2+:00.000Z", [NY, NM, ND, Hour, Min]).
+
+% Find crane and get its capacity
+find_available_crane([], _, _, _, _, _, null, 20).
+find_available_crane([Crane|Rest], DayName, SH, SM, EH, EM, Code, Capacity) :-
+    (   is_available_at_time(Crane, DayName, SH, SM, EH, EM)
+    ->  get_dict(code, Crane, Code),
+        get_dict(maxCapacity, Crane, Cap),
+        (number(Cap) -> Capacity = Cap ; Capacity = 20) % Ensure capacity is number
+    ;   find_available_crane(Rest, DayName, SH, SM, EH, EM, Code, Capacity)
+    ).
 
 % ============================================
 % Resource Availability Logic
@@ -297,13 +377,6 @@ is_available_at_time(Resource, DayName, StartH, StartM, EndH, EndM) :-
         OpEndMins =< WinEndMins
     ;   % No operational windows defined - assume always available
         true
-    ).
-
-find_available_crane([], _, _, _, _, _, null).
-find_available_crane([Crane|Rest], DayName, SH, SM, EH, EM, Code) :-
-    (   is_available_at_time(Crane, DayName, SH, SM, EH, EM)
-    ->  get_dict(code, Crane, Code)
-    ;   find_available_crane(Rest, DayName, SH, SM, EH, EM, Code)
     ).
 
 % Find N available staff members
