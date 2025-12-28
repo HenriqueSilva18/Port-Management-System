@@ -54,10 +54,39 @@ export interface CreateOperationPlanDTO {
 
 /**
  * DTO for updating an operation plan
+ * Includes mandatory audit fields for tracking changes
  */
 export interface UpdateOperationPlanDTO {
   operations?: OperationDTO[];
+  reasonForChange: string;  // Mandatory - reason for the manual update
+  authorId: string;         // ID of the user making the change
+  authorEmail: string;      // Email of the user making the change
 }
+
+/**
+ * Resource warning DTO for validation conflicts
+ */
+export interface ResourceWarningDTO {
+  code: string;              // Warning code (e.g., 'CRANE_UNAVAILABLE')
+  message: string;           // Human-readable message
+  resourceId?: string;       // ID of the resource with the conflict
+  operationSequence?: number; // Sequence number of affected operation
+}
+
+/**
+ * Response DTO for operation plan updates
+ * Includes the updated plan and any validation warnings
+ */
+export interface UpdateOperationPlanResponseDTO {
+  plan: OperationPlanDTO;
+  warnings: ResourceWarningDTO[];
+  auditInfo: {
+    changeDate: string;      // ISO 8601 timestamp
+    authorId: string;
+    reasonForChange: string;
+  };
+}
+
 
 /**
  * Complete operation plan DTO (response)

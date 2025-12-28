@@ -22,7 +22,7 @@ import { provideIcons } from '@ng-icons/core';
 import {
     lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight,
     lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle, lucideFilter, lucideX,
-    lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown
+    lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown, lucideEdit
 } from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
@@ -30,6 +30,7 @@ import { PlanningService, SearchPlansParams } from '@app/core/services/planning.
 import { OperationPlan, PlanStatus, OperationStatus, PaginatedPlansResponse } from '@app/domain/models/operation-plan/operation-plan.model';
 import { GeneratePlanDialogComponent } from './generate-plan-dialog/generate-plan-dialog.component';
 import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.component';
+import { EditPlanDialogComponent } from './edit-plan-dialog/edit-plan-dialog.component';
 
 @Component({
     selector: 'app-operation-plans-list',
@@ -46,13 +47,14 @@ import { ViewPlanDialogComponent } from './view-plan-dialog/view-plan-dialog.com
         ...HlmSelectImports,
         ...BrnSelectImports,
         GeneratePlanDialogComponent,
-        ViewPlanDialogComponent
+        ViewPlanDialogComponent,
+        EditPlanDialogComponent
     ],
     providers: [
         provideIcons({
             lucidePlus, lucideEye, lucideCalendar, lucideChevronLeft, lucideChevronRight,
             lucideRefreshCw, lucideArrowLeft, lucideAlertTriangle, lucideFilter, lucideX,
-            lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown
+            lucideSearch, lucideArrowUpDown, lucideArrowUp, lucideArrowDown, lucideEdit
         })
     ],
     templateUrl: './operation-plans-list.component.html',

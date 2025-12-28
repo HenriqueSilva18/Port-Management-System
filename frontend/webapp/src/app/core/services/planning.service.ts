@@ -11,7 +11,9 @@ import {
     VvnDto,
     OperationPlan,
     Operation,
-    CreateOperationPlanRequest
+    CreateOperationPlanRequest,
+    UpdatePlanRequest,
+    UpdatePlanResponse
 } from '../../domain/models/operation-plan/operation-plan.model';
 import { AuthService } from '../auth.service';
 
@@ -184,6 +186,19 @@ export class PlanningService {
     createPlan(request: CreateOperationPlanRequest): Observable<OperationPlan> {
         return this.http.post<any>(`${this.baseUrl}/operation-plans`, request).pipe(
             map(plan => this.mapPlanFromBackend(plan))
+        );
+    }
+
+    /**
+     * Update an operation plan (US 4.1.4)
+     * Returns the updated plan along with any resource conflict warnings
+     */
+    updatePlan(id: string, request: UpdatePlanRequest): Observable<UpdatePlanResponse> {
+        return this.http.put<UpdatePlanResponse>(`${this.baseUrl}/operation-plans/${id}`, request).pipe(
+            map(response => ({
+                ...response,
+                plan: this.mapPlanFromBackend(response.plan)
+            }))
         );
     }
 

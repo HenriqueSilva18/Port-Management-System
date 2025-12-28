@@ -14,10 +14,15 @@ import {
   UpdateOperationPlanDTO,
   PaginatedOperationPlansDTO,
   OperationPlanFilters,
-  SearchOperationPlansDTO
+  SearchOperationPlansDTO,
+  UpdateOperationPlanResponseDTO,
+  ResourceWarningDTO,
 } from '../dtos/OperationPlanDTO';
 import { OperationPlanMapper } from '../mappers/OperationPlanMapper';
 import { parseDateDDMMYYYY } from '../../shared/utils/dateParser';
+import { OperationPlanValidationService } from './OperationPlanValidationService';
+import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
+import { AuditEventType } from '../../domain/entities/AuditLog';
 
 const VALID_STATUSES = ['TO_START_NO_DELAY', 'TO_START_DELAYED', 'STARTED', 'COMPLETE'];
 
@@ -236,7 +241,108 @@ export class OperationPlanService {
   }
 
   /**
-   * Update an operation plan
+   * Update an operation plan with validation and audit logging (US 4.1.4)
+   * Returns warnings for resource conflicts without blocking the update
+   */
+  async updateOperationPlanWithValidation(
+    id: string,
+    dto: UpdateOperationPlanDTO,
+    token?: string
+  ): Promise<UpdateOperationPlanResponseDTO> {
+    this.logger.info('Updating operation plan with validation', { id, reasonForChange: dto.reasonForChange });
+
+    try {
+      const operationPlanId = new OperationPlanId(id);
+      const existingPlan = await this.operationPlanRepo.findById(operationPlanId);
+
+      if (!existingPlan) {
+        throw new NotFoundError('Operation Plan', id);
+      }
+
+      // Validate operations and collect warnings
+      let warnings: ResourceWarningDTO[] = [];
+      if (dto.operations && dto.operations.length > 0) {
+        const validationService = new OperationPlanValidationService();
+        warnings = await validationService.validateOperations(dto.operations, token);
+
+        this.logger.info('Validation completed', {
+          warningCount: warnings.length,
+          warnings: warnings.map(w => w.code)
+        });
+      }
+
+      // Perform the update
+      let planDTO: OperationPlanDTO;
+      if (dto.operations && dto.operations.length > 0) {
+        const operations = dto.operations.map(op => ({
+          type: op.type as any,
+          containerIso: op.containerIso,
+          sequenceNumber: op.sequenceNumber,
+          startTime: new Date(op.startTime),
+          endTime: new Date(op.endTime),
+          status: op.status as any,
+          assignedCrane: op.assignedCrane,
+          assignedStaff: op.assignedStaff
+        }));
+
+        const updatedPlan = new OperationPlan({
+          id: operationPlanId,
+          notificationId: existingPlan.getNotificationId(),
+          operations,
+          metadata: existingPlan.getMetadata(),
+          createdAt: existingPlan.getCreatedAt()
+        });
+
+        const savedPlan = await this.operationPlanRepo.update(updatedPlan);
+        planDTO = OperationPlanMapper.toDTO(savedPlan);
+      } else {
+        planDTO = OperationPlanMapper.toDTO(existingPlan);
+      }
+
+      // Create audit log entry
+      const changeDate = new Date().toISOString();
+      try {
+        const auditLogRepo = new AuditLogRepository();
+        await auditLogRepo.create({
+          eventType: AuditEventType.RESOURCE_UPDATED,
+          userId: dto.authorId,
+          username: dto.authorEmail,
+          action: 'UPDATE_OPERATION_PLAN',
+          resourceType: 'OperationPlan',
+          resourceId: id,
+          result: 'success',
+          metadata: {
+            reasonForChange: dto.reasonForChange,
+            changeDate: changeDate,
+            warningCount: warnings.length,
+            warnings: warnings.map(w => w.code),
+          },
+        });
+        this.logger.info('Audit log created for operation plan update', { planId: id });
+      } catch (auditError) {
+        // Audit logging failures should not block the update
+        this.logger.error('Failed to create audit log', auditError as Error);
+      }
+
+      this.logger.info('Operation plan updated successfully with validation', { id, warningCount: warnings.length });
+
+      return {
+        plan: planDTO,
+        warnings,
+        auditInfo: {
+          changeDate,
+          authorId: dto.authorId,
+          reasonForChange: dto.reasonForChange,
+        },
+      };
+    } catch (error) {
+      this.logger.error('Error updating operation plan with validation', error as Error, { id, dto });
+      throw error;
+    }
+  }
+
+  /**
+   * Update an operation plan (legacy method - no validation)
    */
   async updateOperationPlan(id: string, dto: UpdateOperationPlanDTO): Promise<OperationPlanDTO> {
     this.logger.info('Updating operation plan', { id, dto });

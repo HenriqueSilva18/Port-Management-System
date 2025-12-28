@@ -46,7 +46,13 @@ const createOperationPlanSchema = Joi.object({
 });
 
 const updateOperationPlanSchema = Joi.object({
-  operations: Joi.array().items(operationSchema).min(1).optional()
+  operations: Joi.array().items(operationSchema).min(1).optional(),
+  reasonForChange: Joi.string().min(1).max(500).required()
+    .messages({ 'any.required': 'Reason for change is required for audit purposes' }),
+  authorId: Joi.string().required()
+    .messages({ 'any.required': 'Author ID is required' }),
+  authorEmail: Joi.string().email().required()
+    .messages({ 'any.required': 'Author email is required' })
 }).min(1);
 
 const listQuerySchema = Joi.object({
@@ -355,7 +361,11 @@ export default (app: Router) => {
    * @swagger
    * /api/operation-plans/{id}:
    *   put:
-   *     summary: Update an operation plan
+   *     summary: Update an operation plan with validation (US 4.1.4)
+   *     description: |
+   *       Updates an operation plan with resource conflict validation.
+   *       Returns warnings if crane/staff are unavailable or double-booked.
+   *       Resources are validated against OperationalWindows from C# backend.
    *     tags: [OperationPlans]
    *     security:
    *       - bearerAuth: []
@@ -373,18 +383,63 @@ export default (app: Router) => {
    *         application/json:
    *           schema:
    *             type: object
+   *             required:
+   *               - reasonForChange
+   *               - authorId
+   *               - authorEmail
    *             properties:
    *               operations:
    *                 type: array
    *                 items:
    *                   $ref: '#/components/schemas/Operation'
+   *               reasonForChange:
+   *                 type: string
+   *                 description: Mandatory reason for the update (audit)
+   *                 example: "Rescheduled due to crane maintenance"
+   *               authorId:
+   *                 type: string
+   *                 description: ID of the user making the change
+   *                 example: "user-123"
+   *               authorEmail:
+   *                 type: string
+   *                 format: email
+   *                 description: Email of the user making the change
+   *                 example: "operator@port.com"
    *     responses:
    *       200:
-   *         description: Operation plan updated
+   *         description: Operation plan updated with validation results
    *         content:
    *           application/json:
    *             schema:
-   *               $ref: '#/components/schemas/OperationPlan'
+   *               type: object
+   *               properties:
+   *                 plan:
+   *                   $ref: '#/components/schemas/OperationPlan'
+   *                 warnings:
+   *                   type: array
+   *                   description: Resource conflict warnings (CRANE_UNAVAILABLE, STAFF_UNAVAILABLE, CRANE_CONFLICT, STAFF_CONFLICT)
+   *                   items:
+   *                     type: object
+   *                     properties:
+   *                       code:
+   *                         type: string
+   *                         enum: [CRANE_UNAVAILABLE, STAFF_UNAVAILABLE, CRANE_CONFLICT, STAFF_CONFLICT, TIME_OVERLAP]
+   *                       message:
+   *                         type: string
+   *                       resourceId:
+   *                         type: string
+   *                       operationSequence:
+   *                         type: integer
+   *                 auditInfo:
+   *                   type: object
+   *                   properties:
+   *                     changeDate:
+   *                       type: string
+   *                       format: date-time
+   *                     authorId:
+   *                       type: string
+   *                     reasonForChange:
+   *                       type: string
    *       404:
    *         $ref: '#/components/responses/NotFoundError'
    *       401:

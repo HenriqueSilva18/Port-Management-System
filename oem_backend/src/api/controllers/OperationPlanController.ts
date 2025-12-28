@@ -80,15 +80,21 @@ export class OperationPlanController {
   };
 
   /**
-   * Update an operation plan
+   * Update an operation plan with validation (US 4.1.4)
    * PUT /api/operation-plans/:id
+   * Returns warnings for resource conflicts without blocking the update
    */
   update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = req.params;
       const dto: UpdateOperationPlanDTO = req.body;
-      const operationPlan = await this.operationPlanService.updateOperationPlan(id, dto);
-      res.status(200).json(operationPlan);
+
+      // Extract auth token to pass to C# backend for resource availability checks
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+
+      const result = await this.operationPlanService.updateOperationPlanWithValidation(id, dto, token);
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }

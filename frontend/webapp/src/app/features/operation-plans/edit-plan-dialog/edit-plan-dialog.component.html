@@ -1,0 +1,280 @@
+<div class="edit-plan-content p-6 min-w-[900px]">
+    <!-- Dialog Header -->
+    <hlm-dialog-header>
+        <h3 hlmDialogTitle class="text-xl font-semibold flex items-center gap-2">
+            <ng-icon hlm name="lucideEdit" class="h-5 w-5" />
+            {{ t.translate('edit_operation_plan') }}
+        </h3>
+        <p hlmDialogDescription class="text-muted-foreground">
+            {{ t.translate('edit_plan_description') }}
+        </p>
+    </hlm-dialog-header>
+
+    <!-- Loading State -->
+    @if (loading()) {
+    <div class="flex items-center justify-center py-8">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    </div>
+    }
+
+    <!-- Content -->
+    @if (!loading()) {
+    <div class="py-4 space-y-4 max-h-[65vh] overflow-y-auto">
+        <!-- Plan Info -->
+        <div class="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-lg">
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('plan_id') }}</span>
+                <span class="font-medium font-mono">{{ plan()?.id }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('notification_id') }}</span>
+                <span class="font-medium font-mono">{{ plan()?.notificationId }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('operations_count') }}</span>
+                <span class="font-medium">{{ editableOperations().length }}</span>
+            </div>
+        </div>
+
+        <!-- Validation Errors -->
+        @if (validationErrors().length > 0) {
+        <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div class="flex items-center gap-2 text-red-700 font-medium mb-2">
+                <ng-icon hlm name="lucideAlertTriangle" class="h-4 w-4" />
+                {{ t.translate('validation_errors') }}
+            </div>
+            <ul class="list-disc list-inside text-sm text-red-600">
+                @for (error of validationErrors(); track error) {
+                <li>{{ error }}</li>
+                }
+            </ul>
+        </div>
+        }
+
+        <!-- Error Message -->
+        @if (errorMessage()) {
+        <div class="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+            {{ errorMessage() }}
+        </div>
+        }
+
+        <!-- Operations Table -->
+        <div class="space-y-2">
+            <h4 class="font-medium">{{ t.translate('operations') }} ({{ editableOperations().length }})</h4>
+            <div hlmTableContainer class="rounded-lg border">
+                <table hlmTable>
+                    <thead hlmTHead class="bg-gray-100">
+                        <tr hlmTr>
+                            <th hlmTh class="bg-gray-100 w-12">#</th>
+                            <th hlmTh class="bg-gray-100 w-24">{{ t.translate('type') }}</th>
+                            <th hlmTh class="bg-gray-100">{{ t.translate('container_iso') }}</th>
+                            <th hlmTh class="bg-gray-100">
+                                <div class="flex items-center gap-1">
+                                    <ng-icon hlm name="lucideTruck" class="h-4 w-4" />
+                                    {{ t.translate('crane') }}
+                                </div>
+                            </th>
+                            <th hlmTh class="bg-gray-100">
+                                <div class="flex items-center gap-1">
+                                    <ng-icon hlm name="lucideClock" class="h-4 w-4" />
+                                    {{ t.translate('start_time') }}
+                                </div>
+                            </th>
+                            <th hlmTh class="bg-gray-100">
+                                <div class="flex items-center gap-1">
+                                    <ng-icon hlm name="lucideClock" class="h-4 w-4" />
+                                    {{ t.translate('end_time') }}
+                                </div>
+                            </th>
+                            <th hlmTh class="bg-gray-100">
+                                <div class="flex items-center gap-1">
+                                    <ng-icon hlm name="lucideUser" class="h-4 w-4" />
+                                    {{ t.translate('staff') }}
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody hlmTBody>
+                        @for (op of paginatedOperations(); track op.sequenceNumber; let i = $index) {
+                        <tr hlmTr>
+                            <td hlmTd class="font-medium">{{ op.sequenceNumber }}</td>
+                            <td hlmTd>
+                                <span class="px-2 py-0.5 rounded text-xs font-medium"
+                                    [class.bg-green-100]="op.type === 'LOADING'"
+                                    [class.text-green-800]="op.type === 'LOADING'"
+                                    [class.bg-orange-100]="op.type === 'UNLOADING'"
+                                    [class.text-orange-800]="op.type === 'UNLOADING'">
+                                    {{ op.type === 'LOADING' ? '↑' : '↓' }} {{ op.type }}
+                                </span>
+                            </td>
+                            <td hlmTd class="font-mono text-sm">{{ op.containerIso }}</td>
+                            <td hlmTd>
+                                <brn-select [placeholder]="t.translate('select_crane')"
+                                    [ngModel]="op.assignedCrane || ''"
+                                    (ngModelChange)="updateCrane(getActualIndex(i), $event)">
+                                    <hlm-select-trigger class="w-32 h-8 text-xs">
+                                        <hlm-select-value />
+                                    </hlm-select-trigger>
+                                    <hlm-select-content>
+                                        @for (crane of cranes(); track crane.code) {
+                                        <hlm-option [value]="crane.code">{{ crane.code }}</hlm-option>
+                                        }
+                                    </hlm-select-content>
+                                </brn-select>
+                            </td>
+                            <td hlmTd>
+                                <input type="datetime-local" [value]="formatDateTimeForInput(op.startTime)"
+                                    (change)="updateStartTime(getActualIndex(i), $any($event.target).value)"
+                                    class="px-2 py-1 border rounded text-xs w-44 focus:ring-2 focus:ring-primary/50" />
+                            </td>
+                            <td hlmTd>
+                                <input type="datetime-local" [value]="formatDateTimeForInput(op.endTime)"
+                                    (change)="updateEndTime(getActualIndex(i), $any($event.target).value)"
+                                    class="px-2 py-1 border rounded text-xs w-44 focus:ring-2 focus:ring-primary/50" />
+                            </td>
+                            <td hlmTd>
+                                <brn-select [placeholder]="t.translate('select_staff')" multiple
+                                    [ngModel]="op.assignedStaff || []"
+                                    (ngModelChange)="updateStaff(getActualIndex(i), $event)">
+                                    <hlm-select-trigger class="w-28 h-8 text-xs">
+                                        <span class="truncate">
+                                            {{ (op.assignedStaff?.length || 0) }} {{ t.translate('selected') }}
+                                        </span>
+                                    </hlm-select-trigger>
+                                    <hlm-select-content>
+                                        @for (staff of staffMembers(); track staff.mecanographicNumber) {
+                                        <hlm-option [value]="staff.mecanographicNumber">
+                                            {{ staff.name || staff.mecanographicNumber }}
+                                        </hlm-option>
+                                        }
+                                    </hlm-select-content>
+                                </brn-select>
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Operations Pagination -->
+            @if (totalOperationPages() > 1) {
+            <nav hlmPagination class="mt-2">
+                <ul hlmPaginationContent>
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(operationsPage() - 1)"
+                            [disabled]="operationsPage() === 0">
+                            <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+                        </button>
+                    </li>
+                    @for (page of operationsPageNumbers(); track page) {
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(page)"
+                            [isActive]="operationsPage() === page">
+                            {{ page + 1 }}
+                        </button>
+                    </li>
+                    }
+                    <li hlmPaginationItem>
+                        <button hlmPaginationLink (click)="goToOperationsPage(operationsPage() + 1)"
+                            [disabled]="operationsPage() + 1 >= totalOperationPages()">
+                            <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+            }
+        </div>
+
+        <!-- Reason for Change (Required) -->
+        <div class="space-y-2">
+            <label class="text-sm font-medium text-foreground flex items-center gap-1">
+                {{ t.translate('reason_for_change') }}
+                <span class="text-red-500">*</span>
+            </label>
+            <textarea [ngModel]="reasonForChange()" (ngModelChange)="reasonForChange.set($event)"
+                [placeholder]="t.translate('reason_placeholder')" rows="3"
+                class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none">
+            </textarea>
+            <p class="text-xs text-muted-foreground">
+                {{ t.translate('reason_help_text') }}
+            </p>
+        </div>
+    </div>
+    }
+
+    <!-- Warning Alert Modal -->
+    @if (showWarningsAlert()) {
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col">
+            <!-- Header -->
+            <div class="p-6 border-b">
+                <div class="flex items-center gap-3 text-orange-600">
+                    <ng-icon hlm name="lucideAlertTriangle" class="h-8 w-8" />
+                    <div>
+                        <h4 class="font-semibold text-xl">{{ t.translate('resource_warnings') }}</h4>
+                        <p class="text-sm text-muted-foreground mt-1">
+                            {{ t.translate('warnings_detected') }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Warnings List -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <div class="space-y-3">
+                    @for (warning of warnings(); track warning.code + warning.operationSequence) {
+                    <div class="p-4 bg-orange-50 border border-orange-200 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <span class="font-mono text-xs px-2 py-1 rounded-md font-semibold shrink-0"
+                                [class]="getWarningClass(warning.code)"
+                                [class.bg-red-100]="warning.code.includes('UNAVAILABLE')"
+                                [class.bg-orange-100]="warning.code.includes('CONFLICT')">
+                                {{ warning.code }}
+                            </span>
+                            <div class="flex-1">
+                                <p class="text-gray-700 text-sm">{{ warning.message }}</p>
+                                @if (warning.resourceId) {
+                                <p class="text-xs text-muted-foreground mt-1">
+                                    Resource: <span class="font-mono">{{ warning.resourceId }}</span>
+                                </p>
+                                }
+                                @if (warning.operationSequence) {
+                                <p class="text-xs text-muted-foreground">
+                                    Operation #{{ warning.operationSequence }}
+                                </p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-6 border-t bg-gray-50 flex gap-3 justify-end">
+                <button hlmBtn variant="outline" size="lg" (click)="cancelSaveWithWarnings()">
+                    {{ t.translate('cancel') }}
+                </button>
+                <button hlmBtn size="lg" style="background-color: #123332;" (click)="confirmSaveWithWarnings()">
+                    {{ t.translate('save_anyway') }}
+                </button>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- Dialog Footer -->
+    <hlm-dialog-footer class="mt-6 flex gap-2 justify-end">
+        <button hlmBtn variant="outline" (click)="onClose()" [disabled]="saving()">
+            {{ t.translate('cancel') }}
+        </button>
+        <button hlmBtn style="background-color: #123332;" (click)="onSave()" [disabled]="saving() || loading()">
+            @if (saving()) {
+            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+            } @else {
+            <ng-icon hlm name="lucideSave" class="h-4 w-4 mr-2" />
+            }
+            {{ t.translate('save_changes') }}
+        </button>
+    </hlm-dialog-footer>
+</div>

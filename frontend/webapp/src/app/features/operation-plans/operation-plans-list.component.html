@@ -196,14 +196,27 @@
             </span>
           </td>
           <td hlmTd class="text-right">
-            <hlm-dialog>
-              <button hlmDialogTrigger hlmBtn variant="ghost" size="icon">
-                <ng-icon hlm name="lucideEye" class="h-4 w-4" />
-              </button>
-              <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[1000px] w-[95vw]">
-                <app-view-plan-dialog [plan]="plan" [context]="ctx" />
-              </hlm-dialog-content>
-            </hlm-dialog>
+            <div class="flex justify-end gap-1">
+              <!-- View Button -->
+              <hlm-dialog>
+                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon" [title]="t.translate('view')">
+                  <ng-icon hlm name="lucideEye" class="h-4 w-4" />
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[1000px] w-[95vw]">
+                  <app-view-plan-dialog [plan]="plan" [context]="ctx" />
+                </hlm-dialog-content>
+              </hlm-dialog>
+
+              <!-- Edit Button (US 4.1.4) -->
+              <hlm-dialog>
+                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon" [title]="t.translate('edit')">
+                  <ng-icon hlm name="lucideEdit" class="h-4 w-4" />
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[1100px] w-[95vw]">
+                  <app-edit-plan-dialog [plan]="plan" [context]="ctx" (closed)="onDialogClose($event)" />
+                </hlm-dialog-content>
+              </hlm-dialog>
+            </div>
           </td>
         </tr>
         }

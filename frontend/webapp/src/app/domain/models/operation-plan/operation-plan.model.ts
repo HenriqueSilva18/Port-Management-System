@@ -181,3 +181,37 @@ export interface CreateOperationPlanRequest {
         algorithmUsed: string;
     };
 }
+
+/**
+ * Request to update an operation plan (US 4.1.4)
+ */
+export interface UpdatePlanRequest {
+    operations?: Operation[];
+    reasonForChange: string;
+    authorId: string;
+    authorEmail: string;
+}
+
+/**
+ * Resource conflict warning from backend
+ */
+export interface ResourceWarning {
+    code: string;
+    message: string;
+    resourceId?: string;
+    operationSequence?: number;
+}
+
+/**
+ * Response from update operation plan (US 4.1.4)
+ */
+export interface UpdatePlanResponse {
+    plan: OperationPlan;
+    warnings: ResourceWarning[];
+    auditInfo: {
+        changeDate: string;
+        authorId: string;
+        reasonForChange: string;
+    };
+}
+
