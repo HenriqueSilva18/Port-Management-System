@@ -26,11 +26,21 @@ export interface IPlanMetadata {
 }
 
 /**
+ * Vessel Info subdocument interface (US 4.1.3)
+ */
+export interface IVesselInfoDocument {
+  imo: string;
+  name: string;
+  assignedDock?: string;
+}
+
+/**
  * Operation Plan document interface
  */
 export interface IOperationPlanDocument extends Omit<Document, '_id'> {
   _id: string;
   notificationId: string;
+  vesselInfo?: IVesselInfoDocument;  // Optional for backward compatibility
   operations: IOperationDocument[];
   metadata: IPlanMetadata;
   createdAt: Date;
@@ -95,6 +105,11 @@ const OperationPlanSchema = new Schema<IOperationPlanDocument>(
       unique: true,
       index: true
     },
+    vesselInfo: {
+      imo: { type: String, required: false, index: true },
+      name: { type: String, required: false, index: true },
+      assignedDock: { type: String, required: false }
+    },
     operations: {
       type: [OperationSchema],
       required: true,
@@ -124,6 +139,8 @@ OperationPlanSchema.index({ 'metadata.creationDate': -1 });
 OperationPlanSchema.index({ 'metadata.author': 1 });
 OperationPlanSchema.index({ 'operations.status': 1 });
 OperationPlanSchema.index({ 'operations.type': 1 });
+OperationPlanSchema.index({ 'vesselInfo.name': 'text' }); // Text index for partial match
+OperationPlanSchema.index({ 'vesselInfo.imo': 1 }); // Index for exact match
 
 // Export model
 export const OperationPlanModel = model<IOperationPlanDocument>(

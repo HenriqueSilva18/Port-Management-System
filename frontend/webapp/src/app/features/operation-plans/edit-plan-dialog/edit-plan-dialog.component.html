@@ -21,7 +21,7 @@
     @if (!loading()) {
     <div class="py-4 space-y-4 max-h-[65vh] overflow-y-auto">
         <!-- Plan Info -->
-        <div class="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-lg">
+        <div class="grid grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('plan_id') }}</span>
                 <span class="font-medium font-mono">{{ plan()?.id }}</span>
@@ -31,8 +31,15 @@
                 <span class="font-medium font-mono">{{ plan()?.notificationId }}</span>
             </div>
             <div>
-                <span class="text-xs text-muted-foreground block">{{ t.translate('operations_count') }}</span>
-                <span class="font-medium">{{ editableOperations().length }}</span>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('vessel') }}</span>
+                <span class="font-medium">{{ plan()?.vesselInfo?.name || '-' }}</span>
+                <span class="text-xs text-muted-foreground block">{{ plan()?.vesselInfo?.imo || '' }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('dock') }}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                    {{ plan()?.vesselInfo?.assignedDock || '-' }}
+                </span>
             </div>
         </div>
 

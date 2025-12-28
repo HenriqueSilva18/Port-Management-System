@@ -137,11 +137,21 @@ export interface SavePlanResponse {
 }
 
 /**
+ * Vessel information for display and search (US 4.1.3)
+ */
+export interface VesselInfo {
+    imo: string;
+    name: string;
+    assignedDock?: string;
+}
+
+/**
  * Operation Plan for list display (NEW - matches backend)
  */
 export interface OperationPlan {
     id: string;
     notificationId: string;           // NEW: 1:1 relationship with notification
+    vesselInfo?: VesselInfo;           // NEW: Vessel info for display/search (US 4.1.3)
     operations: Operation[];           // NEW: List of operations
     metadata: PlanMetadata;
     status: PlanStatus;

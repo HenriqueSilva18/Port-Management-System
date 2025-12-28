@@ -29,14 +29,21 @@ export interface SearchPlansParams {
     endDate?: string;
     date?: string;
 
+    // Vessel filters (US 4.1.3)
+    vesselName?: string;    // Partial match on vessel name
+    vesselIMO?: string;     // Exact match on vessel IMO
+
+    // Resource filter (US 4.1.3)
+    assignedResources?: string; // Comma-separated resource IDs
+
     // Status filter (comma-separated: TO_START_NO_DELAY, TO_START_DELAYED, STARTED, COMPLETE)
     statuses?: string;
 
     // Operation type filter
     operationType?: 'LOADING' | 'UNLOADING';
 
-    // Sorting
-    sortBy?: 'startTime' | 'createdAt' | 'sequenceNumber';
+    // Sorting (US 4.1.3)
+    sortBy?: 'startTime' | 'createdAt' | 'vesselName';
     sortOrder?: 'asc' | 'desc';
 
     // Pagination
@@ -54,6 +61,13 @@ export class PlanningService {
     // OEM Backend API base URL (proxied via /api/oem -> localhost:3000/api)
     private readonly baseUrl = '/api/oem';
 
+    /**
+     * Convert HTML5 date (YYYY-MM-DD) to backend format (DD-MM-YYYY)
+     */
+    /**
+     * Convert HTML5 date (YYYY-MM-DD) to backend format
+     * Using standard ISO format (YYYY-MM-DD) for compatibility
+     */
     /**
      * Convert HTML5 date (YYYY-MM-DD) to backend format (DD-MM-YYYY)
      */
@@ -88,6 +102,13 @@ export class PlanningService {
 
         // Status filter
         if (params.statuses) httpParams = httpParams.set('statuses', params.statuses);
+
+        // Vessel filters (US 4.1.3)
+        if (params.vesselName) httpParams = httpParams.set('vesselName', params.vesselName);
+        if (params.vesselIMO) httpParams = httpParams.set('vesselIMO', params.vesselIMO);
+
+        // Resource filter (US 4.1.3)
+        if (params.assignedResources) httpParams = httpParams.set('assignedResources', params.assignedResources);
 
         // Operation type filter
         if (params.operationType) httpParams = httpParams.set('operationType', params.operationType);
@@ -126,6 +147,11 @@ export class PlanningService {
         return {
             id: plan.id,
             notificationId: plan.notificationId,
+            vesselInfo: plan.vesselInfo ? {
+                imo: plan.vesselInfo.imo,
+                name: plan.vesselInfo.name,
+                assignedDock: plan.vesselInfo.assignedDock
+            } : undefined,
             operations: operations,
             metadata: {
                 creationDate: plan.metadata?.creationDate || plan.createdAt,

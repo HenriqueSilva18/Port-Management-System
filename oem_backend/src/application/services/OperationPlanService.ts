@@ -23,14 +23,19 @@ import { parseDateDDMMYYYY } from '../../shared/utils/dateParser';
 import { OperationPlanValidationService } from './OperationPlanValidationService';
 import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
 import { AuditEventType } from '../../domain/entities/AuditLog';
+import { VesselInfoLookupService } from '../../infrastructure/http/VesselInfoLookupService';
 
 const VALID_STATUSES = ['TO_START_NO_DELAY', 'TO_START_DELAYED', 'STARTED', 'COMPLETE'];
 
 export class OperationPlanService {
+  private readonly vesselInfoLookup: VesselInfoLookupService;
+
   constructor(
     private readonly operationPlanRepo: IOperationPlanRepository,
     private readonly logger: Logger
-  ) { }
+  ) {
+    this.vesselInfoLookup = new VesselInfoLookupService(logger);
+  }
 
   /**
    * Create a new operation plan
@@ -47,6 +52,18 @@ export class OperationPlanService {
 
       // Generate new ID
       const id = await this.generateOperationPlanId();
+
+      // Lookup vessel info from C# backend (US 4.1.3)
+      if (!dto.vesselInfo) {
+        const vesselInfo = await this.vesselInfoLookup.getVesselInfoByNotificationId(dto.notificationId);
+        if (vesselInfo) {
+          dto.vesselInfo = vesselInfo;
+          this.logger.info('Populated vessel info for plan', {
+            notificationId: dto.notificationId,
+            vesselInfo
+          });
+        }
+      }
 
       // Convert DTO to domain entity
       const operationPlan = OperationPlanMapper.toDomain(dto, id);
@@ -201,6 +218,25 @@ export class OperationPlanService {
       // Operation type filter
       if (searchDto.operationType) {
         domainFilters.operationType = searchDto.operationType;
+      }
+
+      // Vessel filters (US 4.1.3)
+      if (searchDto.vesselName) {
+        domainFilters.vesselName = searchDto.vesselName.trim();
+      }
+      if (searchDto.vesselIMO) {
+        domainFilters.vesselIMO = searchDto.vesselIMO.trim();
+      }
+
+      // Assigned resources filter (US 4.1.3)
+      if (searchDto.assignedResources) {
+        const resourcesArray = searchDto.assignedResources
+          .split(',')
+          .map(r => r.trim())
+          .filter(r => r.length > 0);
+        if (resourcesArray.length > 0) {
+          domainFilters.assignedResources = resourcesArray;
+        }
       }
 
       // Sort options

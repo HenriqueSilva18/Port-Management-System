@@ -5,12 +5,13 @@ import {
   EnhancedPlanFilters,
   EnhancedPagination,
 } from '../../../../domain/repositories/IOperationPlanRepository';
-import { OperationPlan, Operation, OperationType, OperationStatus } from '../../../../domain/entities/OperationPlan';
+import { OperationPlan, Operation, OperationType, OperationStatus, VesselInfo } from '../../../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../../../domain/value-objects/OperationPlanId';
 import {
   OperationPlanModel,
   IOperationPlanDocument,
   IOperationDocument,
+  IVesselInfoDocument,
 } from '../schemas/OperationPlanSchema';
 import logger from '../../../../shared/logger/logger';
 import { NotFoundError } from '../../../../shared/errors';
@@ -205,7 +206,10 @@ export class OperationPlanRepository implements IOperationPlanRepository {
       enhanced.targetDateStart ||
       enhanced.targetDateEnd ||
       enhanced.statuses ||
-      enhanced.operationType
+      enhanced.operationType ||
+      enhanced.vesselName ||
+      enhanced.vesselIMO ||
+      enhanced.assignedResources
     );
   }
 
@@ -253,6 +257,9 @@ export class OperationPlanRepository implements IOperationPlanRepository {
           return { 'operations.sequenceNumber': sortDirection };
         case 'createdAt':
           return { createdAt: sortDirection };
+        case 'vesselName':
+          // Sort by vessel name (US 4.1.3)
+          return { 'vesselInfo.name': sortDirection };
         default:
           return { 'operations.startTime': 1 };
       }
@@ -307,6 +314,28 @@ export class OperationPlanRepository implements IOperationPlanRepository {
       query['operations.type'] = filters.operationType;
     }
 
+    // Vessel name partial match (US 4.1.3)
+    // Note: This requires joining with notifications collection via vesselName field
+    // For now, we'll use a regex on notificationId or add vesselInfo to the plan schema
+    if (filters.vesselName) {
+      // Search in embedded vessel info if available, or use a lookup
+      query['vesselInfo.name'] = { $regex: filters.vesselName, $options: 'i' };
+    }
+
+    // Vessel IMO exact match (US 4.1.3)
+    if (filters.vesselIMO) {
+      query['vesselInfo.imo'] = filters.vesselIMO;
+    }
+
+    // Assigned resources filter (US 4.1.3)
+    if (filters.assignedResources && filters.assignedResources.length > 0) {
+      // Match plans where any operation has any of these resources assigned
+      query.$or = [
+        { 'operations.assignedCrane': { $in: filters.assignedResources } },
+        { 'operations.assignedStaff': { $in: filters.assignedResources } }
+      ];
+    }
+
     return query;
   }
 
@@ -315,10 +344,16 @@ export class OperationPlanRepository implements IOperationPlanRepository {
    */
   private toDocument(plan: OperationPlan): Partial<IOperationPlanDocument> {
     const metadata = plan.getMetadata();
+    const vesselInfo = plan.getVesselInfo();
 
     return {
       _id: plan.getId().getValue(),
       notificationId: plan.getNotificationId(),
+      vesselInfo: vesselInfo ? {
+        imo: vesselInfo.imo,
+        name: vesselInfo.name,
+        assignedDock: vesselInfo.assignedDock
+      } : undefined,
       operations: plan.getOperations().map((op): IOperationDocument => ({
         type: op.type,
         containerIso: op.containerIso,
@@ -359,6 +394,11 @@ export class OperationPlanRepository implements IOperationPlanRepository {
     return new OperationPlan({
       id: new OperationPlanId(document._id.toString()),
       notificationId: document.notificationId,
+      vesselInfo: document.vesselInfo ? {
+        imo: document.vesselInfo.imo,
+        name: document.vesselInfo.name,
+        assignedDock: document.vesselInfo.assignedDock
+      } : undefined,
       operations,
       metadata: {
         creationDate: new Date(document.metadata.creationDate),

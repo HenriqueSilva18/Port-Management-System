@@ -59,6 +59,7 @@ const config = {
   // External Services Configuration
   externalServices: {
     masterDataApiUrl: env.MASTER_DATA_API_URL,
+    masterDataApiUrlProd: env.MASTER_DATA_API_URL_PROD,
     vvnApiUrl: env.VVN_API_URL,
     oemApiUrl: env.OEM_API_URL,
   },

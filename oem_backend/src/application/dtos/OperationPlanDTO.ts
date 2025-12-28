@@ -39,10 +39,20 @@ export interface PlanMetadataDTO {
 }
 
 /**
+ * Vessel info DTO for search/filtering (US 4.1.3)
+ */
+export interface VesselInfoDTO {
+  imo: string;
+  name: string;
+  assignedDock?: string;
+}
+
+/**
  * DTO for creating a new operation plan
  */
 export interface CreateOperationPlanDTO {
   notificationId: string;
+  vesselInfo?: VesselInfoDTO;  // Optional - for search/filtering
   operations: OperationDTO[];
   metadata: {
     author: string;
@@ -94,6 +104,7 @@ export interface UpdateOperationPlanResponseDTO {
 export interface OperationPlanDTO {
   id: string;
   notificationId: string;
+  vesselInfo?: VesselInfoDTO;  // Optional - for search/filtering (US 4.1.3)
   operations: OperationDTO[];
   metadata: PlanMetadataDTO;
   createdAt: string; // ISO 8601 date string
@@ -141,6 +152,13 @@ export interface SearchOperationPlansDTO {
 
   // Notification filter
   notificationId?: string;
+
+  // Vessel filters (NEW - US 4.1.3)
+  vesselName?: string;    // Partial match on vessel name
+  vesselIMO?: string;     // Exact match on vessel IMO
+
+  // Resource filter (NEW - US 4.1.3)
+  assignedResources?: string; // Comma-separated resource IDs (RESxxxxxxx or ABCxxxxxxx)
 
   // Status filters
   statuses?: string; // Comma-separated list of status values

@@ -45,6 +45,15 @@ export interface PlanMetadata {
 }
 
 /**
+ * Vessel information embedded in operation plan for search/filtering (US 4.1.3)
+ */
+export interface VesselInfo {
+  imo: string;            // Vessel IMO number (e.g., "IMO1234567")
+  name: string;           // Vessel name
+  assignedDock?: string;  // Assigned dock from notification
+}
+
+/**
  * Operation Plan Entity
  * Represents a plan with a 1:1 relationship to a notification
  * Contains a list of operations (loading/unloading) with sequence numbers
@@ -52,6 +61,7 @@ export interface PlanMetadata {
 export class OperationPlan {
   private readonly id: OperationPlanId;
   private readonly notificationId: string;
+  private vesselInfo?: VesselInfo;  // Optional for backward compatibility
   private operations: Operation[];
   private readonly metadata: PlanMetadata;
   private readonly createdAt: Date;
@@ -60,6 +70,7 @@ export class OperationPlan {
   constructor(props: {
     id: OperationPlanId;
     notificationId: string;
+    vesselInfo?: VesselInfo;
     operations: Operation[];
     metadata: PlanMetadata;
     createdAt?: Date;
@@ -67,6 +78,7 @@ export class OperationPlan {
   }) {
     this.id = props.id;
     this.notificationId = props.notificationId;
+    this.vesselInfo = props.vesselInfo;
     this.operations = props.operations || [];
     this.metadata = props.metadata;
     this.createdAt = props.createdAt || new Date();
@@ -244,6 +256,10 @@ export class OperationPlan {
 
   getNotificationId(): string {
     return this.notificationId;
+  }
+
+  getVesselInfo(): VesselInfo | undefined {
+    return this.vesselInfo ? { ...this.vesselInfo } : undefined;
   }
 
   getOperations(): Operation[] {

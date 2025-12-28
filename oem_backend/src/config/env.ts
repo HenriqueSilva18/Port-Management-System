@@ -35,6 +35,7 @@ class EnvironmentConfig {
 
   // Optional External Services
   public readonly MASTER_DATA_API_URL?: string;
+  public readonly MASTER_DATA_API_URL_PROD?: string;
   public readonly VVN_API_URL?: string;
   public readonly OEM_API_URL?: string;
 
@@ -59,6 +60,7 @@ class EnvironmentConfig {
 
     // Optional
     this.MASTER_DATA_API_URL = process.env.MASTER_DATA_API_URL;
+    this.MASTER_DATA_API_URL_PROD = process.env.MASTER_DATA_API_URL_PROD;
     this.VVN_API_URL = process.env.VVN_API_URL;
     this.OEM_API_URL = process.env.OEM_API_URL;
 

@@ -50,58 +50,242 @@
 
   <!-- Filter Panel (User Story 4.1.3) -->
   @if (showFilters()) {
-  <div class="mb-6 p-4 bg-gray-50 rounded-lg border">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Date Range -->
-      <div>
-        <label class="text-sm font-medium text-gray-700 mb-1 block">{{ t.translate('start_date') }}</label>
-        <input type="date" [ngModel]="filterStartDate()" (ngModelChange)="filterStartDate.set($event)"
-          class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
-      </div>
-      <div>
-        <label class="text-sm font-medium text-gray-700 mb-1 block">{{ t.translate('end_date') }}</label>
-        <input type="date" [ngModel]="filterEndDate()" (ngModelChange)="filterEndDate.set($event)"
-          class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
-      </div>
+  <!-- Removed overflow-hidden to allow dropdowns to show -->
+  <div class="mb-6 bg-gray-50 rounded-lg border">
+    <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] divide-y lg:divide-y-0 lg:divide-x border-b">
 
-      <!-- Notification ID Filter -->
-      <div>
-        <label class="text-sm font-medium text-gray-700 mb-1 block">{{ t.translate('notification_id_filter') }}</label>
-        <input type="text" [ngModel]="filterNotificationId()" (ngModelChange)="filterNotificationId.set($event)"
-          [placeholder]="t.translate('search_by_notification')"
-          class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
-      </div>
+      <!-- LEFT COLUMN: API Filters (Requires Search) -->
+      <div class="p-4 bg-gray-50/50">
+        <h4 class="text-sm font-semibold text-gray-800 mb-4 flex items-center gap-2">
+          <ng-icon hlm name="lucideDatabase" class="h-4 w-4" />
+          {{ t.translate('api_filters') || 'API Filters' }}
+        </h4>
 
-      <!-- Status Filter -->
-      <div>
-        <label class="text-sm font-medium text-gray-700 mb-1 block">{{ t.translate('status_filter') }}</label>
-        <div class="flex flex-wrap gap-2">
-          @for (status of statusOptions; track status) {
-          <button type="button" (click)="toggleStatusFilter(status)"
-            class="px-2 py-1 text-xs rounded-full border transition-colors"
-            [class.bg-primary]="filterStatuses().includes(status)"
-            [class.text-white]="filterStatuses().includes(status)"
-            [class.border-primary]="filterStatuses().includes(status)">
-            {{ t.translate('status_' + status) }}
+        <div class="space-y-4">
+          <!-- Date Range -->
+          <div>
+            <label class="text-xs font-medium text-gray-500 mb-1.5 block uppercase tracking-wider">{{
+              t.translate('start_date') }}</label>
+            <input type="date" [ngModel]="filterStartDate()" (ngModelChange)="filterStartDate.set($event)"
+              class="w-full px-3 py-2 bg-white border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+          </div>
+          <div>
+            <label class="text-xs font-medium text-gray-500 mb-1.5 block uppercase tracking-wider">{{
+              t.translate('end_date') }}</label>
+            <input type="date" [ngModel]="filterEndDate()" (ngModelChange)="filterEndDate.set($event)"
+              class="w-full px-3 py-2 bg-white border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+          </div>
+
+          <!-- Vessel IMO Filter -->
+          <div>
+            <label class="text-xs font-medium text-gray-500 mb-1.5 block uppercase tracking-wider">{{
+              t.translate('vessel_imo_filter') }}</label>
+            <input type="text" [ngModel]="filterVesselIMO()" (ngModelChange)="filterVesselIMO.set($event)"
+              placeholder="Ex: IMO0000001"
+              class="w-full px-3 py-2 bg-white border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+          </div>
+
+          <button hlmBtn (click)="loadPlans()" class="w-full mt-2" style="background-color: #123332;">
+            <ng-icon hlm name="lucideSearch" class="mr-2 h-4 w-4" />
+            {{ t.translate('search') || 'Search' }}
           </button>
-          }
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Dynamic Filters (Live Update) -->
+      <div class="p-4 bg-white">
+        <!-- Dynamic Filters Header -->
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
+            {{ t.translate('dynamic_filters') }}
+            <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-normal">
+              {{ t.translate('updates_live') }}
+            </span>
+          </h3>
+          <button (click)="clearFilters()" class="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1">
+            <ng-icon hlm name="lucideX" class="h-3 w-3" />
+            {{ t.translate('clear_filters') || 'Clear Filters' }}
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
+          <!-- Vessel Name Filter -->
+          <div>
+            <label class="text-xs font-medium text-gray-500 mb-1 block">{{ t.translate('vessel_name_filter') }}</label>
+            <input type="text" [ngModel]="filterVesselName()" (ngModelChange)="onVesselNameChange($event)"
+              [placeholder]="t.translate('search_by_name')"
+              class="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
+          </div>
+
+          <!-- Notification Filter Dropdown -->
+          <div class="relative">
+            <label class="text-xs font-medium text-gray-500 mb-1 block">{{ t.translate('notification_id_filter')
+              }}</label>
+            <button type="button" (click)="showNotificationFilter.set(!showNotificationFilter())"
+              class="w-full px-3 py-2 border rounded-md text-sm text-left flex items-center justify-between bg-white focus:outline-none focus:ring-2 focus:ring-primary/50">
+              <span class="truncate text-gray-700">
+                @if (filterSelectedNotifications().length === 0) {
+                {{ t.translate('select_placeholder') }}
+                } @else {
+                {{ filterSelectedNotifications().length }} selected
+                }
+              </span>
+              <ng-icon hlm name="lucideChevronDown" class="h-4 w-4 text-gray-400 transition-transform duration-200"
+                [class.rotate-180]="showNotificationFilter()" />
+            </button>
+
+            @if (showNotificationFilter()) {
+            <div
+              class="absolute z-50 mt-1 w-full bg-white border rounded-md shadow-xl p-1 max-h-60 overflow-y-auto custom-scrollbar">
+              @for (id of availableNotifications(); track id) {
+              <label
+                class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                <input type="checkbox" [checked]="filterSelectedNotifications().includes(id)"
+                  (change)="toggleNotificationFilter(id)"
+                  class="rounded border-gray-300 text-primary focus:ring-primary" />
+                <span>{{ id }}</span>
+              </label>
+              }
+              @if (availableNotifications().length === 0) {
+              <div class="p-3 text-sm text-gray-400 text-center italic">{{ t.translate('no_notifications') }}</div>
+              }
+            </div>
+            <!-- Backend click backdrop to close -->
+            <div class="fixed inset-0 z-0 cursor-default" (click)="showNotificationFilter.set(false)"></div>
+            }
+          </div>
+
+          <!-- Dock Filter Dropdown -->
+          <div class="relative">
+            <label class="text-xs font-medium text-gray-500 mb-1 block">{{ t.translate('dock') || 'Dock' }}</label>
+            <button type="button" (click)="showDockFilter.set(!showDockFilter())"
+              class="w-full px-3 py-2 border rounded-md text-sm text-left flex items-center justify-between bg-white focus:outline-none focus:ring-2 focus:ring-primary/50">
+              <span class="truncate text-gray-700">
+                @if (filterSelectedDocks().length === 0) {
+                {{ t.translate('select_placeholder') }}
+                } @else {
+                {{ filterSelectedDocks().length }} selected
+                }
+              </span>
+              <ng-icon hlm name="lucideChevronDown" class="h-4 w-4 text-gray-400 transition-transform duration-200"
+                [class.rotate-180]="showDockFilter()" />
+            </button>
+
+            @if (showDockFilter()) {
+            <div
+              class="absolute z-50 mt-1 w-full bg-white border rounded-md shadow-xl p-1 max-h-60 overflow-y-auto custom-scrollbar">
+              @for (dock of availableDocks(); track dock) {
+              <label
+                class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                <input type="checkbox" [checked]="filterSelectedDocks().includes(dock)"
+                  (change)="toggleDockFilter(dock)" class="rounded border-gray-300 text-primary focus:ring-primary" />
+                <span>{{ dock }}</span>
+              </label>
+              }
+              @if (availableDocks().length === 0) {
+              <div class="p-3 text-sm text-gray-400 text-center italic">{{ t.translate('no_docks') }}</div>
+              }
+            </div>
+            <!-- Backend click backdrop to close -->
+            <div class="fixed inset-0 z-0 cursor-default" (click)="showDockFilter.set(false)"></div>
+            }
+          </div>
+
+          <!-- Crane Filter Dropdown (Added Z-50) -->
+          <div class="relative">
+            <label class="text-xs font-medium text-gray-500 mb-1 block">{{ t.translate('cranes') || 'Cranes' }}</label>
+            <button type="button" (click)="showCraneFilter.set(!showCraneFilter())"
+              class="w-full px-3 py-2 border rounded-md text-sm text-left flex items-center justify-between bg-white focus:outline-none focus:ring-2 focus:ring-primary/50">
+              <span class="truncate text-gray-700">
+                @if (filterSelectedCranes().length === 0) {
+                {{ t.translate('select_placeholder') }}
+                } @else {
+                {{ filterSelectedCranes().length }} selected
+                }
+              </span>
+              <ng-icon hlm name="lucideChevronDown" class="h-4 w-4 text-gray-400 transition-transform duration-200"
+                [class.rotate-180]="showCraneFilter()" />
+            </button>
+
+            @if (showCraneFilter()) {
+            <div
+              class="absolute z-50 mt-1 w-full bg-white border rounded-md shadow-xl p-1 max-h-60 overflow-y-auto custom-scrollbar">
+              @for (crane of availableCranes(); track crane) {
+              <label
+                class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                <input type="checkbox" [checked]="filterSelectedCranes().includes(crane)"
+                  (change)="toggleCraneFilter(crane)" class="rounded border-gray-300 text-primary focus:ring-primary" />
+                <span>{{ crane }}</span>
+              </label>
+              }
+              @if (availableCranes().length === 0) {
+              <div class="p-3 text-sm text-gray-400 text-center italic">{{ t.translate('no_cranes') }}</div>
+              }
+            </div>
+            <!-- Backend click backdrop to close -->
+            <div class="fixed inset-0 z-0 cursor-default" (click)="showCraneFilter.set(false)"></div>
+            }
+          </div>
+
+          <!-- Staff Filter Dropdown (Added Z-50) -->
+          <div class="relative">
+            <label class="text-xs font-medium text-gray-500 mb-1 block">{{ t.translate('staff') || 'Staff' }}</label>
+            <button type="button" (click)="showStaffFilter.set(!showStaffFilter())"
+              class="w-full px-3 py-2 border rounded-md text-sm text-left flex items-center justify-between bg-white focus:outline-none focus:ring-2 focus:ring-primary/50">
+              <span class="truncate text-gray-700">
+                @if (filterSelectedStaff().length === 0) {
+                {{ t.translate('select_placeholder') }}
+                } @else {
+                {{ filterSelectedStaff().length }} selected
+                }
+              </span>
+              <ng-icon hlm name="lucideChevronDown" class="h-4 w-4 text-gray-400 transition-transform duration-200"
+                [class.rotate-180]="showStaffFilter()" />
+            </button>
+
+            @if (showStaffFilter()) {
+            <div
+              class="absolute z-50 mt-1 w-full bg-white border rounded-md shadow-xl p-1 max-h-60 overflow-y-auto custom-scrollbar">
+              @for (staff of availableStaff(); track staff) {
+              <label
+                class="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors">
+                <input type="checkbox" [checked]="filterSelectedStaff().includes(staff)"
+                  (change)="toggleStaffFilter(staff)" class="rounded border-gray-300 text-primary focus:ring-primary" />
+                <span>{{ staff }}</span>
+              </label>
+              }
+              @if (availableStaff().length === 0) {
+              <div class="p-3 text-sm text-gray-400 text-center italic">{{ t.translate('no_staff') }}</div>
+              }
+            </div>
+            <div class="fixed inset-0 z-0 cursor-default" (click)="showStaffFilter.set(false)"></div>
+            }
+          </div>
+
+          <!-- Status Filter -->
+          <div class="md:col-span-2 lg:col-span-3 pt-2">
+            <label class="text-xs font-medium text-gray-500 mb-2 block">{{ t.translate('status_filter') }}</label>
+            <div class="flex flex-wrap gap-2">
+              @for (status of statusOptions; track status) {
+              <button type="button" (click)="toggleStatusFilter(status)"
+                class="px-2.5 py-1 text-xs font-medium rounded-full border transition-all"
+                [class.bg-primary]="filterStatuses().includes(status)"
+                [class.text-white]="filterStatuses().includes(status)"
+                [class.border-primary]="filterStatuses().includes(status)"
+                [class.bg-white]="!filterStatuses().includes(status)"
+                [class.text-gray-600]="!filterStatuses().includes(status)"
+                [class.hover:bg-gray-50]="!filterStatuses().includes(status)">
+                {{ t.translate('status_' + status) }}
+              </button>
+              }
+            </div>
+          </div>
         </div>
       </div>
     </div>
-
-    <!-- Filter Actions -->
-    <div class="flex justify-end gap-2 mt-4 pt-4 border-t">
-      <button hlmBtn variant="outline" (click)="clearFilters()" [disabled]="!hasActiveFilters()">
-        <ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />
-        {{ t.translate('clear_filters') }}
-      </button>
-      <button hlmBtn (click)="applyFilters()" style="background-color: #123332;">
-        <ng-icon hlm name="lucideSearch" class="mr-2 h-4 w-4" />
-        {{ t.translate('apply_filters') }}
-      </button>
-    </div>
   </div>
   }
+
 
   <!-- Success Message -->
   @if (successMessage()) {
@@ -150,7 +334,27 @@
       <thead hlmTHead class="bg-gray-100">
         <tr hlmTr>
           <th hlmTh class="bg-gray-100">{{ t.translate('plan_id') }}</th>
-          <th hlmTh class="bg-gray-100">{{ t.translate('notification_id') }}</th>
+          <th hlmTh class="bg-gray-100 cursor-pointer hover:bg-gray-200" (click)="toggleSort('vesselName')">
+            <div class="flex items-center gap-1">
+              <div class="flex flex-col">
+                <span>{{ t.translate('vessel_name') }}</span>
+                <span class="text-xs text-gray-400 font-normal">IMO</span>
+              </div>
+              <ng-icon hlm [name]="getSortIcon('vesselName')" class="h-4 w-4" />
+            </div>
+          </th>
+          <th hlmTh class="bg-gray-100 cursor-pointer hover:bg-gray-200" (click)="toggleSort('startTime')">
+            <div class="flex items-center gap-1">
+              {{ t.translate('start_end_time') }}
+              <ng-icon hlm [name]="getSortIcon('startTime')" class="h-4 w-4" />
+            </div>
+          </th>
+          <th hlmTh class="bg-gray-100">
+            <div class="flex flex-col">
+              <span>{{ t.translate('assigned_resources') }}</span>
+              <span class="text-xs text-gray-400 font-normal">{{ t.translate('dock') || 'Dock' }}</span>
+            </div>
+          </th>
           <th hlmTh class="bg-gray-100">{{ t.translate('operations') }}</th>
           <th hlmTh class="bg-gray-100 cursor-pointer hover:bg-gray-200" (click)="toggleSort('createdAt')">
             <div class="flex items-center gap-1">
@@ -158,17 +362,54 @@
               <ng-icon hlm [name]="getSortIcon('createdAt')" class="h-4 w-4" />
             </div>
           </th>
-          <th hlmTh class="bg-gray-100">{{ t.translate('target_date') }}</th>
-          <th hlmTh class="bg-gray-100">{{ t.translate('algorithm') }}</th>
           <th hlmTh class="bg-gray-100">{{ t.translate('status') }}</th>
           <th hlmTh class="text-right bg-gray-100">{{ t.translate('actions') }}</th>
         </tr>
       </thead>
       <tbody hlmTBody>
-        @for (plan of plans(); track plan.id) {
+        @for (plan of paginatedPlans(); track plan.id) {
         <tr hlmTr class="bg-white/80 hover:bg-muted/50">
           <td hlmTd class="font-mono text-sm">{{ plan.id }}</td>
-          <td hlmTd class="font-mono text-sm">{{ plan.notificationId }}</td>
+          <td hlmTd>
+            <div class="flex flex-col">
+              <span class="font-medium">{{ plan.vesselInfo?.name || '-' }}</span>
+              <span class="text-xs text-gray-400">{{ plan.vesselInfo?.imo || '' }}</span>
+            </div>
+          </td>
+          <td hlmTd>
+            <div class="flex flex-col text-sm">
+              <span>{{ getFirstOperationTime(plan, 'start') }}</span>
+              <span class="text-muted-foreground">{{ getFirstOperationTime(plan, 'end') }}</span>
+            </div>
+          </td>
+          <td hlmTd>
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap gap-1">
+                @if (getAssignedCrane(plan)) {
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-blue-100 text-blue-800">
+                  🏗️ {{ getAssignedCrane(plan) }}
+                </span>
+                }
+                @if (getAssignedStaffCount(plan) > 0) {
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs bg-orange-100 text-orange-800"
+                  [title]="getAssignedStaffTooltip(plan)">
+                  👷 {{ getAssignedStaffCount(plan) }}
+                </span>
+                }
+              </div>
+
+              <!-- Dock Info -->
+              @if (plan.vesselInfo?.assignedDock) {
+              <div class="w-full mt-1 text-xs text-muted-foreground border-t pt-1">
+                {{ plan.vesselInfo?.assignedDock }}
+              </div>
+              }
+
+              @if (!getAssignedCrane(plan) && getAssignedStaffCount(plan) === 0 && !plan.vesselInfo?.assignedDock) {
+              <span class="text-muted-foreground text-xs">-</span>
+              }
+            </div>
+          </td>
           <td hlmTd>
             <div class="flex gap-2">
               <span
@@ -182,13 +423,6 @@
             </div>
           </td>
           <td hlmTd>{{ formatDate(plan.createdAt) }}</td>
-          <td hlmTd>{{ formatTargetDate(plan.targetDate) }}</td>
-          <td hlmTd>
-            <span
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-              {{ getAlgorithmLabel(plan.metadata.algorithmUsed) }}
-            </span>
-          </td>
           <td hlmTd>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
               [class]="getStatusClass(plan.status)">

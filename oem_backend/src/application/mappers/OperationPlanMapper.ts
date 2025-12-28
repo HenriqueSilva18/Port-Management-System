@@ -3,12 +3,13 @@
  * Converts between domain entities and DTOs
  */
 
-import { OperationPlan, Operation, OperationType, OperationStatus } from '../../domain/entities/OperationPlan';
+import { OperationPlan, Operation, OperationType, OperationStatus, VesselInfo } from '../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
 import {
   OperationPlanDTO,
   CreateOperationPlanDTO,
-  OperationDTO
+  OperationDTO,
+  VesselInfoDTO
 } from '../dtos/OperationPlanDTO';
 
 export class OperationPlanMapper {
@@ -17,10 +18,16 @@ export class OperationPlanMapper {
    */
   static toDTO(entity: OperationPlan): OperationPlanDTO {
     const metadata = entity.getMetadata();
+    const vesselInfo = entity.getVesselInfo();
 
     return {
       id: entity.getId().getValue(),
       notificationId: entity.getNotificationId(),
+      vesselInfo: vesselInfo ? {
+        imo: vesselInfo.imo,
+        name: vesselInfo.name,
+        assignedDock: vesselInfo.assignedDock
+      } : undefined,
       operations: entity.getOperationsSorted().map(op => this.operationToDTO(op)),
       metadata: {
         creationDate: metadata.creationDate.toISOString(),
@@ -41,6 +48,11 @@ export class OperationPlanMapper {
     return new OperationPlan({
       id,
       notificationId: dto.notificationId,
+      vesselInfo: dto.vesselInfo ? {
+        imo: dto.vesselInfo.imo,
+        name: dto.vesselInfo.name,
+        assignedDock: dto.vesselInfo.assignedDock
+      } : undefined,
       operations: dto.operations.map(op => this.operationToDomain(op)),
       metadata: {
         creationDate: new Date(),

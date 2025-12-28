@@ -23,13 +23,20 @@ export interface EnhancedPlanFilters extends PlanFilters {
 
   // Operation type filter
   operationType?: 'LOADING' | 'UNLOADING';
+
+  // Vessel filters (US 4.1.3)
+  vesselName?: string;    // Partial match on vessel name
+  vesselIMO?: string;     // Exact match on vessel IMO
+
+  // Resource filter (US 4.1.3)
+  assignedResources?: string[]; // Resource IDs to filter by
 }
 
 /**
- * Sort options for flexible sorting
+ * Sort options for flexible sorting (US 4.1.3)
  */
 export interface SortOptions {
-  field: 'startTime' | 'createdAt' | 'sequenceNumber';
+  field: 'startTime' | 'createdAt' | 'sequenceNumber' | 'vesselName';
   order: 'asc' | 'desc';
 }
 
