@@ -1,0 +1,40 @@
+:host {
+    display: block;
+}
+
+/* Table input styling */
+table input[type="text"],
+table input[type="number"],
+table input[type="datetime-local"],
+table select {
+    font-size: 0.875rem;
+
+    &:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+}
+
+/* Fix datetime-local picker icon positioning */
+input[type="datetime-local"] {
+    min-width: 180px;
+    padding-right: 8px;
+
+    /* Ensure the calendar icon stays within bounds */
+    &::-webkit-calendar-picker-indicator {
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+    }
+}
+
+/* Style datetime-local picker focus ring to use dark green */
+input[type="datetime-local"]:focus {
+    border-color: #123332 !important;
+    box-shadow: 0 0 0 1px #123332 !important;
+}
+
+input[type="datetime-local"]:hover {
+    border-color: rgba(18, 51, 50, 0.5) !important;
+}

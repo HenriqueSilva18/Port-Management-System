@@ -23,7 +23,9 @@ const executedOperationSchema = Joi.object({
   actualDuration: Joi.number().positive().required(),
   resourcesUsed: Joi.array().items(Joi.string()).required(),
   actualStart: Joi.string().isoDate().required(),
-  actualEnd: Joi.string().isoDate().required()
+  actualEnd: Joi.string().isoDate().required(),
+  status: Joi.string().valid('STARTED', 'COMPLETED', 'DELAYED').optional(),
+  plannedOperationSequence: Joi.number().optional()
 });
 
 const createVesselVisitExecutionSchema = Joi.object({
@@ -54,6 +56,12 @@ const recordDepartureSchema = Joi.object({
 const recordBerthSchema = Joi.object({
   arrivalTime: Joi.string().isoDate().required(),
   dockId: Joi.string().required()
+});
+
+const updateExecutedOperationsSchema = Joi.object({
+  executedOperations: Joi.array().items(executedOperationSchema).required(),
+  operatorId: Joi.string().required(),
+  operatorEmail: Joi.string().email().required()
 });
 
 const listQuerySchema = Joi.object({
@@ -186,6 +194,20 @@ export default (app: Router) => {
     validateParams(idParamSchema),
     validateBody(recordBerthSchema),
     controller.recordBerth
+  );
+
+  /**
+   * @route   PATCH /api/vessel-visit-executions/:id/operations
+   * @desc    Update executed operations (US 4.1.9)
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.patch(
+    '/:id/operations',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateParams(idParamSchema),
+    validateBody(updateExecutedOperationsSchema),
+    controller.updateOperations
   );
 
   /**

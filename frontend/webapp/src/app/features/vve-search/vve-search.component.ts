@@ -12,6 +12,7 @@ import {
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
 import { Dock } from '@app/domain/models/dock/dock.entity';
+import { UpdateOperationsDialogComponent } from './update-operations-dialog/update-operations-dialog.component';
 
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -28,7 +29,8 @@ import {
     lucideChevronRight,
     lucideFilter,
     lucideEdit,
-    lucideAnchor
+    lucideAnchor,
+    lucideSettings
 } from '@ng-icons/lucide';
 
 /**
@@ -42,6 +44,7 @@ import {
     imports: [
         CommonModule,
         FormsModule,
+        UpdateOperationsDialogComponent,
         ...HlmButtonImports,
         ...HlmTableImports,
         ...HlmIconImports,
@@ -57,7 +60,8 @@ import {
             lucideChevronRight,
             lucideFilter,
             lucideEdit,
-            lucideAnchor
+            lucideAnchor,
+            lucideSettings
         })
     ],
     templateUrl: './vve-search.component.html',
@@ -102,6 +106,9 @@ export class VveSearchComponent implements OnInit {
     discrepancyWarning = signal<string | null>(null);
     discrepancyPlannedDock = signal<string | null>(null);
     discrepancyActualDock = signal<string | null>(null);
+
+    // US 4.1.9: Update Operations modal
+    showOperationsModal = signal(false);
 
     pageSizeOptions = [5, 10, 20, 50];
 
@@ -372,5 +379,26 @@ export class VveSearchComponent implements OnInit {
      */
     dismissDiscrepancyWarning(): void {
         this.discrepancyWarning.set(null);
+    }
+
+    // === US 4.1.9: Update Operations ===
+
+    /**
+     * Open operations update modal for selected VVE
+     */
+    openOperationsModal(): void {
+        const vve = this.selectedVve();
+        if (!vve || vve.status !== ExecutionStatus.IN_PROGRESS) return;
+        this.showOperationsModal.set(true);
+    }
+
+    /**
+     * Handle operations modal close
+     */
+    onOperationsModalClosed(result: { updated: boolean }): void {
+        this.showOperationsModal.set(false);
+        if (result.updated) {
+            this.search(); // Refresh list if changes were made
+        }
     }
 }

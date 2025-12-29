@@ -4,6 +4,15 @@
  */
 
 /**
+ * Executed operation status enum (US 4.1.9)
+ */
+export enum ExecutedOperationStatusDTO {
+  STARTED = 'STARTED',
+  COMPLETED = 'COMPLETED',
+  DELAYED = 'DELAYED'
+}
+
+/**
  * Executed operation DTO
  */
 export interface ExecutedOperationDTO {
@@ -14,6 +23,8 @@ export interface ExecutedOperationDTO {
   resourcesUsed: string[];
   actualStart: string; // ISO 8601 date string
   actualEnd: string; // ISO 8601 date string
+  status?: ExecutedOperationStatusDTO; // NEW: Operation execution status
+  plannedOperationSequence?: number; // NEW: Link to planned operation
 }
 
 /**
@@ -46,6 +57,16 @@ export interface UpdateVesselVisitExecutionDTO {
   actualDeparture?: string; // ISO 8601 date string
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
+}
+
+/**
+ * DTO for updating executed operations (US 4.1.9)
+ * Includes operator tracking for audit trail
+ */
+export interface UpdateExecutedOperationsDTO {
+  executedOperations: ExecutedOperationDTO[];
+  operatorId: string;
+  operatorEmail: string;
 }
 
 /**

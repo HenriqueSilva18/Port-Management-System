@@ -14,6 +14,15 @@ export enum ExecutionStatus {
 }
 
 /**
+ * Executed operation status enum
+ */
+export enum ExecutedOperationStatus {
+  STARTED = 'STARTED',
+  COMPLETED = 'COMPLETED',
+  DELAYED = 'DELAYED'
+}
+
+/**
  * Represents an executed operation
  */
 export interface ExecutedOperation {
@@ -24,6 +33,8 @@ export interface ExecutedOperation {
   resourcesUsed: string[];
   actualStart: Date;
   actualEnd: Date;
+  status?: ExecutedOperationStatus; // NEW: Operation execution status
+  plannedOperationSequence?: number; // NEW: Link to planned operation
 }
 
 /**
@@ -195,6 +206,40 @@ export class VesselVisitExecution {
   addExecutedOperation(operation: ExecutedOperation): void {
     this.validateExecutedOperation(operation, this.executedOperations.length);
     this.executedOperations.push(operation);
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Update the status of an executed operation (US 4.1.9)
+   */
+  updateExecutedOperationStatus(operationId: string, status: ExecutedOperationStatus): void {
+    const operation = this.executedOperations.find(op => op.operationId === operationId);
+    if (!operation) {
+      throw new BusinessRuleError(`Executed operation with ID ${operationId} not found`);
+    }
+    operation.status = status;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Replace all executed operations (US 4.1.9)
+   * Used when the operator modifies execution data
+   */
+  updateExecutedOperations(operations: ExecutedOperation[]): void {
+    // Validate all operations first
+    operations.forEach((op, index) => {
+      this.validateExecutedOperation(op, index);
+    });
+
+    this.executedOperations = [...operations];
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Clear all executed operations
+   */
+  clearExecutedOperations(): void {
+    this.executedOperations = [];
     this.updatedAt = new Date();
   }
 

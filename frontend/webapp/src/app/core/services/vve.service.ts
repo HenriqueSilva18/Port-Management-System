@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto } from '../../api/models/vve.models';
+import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -32,6 +32,14 @@ export class VveService {
      */
     updateVVE(id: string, request: UpdateVveRequest): Observable<VesselVisitExecutionDto> {
         return this.http.put<VesselVisitExecutionDto>(`${this.apiUrl}/${id}`, request);
+    }
+
+    /**
+     * US 4.1.9: Update executed operations with operator tracking
+     * Allows logistics operator to modify start/end times and resources
+     */
+    updateExecutedOperations(id: string, request: UpdateExecutedOperationsRequest): Observable<VesselVisitExecutionDto> {
+        return this.http.patch<VesselVisitExecutionDto>(`${this.apiUrl}/${id}/operations`, request);
     }
 
     /**

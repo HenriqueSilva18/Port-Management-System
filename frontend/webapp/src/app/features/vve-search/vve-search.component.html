@@ -8,6 +8,12 @@
 
     <!-- Action Buttons -->
     <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="openOperationsModal()"
+        [disabled]="loading() || !selectedVve() || selectedVve()?.status !== 'IN_PROGRESS'"
+        title="Update executed operations (US 4.1.9)">
+        <ng-icon hlm name="lucideSettings" class="mr-2 h-4 w-4" />
+        {{ t.translate('update_operations') || 'Update Operations' }}
+      </button>
       <button hlmBtn variant="outline" (click)="openUpdateModal()"
         [disabled]="loading() || !selectedVve() || selectedVve()?.status !== 'IN_PROGRESS'">
         <ng-icon hlm name="lucideEdit" class="mr-2 h-4 w-4" />
@@ -273,6 +279,11 @@
 </div>
 }
 
+<!-- Update Operations Dialog (US 4.1.9) -->
+@if (showOperationsModal() && selectedVve()) {
+<app-update-operations-dialog [vve]="selectedVve()!" (closed)="onOperationsModalClosed($event)">
+</app-update-operations-dialog>
+}
 <!-- Dock Discrepancy Warning Modal -->
 @if (discrepancyWarning()) {
 <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">

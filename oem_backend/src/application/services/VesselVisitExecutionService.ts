@@ -21,6 +21,7 @@ import {
   VesselVisitExecutionDTO,
   CreateVesselVisitExecutionDTO,
   UpdateVesselVisitExecutionDTO,
+  UpdateExecutedOperationsDTO,
   RecordArrivalDTO,
   RecordDepartureDTO,
   RecordBerthDTO,
@@ -529,6 +530,93 @@ export class VesselVisitExecutionService {
       return result;
     } catch (error) {
       this.logger.error('Error recording berth and dock', error as Error, { id, dto });
+      throw error;
+    }
+  }
+
+  /**
+   * Update executed operations for a VVE (US 4.1.9)
+   * Allows logistics operator to modify execution data with audit logging
+   */
+  async updateExecutedOperations(id: string, dto: UpdateExecutedOperationsDTO): Promise<VesselVisitExecutionDTO> {
+    this.logger.info('Updating executed operations', { id, operatorId: dto.operatorId, operatorEmail: dto.operatorEmail });
+
+    try {
+      const executionId = new VesselVisitExecutionId(id);
+
+      // Fetch existing execution
+      const execution = await this.vveRepo.findById(executionId);
+
+      if (!execution) {
+        throw new NotFoundError('Vessel Visit Execution', id);
+      }
+
+      // Validate VVE is in progress
+      if (execution.getStatus() !== ExecutionStatus.IN_PROGRESS) {
+        throw new BusinessRuleError('Can only update operations for in-progress vessel visit executions');
+      }
+
+      // Store previous values for audit log
+      const previousOperations = execution.getExecutedOperations();
+      const previousValues = {
+        operationsCount: previousOperations.length,
+        operations: previousOperations.map(op => ({
+          operationId: op.operationId,
+          cargoType: op.cargoType,
+          quantity: op.quantity,
+          actualDuration: op.actualDuration,
+          resourcesUsed: op.resourcesUsed,
+          actualStart: op.actualStart.toISOString(),
+          actualEnd: op.actualEnd.toISOString(),
+          status: op.status
+        }))
+      };
+
+      // Convert DTO operations to domain format and update
+      const newOperations = dto.executedOperations.map(op => ({
+        operationId: op.operationId,
+        cargoType: op.cargoType,
+        quantity: op.quantity,
+        actualDuration: op.actualDuration,
+        resourcesUsed: [...op.resourcesUsed],
+        actualStart: new Date(op.actualStart),
+        actualEnd: new Date(op.actualEnd),
+        status: op.status as any,
+        plannedOperationSequence: op.plannedOperationSequence
+      }));
+
+      // Update all executed operations
+      execution.updateExecutedOperations(newOperations);
+
+      // Save updated execution
+      const updatedExecution = await this.vveRepo.update(execution);
+
+      // Create audit log entry
+      const updateLog = new VveUpdateLog({
+        id: uuidv4(),
+        vveId: id,
+        updateType: VveUpdateType.OPERATIONS,
+        previousValues,
+        newValues: {
+          operationsCount: dto.executedOperations.length,
+          operations: dto.executedOperations,
+          operatorId: dto.operatorId,
+          operatorEmail: dto.operatorEmail
+        },
+        author: dto.operatorEmail
+      });
+
+      await this.vveUpdateLogRepo.save(updateLog);
+
+      this.logger.info('Executed operations updated successfully', {
+        id,
+        newOperationsCount: dto.executedOperations.length,
+        operatorId: dto.operatorId
+      });
+
+      return VesselVisitExecutionMapper.toDTO(updatedExecution);
+    } catch (error) {
+      this.logger.error('Error updating executed operations', error as Error, { id, dto });
       throw error;
     }
   }

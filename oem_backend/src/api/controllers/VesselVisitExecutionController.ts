@@ -8,6 +8,7 @@ import { VesselVisitExecutionService } from '../../application/services/VesselVi
 import {
   CreateVesselVisitExecutionDTO,
   UpdateVesselVisitExecutionDTO,
+  UpdateExecutedOperationsDTO,
   RecordArrivalDTO,
   RecordDepartureDTO,
   RecordBerthDTO,
@@ -510,6 +511,95 @@ export class VesselVisitExecutionController {
       const author = user?.email || user?.userId || 'Unknown';
 
       const execution = await this.vveService.recordBerthAndDock(id, dto, author);
+
+      res.status(200).json(execution);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+  * @swagger
+  * /api/vessel-visit-executions/{id}/operations:
+  *   patch:
+  *     summary: Update executed operations (US 4.1.9)
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Updates all executed operations for a VVE with audit logging. Allows operator to modify start/end times and resources.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     requestBody:
+  *       required: true
+  *       content:
+  *         application/json:
+  *           schema:
+  *             type: object
+  *             required: [executedOperations, operatorId, operatorEmail]
+  *             properties:
+  *               executedOperations:
+  *                 type: array
+  *                 items:
+  *                   type: object
+  *                   properties:
+  *                     operationId:
+  *                       type: string
+  *                     cargoType:
+  *                       type: string
+  *                     quantity:
+  *                       type: number
+  *                     actualDuration:
+  *                       type: number
+  *                     resourcesUsed:
+  *                       type: array
+  *                       items:
+  *                         type: string
+  *                     actualStart:
+  *                       type: string
+  *                       format: date-time
+  *                     actualEnd:
+  *                       type: string
+  *                       format: date-time
+  *                     status:
+  *                       type: string
+  *                       enum: [STARTED, COMPLETED, DELAYED]
+  *                     plannedOperationSequence:
+  *                       type: number
+  *               operatorId:
+  *                 type: string
+  *                 example: user-123
+  *               operatorEmail:
+  *                 type: string
+  *                 example: operator@example.com
+  *     responses:
+  *       200:
+  *         description: Executed operations updated successfully
+  *         content:
+  *           application/json:
+  *             schema:
+  *               $ref: '#/components/schemas/VesselVisitExecution'
+  *       400:
+  *         $ref: '#/components/responses/ValidationError'
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
+  updateOperations = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto: UpdateExecutedOperationsDTO = req.body;
+
+      const execution = await this.vveService.updateExecutedOperations(id, dto);
 
       res.status(200).json(execution);
     } catch (error) {

@@ -3,6 +3,11 @@
  * TypeScript interfaces for VVE data (US 4.1.10)
  */
 
+/**
+ * Executed operation status (US 4.1.9)
+ */
+export type ExecutedOperationStatus = 'STARTED' | 'COMPLETED' | 'DELAYED';
+
 export interface ExecutedOperationDto {
     operationId: string;
     cargoType: string;
@@ -11,6 +16,8 @@ export interface ExecutedOperationDto {
     resourcesUsed: string[];
     actualStart: string; // ISO 8601 date string
     actualEnd: string; // ISO 8601 date string
+    status?: ExecutedOperationStatus; // NEW: Operation execution status
+    plannedOperationSequence?: number; // NEW: Link to planned operation
 }
 
 export enum ExecutionStatus {
@@ -85,6 +92,15 @@ export interface UpdateVveRequest {
     actualDeparture?: string;
     executedOperations?: ExecutedOperationDto[];
     status?: ExecutionStatus;
+}
+
+/**
+ * US 4.1.9: Request to update executed operations with operator tracking
+ */
+export interface UpdateExecutedOperationsRequest {
+    executedOperations: ExecutedOperationDto[];
+    operatorId: string;
+    operatorEmail: string;
 }
 
 /**
