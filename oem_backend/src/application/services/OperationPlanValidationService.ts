@@ -276,27 +276,49 @@ export class OperationPlanValidationService {
             }
         }
 
-        // Check for overlaps within each crane - report summary
+        // Check for overlaps within each crane - report summary with details
         for (const [craneId, ops] of craneOperations) {
             if (ops.length <= 1) continue;
 
             // Sort by start time
             ops.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 
-            // Count total overlapping operations
-            let overlapCount = 0;
-            for (let i = 0; i < ops.length - 1 && overlapCount < 10; i++) {
+            // Find overlapping operations and collect their details
+            const overlappingOps: { sequenceNumber: number; containerIso: string; startTime: string; endTime: string }[] = [];
+            const addedSequences = new Set<number>();
+
+            for (let i = 0; i < ops.length - 1 && overlappingOps.length < 5; i++) {
                 if (this.operationsOverlap(ops[i], ops[i + 1])) {
-                    overlapCount++;
+                    // Add first operation if not already added
+                    if (!addedSequences.has(ops[i].sequenceNumber)) {
+                        overlappingOps.push({
+                            sequenceNumber: ops[i].sequenceNumber,
+                            containerIso: ops[i].containerIso,
+                            startTime: ops[i].startTime,
+                            endTime: ops[i].endTime
+                        });
+                        addedSequences.add(ops[i].sequenceNumber);
+                    }
+                    // Add second operation
+                    if (!addedSequences.has(ops[i + 1].sequenceNumber)) {
+                        overlappingOps.push({
+                            sequenceNumber: ops[i + 1].sequenceNumber,
+                            containerIso: ops[i + 1].containerIso,
+                            startTime: ops[i + 1].startTime,
+                            endTime: ops[i + 1].endTime
+                        });
+                        addedSequences.add(ops[i + 1].sequenceNumber);
+                    }
                 }
             }
 
-            if (overlapCount > 0 && warnings.length < MAX_WARNINGS) {
+            if (overlappingOps.length > 0 && warnings.length < MAX_WARNINGS) {
                 warnings.push({
                     code: WARNING_CODES.CRANE_CONFLICT,
-                    message: `Crane '${craneId}' has ${overlapCount} overlapping operation(s) scheduled`,
+                    message: `Crane '${craneId}' has ${overlappingOps.length} overlapping operation(s) scheduled`,
                     resourceId: craneId,
                     operationSequence: ops[0].sequenceNumber,
+                    overlappingOperations: overlappingOps
                 });
             }
         }
@@ -323,27 +345,49 @@ export class OperationPlanValidationService {
             }
         }
 
-        // Check for overlaps within each staff member - report summary
+        // Check for overlaps within each staff member - report summary with details
         for (const [staffId, ops] of staffOperations) {
             if (ops.length <= 1) continue;
 
             // Sort by start time
             ops.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 
-            // Count total overlapping operations
-            let overlapCount = 0;
-            for (let i = 0; i < ops.length - 1 && overlapCount < 10; i++) {
+            // Find overlapping operations and collect their details
+            const overlappingOps: { sequenceNumber: number; containerIso: string; startTime: string; endTime: string }[] = [];
+            const addedSequences = new Set<number>();
+
+            for (let i = 0; i < ops.length - 1 && overlappingOps.length < 5; i++) {
                 if (this.operationsOverlap(ops[i], ops[i + 1])) {
-                    overlapCount++;
+                    // Add first operation if not already added
+                    if (!addedSequences.has(ops[i].sequenceNumber)) {
+                        overlappingOps.push({
+                            sequenceNumber: ops[i].sequenceNumber,
+                            containerIso: ops[i].containerIso,
+                            startTime: ops[i].startTime,
+                            endTime: ops[i].endTime
+                        });
+                        addedSequences.add(ops[i].sequenceNumber);
+                    }
+                    // Add second operation
+                    if (!addedSequences.has(ops[i + 1].sequenceNumber)) {
+                        overlappingOps.push({
+                            sequenceNumber: ops[i + 1].sequenceNumber,
+                            containerIso: ops[i + 1].containerIso,
+                            startTime: ops[i + 1].startTime,
+                            endTime: ops[i + 1].endTime
+                        });
+                        addedSequences.add(ops[i + 1].sequenceNumber);
+                    }
                 }
             }
 
-            if (overlapCount > 0 && warnings.length < MAX_WARNINGS) {
+            if (overlappingOps.length > 0 && warnings.length < MAX_WARNINGS) {
                 warnings.push({
                     code: WARNING_CODES.STAFF_CONFLICT,
-                    message: `Staff '${staffId}' has ${overlapCount} overlapping operation(s) scheduled`,
+                    message: `Staff '${staffId}' has ${overlappingOps.length} overlapping operation(s) scheduled`,
                     resourceId: staffId,
                     operationSequence: ops[0].sequenceNumber,
+                    overlappingOperations: overlappingOps
                 });
             }
         }

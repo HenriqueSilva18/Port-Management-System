@@ -68,6 +68,7 @@ export interface CreateOperationPlanDTO {
  */
 export interface UpdateOperationPlanDTO {
   operations?: OperationDTO[];
+  status?: OperationStatusDTO;  // Optional - update main plan status
   reasonForChange: string;  // Mandatory - reason for the manual update
   authorId: string;         // ID of the user making the change
   authorEmail: string;      // Email of the user making the change
@@ -81,6 +82,12 @@ export interface ResourceWarningDTO {
   message: string;           // Human-readable message
   resourceId?: string;       // ID of the resource with the conflict
   operationSequence?: number; // Sequence number of affected operation
+  overlappingOperations?: {  // Details of overlapping operations (for conflict warnings)
+    sequenceNumber: number;
+    containerIso: string;
+    startTime: string;
+    endTime: string;
+  }[];
 }
 
 /**

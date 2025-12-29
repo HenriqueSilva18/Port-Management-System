@@ -1,4 +1,4 @@
-<div class="edit-plan-content p-6 min-w-[900px]">
+<div class="edit-plan-content p-6 min-w-[1250px]">
     <!-- Dialog Header -->
     <hlm-dialog-header>
         <h3 hlmDialogTitle class="text-xl font-semibold flex items-center gap-2">
@@ -21,7 +21,7 @@
     @if (!loading()) {
     <div class="py-4 space-y-4 max-h-[65vh] overflow-y-auto">
         <!-- Plan Info -->
-        <div class="grid grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
+        <div class="grid grid-cols-5 gap-4 p-4 bg-muted/50 rounded-lg">
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('plan_id') }}</span>
                 <span class="font-medium font-mono">{{ plan()?.id }}</span>
@@ -37,9 +37,23 @@
             </div>
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('dock') }}</span>
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                <span
+                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
                     {{ plan()?.vesselInfo?.assignedDock || '-' }}
                 </span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block mb-1">{{ t.translate('plan_status') }}</span>
+                <brn-select [ngModel]="editablePlanStatus()" (ngModelChange)="editablePlanStatus.set($event)">
+                    <hlm-select-trigger class="w-full h-8 text-xs">
+                        <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content>
+                        @for (statusOpt of planStatusOptions; track statusOpt.value) {
+                        <hlm-option [value]="statusOpt.value">{{ t.translate(statusOpt.label) }}</hlm-option>
+                        }
+                    </hlm-select-content>
+                </brn-select>
             </div>
         </div>
 
@@ -99,6 +113,11 @@
                                     {{ t.translate('staff') }}
                                 </div>
                             </th>
+                            <th hlmTh class="bg-gray-100">
+                                <div class="flex items-center gap-1">
+                                    {{ t.translate('status') }}
+                                </div>
+                            </th>
                         </tr>
                     </thead>
                     <tbody hlmTBody>
@@ -132,12 +151,12 @@
                             <td hlmTd>
                                 <input type="datetime-local" [value]="formatDateTimeForInput(op.startTime)"
                                     (change)="updateStartTime(getActualIndex(i), $any($event.target).value)"
-                                    class="px-2 py-1 border rounded text-xs w-44 focus:ring-2 focus:ring-primary/50" />
+                                    class="flex h-8 w-44 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 hover:border-primary/50" />
                             </td>
                             <td hlmTd>
                                 <input type="datetime-local" [value]="formatDateTimeForInput(op.endTime)"
                                     (change)="updateEndTime(getActualIndex(i), $any($event.target).value)"
-                                    class="px-2 py-1 border rounded text-xs w-44 focus:ring-2 focus:ring-primary/50" />
+                                    class="flex h-8 w-44 rounded-md border border-input bg-background px-3 py-1 text-xs shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 hover:border-primary/50" />
                             </td>
                             <td hlmTd>
                                 <brn-select [placeholder]="t.translate('select_staff')" multiple
@@ -153,6 +172,20 @@
                                         <hlm-option [value]="staff.mecanographicNumber">
                                             {{ staff.name || staff.mecanographicNumber }}
                                         </hlm-option>
+                                        }
+                                    </hlm-select-content>
+                                </brn-select>
+                            </td>
+                            <td hlmTd>
+                                <brn-select [placeholder]="t.translate('select_status')" [ngModel]="op.status"
+                                    (ngModelChange)="updateOperationStatus(getActualIndex(i), $event)">
+                                    <hlm-select-trigger class="w-36 h-8 text-xs">
+                                        <hlm-select-value />
+                                    </hlm-select-trigger>
+                                    <hlm-select-content>
+                                        @for (statusOpt of operationStatusOptions; track statusOpt.value) {
+                                        <hlm-option [value]="statusOpt.value">{{ t.translate(statusOpt.label)
+                                            }}</hlm-option>
                                         }
                                     </hlm-select-content>
                                 </brn-select>
@@ -215,12 +248,12 @@
         <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col">
             <!-- Header -->
             <div class="p-6 border-b">
-                <div class="flex items-center gap-3 text-orange-600">
-                    <ng-icon hlm name="lucideAlertTriangle" class="h-8 w-8" />
+                <div class="flex items-start gap-4 text-orange-600">
+                    <ng-icon hlm name="lucideAlertTriangle" class="h-8 w-8 shrink-0 mt-0.5" />
                     <div>
-                        <h4 class="font-semibold text-xl">{{ t.translate('resource_warnings') }}</h4>
+                        <h4 class="font-semibold text-xl">{{ t.translate('changes_saved_with_warnings') }}</h4>
                         <p class="text-sm text-muted-foreground mt-1">
-                            {{ t.translate('warnings_detected') }}
+                            {{ t.translate('warnings_detected_after_save') }}
                         </p>
                     </div>
                 </div>
@@ -236,18 +269,34 @@
                                 [class]="getWarningClass(warning.code)"
                                 [class.bg-red-100]="warning.code.includes('UNAVAILABLE')"
                                 [class.bg-orange-100]="warning.code.includes('CONFLICT')">
-                                {{ warning.code }}
+                                {{ t.translate(warning.code) }}
                             </span>
                             <div class="flex-1">
-                                <p class="text-gray-700 text-sm">{{ warning.message }}</p>
-                                @if (warning.resourceId) {
-                                <p class="text-xs text-muted-foreground mt-1">
-                                    Resource: <span class="font-mono">{{ warning.resourceId }}</span>
+                                <p class="text-gray-700 text-sm font-medium">{{ getTranslatedWarningMessage(warning) }}
                                 </p>
+
+                                <!-- Overlapping Operations Details -->
+                                @if (warning.overlappingOperations && warning.overlappingOperations.length > 0) {
+                                <div class="mt-2 space-y-1.5">
+                                    <p class="text-xs font-medium text-gray-600">{{
+                                        t.translate('overlapping_operations') }}:</p>
+                                    @for (op of warning.overlappingOperations; track op.sequenceNumber) {
+                                    <div
+                                        class="flex items-center gap-2 text-xs bg-white p-2 rounded border border-orange-100">
+                                        <span class="font-semibold text-orange-700">#{{ op.sequenceNumber }}</span>
+                                        <span class="font-mono text-gray-600">{{ op.containerIso }}</span>
+                                        <span class="text-gray-400">|</span>
+                                        <span class="text-gray-600">{{ formatDateTimeShort(op.startTime) }} → {{
+                                            formatDateTimeShort(op.endTime) }}</span>
+                                    </div>
+                                    }
+                                </div>
                                 }
-                                @if (warning.operationSequence) {
-                                <p class="text-xs text-muted-foreground">
-                                    Operation #{{ warning.operationSequence }}
+
+                                @if (!warning.overlappingOperations && warning.resourceId) {
+                                <p class="text-xs text-muted-foreground mt-1">
+                                    {{ t.translate('resource_label') }}: <span class="font-mono">{{ warning.resourceId
+                                        }}</span>
                                 </p>
                                 }
                             </div>
@@ -260,10 +309,10 @@
             <!-- Footer -->
             <div class="p-6 border-t bg-gray-50 flex gap-3 justify-end">
                 <button hlmBtn variant="outline" size="lg" (click)="cancelSaveWithWarnings()">
-                    {{ t.translate('cancel') }}
+                    {{ t.translate('review_changes') }}
                 </button>
                 <button hlmBtn size="lg" style="background-color: #123332;" (click)="confirmSaveWithWarnings()">
-                    {{ t.translate('save_anyway') }}
+                    {{ t.translate('ok') }}
                 </button>
             </div>
         </div>

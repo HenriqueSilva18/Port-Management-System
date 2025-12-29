@@ -47,6 +47,12 @@ const createOperationPlanSchema = Joi.object({
 
 const updateOperationPlanSchema = Joi.object({
   operations: Joi.array().items(operationSchema).min(1).optional(),
+  status: Joi.string().valid(
+    'TO_START_NO_DELAY',
+    'TO_START_DELAYED',
+    'STARTED',
+    'COMPLETE'
+  ).optional(),
   reasonForChange: Joi.string().min(1).max(500).required()
     .messages({ 'any.required': 'Reason for change is required for audit purposes' }),
   authorId: Joi.string().required()

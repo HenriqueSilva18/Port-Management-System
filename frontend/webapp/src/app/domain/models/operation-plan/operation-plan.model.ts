@@ -197,6 +197,7 @@ export interface CreateOperationPlanRequest {
  */
 export interface UpdatePlanRequest {
     operations?: Operation[];
+    status?: string;  // Optional - update main plan status
     reasonForChange: string;
     authorId: string;
     authorEmail: string;
@@ -210,6 +211,12 @@ export interface ResourceWarning {
     message: string;
     resourceId?: string;
     operationSequence?: number;
+    overlappingOperations?: {
+        sequenceNumber: number;
+        containerIso: string;
+        startTime: string;
+        endTime: string;
+    }[];
 }
 
 /**
