@@ -667,5 +667,16 @@
 	"operation_number": "Operação #{number}",
 	"select_status": "Selecionar estado...",
 	"plan_status": "Estado do Plano",
-	"overlapping_operations": "Operações Sobrepostas"
+	"overlapping_operations": "Operações Sobrepostas",
+	"search_description": "Pesquisar por descrição...",
+	"apply": "Aplicar",
+	"delete_incident": "Eliminar Incidente",
+	"delete_incident_confirm": "Tem a certeza que deseja eliminar o incidente",
+	"delete_incident_warning": "Esta ação não pode ser desfeita. Todos os dados associados a este incidente serão permanentemente removidos.",
+	"incident_deleted_success": "Incidente eliminado com sucesso",
+	"search_vessel_imo": "Número IMO...",
+	"start_time_after": "Início Após",
+	"start_time_before": "Início Antes",
+	"active": "Ativo",
+	"resolved": "Resolvido"
 }

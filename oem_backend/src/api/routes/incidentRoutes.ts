@@ -26,9 +26,13 @@ const createIncidentSchema = Joi.object({
 });
 
 const updateIncidentSchema = Joi.object({
+  incidentTypeId: Joi.string().optional(),
+  startTime: Joi.string().isoDate().optional(),
   severity: Joi.string().valid('MINOR', 'MAJOR', 'CRITICAL').optional(),
   status: Joi.string().valid('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED').optional(),
-  description: Joi.string().max(1000).optional()
+  description: Joi.string().max(1000).optional(),
+  vveAssociationType: Joi.string().valid('ALL_ACTIVE', 'SPECIFIC', 'UPCOMING').optional(),
+  affectedVveIds: Joi.array().items(Joi.string().pattern(/^VVE\d{7}$/)).optional()
 }).min(1); // At least one field must be provided
 
 const resolveIncidentSchema = Joi.object({
@@ -46,7 +50,9 @@ const addNoteSchema = Joi.object({
 
 const listQuerySchema = Joi.object({
   vveId: Joi.string().pattern(/^VVE\d{7}$/).optional(),
+  vesselImo: Joi.string().optional(),
   incidentTypeId: Joi.string().optional(),
+  description: Joi.string().optional(),
   severity: Joi.string().valid('MINOR', 'MAJOR', 'CRITICAL').optional(),
   status: Joi.string().valid('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED').optional(),
   isActive: Joi.boolean().optional(),
@@ -208,6 +214,19 @@ export default (app: Router) => {
     validateParams(idParamSchema),
     validateBody(addNoteSchema),
     controller.addNote
+  );
+
+  /**
+   * @route   DELETE /api/incidents/:id
+   * @desc    Delete an incident
+   * @access  Private (LOGISTICS_OPERATOR, PORT_AUTHORITY_OFFICER, ADMIN)
+   */
+  route.delete(
+    '/:id',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'PORT_AUTHORITY_OFFICER', 'ADMIN'),
+    validateParams(idParamSchema),
+    controller.delete
   );
 
   app.use('/incidents', route);

@@ -57,9 +57,13 @@ export interface CreateIncidentDTO {
  * DTO for updating an incident
  */
 export interface UpdateIncidentDTO {
+  incidentTypeId?: string;
+  startTime?: string; // ISO 8601 date string
   severity?: SeverityDTO;
   description?: string;
   status?: IncidentStatusDTO;
+  vveAssociationType?: VveAssociationTypeDTO;
+  affectedVveIds?: string[];
 }
 
 /**
@@ -110,8 +114,10 @@ export interface IncidentDTO {
  */
 export interface IncidentFilters {
   vesselId?: string; // Filter by vessel via VVE
+  vesselImo?: string; // Filter by vessel IMO (searches VVEs by vesselId)
   vveId?: string; // Filter by specific VVE ID
   incidentTypeId?: string;
+  description?: string; // Filter by description (partial match)
   severity?: SeverityDTO;
   status?: IncidentStatusDTO;
   isActive?: boolean;

@@ -98,7 +98,9 @@ export class IncidentService {
       // Convert DTO filters to domain filters
       const domainFilters: DomainIncidentFilters = {
         vveId: filters.vveId,
+        vesselImo: filters.vesselImo,
         incidentTypeId: filters.incidentTypeId,
+        description: filters.description,
         severity: filters.severity as any,
         status: filters.status as any,
         isActive: filters.isActive,
@@ -162,12 +164,32 @@ export class IncidentService {
       }
 
       // Update fields if provided
+      if (dto.incidentTypeId) {
+        existingIncident.updateIncidentTypeId(dto.incidentTypeId);
+      }
+
+      if (dto.startTime) {
+        existingIncident.updateStartTime(new Date(dto.startTime));
+      }
+
       if (dto.severity) {
         existingIncident.updateSeverity(dto.severity as any);
       }
 
+      if (dto.description) {
+        existingIncident.updateDescription(dto.description);
+      }
+
       if (dto.status) {
         existingIncident.updateStatus(dto.status as any);
+      }
+
+      if (dto.vveAssociationType) {
+        existingIncident.updateVveAssociationType(dto.vveAssociationType as any);
+      }
+
+      if (dto.affectedVveIds !== undefined) {
+        existingIncident.updateAffectedVveIds(dto.affectedVveIds);
       }
 
       // Save updated incident
@@ -361,6 +383,31 @@ export class IncidentService {
       'CRITICAL': 4
     };
     return severityMap[severity] || 2; // Default to MEDIUM if unknown
+  }
+
+  /**
+   * Delete an incident
+   */
+  async deleteIncident(id: string): Promise<void> {
+    this.logger.info('Deleting incident', { id });
+
+    try {
+      const incidentId = new IncidentId(id);
+
+      // Verify incident exists
+      const incident = await this.incidentRepo.findById(incidentId);
+      if (!incident) {
+        throw new NotFoundError('Incident', id);
+      }
+
+      // Delete the incident
+      await this.incidentRepo.delete(incidentId);
+
+      this.logger.info('Incident deleted successfully', { id });
+    } catch (error) {
+      this.logger.error('Error deleting incident', error as Error, { id });
+      throw error;
+    }
   }
 
   /**
