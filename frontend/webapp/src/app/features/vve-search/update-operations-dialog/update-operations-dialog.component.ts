@@ -35,6 +35,7 @@ import {
     lucideTrash2,
     lucidePlay,
     lucideCheck,
+    lucideCheckCircle,
     lucideClock,
     lucideDownload,
     lucideChevronLeft,
@@ -45,6 +46,7 @@ interface EditableOperation {
     index: number;
     operationId: string;
     cargoType: string;
+    operationType?: 'LOADING' | 'UNLOADING'; // NEW: Operation type
     quantity: number;
     actualDuration: number;
     resourcesUsed: string[];
@@ -52,7 +54,8 @@ interface EditableOperation {
     actualEnd: string;
     status?: ExecutedOperationStatus;
     plannedOperationSequence?: number;
-    [key: string]: string | number | string[] | ExecutedOperationStatus | undefined;
+    isLocked: boolean; // Lock completed operations
+    [key: string]: string | number | boolean | string[] | ExecutedOperationStatus | 'LOADING' | 'UNLOADING' | undefined;
 }
 
 @Component({
@@ -76,6 +79,7 @@ interface EditableOperation {
             lucideTrash2,
             lucidePlay,
             lucideCheck,
+            lucideCheckCircle,
             lucideClock,
             lucideDownload,
             lucideChevronLeft,
@@ -117,7 +121,7 @@ export class UpdateOperationsDialogComponent implements OnInit {
     executedOpsPage = signal(1);
     executedOpsPageSize = 5;
 
-    // Status options
+    // Status options (matching backend validation: STARTED, COMPLETED, DELAYED)
     statusOptions: { value: ExecutedOperationStatus; label: string }[] = [
         { value: 'STARTED', label: 'Started' },
         { value: 'COMPLETED', label: 'Completed' },
@@ -146,7 +150,9 @@ export class UpdateOperationsDialogComponent implements OnInit {
                     actualStart: op.actualStart,
                     actualEnd: op.actualEnd,
                     status: op.status || 'STARTED',
-                    plannedOperationSequence: op.plannedOperationSequence
+                    plannedOperationSequence: op.plannedOperationSequence,
+                    operationType: op.operationType,
+                    isLocked: op.status === 'COMPLETED' // Lock if already completed
                 }))
             );
         } else {
@@ -317,13 +323,15 @@ export class UpdateOperationsDialogComponent implements OnInit {
             index: this.operations().length,
             operationId: `OP-${plannedOp.sequenceNumber}`,
             cargoType: plannedOp.containerIso,
+            operationType: plannedOp.type as 'LOADING' | 'UNLOADING',
             quantity: 1,
             actualDuration: durationSeconds > 0 ? durationSeconds : 3600,
             resourcesUsed: resources,
             actualStart: plannedOp.startTime,
             actualEnd: plannedOp.endTime,
             status: 'STARTED',
-            plannedOperationSequence: plannedOp.sequenceNumber
+            plannedOperationSequence: plannedOp.sequenceNumber,
+            isLocked: false
         };
 
         this.operations.update(ops => [...ops, newOp]);
@@ -336,6 +344,8 @@ export class UpdateOperationsDialogComponent implements OnInit {
         const available = this.availablePlannedOps;
         available.forEach(op => this.loadFromPlan(op));
     }
+
+
 
     /**
      * Add a new empty operation
@@ -352,7 +362,8 @@ export class UpdateOperationsDialogComponent implements OnInit {
             resourcesUsed: [],
             actualStart: now.toISOString(),
             actualEnd: later.toISOString(),
-            status: 'STARTED'
+            status: 'STARTED',
+            isLocked: false
         };
         this.operations.update(ops => [...ops, newOp]);
     }
@@ -365,24 +376,41 @@ export class UpdateOperationsDialogComponent implements OnInit {
     }
 
     /**
+     * Set all unlocked operations to COMPLETED
+     */
+    setAllCompleted(): void {
+        this.operations.update(ops =>
+            ops.map(op => {
+                // detailed check: if unlocked, set to COMPLETED. If already locked, keep as is.
+                if (!op.isLocked) {
+                    return { ...op, status: 'COMPLETED' };
+                }
+                return op;
+            })
+        );
+    }
+
+    /**
      * Update operation field
      */
-    updateOperation(index: number, field: keyof EditableOperation, value: string | number | string[]): void {
+    updateOperation(operationId: string, field: keyof EditableOperation, value: string | number | string[]): void {
         this.operations.update(ops => {
-            const updated = [...ops];
-            if (updated[index]) {
-                updated[index][field] = value;
+            return ops.map(op => {
+                if (op.operationId === operationId) {
+                    const updated = { ...op, [field]: value };
 
-                // Auto-calculate duration if start/end times change
-                if (field === 'actualStart' || field === 'actualEnd') {
-                    const start = new Date(updated[index].actualStart).getTime();
-                    const end = new Date(updated[index].actualEnd).getTime();
-                    if (end > start) {
-                        updated[index].actualDuration = Math.floor((end - start) / 1000);
+                    // Auto-calculate duration if start/end times change
+                    if (field === 'actualStart' || field === 'actualEnd') {
+                        const start = new Date(updated.actualStart).getTime();
+                        const end = new Date(updated.actualEnd).getTime();
+                        if (end > start) {
+                            updated.actualDuration = Math.floor((end - start) / 1000);
+                        }
                     }
+                    return updated;
                 }
-            }
-            return updated;
+                return op;
+            });
         });
     }
 
@@ -465,12 +493,16 @@ export class UpdateOperationsDialogComponent implements OnInit {
                 resourcesUsed: op.resourcesUsed,
                 actualStart: new Date(op.actualStart).toISOString(),
                 actualEnd: new Date(op.actualEnd).toISOString(),
-                status: op.status,
-                plannedOperationSequence: op.plannedOperationSequence
+                status: op.status || 'STARTED',
+                plannedOperationSequence: op.plannedOperationSequence,
+                operationType: op.operationType
             })),
             operatorId: this.authService.userId() || 'unknown',
             operatorEmail: this.authService.userEmail() || 'unknown@example.com'
         };
+
+        // Debug log
+        console.log('Sending update request:', request);
 
         this.vveService.updateExecutedOperations(this.vve().id, request)
             .pipe(finalize(() => this.loading.set(false)))

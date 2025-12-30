@@ -25,6 +25,7 @@ export interface ExecutedOperationDTO {
   actualEnd: string; // ISO 8601 date string
   status?: ExecutedOperationStatusDTO; // NEW: Operation execution status
   plannedOperationSequence?: number; // NEW: Link to planned operation
+  operationType?: 'LOADING' | 'UNLOADING'; // NEW: Operation type
 }
 
 /**

@@ -137,7 +137,7 @@
           <td hlmTd>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
               [class]="getStatusClass(execution.status)">
-              {{ execution.status }}
+              {{ t.translate('status_' + execution.status) || execution.status }}
             </span>
           </td>
           <td hlmTd>{{ execution.author || 'Unknown' }}</td>

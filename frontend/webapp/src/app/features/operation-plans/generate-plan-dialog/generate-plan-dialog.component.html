@@ -44,7 +44,7 @@
                     </hlm-select-trigger>
                     <hlm-select-content>
                         @for (option of algorithmOptions; track option.value) {
-                        <hlm-option [value]="option.value">{{ option.label }}</hlm-option>
+                        <hlm-option [value]="option.value">{{ t.translate('algorithm_' + option.value) }}</hlm-option>
                         }
                     </hlm-select-content>
                 </brn-select>

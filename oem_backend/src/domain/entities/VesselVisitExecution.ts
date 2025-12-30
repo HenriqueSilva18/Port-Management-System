@@ -35,6 +35,7 @@ export interface ExecutedOperation {
   actualEnd: Date;
   status?: ExecutedOperationStatus; // NEW: Operation execution status
   plannedOperationSequence?: number; // NEW: Link to planned operation
+  operationType?: 'LOADING' | 'UNLOADING'; // NEW: Operation type
 }
 
 /**
@@ -226,6 +227,29 @@ export class VesselVisitExecution {
    * Used when the operator modifies execution data
    */
   updateExecutedOperations(operations: ExecutedOperation[]): void {
+    // Check if any existing completed operations are being modified
+    this.executedOperations.forEach(existingOp => {
+      if (existingOp.status === ExecutedOperationStatus.COMPLETED) {
+        // Find the operation in the new list
+        const newOp = operations.find(op => op.operationId === existingOp.operationId);
+
+        if (!newOp) {
+          throw new BusinessRuleError(`Cannot remove completed operation: ${existingOp.operationId}`);
+        }
+
+        // Check if critical fields have changed
+        if (
+          newOp.status !== ExecutedOperationStatus.COMPLETED ||
+          newOp.quantity !== existingOp.quantity ||
+          newOp.cargoType !== existingOp.cargoType ||
+          newOp.actualStart.getTime() !== existingOp.actualStart.getTime() ||
+          newOp.actualEnd.getTime() !== existingOp.actualEnd.getTime()
+        ) {
+          throw new BusinessRuleError(`Cannot modify completed operation: ${existingOp.operationId}`);
+        }
+      }
+    });
+
     // Validate all operations first
     operations.forEach((op, index) => {
       this.validateExecutedOperation(op, index);
