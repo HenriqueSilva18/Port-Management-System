@@ -26,6 +26,11 @@ import { StaffService } from '@app/core/services/staff.service';
 import { AuthService } from '@app/core/auth.service';
 import { finalize, forkJoin } from 'rxjs';
 
+// Extended interface for UI-specific properties
+interface EditableOperation extends Operation {
+    isLocked: boolean;
+}
+
 @Component({
     selector: 'app-edit-plan-dialog',
     standalone: true,
@@ -124,7 +129,7 @@ export class EditPlanDialogComponent implements OnInit {
     editablePlanStatus = signal<string>('TO_START_NO_DELAY');
 
     // Editable operations
-    editableOperations = signal<Operation[]>([]);
+    editableOperations = signal<EditableOperation[]>([]);
 
     // Form fields
     reasonForChange = signal('');
@@ -187,7 +192,10 @@ export class EditPlanDialogComponent implements OnInit {
             }
             // Deep copy operations for editing
             if (p.operations) {
-                this.editableOperations.set(p.operations.map(op => ({ ...op })));
+                this.editableOperations.set(p.operations.map(op => ({
+                    ...op,
+                    isLocked: op.status === 'COMPLETE' // Lock if operation is already complete
+                })));
             }
         }
     }

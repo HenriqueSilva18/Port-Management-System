@@ -399,6 +399,13 @@ export class VveSearchComponent implements OnInit {
         this.showOperationsModal.set(false);
         if (result.updated) {
             this.search(); // Refresh list if changes were made
+            // Re-select the VVE to update the view
+            setTimeout(() => {
+                const updatedVve = this.executions().find(e => e.id === this.selectedVve()?.id);
+                if (updatedVve) {
+                    this.selectedVve.set(updatedVve);
+                }
+            }, 500); // Small delay to ensure list is refreshed
         }
     }
 }

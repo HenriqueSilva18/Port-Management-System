@@ -11,7 +11,8 @@ import {
   VesselVisitExecutionPagination,
   IVveUpdateLogRepository
 } from '../../domain/repositories';
-import { VesselVisitExecution, ExecutionStatus } from '../../domain/entities/VesselVisitExecution';
+import { VesselVisitExecution, ExecutionStatus, ExecutedOperationStatus } from '../../domain/entities/VesselVisitExecution';
+import { OperationStatus } from '../../domain/entities/OperationPlan';
 import { VveUpdateLog, VveUpdateType, DockDiscrepancy } from '../../domain/entities/VveUpdateLog';
 import { VesselVisitExecutionId } from '../../domain/value-objects/VesselVisitExecutionId';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
@@ -203,7 +204,8 @@ export class VesselVisitExecutionService {
             actualDuration: op.actualDuration,
             resourcesUsed: [...op.resourcesUsed],
             actualStart: new Date(op.actualStart),
-            actualEnd: new Date(op.actualEnd)
+            actualEnd: new Date(op.actualEnd),
+            operationType: op.operationType
           });
         }
       }
@@ -541,6 +543,14 @@ export class VesselVisitExecutionService {
   async updateExecutedOperations(id: string, dto: UpdateExecutedOperationsDTO): Promise<VesselVisitExecutionDTO> {
     this.logger.info('Updating executed operations', { id, operatorId: dto.operatorId, operatorEmail: dto.operatorEmail });
 
+    // DEBUG: Log incoming operation statuses
+    this.logger.info('DEBUG: Received operation statuses', {
+      operationStatuses: dto.executedOperations.map(op => ({
+        operationId: op.operationId,
+        status: op.status
+      }))
+    });
+
     try {
       const executionId = new VesselVisitExecutionId(id);
 
@@ -582,14 +592,123 @@ export class VesselVisitExecutionService {
         actualStart: new Date(op.actualStart),
         actualEnd: new Date(op.actualEnd),
         status: op.status as any,
-        plannedOperationSequence: op.plannedOperationSequence
+        plannedOperationSequence: op.plannedOperationSequence,
+        operationType: op.operationType
       }));
 
       // Update all executed operations
       execution.updateExecutedOperations(newOperations);
 
+      // Sync status to Operation Plan (US requirement)
+      let operationPlanId = execution.getOperationPlanId();
+      let plan = null;
+
+      try {
+        if (operationPlanId) {
+          this.logger.info(`DEBUG: operationPlanId from execution: ${operationPlanId.getValue()}`);
+          plan = await this.operationPlanRepo.findById(operationPlanId);
+        }
+
+        // Fallback: Try to find plan by notification ID if not linked directly
+        if (!plan) {
+          const notificationId = execution.getNotificationId();
+          this.logger.info(`DEBUG: No direct plan found or operationPlanId missing. Trying fallback with notificationId: ${notificationId}`);
+
+          if (notificationId) {
+            plan = await this.operationPlanRepo.findByNotificationId(notificationId);
+            if (plan) {
+              this.logger.info(`DEBUG: Found operation plan via notificationId: ${plan.getId().getValue()}`);
+              operationPlanId = plan.getId(); // Update ID for logging
+            }
+          }
+        }
+
+        if (plan) {
+          let planUpdated = false;
+
+          // Get all planned operations for lookup
+          const plannedOperations = plan.getOperations();
+          this.logger.info(`DEBUG: Planned operations count: ${plannedOperations.length}`);
+
+          for (const executedOp of newOperations) {
+            if (executedOp.status) {
+              this.logger.info(`DEBUG: Processing executed op: ${executedOp.operationId}, status: ${executedOp.status}, sequence: ${executedOp.plannedOperationSequence}`);
+
+              // Find matching planned operation by Container ISO (which is the operationId in execution)
+              // OR by sequence number if available as fallback
+              const plannedOp = plannedOperations.find(p =>
+                p.containerIso === executedOp.operationId ||
+                (executedOp.plannedOperationSequence && p.sequenceNumber === executedOp.plannedOperationSequence)
+              );
+
+              if (plannedOp) {
+                this.logger.info(`DEBUG: Match found in plan. Sequence: ${plannedOp.sequenceNumber}, Current Status: ${plannedOp.status}`);
+                let newPlanStatus: OperationStatus | undefined;
+
+                switch (executedOp.status) {
+                  case ExecutedOperationStatus.STARTED:
+                    newPlanStatus = OperationStatus.STARTED;
+                    break;
+                  case ExecutedOperationStatus.COMPLETED:
+                    newPlanStatus = OperationStatus.COMPLETE;
+                    break;
+                  case ExecutedOperationStatus.DELAYED:
+                    newPlanStatus = OperationStatus.TO_START_DELAYED;
+                    break;
+                }
+
+                this.logger.info(`DEBUG: Mapped new status: ${newPlanStatus}`);
+
+                if (newPlanStatus && plannedOp.status !== newPlanStatus) {
+                  try {
+                    this.logger.info(`DEBUG: Updating plan operation status from ${plannedOp.status} to ${newPlanStatus}`);
+                    // Update the operation status in the plan
+                    plan.updateOperationStatus(plannedOp.sequenceNumber, newPlanStatus);
+                    planUpdated = true;
+                  } catch (e) {
+                    this.logger.warn(`Failed to sync status for operation ${executedOp.operationId}`, { error: e });
+                  }
+                } else {
+                  this.logger.info(`DEBUG: No status update needed. newPlanStatus: ${newPlanStatus}, current: ${plannedOp.status}`);
+                }
+              } else {
+                this.logger.warn(`DEBUG: No matching planned operation found for executed op ${executedOp.operationId}`);
+              }
+            }
+          }
+
+          if (planUpdated) {
+            this.logger.info('DEBUG: Plan updated flag is true. Saving plan...');
+            await this.operationPlanRepo.update(plan);
+            this.logger.info('Synced executed operation statuses to operation plan', { operationPlanId: operationPlanId?.getValue() });
+          } else {
+            this.logger.info('DEBUG: Plan updated flag is false. Skipping save.');
+          }
+        }
+      } catch (error) {
+        this.logger.error('Error syncing statuses to operation plan', error as Error, { operationPlanId: operationPlanId?.getValue() });
+        // We don't throw here to avoid failing the VVE update if plan sync fails
+      }
+
+
+      // DEBUG: Log statuses being saved
+      this.logger.info('DEBUG: Statuses after domain update', {
+        operationStatuses: execution.getExecutedOperations().map(op => ({
+          operationId: op.operationId,
+          status: op.status
+        }))
+      });
+
       // Save updated execution
       const updatedExecution = await this.vveRepo.update(execution);
+
+      // DEBUG: Log statuses after save
+      this.logger.info('DEBUG: Statuses after save', {
+        operationStatuses: updatedExecution.getExecutedOperations().map(op => ({
+          operationId: op.operationId,
+          status: op.status
+        }))
+      });
 
       // Create audit log entry
       const updateLog = new VveUpdateLog({

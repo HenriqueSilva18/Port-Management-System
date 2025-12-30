@@ -95,8 +95,7 @@ export class GeneratePlanDialogComponent implements OnInit {
         { value: 'automatic', label: 'Automatic' },
         { value: 'optimal', label: 'Optimal' },
         { value: 'heuristic-dspt', label: 'Heuristic DSPT' },
-        { value: 'genetic', label: 'Genetic' },
-        { value: 'operation-plan-generator-v2', label: 'Operation Plan Generator v2' }
+        { value: 'genetic', label: 'Genetic' }
     ];
 
     // Pagination for plans list

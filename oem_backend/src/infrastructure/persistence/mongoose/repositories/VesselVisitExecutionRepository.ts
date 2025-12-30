@@ -240,6 +240,8 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         resourcesUsed: op.resourcesUsed,
         actualStart: op.actualStart,
         actualEnd: op.actualEnd,
+        status: op.status,
+        plannedOperationSequence: op.plannedOperationSequence,
       })),
       status: execution.getStatus(),
       author: execution.getAuthor(),
@@ -260,6 +262,8 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       resourcesUsed: op.resourcesUsed,
       actualStart: new Date(op.actualStart),
       actualEnd: new Date(op.actualEnd),
+      status: op.status as any,
+      plannedOperationSequence: op.plannedOperationSequence,
     }));
 
     return new VesselVisitExecution({

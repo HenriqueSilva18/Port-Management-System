@@ -11,6 +11,9 @@ export interface IExecutedOperationDocument {
   resourcesUsed: string[];
   actualStart: Date;
   actualEnd: Date;
+  status?: 'STARTED' | 'COMPLETED' | 'DELAYED';
+  plannedOperationSequence?: number;
+  operationType?: 'LOADING' | 'UNLOADING';
 }
 
 /**
@@ -43,6 +46,13 @@ const ExecutedOperationSchema = new Schema<IExecutedOperationDocument>(
     resourcesUsed: [{ type: String }],
     actualStart: { type: Date, required: true },
     actualEnd: { type: Date, required: true },
+    status: {
+      type: String,
+      enum: ['STARTED', 'COMPLETED', 'DELAYED'],
+      default: 'STARTED'
+    },
+    plannedOperationSequence: { type: Number },
+    operationType: { type: String, enum: ['LOADING', 'UNLOADING'] }
   },
   { _id: false }
 );

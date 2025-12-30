@@ -15,6 +15,7 @@ import {
   VesselVisitExecutionDTO,
   CreateVesselVisitExecutionDTO,
   ExecutedOperationDTO,
+  ExecutedOperationStatusDTO,
   ExecutionStatusDTO,
   ComparisonResultDTO,
   VveUpdateLogDTO,
@@ -71,7 +72,10 @@ export class VesselVisitExecutionMapper {
       actualDuration: operation.actualDuration,
       resourcesUsed: [...operation.resourcesUsed],
       actualStart: operation.actualStart.toISOString(),
-      actualEnd: operation.actualEnd.toISOString()
+      actualEnd: operation.actualEnd.toISOString(),
+      status: operation.status as unknown as ExecutedOperationStatusDTO,
+      plannedOperationSequence: operation.plannedOperationSequence,
+      operationType: operation.operationType
     };
   }
 
@@ -86,7 +90,10 @@ export class VesselVisitExecutionMapper {
       actualDuration: dto.actualDuration,
       resourcesUsed: [...dto.resourcesUsed],
       actualStart: new Date(dto.actualStart),
-      actualEnd: new Date(dto.actualEnd)
+      actualEnd: new Date(dto.actualEnd),
+      status: dto.status as any,
+      plannedOperationSequence: dto.plannedOperationSequence,
+      operationType: dto.operationType
     };
   }
 

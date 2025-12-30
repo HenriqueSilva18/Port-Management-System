@@ -5,8 +5,9 @@
 
 /**
  * Executed operation status (US 4.1.9)
+ * Now matches operation plan statuses: TO_START_NO_DELAY, TO_START_DELAYED, STARTED, COMPLETE
  */
-export type ExecutedOperationStatus = 'STARTED' | 'COMPLETED' | 'DELAYED';
+export type ExecutedOperationStatus = 'TO_START_NO_DELAY' | 'TO_START_DELAYED' | 'STARTED' | 'COMPLETE' | 'COMPLETED' | 'DELAYED';
 
 export interface ExecutedOperationDto {
     operationId: string;
@@ -18,6 +19,7 @@ export interface ExecutedOperationDto {
     actualEnd: string; // ISO 8601 date string
     status?: ExecutedOperationStatus; // NEW: Operation execution status
     plannedOperationSequence?: number; // NEW: Link to planned operation
+    operationType?: 'LOADING' | 'UNLOADING'; // NEW: Link to planned operation
 }
 
 export enum ExecutionStatus {
