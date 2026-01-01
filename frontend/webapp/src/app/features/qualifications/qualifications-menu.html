@@ -1,51 +1,246 @@
-@if (isRootRoute()) {
-<div class="card-menu-grid">
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>search</mat-icon>
-			<mat-card-title>{{ t.translate('qualifications_search') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('qualifications_search_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./search']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+<!-- Header -->
+<div class="flex items-center justify-between mb-6">
+	<div class="flex items-center gap-4">
+		<button hlmBtn variant="ghost" size="icon" (click)="onBack()">
+			<ng-icon hlm name="lucideArrowLeft" class="h-5 w-5" />
+		</button>
+		<div>
+			<h1 class="text-2xl font-bold">{{ t.translate('qualifications') }}</h1>
+			<p class="text-muted-foreground">{{ t.translate('qualifications_description') }}</p>
+		</div>
+	</div>
+	<div class="flex gap-2">
+		<button hlmBtn variant="outline" (click)="loadQualifications()">
+			<ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4" />
+			{{ t.translate('refresh') }}
+		</button>
+		<!-- Create Dialog -->
+		<hlm-dialog>
+			<button hlmDialogTrigger hlmBtn (click)="openCreateDialog()">
+				<ng-icon hlm name="lucidePlus" class="mr-2 h-4 w-4" />
+				{{ t.translate('create_qualification') }}
+			</button>
+			<hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[500px] w-[95vw]">
+				<hlm-dialog-header>
+					<h3 hlmDialogTitle>{{ t.translate('create_qualification') }}</h3>
+					<p hlmDialogDescription>{{ t.translate('qualifications_create_desc') }}</p>
+				</hlm-dialog-header>
 
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>add_circle_outline</mat-icon>
-			<mat-card-title>{{ t.translate('qualifications_create') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('qualifications_create_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./create']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+				<div class="grid gap-4 py-4">
+					<!-- Name -->
+					<div class="grid grid-cols-4 items-center gap-4">
+						<label class="text-right text-sm font-medium">{{ t.translate('name') }} *</label>
+						<div class="col-span-3">
+							<input type="text"
+								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								[class.border-red-500]="isNameInvalid()" [ngModel]="formName()"
+								(ngModelChange)="formName.set($event)" (blur)="nameTouched.set(true)"
+								[placeholder]="t.translate('enter_qualification_name')" />
+							@if (isNameInvalid()) {
+							<span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+							}
+						</div>
+					</div>
+				</div>
 
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>edit</mat-icon>
-			<mat-card-title>{{ t.translate('qualifications_update') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('qualifications_update_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./update']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+				@if (errorMessage()) {
+				<div
+					class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center gap-2">
+					<ng-icon hlm name="lucideAlertTriangle" class="h-4 w-4" />
+					{{ errorMessage() }}
+				</div>
+				}
+
+				<hlm-dialog-footer>
+					<button hlmBtn variant="outline" (click)="ctx.close()">{{ t.translate('cancel') }}</button>
+					<button hlmBtn (click)="onCreate(ctx)" [disabled]="formSubmitting()">
+						@if (formSubmitting()) {
+						<div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+						}
+						{{ t.translate('create') }}
+					</button>
+				</hlm-dialog-footer>
+			</hlm-dialog-content>
+		</hlm-dialog>
+	</div>
+</div>
+
+<!-- Success Message -->
+@if (successMessage()) {
+<div class="rounded-lg border border-green-200 bg-green-50 p-4 mb-4 text-green-700 flex items-center justify-between">
+	<span>{{ successMessage() }}</span>
+	<button hlmBtn variant="ghost" size="icon" (click)="successMessage.set(null)">
+		<ng-icon hlm name="lucideX" class="h-4 w-4" />
+	</button>
 </div>
 }
 
-<router-outlet></router-outlet>
+<!-- Error Message -->
+@if (errorMessage() && !loading()) {
+<div class="rounded-lg border border-red-200 bg-red-50 p-4 mb-4 text-red-700 flex items-center justify-between">
+	<span>{{ errorMessage() }}</span>
+	<button hlmBtn variant="ghost" size="icon" (click)="errorMessage.set(null)">
+		<ng-icon hlm name="lucideX" class="h-4 w-4" />
+	</button>
+</div>
+}
 
+<!-- Filters -->
+<div class="mb-6">
+	<div class="flex gap-4 items-end flex-wrap">
+		<div class="flex-1 min-w-[200px]">
+			<label class="text-sm font-medium mb-2 block">{{ t.translate('filter_by_code') }}</label>
+			<input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+				[ngModel]="filterCode()" (ngModelChange)="filterCode.set($event); currentPage.set(1)"
+				[placeholder]="t.translate('search_code')" />
+		</div>
+		<div class="flex-1 min-w-[200px]">
+			<label class="text-sm font-medium mb-2 block">{{ t.translate('filter_by_name') }}</label>
+			<input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+				[ngModel]="filterName()" (ngModelChange)="filterName.set($event); currentPage.set(1)"
+				[placeholder]="t.translate('search_name')" />
+		</div>
+		<button hlmBtn variant="outline" (click)="clearFilters()">
+			{{ t.translate('clear_filters') }}
+		</button>
+	</div>
+</div>
+
+<!-- Loading State -->
+@if (loading()) {
+<div class="flex justify-center items-center py-12">
+	<div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+</div>
+}
+
+<!-- Empty State -->
+@if (!loading() && filteredQualifications().length === 0) {
+<div class="text-center py-12 px-4">
+	<ng-icon hlm name="lucideAward" class="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+	<h3 class="text-lg font-semibold mb-2">{{ t.translate('no_qualifications_found') }}</h3>
+	<p class="text-muted-foreground mb-4">{{ t.translate('no_qualifications_description') }}</p>
+</div>
+}
+
+<!-- Table -->
+@if (!loading() && filteredQualifications().length > 0) {
+<div class="rounded-md border">
+	<table hlmTable class="w-full">
+		<thead hlmTHead>
+			<tr hlmTRow>
+				<th hlmTh class="bg-gray-100">{{ t.translate('code') }}</th>
+				<th hlmTh class="bg-gray-100">{{ t.translate('name') }}</th>
+				<th hlmTh class="text-right bg-gray-100">{{ t.translate('actions') }}</th>
+			</tr>
+		</thead>
+		<tbody hlmTBody>
+			@for (qualification of paginatedQualifications(); track qualification.code) {
+			<tr hlmTr class="hover:bg-muted/50">
+				<td hlmTd>
+					<span class="font-mono text-sm">{{ qualification.code }}</span>
+				</td>
+				<td hlmTd>
+					<span class="font-medium">{{ qualification.name }}</span>
+				</td>
+				<td hlmTd class="text-right">
+					<div class="flex justify-end gap-1">
+						<!-- Edit Button -->
+						<hlm-dialog>
+							<button hlmDialogTrigger hlmBtn variant="ghost" size="icon"
+								(click)="openEditDialog(qualification)">
+								<ng-icon hlm name="lucideEdit" class="h-4 w-4" />
+							</button>
+							<hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[500px] w-[95vw]">
+								<hlm-dialog-header>
+									<h3 hlmDialogTitle>{{ t.translate('edit_qualification') }}</h3>
+									<p hlmDialogDescription>{{ t.translate('qualifications_update_desc') }}</p>
+								</hlm-dialog-header>
+
+								<div class="grid gap-4 py-4">
+									<!-- Code (readonly) -->
+									<div class="grid grid-cols-4 items-center gap-4">
+										<label class="text-right text-sm font-medium">{{ t.translate('code') }}</label>
+										<div class="col-span-3">
+											<input type="text"
+												class="flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm"
+												[value]="selectedQualification()?.code" disabled />
+										</div>
+									</div>
+
+									<!-- Name -->
+									<div class="grid grid-cols-4 items-center gap-4">
+										<label class="text-right text-sm font-medium">{{ t.translate('name') }}
+											*</label>
+										<div class="col-span-3">
+											<input type="text"
+												class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												[class.border-red-500]="isEditNameInvalid()" [ngModel]="editFormName()"
+												(ngModelChange)="editFormName.set($event)"
+												[placeholder]="t.translate('enter_qualification_name')" />
+											@if (isEditNameInvalid()) {
+											<span class="text-xs text-red-500 mt-1 block">{{
+												t.translate('field_required') }}</span>
+											}
+										</div>
+									</div>
+								</div>
+
+								@if (errorMessage()) {
+								<div
+									class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center gap-2">
+									<ng-icon hlm name="lucideAlertTriangle" class="h-4 w-4" />
+									{{ errorMessage() }}
+								</div>
+								}
+
+								<hlm-dialog-footer>
+									<button hlmBtn variant="outline" (click)="ctx.close()">{{ t.translate('cancel')
+										}}</button>
+									<button hlmBtn (click)="onUpdate(ctx)" [disabled]="formSubmitting()">
+										@if (formSubmitting()) {
+										<div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2">
+										</div>
+										}
+										{{ t.translate('save') }}
+									</button>
+								</hlm-dialog-footer>
+							</hlm-dialog-content>
+						</hlm-dialog>
+					</div>
+				</td>
+			</tr>
+			}
+		</tbody>
+	</table>
+</div>
+
+<!-- Pagination -->
+<div class="flex items-center justify-between mt-4">
+	<div class="flex items-center gap-2">
+		<span class="text-sm text-muted-foreground">
+			{{ t.translate('showing') }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of') }} {{
+			pageInfo().total }}
+		</span>
+		<brn-select [placeholder]="pageSize().toString()" [ngModel]="pageSize().toString()"
+			(ngModelChange)="onPageSizeChange($event)">
+			<hlm-select-trigger class="w-20">
+				<hlm-select-value />
+			</hlm-select-trigger>
+			<hlm-select-content>
+				@for (size of pageSizeOptions; track size) {
+				<hlm-option [value]="size.toString()">{{ size }}</hlm-option>
+				}
+			</hlm-select-content>
+		</brn-select>
+	</div>
+	<div class="flex items-center gap-2">
+		<button hlmBtn variant="outline" size="icon" (click)="prevPage()" [disabled]="currentPage() === 1">
+			<ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+		</button>
+		<span class="text-sm">{{ currentPage() }} / {{ totalPages() }}</span>
+		<button hlmBtn variant="outline" size="icon" (click)="nextPage()" [disabled]="currentPage() >= totalPages()">
+			<ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+		</button>
+	</div>
+</div>
+}

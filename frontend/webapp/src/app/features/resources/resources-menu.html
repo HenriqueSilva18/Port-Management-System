@@ -1,52 +1,801 @@
 @if (isRootRoute()) {
-<div class="card-menu-grid">
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>search</mat-icon>
-			<mat-card-title>{{ t.translate('resources_search') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('resources_search_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./search']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+<div class="resources-container p-6 max-w-7xl mx-auto">
+	<!-- Header Section -->
+	<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+		<div>
+			<h1 class="text-2xl font-bold">{{ t.translate('resources') }}</h1>
+			<p class="text-muted-foreground">{{ t.translate('resources_description') }}</p>
+		</div>
+		<div class="flex gap-2">
+			<button hlmBtn variant="outline" (click)="onBack()">
+				<ng-icon hlm name="lucideArrowLeft" class="mr-2 h-4 w-4" />
+				{{ t.translate('back') }}
+			</button>
+			<button hlmBtn variant="outline" (click)="loadResources()">
+				<ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4" />
+				{{ t.translate('refresh') }}
+			</button>
+			<!-- Create Dialog -->
+			<hlm-dialog>
+				<button hlmDialogTrigger hlmBtn variant="default" (click)="openCreateDialog()">
+					<ng-icon hlm name="lucidePlus" class="mr-2 h-4 w-4" />
+					{{ t.translate('create_resource') }}
+				</button>
+				<hlm-dialog-content *brnDialogContent="let ctx"
+					class="sm:max-w-[600px] w-[95vw] max-h-[90vh] overflow-y-auto">
+					<hlm-dialog-header>
+						<h3 hlmDialogTitle>{{ t.translate('create_resource') }}</h3>
+						<p hlmDialogDescription>{{ t.translate('resources_create_desc') }}</p>
+					</hlm-dialog-header>
 
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>add_circle_outline</mat-icon>
-			<mat-card-title>{{ t.translate('resources_create') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('resources_create_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./create']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+					<div class="grid gap-4 py-4">
+						<!-- Description -->
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('description') }} *</label>
+							<div class="col-span-3">
+								<input type="text"
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									[class.border-red-500]="isDescriptionInvalid()" [ngModel]="formDescription()"
+									(ngModelChange)="formDescription.set($event)"
+									(blur)="descriptionTouched.set(true)" />
+								@if (isDescriptionInvalid()) {
+								<span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+								}
+							</div>
+						</div>
 
-	<mat-card class="menu-card">
-		<mat-card-header>
-			<mat-icon mat-card-avatar>edit</mat-icon>
-			<mat-card-title>{{ t.translate('resources_update') }}</mat-card-title>
-		</mat-card-header>
-		<mat-card-content>
-			<p>{{ t.translate('resources_update_desc') }}</p>
-		</mat-card-content>
-		<mat-card-actions>
-			<a mat-stroked-button color="primary" [routerLink]="['./update']">
-				{{ t.translate('select_option') }}
-			</a>
-		</mat-card-actions>
-	</mat-card>
+						<!-- Type -->
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('type') }} *</label>
+							<div class="col-span-3">
+								<brn-select [placeholder]="t.translate('select_type')" [ngModel]="formType()"
+									(ngModelChange)="formType.set($event)"
+									(openedChange)="!$event && typeTouched.set(true)">
+									<hlm-select-trigger class="w-full" [class.border-red-500]="isTypeInvalid()">
+										<hlm-select-value />
+									</hlm-select-trigger>
+									<hlm-select-content>
+										@for (type of resourceTypes; track type) {
+										<hlm-option [value]="type">{{ getTranslatedType(type) }}</hlm-option>
+										}
+									</hlm-select-content>
+								</brn-select>
+								@if (isTypeInvalid()) {
+								<span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span>
+								}
+							</div>
+						</div>
+
+						<!-- Status -->
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('status') }}</label>
+							<div class="col-span-3">
+								<brn-select [placeholder]="t.translate('select_status')" [ngModel]="formStatus()"
+									(ngModelChange)="formStatus.set($event)">
+									<hlm-select-trigger class="w-full">
+										<hlm-select-value />
+									</hlm-select-trigger>
+									<hlm-select-content>
+										@for (status of statusOptions; track status) {
+										<hlm-option [value]="status">{{ getTranslatedStatus(status) }}</hlm-option>
+										}
+									</hlm-select-content>
+								</brn-select>
+							</div>
+						</div>
+
+						<!-- Assigned Area -->
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('assigned_area') }}</label>
+							<div class="col-span-3">
+								<brn-select [placeholder]="t.translate('select_dock')" [ngModel]="formAssignedArea()"
+									(ngModelChange)="formAssignedArea.set($event)">
+									<hlm-select-trigger class="w-full">
+										<hlm-select-value />
+									</hlm-select-trigger>
+									<hlm-select-content>
+										<hlm-option [value]="''">-</hlm-option>
+										@for (dock of availableDocks(); track dock.id) {
+										<hlm-option [value]="dock.id">{{ dock.name }} ({{ dock.id }})</hlm-option>
+										}
+									</hlm-select-content>
+								</brn-select>
+							</div>
+						</div>
+
+						<!-- Setup Time -->
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('setup_time_minutes')
+								}}</label>
+							<div class="col-span-3">
+								<input type="number"
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									[ngModel]="formSetupTimeMinutes()"
+									(ngModelChange)="formSetupTimeMinutes.set($event)" min="0" step="1" />
+							</div>
+						</div>
+
+						<!-- Containers Per Hour (Cranes only) -->
+						@if (isCraneType()) {
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('containers_per_hour')
+								}}</label>
+							<div class="col-span-3">
+								<input type="number"
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									[ngModel]="formContainersPerHour()"
+									(ngModelChange)="formContainersPerHour.set($event)" min="0" step="1" />
+							</div>
+						</div>
+						}
+
+						<!-- Containers Per Trip (Transport types only) -->
+						@if (isTransportType()) {
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('containers_per_trip')
+								}}</label>
+							<div class="col-span-3">
+								<input type="number"
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									[ngModel]="formContainersPerTrip()"
+									(ngModelChange)="formContainersPerTrip.set($event)" min="0" step="1" />
+							</div>
+						</div>
+						}
+
+						<!-- Avg Speed Per Hour (Transport types only) -->
+						@if (isTransportType()) {
+						<div class="grid grid-cols-4 items-center gap-4">
+							<label class="text-right text-sm font-medium">{{ t.translate('avg_speed_per_hour')
+								}}</label>
+							<div class="col-span-3">
+								<input type="number"
+									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									[ngModel]="formAvgSpeedPerHour()" (ngModelChange)="formAvgSpeedPerHour.set($event)"
+									min="0" step="0.1" />
+							</div>
+						</div>
+						}
+
+						<!-- Qualifications -->
+						<div class="grid grid-cols-4 items-start gap-4">
+							<label class="text-right text-sm font-medium pt-2">{{ t.translate('required_qualifications')
+								}}</label>
+							<div class="col-span-3 space-y-2">
+								<div class="flex gap-2">
+									<brn-select [placeholder]="t.translate('select_qualification')"
+										[ngModel]="qualificationInput()"
+										(ngModelChange)="qualificationInput.set($event)">
+										<hlm-select-trigger class="flex-1">
+											<hlm-select-value />
+										</hlm-select-trigger>
+										<hlm-select-content>
+											@for (qual of availableQualifications(); track qual.code) {
+											<hlm-option [value]="qual.code">{{ qual.name }} ({{ qual.code
+												}})</hlm-option>
+											}
+										</hlm-select-content>
+									</brn-select>
+									<button hlmBtn variant="outline" type="button" (click)="addQualification()">
+										<ng-icon hlm name="lucidePlus" class="h-4 w-4" />
+									</button>
+								</div>
+								@if (formQualifications().length > 0) {
+								<div class="flex flex-wrap gap-2">
+									@for (qual of formQualifications(); track qual; let i = $index) {
+									<span
+										class="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-sm">
+										{{ getQualificationName(qual) }}
+										<button type="button" (click)="removeQualification(i)"
+											class="text-primary/60 hover:text-primary">
+											<ng-icon hlm name="lucideX" class="h-3 w-3" />
+										</button>
+									</span>
+									}
+								</div>
+								}
+							</div>
+						</div>
+
+						<!-- Operational Windows -->
+						<div class="grid grid-cols-4 items-start gap-4">
+							<label class="text-right text-sm font-medium pt-2">{{ t.translate('operational_windows')
+								}}</label>
+							<div class="col-span-3 space-y-2">
+								<button hlmBtn variant="outline" type="button" (click)="addOperationalWindow()">
+									<ng-icon hlm name="lucidePlus" class="mr-2 h-4 w-4" />
+									{{ t.translate('add_qualification') }}
+								</button>
+								@for (window of formOperationalWindows(); track $index; let i = $index) {
+								<div class="flex gap-2 items-center">
+									<brn-select [placeholder]="t.translate('select_option')" [ngModel]="window.day"
+										(ngModelChange)="updateOperationalWindow(i, 'day', $event)">
+										<hlm-select-trigger class="w-32">
+											<hlm-select-value />
+										</hlm-select-trigger>
+										<hlm-select-content>
+											@for (day of weekDays; track day) {
+											<hlm-option [value]="day">{{ getTranslatedDay(day) }}</hlm-option>
+											}
+										</hlm-select-content>
+									</brn-select>
+									<input type="time"
+										class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+										[ngModel]="window.startTime"
+										(ngModelChange)="updateOperationalWindow(i, 'startTime', $event)" />
+									<span>-</span>
+									<input type="time"
+										class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+										[ngModel]="window.endTime"
+										(ngModelChange)="updateOperationalWindow(i, 'endTime', $event)" />
+									<button hlmBtn variant="ghost" size="icon" type="button"
+										(click)="removeOperationalWindow(i)">
+										<ng-icon hlm name="lucideX" class="h-4 w-4 text-red-500" />
+									</button>
+								</div>
+								}
+							</div>
+						</div>
+					</div>
+
+					<hlm-dialog-footer>
+						<button hlmBtn variant="outline" (click)="ctx.close()">{{ t.translate('cancel') }}</button>
+						<button hlmBtn variant="default" (click)="onCreate(ctx)" [disabled]="formSubmitting()">
+							@if (formSubmitting()) {
+							<span class="animate-spin mr-2">⏳</span>
+							}
+							{{ t.translate('create') }}
+						</button>
+					</hlm-dialog-footer>
+				</hlm-dialog-content>
+			</hlm-dialog>
+		</div>
+	</div>
+
+	<!-- Success/Error Messages -->
+	@if (successMessage()) {
+	<div class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-md">
+		{{ successMessage() }}
+	</div>
+	}
+	@if (errorMessage()) {
+	<div class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-md flex items-center gap-2">
+		<ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5" />
+		{{ errorMessage() }}
+	</div>
+	}
+
+	<!-- Filters Section -->
+	<div class="mb-4 p-4 bg-muted/50 rounded-lg">
+		<div class="flex flex-wrap gap-4 items-end">
+			<div class="flex-1 min-w-[200px]">
+				<label class="text-sm font-medium mb-1 block">{{ t.translate('filter_by_code') }}</label>
+				<input type="text"
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+					[ngModel]="filterCode()" (ngModelChange)="filterCode.set($event); currentPage.set(1)"
+					[placeholder]="t.translate('search_by_code')" />
+			</div>
+			<div class="flex-1 min-w-[200px]">
+				<label class="text-sm font-medium mb-1 block">{{ t.translate('filter_by_description') }}</label>
+				<input type="text"
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+					[ngModel]="filterDescription()" (ngModelChange)="filterDescription.set($event); currentPage.set(1)"
+					[placeholder]="t.translate('search_description')" />
+			</div>
+			<button hlmBtn variant="outline" (click)="clearFilters()">
+				{{ t.translate('clear_filters') }}
+			</button>
+		</div>
+	</div>
+
+	<!-- Loading State -->
+	@if (loading()) {
+	<div class="flex justify-center items-center py-12">
+		<div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+	</div>
+	}
+
+	<!-- Empty State -->
+	@if (!loading() && filteredResources().length === 0) {
+	<div class="text-center py-12 px-4">
+		<ng-icon hlm name="lucideTruck" class="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+		<h3 class="text-lg font-semibold mb-2">{{ t.translate('no_resources_found') }}</h3>
+		<p class="text-muted-foreground mb-4">{{ t.translate('no_resources_description') }}</p>
+	</div>
+	}
+
+	<!-- Table -->
+	@if (!loading() && filteredResources().length > 0) {
+	<div class="rounded-md border">
+		<table hlmTable class="w-full">
+			<thead hlmTHead>
+				<tr hlmTRow>
+					<th hlmTh class="bg-gray-100">{{ t.translate('code') }}</th>
+					<th hlmTh class="bg-gray-100">{{ t.translate('description') }}</th>
+					<th hlmTh class="bg-gray-100">{{ t.translate('type') }}</th>
+					<th hlmTh class="bg-gray-100">{{ t.translate('status') }}</th>
+					<th hlmTh class="bg-gray-100">{{ t.translate('assigned_area') }}</th>
+					<th hlmTh class="text-right bg-gray-100">{{ t.translate('actions') }}</th>
+				</tr>
+			</thead>
+			<tbody hlmTBody>
+				@for (resource of paginatedResources(); track resource.code) {
+				<tr hlmTr class="hover:bg-muted/50">
+					<td hlmTd>
+						<span class="font-mono text-sm">{{ resource.code }}</span>
+					</td>
+					<td hlmTd>
+						<span class="font-medium">{{ resource.description }}</span>
+					</td>
+					<td hlmTd>
+						<span class="text-sm">{{ getTranslatedType(resource.type) }}</span>
+					</td>
+					<td hlmTd>
+						<span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
+							[style.background-color]="getStatusColor(resource.status) + '20'"
+							[style.color]="getStatusColor(resource.status)">
+							{{ getTranslatedStatus(resource.status) }}
+						</span>
+					</td>
+					<td hlmTd>
+						<span class="text-sm">{{ resource.assignedArea || '-' }}</span>
+					</td>
+					<td hlmTd class="text-right">
+						<div class="flex justify-end gap-1">
+							<!-- View Details Button -->
+							<hlm-dialog>
+								<button hlmDialogTrigger hlmBtn variant="ghost" size="icon"
+									[attr.title]="t.translate('view_details')">
+									<ng-icon hlm name="lucideEye" class="h-4 w-4" />
+								</button>
+								<hlm-dialog-content *brnDialogContent="let ctx"
+									class="sm:max-w-[700px] w-[95vw] max-h-[90vh] overflow-y-auto">
+									<hlm-dialog-header>
+										<h3 hlmDialogTitle class="flex items-center gap-2">
+											<ng-icon hlm [name]="getResourceIcon(resource.type)" class="h-5 w-5" />
+											{{ resource.description }}
+										</h3>
+										<p hlmDialogDescription>{{ t.translate('resource_details_desc') }}</p>
+									</hlm-dialog-header>
+
+									<div class="py-4 space-y-6">
+										<!-- Basic Info Card -->
+										<div class="bg-muted/30 rounded-lg p-4 border">
+											<h4
+												class="font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wide">
+												{{ t.translate('basic_information') }}
+											</h4>
+											<div class="grid grid-cols-2 gap-4">
+												<div>
+													<span class="text-xs text-muted-foreground block">{{
+														t.translate('code') }}</span>
+													<span class="font-mono font-medium">{{ resource.code }}</span>
+												</div>
+												<div>
+													<span class="text-xs text-muted-foreground block">{{
+														t.translate('type') }}</span>
+													<span class="font-medium">{{ getTranslatedType(resource.type)
+														}}</span>
+												</div>
+												<div>
+													<span class="text-xs text-muted-foreground block">{{
+														t.translate('status') }}</span>
+													<span
+														class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
+														[style.background-color]="getStatusColor(resource.status) + '20'"
+														[style.color]="getStatusColor(resource.status)">
+														{{ getTranslatedStatus(resource.status) }}
+													</span>
+												</div>
+												<div>
+													<span class="text-xs text-muted-foreground block">{{
+														t.translate('assigned_area') }}</span>
+													<span class="font-medium">{{ resource.assignedArea || '-' }}</span>
+												</div>
+											</div>
+										</div>
+
+										<!-- Performance Metrics Card -->
+										<div class="bg-muted/30 rounded-lg p-4 border">
+											<h4
+												class="font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wide">
+												{{ t.translate('performance_metrics') }}
+											</h4>
+											<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+												<div class="bg-background rounded-lg p-3 text-center border">
+													<span class="text-2xl font-bold text-primary block">{{
+														resource.containersPerHour || '-' }}</span>
+													<span class="text-xs text-muted-foreground">{{
+														t.translate('containers_per_hour') }}</span>
+												</div>
+												<div class="bg-background rounded-lg p-3 text-center border">
+													<span class="text-2xl font-bold text-primary block">{{
+														resource.containersPerTrip || '-' }}</span>
+													<span class="text-xs text-muted-foreground">{{
+														t.translate('containers_per_trip') }}</span>
+												</div>
+												<div class="bg-background rounded-lg p-3 text-center border">
+													<span class="text-2xl font-bold text-primary block">{{
+														resource.avgSpeedPerHour || '-' }}</span>
+													<span class="text-xs text-muted-foreground">{{
+														t.translate('avg_speed_per_hour') }}</span>
+												</div>
+												<div class="bg-background rounded-lg p-3 text-center border">
+													<span class="text-2xl font-bold text-primary block">{{
+														resource.setupTimeMinutes || 0 }}</span>
+													<span class="text-xs text-muted-foreground">{{
+														t.translate('setup_time_minutes') }}</span>
+												</div>
+											</div>
+										</div>
+
+										<!-- Required Qualifications Card -->
+										<div class="bg-muted/30 rounded-lg p-4 border">
+											<h4
+												class="font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wide">
+												{{ t.translate('required_qualifications') }}
+											</h4>
+											@if (resource.requiredQualifications &&
+											resource.requiredQualifications.length > 0) {
+											<div class="flex flex-wrap gap-2">
+												@for (qual of resource.requiredQualifications; track
+												qual.qualificationCode) {
+												<span
+													class="inline-flex items-center gap-1 px-3 py-1.5 bg-primary/10 text-primary rounded-full text-sm font-medium">
+													{{ qual.qualificationName }}
+													<span class="bg-primary/20 px-1.5 py-0.5 rounded text-xs">×{{
+														qual.requiredCount }}</span>
+												</span>
+												}
+											</div>
+											} @else {
+											<p class="text-muted-foreground text-sm italic">{{
+												t.translate('no_qualifications_required') }}</p>
+											}
+										</div>
+
+										<!-- Operational Windows Card -->
+										<div class="bg-muted/30 rounded-lg p-4 border">
+											<h4
+												class="font-semibold text-sm text-muted-foreground mb-3 uppercase tracking-wide">
+												{{ t.translate('operational_windows') }}
+											</h4>
+											@if (resource.operationalWindows && resource.operationalWindows.length > 0)
+											{
+											<div class="space-y-2">
+												@for (window of resource.operationalWindows; track $index) {
+												<div
+													class="flex items-center gap-3 bg-background rounded-lg p-3 border">
+													<span class="font-medium min-w-[100px]">{{
+														getTranslatedDay(window.day) }}</span>
+													<span class="text-muted-foreground">•</span>
+													<span class="font-mono text-sm">{{ window.startTime }} - {{
+														window.endTime }}</span>
+												</div>
+												}
+											</div>
+											} @else {
+											<p class="text-muted-foreground text-sm italic">{{
+												t.translate('no_operational_windows') }}</p>
+											}
+										</div>
+									</div>
+
+									<hlm-dialog-footer>
+										<button hlmBtn variant="outline" (click)="ctx.close()">{{ t.translate('close')
+											}}</button>
+									</hlm-dialog-footer>
+								</hlm-dialog-content>
+							</hlm-dialog>
+
+							<!-- Edit Button -->
+							<hlm-dialog>
+								<button hlmDialogTrigger hlmBtn variant="ghost" size="icon"
+									(click)="openEditDialog(resource)">
+									<ng-icon hlm name="lucideEdit" class="h-4 w-4" />
+								</button>
+								<hlm-dialog-content *brnDialogContent="let ctx"
+									class="sm:max-w-[600px] w-[95vw] max-h-[90vh] overflow-y-auto">
+									<hlm-dialog-header>
+										<h3 hlmDialogTitle>{{ t.translate('edit_resource') }}</h3>
+										<p hlmDialogDescription>{{ t.translate('resources_update_desc') }}</p>
+									</hlm-dialog-header>
+
+									<div class="grid gap-4 py-4">
+										<!-- Code (readonly) -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{ t.translate('code')
+												}}</label>
+											<input type="text"
+												class="col-span-3 flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm"
+												[value]="selectedResource()?.code" disabled />
+										</div>
+
+										<!-- Description -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{ t.translate('description')
+												}} *</label>
+											<div class="col-span-3">
+												<input type="text"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+													[class.border-red-500]="isDescriptionInvalid()"
+													[ngModel]="formDescription()"
+													(ngModelChange)="formDescription.set($event)"
+													(blur)="descriptionTouched.set(true)" />
+												@if (isDescriptionInvalid()) {
+												<span class="text-xs text-red-500 mt-1 block">{{
+													t.translate('field_required') }}</span>
+												}
+											</div>
+										</div>
+
+										<!-- Type -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{ t.translate('type') }}
+												*</label>
+											<div class="col-span-3">
+												<brn-select [placeholder]="t.translate('select_type')"
+													[ngModel]="formType()" (ngModelChange)="formType.set($event)">
+													<hlm-select-trigger class="w-full">
+														<hlm-select-value />
+													</hlm-select-trigger>
+													<hlm-select-content>
+														@for (type of resourceTypes; track type) {
+														<hlm-option [value]="type">{{ getTranslatedType(type)
+															}}</hlm-option>
+														}
+													</hlm-select-content>
+												</brn-select>
+											</div>
+										</div>
+
+										<!-- Status -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{ t.translate('status')
+												}}</label>
+											<div class="col-span-3">
+												<brn-select [placeholder]="t.translate('select_status')"
+													[ngModel]="formStatus()" (ngModelChange)="formStatus.set($event)">
+													<hlm-select-trigger class="w-full">
+														<hlm-select-value />
+													</hlm-select-trigger>
+													<hlm-select-content>
+														@for (status of statusOptions; track status) {
+														<hlm-option [value]="status">{{ getTranslatedStatus(status)
+															}}</hlm-option>
+														}
+													</hlm-select-content>
+												</brn-select>
+											</div>
+										</div>
+
+										<!-- Assigned Area -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('assigned_area') }}</label>
+											<div class="col-span-3">
+												<brn-select [placeholder]="t.translate('select_dock')"
+													[ngModel]="formAssignedArea()"
+													(ngModelChange)="formAssignedArea.set($event)">
+													<hlm-select-trigger class="w-full">
+														<hlm-select-value />
+													</hlm-select-trigger>
+													<hlm-select-content>
+														<hlm-option [value]="''">-</hlm-option>
+														@for (dock of availableDocks(); track dock.id) {
+														<hlm-option [value]="dock.id">{{ dock.name }} ({{ dock.id
+															}})</hlm-option>
+														}
+													</hlm-select-content>
+												</brn-select>
+											</div>
+										</div>
+
+										<!-- Setup Time -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('setup_time_minutes') }}</label>
+											<div class="col-span-3">
+												<input type="number"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+													[ngModel]="formSetupTimeMinutes()"
+													(ngModelChange)="formSetupTimeMinutes.set($event)" min="0"
+													step="1" />
+											</div>
+										</div>
+
+										<!-- Containers Per Hour (Cranes only) -->
+										@if (isCraneType()) {
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('containers_per_hour') }}</label>
+											<div class="col-span-3">
+												<input type="number"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+													[ngModel]="formContainersPerHour()"
+													(ngModelChange)="formContainersPerHour.set($event)" min="0" />
+											</div>
+										</div>
+										}
+										<!-- Containers Per Trip (Transport types only) -->
+										@if (isTransportType()) {
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('containers_per_trip') }}</label>
+											<div class="col-span-3">
+												<input type="number"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+													[ngModel]="formContainersPerTrip()"
+													(ngModelChange)="formContainersPerTrip.set($event)" min="0" />
+											</div>
+										</div>
+										}
+										<!-- Avg Speed Per Hour (Transport types only) -->
+										@if (isTransportType()) {
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('avg_speed_per_hour') }}</label>
+											<div class="col-span-3">
+												<input type="number"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+													[ngModel]="formAvgSpeedPerHour()"
+													(ngModelChange)="formAvgSpeedPerHour.set($event)" min="0" />
+											</div>
+										</div>
+										}
+
+										<!-- Status Change Reason -->
+										<div class="grid grid-cols-4 items-center gap-4">
+											<label class="text-right text-sm font-medium">{{
+												t.translate('reason_for_change') }}</label>
+											<div class="col-span-3">
+												<input type="text"
+													class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+													[ngModel]="formStatusChangeReason()"
+													(ngModelChange)="formStatusChangeReason.set($event)"
+													[placeholder]="t.translate('reason_placeholder')" />
+											</div>
+										</div>
+
+										<!-- Qualifications -->
+										<div class="grid grid-cols-4 items-start gap-4">
+											<label class="text-right text-sm font-medium pt-2">{{
+												t.translate('required_qualifications') }}</label>
+											<div class="col-span-3 space-y-2">
+												<div class="flex gap-2">
+													<brn-select [placeholder]="t.translate('select_qualification')"
+														[ngModel]="qualificationInput()"
+														(ngModelChange)="qualificationInput.set($event)">
+														<hlm-select-trigger class="flex-1">
+															<hlm-select-value />
+														</hlm-select-trigger>
+														<hlm-select-content>
+															@for (qual of availableQualifications(); track qual.code) {
+															<hlm-option [value]="qual.code">{{ qual.name }} ({{
+																qual.code }})</hlm-option>
+															}
+														</hlm-select-content>
+													</brn-select>
+													<button hlmBtn variant="outline" type="button"
+														(click)="addQualification()">
+														<ng-icon hlm name="lucidePlus" class="h-4 w-4" />
+													</button>
+												</div>
+												@if (formQualifications().length > 0) {
+												<div class="flex flex-wrap gap-2">
+													@for (qual of formQualifications(); track qual; let i = $index) {
+													<span
+														class="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-sm">
+														{{ getQualificationName(qual) }}
+														<button type="button" (click)="removeQualification(i)"
+															class="text-primary/60 hover:text-primary">
+															<ng-icon hlm name="lucideX" class="h-3 w-3" />
+														</button>
+													</span>
+													}
+												</div>
+												}
+											</div>
+										</div>
+
+										<!-- Operational Windows -->
+										<div class="grid grid-cols-4 items-start gap-4">
+											<label class="text-right text-sm font-medium pt-2">{{
+												t.translate('operational_windows') }}</label>
+											<div class="col-span-3 space-y-2">
+												<button hlmBtn variant="outline" type="button"
+													(click)="addOperationalWindow()">
+													<ng-icon hlm name="lucidePlus" class="mr-2 h-4 w-4" />
+													{{ t.translate('add_qualification') }}
+												</button>
+												@for (window of formOperationalWindows(); track $index; let i = $index)
+												{
+												<div class="flex gap-2 items-center">
+													<brn-select [placeholder]="t.translate('select_option')"
+														[ngModel]="window.day"
+														(ngModelChange)="updateOperationalWindow(i, 'day', $event)">
+														<hlm-select-trigger class="w-32">
+															<hlm-select-value />
+														</hlm-select-trigger>
+														<hlm-select-content>
+															@for (day of weekDays; track day) {
+															<hlm-option [value]="day">{{ getTranslatedDay(day)
+																}}</hlm-option>
+															}
+														</hlm-select-content>
+													</brn-select>
+													<input type="time"
+														class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+														[ngModel]="window.startTime"
+														(ngModelChange)="updateOperationalWindow(i, 'startTime', $event)" />
+													<span>-</span>
+													<input type="time"
+														class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+														[ngModel]="window.endTime"
+														(ngModelChange)="updateOperationalWindow(i, 'endTime', $event)" />
+													<button hlmBtn variant="ghost" size="icon" type="button"
+														(click)="removeOperationalWindow(i)">
+														<ng-icon hlm name="lucideX" class="h-4 w-4 text-red-500" />
+													</button>
+												</div>
+												}
+											</div>
+										</div>
+									</div>
+
+									<hlm-dialog-footer>
+										<button hlmBtn variant="outline" (click)="ctx.close()">{{ t.translate('cancel')
+											}}</button>
+										<button hlmBtn variant="default" (click)="onUpdate(ctx)"
+											[disabled]="formSubmitting()">
+											@if (formSubmitting()) {
+											<span class="animate-spin mr-2">⏳</span>
+											}
+											{{ t.translate('update') }}
+										</button>
+									</hlm-dialog-footer>
+								</hlm-dialog-content>
+							</hlm-dialog>
+						</div>
+					</td>
+				</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+
+	<!-- Pagination -->
+	<div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-4">
+		<div class="flex items-center gap-2 text-sm text-muted-foreground">
+			<span>{{ t.translate('rows_per_page') }}:</span>
+			<brn-select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)">
+				<hlm-select-trigger class="w-20">
+					<hlm-select-value />
+				</hlm-select-trigger>
+				<hlm-select-content>
+					@for (size of pageSizeOptions; track size) {
+					<hlm-option [value]="size">{{ size }}</hlm-option>
+					}
+				</hlm-select-content>
+			</brn-select>
+			<span class="ml-4">
+				{{ t.translate('showing') }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of') }} {{
+				pageInfo().total }}
+			</span>
+		</div>
+		<div class="flex items-center gap-2">
+			<button hlmBtn variant="outline" size="icon" (click)="prevPage()" [disabled]="currentPage() === 1">
+				<ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+			</button>
+			<span class="text-sm">{{ currentPage() }} / {{ totalPages() || 1 }}</span>
+			<button hlmBtn variant="outline" size="icon" (click)="nextPage()"
+				[disabled]="currentPage() >= totalPages()">
+				<ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+			</button>
+		</div>
+	</div>
+	}
 </div>
 }
 
 <router-outlet></router-outlet>
-
-
