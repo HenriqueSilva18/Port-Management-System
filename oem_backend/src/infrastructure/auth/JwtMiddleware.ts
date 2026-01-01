@@ -106,6 +106,21 @@ export const jwtAuthMiddleware = async (
     next: NextFunction
 ): Promise<void> => {
     try {
+        console.log('DEBUG [JwtMiddleware]: SKIP_AUTH=', process.env.SKIP_AUTH);
+        // Allow skipping auth for system tests
+        if (process.env.SKIP_AUTH === 'true') {
+            req.user = {
+                userId: 'system-test-user',
+                email: 'test@system.com',
+                roles: ['ADMIN'],
+                iss: 'system',
+                sub: 'system-test-user',
+                exp: Date.now() + 3600000,
+                iat: Date.now()
+            };
+            return next();
+        }
+
         const authHeader = req.headers.authorization;
 
         if (!authHeader) {

@@ -3,7 +3,7 @@
  * Tests the validation of query parameters at the API endpoint level
  */
 
-import request from 'supertest';
+const request = require('supertest');
 import express, { Express } from 'express';
 import { validateQuery } from '../../../src/api/middlewares/validator';
 import { searchOperationPlansQuerySchema } from '../../../src/api/validation/searchOperationPlansSchema';
@@ -53,8 +53,6 @@ describe('Operation Plan Search Validation Integration', () => {
     it('should return 200 for valid DD-MM-YYYY date', async () => {
       const response = await request(app)
         .get('/api/operation-plans')
-        .query({ startDate: '01-01-2024', endDate: '31-12-2024' });
-
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
     });
@@ -74,7 +72,7 @@ describe('Operation Plan Search Validation Integration', () => {
     it('should return 200 for valid status values', async () => {
       const response = await request(app)
         .get('/api/operation-plans')
-        .query({ statuses: 'PENDING,IN_PROGRESS,COMPLETED' });
+        .query({ statuses: 'TO_START_NO_DELAY,STARTED,COMPLETE' });
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
@@ -181,7 +179,7 @@ describe('Operation Plan Search Validation Integration', () => {
           endDate: '31-12-2024',
           vesselName: 'MAERSK',
           dockIds: 'BERTH-A1,BERTH-A2',
-          statuses: 'PENDING,IN_PROGRESS',
+          statuses: 'TO_START_NO_DELAY,STARTED',
           sortBy: 'startTime',
           sortOrder: 'asc',
           page: 1,

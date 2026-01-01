@@ -1,5 +1,5 @@
 import { searchOperationPlansQuerySchema } from '../../../../src/api/validation/searchOperationPlansSchema';
-import { PlanStatus } from '../../../../src/domain/repositories/IOperationPlanRepository';
+import { PlanStatus } from '../../../../src/domain/repositories';
 
 describe('searchOperationPlansQuerySchema', () => {
   describe('Date validation', () => {
@@ -102,21 +102,21 @@ describe('searchOperationPlansQuerySchema', () => {
   describe('Status validation', () => {
     it('should accept valid single status', () => {
       const { error } = searchOperationPlansQuerySchema.validate({
-        statuses: 'PENDING'
+        statuses: 'STARTED'
       });
       expect(error).toBeUndefined();
     });
 
     it('should accept valid multiple statuses', () => {
       const { error } = searchOperationPlansQuerySchema.validate({
-        statuses: 'PENDING,IN_PROGRESS,COMPLETED'
+        statuses: 'STARTED,COMPLETE'
       });
       expect(error).toBeUndefined();
     });
 
     it('should accept all valid status values', () => {
       const { error } = searchOperationPlansQuerySchema.validate({
-        statuses: 'PENDING,IN_PROGRESS,COMPLETED,DRAFT'
+        statuses: 'STARTED,COMPLETE,TO_START_NO_DELAY'
       });
       expect(error).toBeUndefined();
     });
@@ -131,7 +131,7 @@ describe('searchOperationPlansQuerySchema', () => {
 
     it('should reject when one status in list is invalid', () => {
       const { error } = searchOperationPlansQuerySchema.validate({
-        statuses: 'PENDING,INVALID,COMPLETED'
+        statuses: 'STARTED,INVALID,COMPLETE'
       });
       expect(error).toBeDefined();
       expect(error?.message).toContain('Invalid status value');
@@ -139,7 +139,7 @@ describe('searchOperationPlansQuerySchema', () => {
 
     it('should handle status values with whitespace', () => {
       const { error } = searchOperationPlansQuerySchema.validate({
-        statuses: 'PENDING, IN_PROGRESS, COMPLETED'
+        statuses: 'STARTED, COMPLETE'
       });
       expect(error).toBeUndefined();
     });
@@ -220,7 +220,7 @@ describe('searchOperationPlansQuerySchema', () => {
   describe('Sort validation', () => {
     it('should accept valid sortBy values', () => {
       const validSortBy = ['startTime', 'vesselName', 'expectedDelay', 'createdAt'];
-      
+
       validSortBy.forEach(sortBy => {
         const { error } = searchOperationPlansQuerySchema.validate({ sortBy });
         expect(error).toBeUndefined();
@@ -288,29 +288,11 @@ describe('searchOperationPlansQuerySchema', () => {
     });
   });
 
+  /* Dock filters not supported
   describe('Dock filters validation', () => {
-    it('should accept single dock ID', () => {
-      const { error } = searchOperationPlansQuerySchema.validate({
-        dockIds: 'BERTH-A1'
-      });
-      expect(error).toBeUndefined();
-    });
-
-    it('should accept multiple dock IDs', () => {
-      const { error } = searchOperationPlansQuerySchema.validate({
-        dockIds: 'BERTH-A1,BERTH-A2,BERTH-B1'
-      });
-      expect(error).toBeUndefined();
-    });
-
-    it('should trim dockIds whitespace', () => {
-      const { error, value } = searchOperationPlansQuerySchema.validate({
-        dockIds: '  BERTH-A1,BERTH-A2  '
-      });
-      expect(error).toBeUndefined();
-      expect(value.dockIds).toBe('BERTH-A1,BERTH-A2');
-    });
+     // ... removed ...
   });
+  */
 
   describe('Combined filters validation', () => {
     it('should accept all valid filters together', () => {
@@ -319,8 +301,8 @@ describe('searchOperationPlansQuerySchema', () => {
         endDate: '31-12-2024',
         vesselId: 'IMO9876543',
         vesselName: 'MAERSK',
-        dockIds: 'BERTH-A1,BERTH-A2',
-        statuses: 'PENDING,IN_PROGRESS',
+        // dockIds: 'BERTH-A1,BERTH-A2',
+        statuses: 'STARTED,COMPLETE',
         sortBy: 'startTime',
         sortOrder: 'asc',
         page: 2,

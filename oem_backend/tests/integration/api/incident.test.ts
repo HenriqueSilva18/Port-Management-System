@@ -12,7 +12,7 @@
  * - When resolved (end time set), duration must be computed automatically
  */
 
-import request from 'supertest';
+const request = require('supertest');
 import express, { Express, Request, Response, NextFunction } from 'express';
 import { Incident, IncidentStatus, VveAssociationType } from '../../../src/domain/entities/Incident';
 import { IncidentId } from '../../../src/domain/value-objects/IncidentId';

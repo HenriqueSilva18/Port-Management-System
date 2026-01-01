@@ -11,7 +11,14 @@
  * - Once created, the VVE must be marked as "In Progress"
  */
 
-import request from 'supertest';
+const request = require('supertest');
+
+// Mock uuid to prevent ESM issues with jest
+jest.mock('uuid', () => ({
+  v4: () => '00000000-0000-0000-0000-000000000000',
+  validate: () => true
+}));
+
 import express, { Express, Request, Response, NextFunction } from 'express';
 import { VesselVisitExecution, ExecutionStatus } from '../../../src/domain/entities/VesselVisitExecution';
 import { VesselVisitExecutionId } from '../../../src/domain/value-objects/VesselVisitExecutionId';
@@ -112,7 +119,14 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
     // Error handler
     app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-      const status = err.statusCode || err.status || 500;
+      let status = err.statusCode || err.status || 500;
+
+      if (err.name === 'NotFoundError') {
+        status = 404;
+      } else if (err.name === 'BusinessRuleError' || err.name === 'ValidationError') {
+        status = 400;
+      }
+
       res.status(status).json({
         error: err.name || 'Error',
         message: err.message
@@ -202,7 +216,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
       // Assert
       expect(response.status).toBe(201);
       expect(response.body.vesselId).toBe('IMO9319466');
-      expect(response.body.actualArrival).toBe('2025-12-30T08:30:00Z');
+      expect(response.body.actualArrival).toBe('2025-12-30T08:30:00.000Z');
       expect(response.body.author).toBe('test-user@example.com');
     });
 
@@ -392,7 +406,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
       // Assert
       expect(response.status).toBe(200);
-      expect(response.body.actualArrival).toBe('2025-12-30T12:00:00Z');
+      expect(response.body.actualArrival).toBe('2025-12-30T12:00:00.000Z');
     });
   });
 
@@ -423,7 +437,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
       // Assert
       expect(response.status).toBe(200);
-      expect(response.body.actualDeparture).toBe('2025-12-30T18:00:00Z');
+      expect(response.body.actualDeparture).toBe('2025-12-30T18:00:00.000Z');
       expect(response.body.status).toBe('COMPLETED');
     });
   });

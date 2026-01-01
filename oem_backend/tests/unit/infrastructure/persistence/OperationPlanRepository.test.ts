@@ -1,5 +1,5 @@
 import { OperationPlanRepository } from '@infrastructure/persistence/mongoose/repositories/OperationPlanRepository';
-import { EnhancedPlanFilters, PlanStatus } from '@domain/repositories/IOperationPlanRepository';
+import { EnhancedPlanFilters, PlanStatus } from '../../../../src/domain/repositories';
 
 /**
  * Unit tests for OperationPlanRepository
@@ -29,8 +29,8 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
 
       const query = buildQuery(filters);
 
-      expect(query.targetDate).toBeDefined();
-      expect(query.targetDate.$gte).toEqual(startDate);
+      expect(query['metadata.creationDate']).toBeDefined();
+      expect(query['metadata.creationDate'].$gte).toEqual(startDate);
     });
 
     it('should build query with targetDateEnd', () => {
@@ -41,8 +41,8 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
 
       const query = buildQuery(filters);
 
-      expect(query.targetDate).toBeDefined();
-      expect(query.targetDate.$lte).toEqual(endDate);
+      expect(query['metadata.creationDate']).toBeDefined();
+      expect(query['metadata.creationDate'].$lte).toEqual(endDate);
     });
 
     it('should build query with both targetDateStart and targetDateEnd', () => {
@@ -55,22 +55,22 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
 
       const query = buildQuery(filters);
 
-      expect(query.targetDate).toBeDefined();
-      expect(query.targetDate.$gte).toEqual(startDate);
-      expect(query.targetDate.$lte).toEqual(endDate);
+      expect(query['metadata.creationDate']).toBeDefined();
+      expect(query['metadata.creationDate'].$gte).toEqual(startDate);
+      expect(query['metadata.creationDate'].$lte).toEqual(endDate);
     });
   });
 
   describe('Vessel filtering', () => {
     it('should build query with exact vessel ID', () => {
-      const vesselId = 'IMO9876543';
+      const vesselIMO = 'IMO9876543';
       const filters: EnhancedPlanFilters = {
-        vesselId
+        vesselIMO
       };
 
       const query = buildQuery(filters);
 
-      expect(query['vvnSummaries.vesselId']).toEqual(vesselId);
+      expect(query['vesselInfo.imo']).toEqual(vesselIMO);
     });
 
     it('should build query with partial vessel name (case-insensitive)', () => {
@@ -81,85 +81,55 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
 
       const query = buildQuery(filters);
 
-      expect(query['vvnSummaries.vesselName']).toBeDefined();
-      expect(query['vvnSummaries.vesselName'].$regex).toEqual(vesselName);
-      expect(query['vvnSummaries.vesselName'].$options).toEqual('i');
+      expect(query['vesselInfo.name']).toBeDefined();
+      expect(query['vesselInfo.name'].$regex).toEqual(vesselName);
+      expect(query['vesselInfo.name'].$options).toEqual('i');
     });
 
     it('should build query with both vessel ID and vessel name', () => {
-      const vesselId = 'IMO9876543';
+      const vesselIMO = 'IMO9876543';
       const vesselName = 'MAERSK';
       const filters: EnhancedPlanFilters = {
-        vesselId,
+        vesselIMO,
         vesselName
       };
 
       const query = buildQuery(filters);
 
-      expect(query['vvnSummaries.vesselId']).toEqual(vesselId);
-      expect(query['vvnSummaries.vesselName'].$regex).toEqual(vesselName);
+      expect(query['vesselInfo.imo']).toEqual(vesselIMO);
+      expect(query['vesselInfo.name'].$regex).toEqual(vesselName);
     });
   });
 
+  /* Dock filtering not supported
   describe('Dock filtering', () => {
-    it('should build query with single dock ID', () => {
-      const dockIds = ['BERTH-A1'];
-      const filters: EnhancedPlanFilters = {
-        dockIds
-      };
-
-      const query = buildQuery(filters);
-
-      expect(query['vvnSummaries.berthId']).toBeDefined();
-      expect(query['vvnSummaries.berthId'].$in).toEqual(dockIds);
-    });
-
-    it('should build query with multiple dock IDs', () => {
-      const dockIds = ['BERTH-A1', 'BERTH-A2', 'BERTH-B1'];
-      const filters: EnhancedPlanFilters = {
-        dockIds
-      };
-
-      const query = buildQuery(filters);
-
-      expect(query['vvnSummaries.berthId']).toBeDefined();
-      expect(query['vvnSummaries.berthId'].$in).toEqual(dockIds);
-    });
-
-    it('should not add dock filter when dockIds is empty array', () => {
-      const filters: EnhancedPlanFilters = {
-        dockIds: []
-      };
-
-      const query = buildQuery(filters);
-
-      expect(query['vvnSummaries.berthId']).toBeUndefined();
-    });
+    // ... removed ...
   });
+  */
 
   describe('Status filtering', () => {
     it('should build query with single status', () => {
-      const statuses = [PlanStatus.PENDING];
+      const statuses = [PlanStatus.DRAFT];
       const filters: EnhancedPlanFilters = {
         statuses
       };
 
       const query = buildQuery(filters);
 
-      expect(query.status).toBeDefined();
-      expect(query.status.$in).toEqual(statuses);
+      expect(query['operations.status']).toBeDefined();
+      expect(query['operations.status'].$in).toEqual(statuses);
     });
 
     it('should build query with multiple statuses', () => {
-      const statuses = [PlanStatus.PENDING, PlanStatus.IN_PROGRESS, PlanStatus.COMPLETED];
+      const statuses = [PlanStatus.DRAFT, PlanStatus.ACTIVE, PlanStatus.COMPLETED];
       const filters: EnhancedPlanFilters = {
         statuses
       };
 
       const query = buildQuery(filters);
 
-      expect(query.status).toBeDefined();
-      expect(query.status.$in).toEqual(statuses);
+      expect(query['operations.status']).toBeDefined();
+      expect(query['operations.status'].$in).toEqual(statuses);
     });
 
     it('should not add status filter when statuses is empty array', () => {
@@ -169,7 +139,7 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
 
       const query = buildQuery(filters);
 
-      expect(query.status).toBeUndefined();
+      expect(query['operations.status']).toBeUndefined();
     });
   });
 
@@ -177,53 +147,50 @@ describe('OperationPlanRepository - buildEnhancedQuery', () => {
     it('should build query with all filter types', () => {
       const startDate = new Date('2024-01-01');
       const endDate = new Date('2024-01-31');
-      const vesselId = 'IMO9876543';
+      const vesselIMO = 'IMO9876543';
       const vesselName = 'MAERSK';
-      const dockIds = ['BERTH-A1', 'BERTH-A2'];
-      const statuses = [PlanStatus.PENDING, PlanStatus.IN_PROGRESS];
+      const statuses = [PlanStatus.DRAFT, PlanStatus.ACTIVE];
 
       const filters: EnhancedPlanFilters = {
         targetDateStart: startDate,
         targetDateEnd: endDate,
-        vesselId,
+        vesselIMO,
         vesselName,
-        dockIds,
         statuses
       };
 
       const query = buildQuery(filters);
 
       // Verify all filters are present
-      expect(query.targetDate.$gte).toEqual(startDate);
-      expect(query.targetDate.$lte).toEqual(endDate);
-      expect(query['vvnSummaries.vesselId']).toEqual(vesselId);
-      expect(query['vvnSummaries.vesselName'].$regex).toEqual(vesselName);
-      expect(query['vvnSummaries.berthId'].$in).toEqual(dockIds);
-      expect(query.status.$in).toEqual(statuses);
+      expect(query['metadata.creationDate'].$gte).toEqual(startDate);
+      expect(query['metadata.creationDate'].$lte).toEqual(endDate);
+      expect(query['vesselInfo.imo']).toEqual(vesselIMO);
+      expect(query['vesselInfo.name'].$regex).toEqual(vesselName);
+      expect(query['operations.status'].$in).toEqual(statuses);
     });
 
     it('should include base filters from PlanFilters', () => {
-      const vesselVisitId = 'VVN0000123';
       const createdAfter = new Date('2024-01-01');
       const createdBefore = new Date('2024-01-31');
-      const vesselId = 'IMO9876543';
+      const vesselIMO = 'IMO9876543';
 
       const filters: EnhancedPlanFilters = {
-        vesselVisitId,
+        notificationId: 'VVN123',
         createdAfter,
         createdBefore,
-        vesselId
+        vesselIMO
       };
 
       const query = buildQuery(filters);
 
       // Verify base filters
-      expect(query.vesselVisitId).toEqual(vesselVisitId);
+      // Verify base filters
+      expect(query.notificationId).toEqual('VVN123');
       expect(query.createdAt.$gte).toEqual(createdAfter);
       expect(query.createdAt.$lte).toEqual(createdBefore);
-      
+
       // Verify enhanced filters
-      expect(query['vvnSummaries.vesselId']).toEqual(vesselId);
+      expect(query['vesselInfo.imo']).toEqual(vesselIMO);
     });
   });
 
@@ -276,7 +243,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': 1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
 
     it('should sort by startTime descending when specified', () => {
@@ -291,7 +258,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': -1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': -1 });
     });
   });
 
@@ -308,7 +275,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'vvnSummaries.vesselName': 1 });
+      expect(sortOptions).toEqual({ 'vesselInfo.name': 1 });
     });
 
     it('should sort by vesselName descending when specified', () => {
@@ -323,7 +290,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'vvnSummaries.vesselName': -1 });
+      expect(sortOptions).toEqual({ 'vesselInfo.name': -1 });
     });
   });
 
@@ -372,8 +339,8 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      // expectedDelay is not yet implemented, so it falls back to createdAt
-      expect(sortOptions).toEqual({ createdAt: 1 });
+      // expectedDelay is not yet implemented, so it falls back to startTime (default)
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
   });
 
@@ -381,7 +348,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
     it('should default to startTime ascending when no sort specified', () => {
       const sortOptions = buildSort();
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': 1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
 
     it('should default to startTime ascending when pagination has no sortBy', () => {
@@ -392,7 +359,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': 1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
 
     it('should default to startTime ascending for invalid sort field', () => {
@@ -407,7 +374,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': 1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
   });
 
@@ -424,7 +391,7 @@ describe('OperationPlanRepository - buildSortOptions', () => {
 
       const sortOptions = buildSort(pagination);
 
-      expect(sortOptions).toEqual({ 'plannedOperations.scheduledStart': 1 });
+      expect(sortOptions).toEqual({ 'operations.startTime': 1 });
     });
   });
 });

@@ -4,7 +4,7 @@ import config from './config';
 import loaders from './loaders';
 import logger from './shared/logger/logger';
 
-async function startServer() {
+export async function startServer() {
     const app = express();
 
     try {
@@ -12,7 +12,7 @@ async function startServer() {
         await loaders({ expressApp: app });
 
         // Start the server
-        app.listen(config.server.port, () => {
+        const server = app.listen(config.server.port, () => {
             logger.info(`
       ################################################
       🛡️  OEM Server listening on port: ${config.server.port} 🛡️
@@ -23,10 +23,15 @@ async function startServer() {
             logger.error('Error starting server', err);
             process.exit(1);
         });
+
+        return { app, server };
     } catch (error) {
         logger.error('Failed to start server', error as Error);
         process.exit(1);
     }
 }
 
-startServer();
+// Only start the server if this file is run directly
+if (require.main === module) {
+    startServer();
+}
