@@ -136,3 +136,22 @@ export interface VveUpdateLogDto {
     timestamp: string; // ISO 8601 date string
 }
 
+/**
+ * Operation deviation details for comparison
+ */
+export interface OperationDeviationDto {
+    operationId: string;
+    durationDeviation: number;  // in seconds (positive = longer than planned)
+    quantityDeviation: number;
+    startDeviation: number;     // in seconds (positive = started late)
+}
+
+/**
+ * Comparison result between planned and executed operations
+ */
+export interface ComparisonResultDto {
+    arrivalDeviation: number;           // in seconds (positive = late, negative = early)
+    departureDeviation: number | null;  // in seconds (null if not departed yet)
+    operationDeviations: OperationDeviationDto[];
+    totalDurationDeviation: number;     // in seconds
+}

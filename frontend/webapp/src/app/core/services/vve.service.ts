@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto } from '../../api/models/vve.models';
+import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto, ComparisonResultDto } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -122,5 +122,13 @@ export class VveService {
      */
     getVVEById(id: string): Observable<VesselVisitExecutionDto> {
         return this.http.get<VesselVisitExecutionDto>(`${this.apiUrl}/${id}`);
+    }
+
+    /**
+     * Compare VVE execution with planned operations
+     * Returns deviations for arrival, departure, and individual operations
+     */
+    compareWithPlan(id: string): Observable<ComparisonResultDto> {
+        return this.http.get<ComparisonResultDto>(`${this.apiUrl}/${id}/compare-plan`);
     }
 }

@@ -270,9 +270,12 @@ export class VesselVisitExecution {
   /**
    * Compare this execution with the operation plan
    * Note: Uses the new Operation structure from OperationPlan
+   * Allows comparison when plan was found via notificationId fallback (operationPlanId may be null)
    */
   compareWithPlan(plan: OperationPlan): ComparisonResult {
-    if (!this.operationPlanId || !this.operationPlanId.equals(plan.getId())) {
+    // Only validate operationPlanId match if it's set on this execution
+    // When null, it means the plan was found via notificationId fallback
+    if (this.operationPlanId && !this.operationPlanId.equals(plan.getId())) {
       throw new BusinessRuleError('Cannot compare with a different operation plan');
     }
 

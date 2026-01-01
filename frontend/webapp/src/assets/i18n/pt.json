@@ -698,5 +698,18 @@
 	"action": "Ação",
 	"real_start_time": "Hora Real de Início",
 	"real_end_time": "Hora Real de Fim",
-	"set_all_complete": "Definir Todas como Concluídas"
+	"set_all_complete": "Definir Todas como Concluídas",
+	"compare_with_plan": "Comparar com Plano",
+	"comparison_title": "Comparação Planeado vs Executado",
+	"planned_start": "Início Planeado",
+	"planned_end": "Fim Planeado",
+	"actual_start": "Início Real",
+	"actual_end": "Fim Real",
+	"start_delay": "Atraso Início",
+	"end_delay": "Atraso Fim",
+	"total_delay": "Atraso Total",
+	"total": "Total",
+	"set_all_completed": "Definir Todas como Concluídas",
+	"total_start_delay": "Atraso Total de Início",
+	"total_end_delay": "Atraso Total de Fim"
 }

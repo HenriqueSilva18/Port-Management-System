@@ -8,6 +8,12 @@
 
     <!-- Action Buttons -->
     <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="openComparisonModal()"
+        [disabled]="loading() || !selectedVve() || (!selectedVve()?.operationPlanId && !selectedVve()?.notificationId)"
+        title="Compare planned vs executed operations">
+        <ng-icon hlm name="lucideClock" class="mr-2 h-4 w-4" />
+        {{ t.translate('compare_with_plan') || 'Compare with Plan' }}
+      </button>
       <button hlmBtn variant="outline" (click)="openOperationsModal()"
         [disabled]="loading() || !selectedVve() || selectedVve()?.status !== 'IN_PROGRESS'"
         title="Update executed operations (US 4.1.9)">
@@ -315,4 +321,10 @@
     </div>
   </div>
 </div>
+}
+
+<!-- Comparison Dialog -->
+@if (showComparisonModal() && selectedVve()) {
+<app-comparison-dialog [vve]="selectedVve()!" (closed)="onComparisonModalClosed()">
+</app-comparison-dialog>
 }

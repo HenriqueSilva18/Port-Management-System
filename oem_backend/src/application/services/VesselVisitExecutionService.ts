@@ -304,18 +304,29 @@ export class VesselVisitExecutionService {
         throw new NotFoundError('Vessel Visit Execution', executionId);
       }
 
-      // Check if execution has an associated operation plan
-      const operationPlanId = execution.getOperationPlanId();
+      // Try to get operation plan - first directly, then via notificationId
+      let operationPlanId = execution.getOperationPlanId();
+      let plan = null;
 
-      if (!operationPlanId) {
-        throw new BusinessRuleError('Vessel visit execution does not have an associated operation plan');
+      if (operationPlanId) {
+        plan = await this.operationPlanRepo.findById(operationPlanId);
       }
 
-      // Fetch operation plan
-      const plan = await this.operationPlanRepo.findById(operationPlanId);
+      // Fallback: Try to find plan by notification ID if not linked directly
+      if (!plan) {
+        const notificationId = execution.getNotificationId();
+        this.logger.info('No direct operationPlanId, trying fallback via notificationId', { notificationId });
+
+        if (notificationId) {
+          plan = await this.operationPlanRepo.findByNotificationId(notificationId);
+          if (plan) {
+            this.logger.info('Found operation plan via notificationId', { planId: plan.getId().getValue() });
+          }
+        }
+      }
 
       if (!plan) {
-        throw new NotFoundError('Operation Plan', operationPlanId.getValue());
+        throw new BusinessRuleError('Vessel visit execution does not have an associated operation plan');
       }
 
       // Perform comparison

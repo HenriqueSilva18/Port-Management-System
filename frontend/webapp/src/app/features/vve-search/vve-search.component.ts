@@ -13,6 +13,7 @@ import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.se
 import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
 import { Dock } from '@app/domain/models/dock/dock.entity';
 import { UpdateOperationsDialogComponent } from './update-operations-dialog/update-operations-dialog.component';
+import { ComparisonDialogComponent } from './comparison-dialog/comparison-dialog.component';
 
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -30,7 +31,8 @@ import {
     lucideFilter,
     lucideEdit,
     lucideAnchor,
-    lucideSettings
+    lucideSettings,
+    lucideClock
 } from '@ng-icons/lucide';
 
 /**
@@ -45,6 +47,7 @@ import {
         CommonModule,
         FormsModule,
         UpdateOperationsDialogComponent,
+        ComparisonDialogComponent,
         ...HlmButtonImports,
         ...HlmTableImports,
         ...HlmIconImports,
@@ -61,7 +64,8 @@ import {
             lucideFilter,
             lucideEdit,
             lucideAnchor,
-            lucideSettings
+            lucideSettings,
+            lucideClock
         })
     ],
     templateUrl: './vve-search.component.html',
@@ -109,6 +113,9 @@ export class VveSearchComponent implements OnInit {
 
     // US 4.1.9: Update Operations modal
     showOperationsModal = signal(false);
+
+    // Comparison modal
+    showComparisonModal = signal(false);
 
     pageSizeOptions = [5, 10, 20, 50];
 
@@ -407,5 +414,23 @@ export class VveSearchComponent implements OnInit {
                 }
             }, 500); // Small delay to ensure list is refreshed
         }
+    }
+
+    // === Comparison Feature ===
+
+    /**
+     * Open comparison dialog for selected VVE
+     */
+    openComparisonModal(): void {
+        const vve = this.selectedVve();
+        if (!vve || (!vve.operationPlanId && !vve.notificationId)) return;
+        this.showComparisonModal.set(true);
+    }
+
+    /**
+     * Handle comparison modal close
+     */
+    onComparisonModalClosed(): void {
+        this.showComparisonModal.set(false);
     }
 }
