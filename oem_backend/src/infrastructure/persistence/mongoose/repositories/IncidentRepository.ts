@@ -203,6 +203,27 @@ export class IncidentRepository implements IIncidentRepository {
   }
 
   /**
+   * Find the maximum incident ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await IncidentModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max incident ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
    * Get statistics about frequent incidents within a time range
    */
   async findFrequentIncidents(timeRange: DateTimeRange): Promise<IncidentStatistics[]> {

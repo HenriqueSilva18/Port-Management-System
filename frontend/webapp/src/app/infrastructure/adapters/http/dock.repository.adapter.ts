@@ -10,6 +10,7 @@ import { apiDockGet$Json } from '../../../api/fn/dock/api-dock-get-json';
 import { apiDockIdGet$Json } from '../../../api/fn/dock/api-dock-id-get-json';
 import { apiDockPost$Json } from '../../../api/fn/dock/api-dock-post-json';
 import { apiDockIdPut } from '../../../api/fn/dock/api-dock-id-put';
+import { apiDockIdDelete } from '../../../api/fn/dock/api-dock-id-delete';
 import { HttpErrorMapper } from './error.mapper';
 
 /**
@@ -92,8 +93,11 @@ export class DockRepositoryAdapter implements IDockRepository {
    * Delete a dock by ID
    */
   delete(id: string): Observable<void> {
-    // Note: The API doesn't seem to have a delete endpoint for docks
-    // This would need to be implemented when the API supports it
-    throw new Error('Delete operation not supported by the API');
+    return apiDockIdDelete(this.http, this.config.rootUrl, { id }).pipe(
+      map(() => undefined),
+      catchError((error: HttpErrorResponse) => 
+        throwError(() => HttpErrorMapper.toDomainError(error))
+      )
+    );
   }
 }

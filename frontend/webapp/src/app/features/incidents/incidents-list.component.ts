@@ -188,12 +188,14 @@ export class IncidentsListComponent implements OnInit {
      * Load incident types for dropdown
      */
     loadIncidentTypes(): void {
+        console.log('[IncidentsListComponent] Loading incident types...');
         this.incidentTypeService.getIncidentTypes().subscribe({
             next: (types) => {
-                this.incidentTypes.set(types);
+                console.log('[IncidentsListComponent] Received incident types:', types?.length || 0, types);
+                this.incidentTypes.set(types || []);
             },
             error: (err) => {
-                console.error('Error loading incident types:', err);
+                console.error('[IncidentsListComponent] Error loading incident types:', err);
             }
         });
     }
@@ -355,6 +357,8 @@ export class IncidentsListComponent implements OnInit {
             createdBy: user
         };
 
+        console.log('Creating incident with request:', request);
+
         this.incidentService.create(request)
             .pipe(finalize(() => this.formSubmitting.set(false)))
             .subscribe({
@@ -366,6 +370,7 @@ export class IncidentsListComponent implements OnInit {
                 },
                 error: (err) => {
                     console.error('Error creating incident:', err);
+                    console.error('Error details:', JSON.stringify(err, null, 2));
                     this.errorMessage.set(this.getErrorMessage(err));
                 }
             });
@@ -551,7 +556,19 @@ export class IncidentsListComponent implements OnInit {
      * Extract error message
      */
     private getErrorMessage(err: unknown): string {
-        const error = err as { error?: { message?: string }; message?: string };
-        return error.error?.message || error.message || 'An error occurred';
+        const error = err as { error?: { message?: string; error?: string }; message?: string; status?: number; statusText?: string };
+
+        // Check for HTTP status codes
+        if (error.status === 401) {
+            return 'Authentication required. Please log in again.';
+        }
+        if (error.status === 403) {
+            return 'Access denied. You do not have permission to perform this action.';
+        }
+        if (error.status === 0 || error.statusText === 'Unknown Error') {
+            return 'Cannot connect to the server. Please ensure the OEM backend is running on port 3000.';
+        }
+
+        return error.error?.message || error.error?.error || error.message || 'An error occurred';
     }
 }

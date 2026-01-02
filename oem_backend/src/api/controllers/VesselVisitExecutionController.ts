@@ -675,4 +675,87 @@ export class VesselVisitExecutionController {
       next(error);
     }
   };
+
+  /**
+  * @swagger
+  * /api/vessel-visit-executions/{id}:
+  *   delete:
+  *     summary: Delete a vessel visit execution
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Deletes a VVE. Cannot delete completed VVEs. Requires ADMIN role.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     responses:
+  *       204:
+  *         description: Vessel visit execution deleted successfully
+  *       400:
+  *         description: Cannot delete completed VVE
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
+  delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      await this.vveService.deleteExecution(id);
+
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+  * @swagger
+  * /api/vessel-visit-executions/check-notification/{notificationId}:
+  *   get:
+  *     summary: Check if VVE exists for notification
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Checks if a VVE already exists for a given notification ID.
+  *     parameters:
+  *       - in: path
+  *         name: notificationId
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: Notification ID
+  *     responses:
+  *       200:
+  *         description: Check result
+  *         content:
+  *           application/json:
+  *             schema:
+  *               type: object
+  *               properties:
+  *                 exists:
+  *                   type: boolean
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
+  checkNotificationVve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { notificationId } = req.params;
+      const exists = await this.vveService.existsForNotification(notificationId);
+
+      res.status(200).json({ exists });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

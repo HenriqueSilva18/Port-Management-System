@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { tap, map } from 'rxjs/operators';
 import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto, ComparisonResultDto } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
+import { calculateDelay, calculateTotalDelay } from '../utils/delay.utils';
 
 /**
  * Service for Vessel Visit Execution API calls
@@ -78,6 +79,7 @@ export class VveService {
     /**
      * Search and list VVEs with filters and pagination
      * Returns empty data if backend is unavailable or returns error
+     * Enriches VVE data with delay calculations (vve-delay-display feature)
      */
     searchVVEs(
         filters: VveFilters,
@@ -104,24 +106,49 @@ export class VveService {
             params = params.set('arrivalBefore', filters.arrivalBefore);
         }
 
+        console.log('[VVE Service] Search filters:', filters);
+        console.log('[VVE Service] HTTP params:', params.toString());
+
         return this.http.get<VveListResponse>(this.apiUrl, { params }).pipe(
+            map(response => ({
+                ...response,
+                data: response.data.map(vve => this.enrichWithDelayCalculations(vve))
+            })),
             tap(response => {
-                console.log('=== VVE Search Response ===');
-                console.log('Total records:', response.data.length);
-                if (response.data.length > 0) {
-                    console.log('First record:', response.data[0]);
-                    console.log('First record notificationId:', response.data[0].notificationId);
-                    console.log('First record has notificationId property:', 'notificationId' in response.data[0]);
-                }
+                console.log('[VVE Service] Search response - Total records:', response.data.length);
+                console.log('[VVE Service] Search response - Statuses:', response.data.map(d => d.status));
             })
         );
     }
 
     /**
      * Get a single VVE by ID
+     * Enriches VVE data with delay calculations (vve-delay-display feature)
      */
     getVVEById(id: string): Observable<VesselVisitExecutionDto> {
-        return this.http.get<VesselVisitExecutionDto>(`${this.apiUrl}/${id}`);
+        return this.http.get<VesselVisitExecutionDto>(`${this.apiUrl}/${id}`).pipe(
+            map(vve => this.enrichWithDelayCalculations(vve))
+        );
+    }
+
+    /**
+     * Enrich VVE with delay calculations (vve-delay-display feature - Requirement 6.1)
+     * Calculates arrival, departure, and total delays based on expected vs actual times
+     * @param vve - The VVE to enrich
+     * @returns VVE with calculated delay fields
+     */
+    private enrichWithDelayCalculations(vve: VesselVisitExecutionDto): VesselVisitExecutionDto {
+        // Calculate delays if expected times are available
+        const arrivalDelay = calculateDelay(vve.actualArrival, vve.expectedArrival);
+        const departureDelay = calculateDelay(vve.actualDeparture, vve.expectedDeparture);
+        const totalDelay = calculateTotalDelay(arrivalDelay, departureDelay);
+
+        return {
+            ...vve,
+            arrivalDelay: arrivalDelay ?? vve.arrivalDelay,
+            departureDelay: departureDelay ?? vve.departureDelay,
+            totalDelay: totalDelay ?? vve.totalDelay
+        };
     }
 
     /**
@@ -130,5 +157,24 @@ export class VveService {
      */
     compareWithPlan(id: string): Observable<ComparisonResultDto> {
         return this.http.get<ComparisonResultDto>(`${this.apiUrl}/${id}/compare-plan`);
+    }
+
+    /**
+     * Delete a VVE (Admin only)
+     * Cannot delete completed VVEs
+     */
+    deleteVVE(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    }
+
+    /**
+     * Check if a VVE already exists for a notification
+     */
+    checkNotificationVve(notificationId: string): Observable<{ exists: boolean }> {
+        const url = `${this.apiUrl}/check-notification/${notificationId}`;
+        console.log('[VVE Service] Checking VVE for notification:', notificationId, 'URL:', url);
+        return this.http.get<{ exists: boolean }>(url).pipe(
+            tap(result => console.log('[VVE Service] Check result:', result))
+        );
     }
 }

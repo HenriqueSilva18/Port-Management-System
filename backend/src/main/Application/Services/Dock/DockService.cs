@@ -247,4 +247,41 @@ public class DockService : IDockService
 
         return true;
     }
+
+    // Deletes a Dock by its string ID.
+    public async Task<bool> DeleteAsync(string idValue, List<string> errorMessages)
+    {
+        Identifier id;
+        try
+        {
+            id = new Identifier(idValue);
+        }
+        catch (ArgumentException ex)
+        {
+            errorMessages.Add($"Invalid ID format: {ex.Message}");
+            return false;
+        }
+
+        // 1. Fetch the existing domain entity
+        Dock dock = await _unitOfWork.DockRepository.GetByIdAsync(id);
+        if (dock == null)
+        {
+            errorMessages.Add($"Dock with ID '{idValue}' not found.");
+            return false;
+        }
+
+        try
+        {
+            // 2. Remove from the repository
+            _unitOfWork.DockRepository.Remove(dock);
+            await _unitOfWork.CompleteAsync();
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            errorMessages.Add($"Error deleting dock: {ex.Message}");
+            return false;
+        }
+    }
 }

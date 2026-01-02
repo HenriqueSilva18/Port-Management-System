@@ -1,0 +1,275 @@
+<div class="organizations-container p-6 max-w-7xl mx-auto bg-white">
+  <div class="flex justify-between items-start mb-6 flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold mb-2" style="color: #123332;">{{ t.translate('organizations') }}</h1>
+      <p class="text-muted-foreground text-sm">{{ t.translate('organizations_description') }}</p>
+    </div>
+
+    <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="onBack()">
+        <ng-icon hlm name="lucideArrowLeft" class="mr-2 h-4 w-4" />{{ t.translate('back') }}
+      </button>
+      <button hlmBtn variant="outline" (click)="loadOrganizations()" [disabled]="loading()">
+        <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4" [class.animate-spin]="loading()" />{{ t.translate('refresh') }}
+      </button>
+
+      <hlm-dialog>
+        <button hlmDialogTrigger hlmBtn (click)="openCreateDialog()" style="background-color: #123332 !important;" class="hover:!opacity-90">
+          <ng-icon hlm name="lucidePlus" class="mr-2 h-4 w-4" />{{ t.translate('create_organization') }}
+        </button>
+        <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[550px] w-[95vw]">
+          <hlm-dialog-header>
+            <h3 hlmDialogTitle>{{ t.translate('create_organization') }}</h3>
+            <p hlmDialogDescription>{{ t.translate('organizations_create_desc') }}</p>
+          </hlm-dialog-header>
+
+          <div class="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('legal_name') }} *</label>
+              <div class="col-span-3">
+                <input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  [class.border-red-500]="isLegalNameInvalid()" [ngModel]="formLegalName()" (ngModelChange)="formLegalName.set($event)" (blur)="legalNameTouched.set(true)" />
+                @if (isLegalNameInvalid()) { <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span> }
+              </div>
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('alternative_name') }}</label>
+              <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                [ngModel]="formAlternativeName()" (ngModelChange)="formAlternativeName.set($event)" />
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('tax_number') }} *</label>
+              <div class="col-span-3">
+                <input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  [class.border-red-500]="isTaxNumberInvalid()" [ngModel]="formTaxNumber()" (ngModelChange)="formTaxNumber.set($event)" (blur)="taxNumberTouched.set(true)" />
+                @if (isTaxNumberInvalid()) { <span class="text-xs text-red-500 mt-1 block">{{ t.translate('field_required') }}</span> }
+              </div>
+            </div>
+            <div class="col-span-4 border-t pt-4 mt-2">
+              <span class="text-sm font-medium">{{ t.translate('address') }}</span>
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('street') }}</label>
+              <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                [ngModel]="formStreet()" (ngModelChange)="formStreet.set($event)" />
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('city') }}</label>
+              <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                [ngModel]="formCity()" (ngModelChange)="formCity.set($event)" />
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('postal_code') }}</label>
+              <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                [ngModel]="formPostalCode()" (ngModelChange)="formPostalCode.set($event)" />
+            </div>
+            <div class="grid grid-cols-4 items-center gap-4">
+              <label class="text-right text-sm font-medium">{{ t.translate('country') }}</label>
+              <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                [ngModel]="formCountry()" (ngModelChange)="formCountry.set($event)" />
+            </div>
+          </div>
+
+          <hlm-dialog-footer>
+            <button hlmBtn variant="outline" brnDialogClose>{{ t.translate('cancel') }}</button>
+            <button hlmBtn (click)="onCreate(ctx)" [disabled]="formSubmitting() || !formLegalName() || !formTaxNumber()">
+              @if (formSubmitting()) { <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" /> }
+              {{ t.translate('create') }}
+            </button>
+          </hlm-dialog-footer>
+        </hlm-dialog-content>
+      </hlm-dialog>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+  <div class="mb-4 p-4 rounded-lg bg-green-50 border border-green-200"><span class="text-green-700">{{ successMessage() }}</span></div>
+  }
+  @if (errorMessage()) {
+  <div class="mb-4 p-4 rounded-lg bg-red-50 border border-red-200 flex items-center gap-3">
+    <ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5 text-red-600" /><span class="text-red-700">{{ errorMessage() }}</span>
+  </div>
+  }
+
+  <div class="mb-4 p-4 rounded-lg bg-muted/50 border flex flex-wrap items-end gap-4">
+    <div class="flex-1 min-w-[200px]">
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('filter_by_name') }}</label>
+      <input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        [ngModel]="filterName()" (ngModelChange)="filterName.set($event)" [placeholder]="t.translate('search_by_legal_name')" />
+    </div>
+    <div class="min-w-[150px]">
+      <label class="mb-2 block text-sm font-medium">{{ t.translate('filter_by_tax_number') }}</label>
+      <input type="text" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        [ngModel]="filterTaxNumber()" (ngModelChange)="filterTaxNumber.set($event)" [placeholder]="t.translate('search_by_tax_number')" />
+    </div>
+    <button hlmBtn variant="outline" (click)="clearFilters()">
+      <ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />{{ t.translate('clear') }}
+    </button>
+  </div>
+
+  @if (loading()) {
+  <div class="flex flex-col items-center justify-center py-16 gap-4">
+    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+    <p class="text-muted-foreground">{{ t.translate('loading') }}...</p>
+  </div>
+  }
+
+  @if (!loading()) {
+  @if (filteredOrganizations().length === 0) {
+  <div class="flex flex-col items-center justify-center py-16 gap-4 bg-white rounded-lg border">
+    <ng-icon hlm name="lucideBuilding" class="h-16 w-16 text-muted-foreground/50" />
+    <h3 class="text-lg font-medium">{{ t.translate('no_organizations_found') }}</h3>
+    <p class="text-muted-foreground">{{ t.translate('no_organizations_description') }}</p>
+  </div>
+  } @else {
+  <div hlmTableContainer class="rounded-lg border">
+    <table hlmTable>
+      <thead hlmTHead class="bg-gray-100">
+        <tr hlmTr>
+          <th hlmTh class="bg-gray-100">{{ t.translate('id') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('legal_name') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('alternative_name') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('tax_number') }}</th>
+          <th hlmTh class="bg-gray-100">{{ t.translate('location') }}</th>
+          <th hlmTh class="text-right bg-gray-100">{{ t.translate('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody hlmTBody>
+        @for (org of paginatedOrganizations(); track org.id) {
+        <tr hlmTr class="hover:bg-muted/50">
+          <td hlmTd><span class="font-mono text-sm">{{ org.id }}</span></td>
+          <td hlmTd><span class="font-medium">{{ org.legalName }}</span></td>
+          <td hlmTd><span class="text-sm">{{ org.alternativeName || '-' }}</span></td>
+          <td hlmTd><span class="text-sm">{{ org.taxNumber }}</span></td>
+          <td hlmTd><span class="text-sm">{{ getAddress(org) }}</span></td>
+          <td hlmTd class="text-right">
+            <div class="flex justify-end gap-1">
+              <hlm-dialog>
+                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon" (click)="openEditDialog(org)">
+                  <ng-icon hlm name="lucideEdit" class="h-4 w-4" />
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[550px] w-[95vw]">
+                  <hlm-dialog-header>
+                    <h3 hlmDialogTitle>{{ t.translate('organizations_update') }}</h3>
+                    <p hlmDialogDescription>{{ t.translate('organizations_update_desc') }}</p>
+                  </hlm-dialog-header>
+                  <div class="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('id') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm" [value]="selectedOrganization()?.id" disabled />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('legal_name') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formLegalName()" (ngModelChange)="formLegalName.set($event)" />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('alternative_name') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formAlternativeName()" (ngModelChange)="formAlternativeName.set($event)" />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('tax_number') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formTaxNumber()" (ngModelChange)="formTaxNumber.set($event)" />
+                    </div>
+                    <div class="col-span-4 border-t pt-4 mt-2"><span class="text-sm font-medium">{{ t.translate('address') }}</span></div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('street') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formStreet()" (ngModelChange)="formStreet.set($event)" />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('city') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formCity()" (ngModelChange)="formCity.set($event)" />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('postal_code') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formPostalCode()" (ngModelChange)="formPostalCode.set($event)" />
+                    </div>
+                    <div class="grid grid-cols-4 items-center gap-4">
+                      <label class="text-right text-sm font-medium">{{ t.translate('country') }}</label>
+                      <input type="text" class="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" [ngModel]="formCountry()" (ngModelChange)="formCountry.set($event)" />
+                    </div>
+                  </div>
+                  <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" brnDialogClose>{{ t.translate('cancel') }}</button>
+                    <button hlmBtn (click)="onUpdate(ctx)" [disabled]="formSubmitting()">
+                      @if (formSubmitting()) { <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" /> }
+                      {{ t.translate('save') }}
+                    </button>
+                  </hlm-dialog-footer>
+                </hlm-dialog-content>
+              </hlm-dialog>
+
+              <!-- Delete Button (Admin only) -->
+              @if (isAdmin()) {
+              <hlm-dialog>
+                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon" (click)="openDeleteDialog(org)"
+                  class="text-red-600 hover:text-red-700 hover:bg-red-50">
+                  <ng-icon hlm name="lucideTrash2" class="h-4 w-4" />
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[400px]">
+                  <hlm-dialog-header>
+                    <h3 hlmDialogTitle>{{ t.translate('delete_organization') }}</h3>
+                    <p hlmDialogDescription>
+                      {{ t.translate('delete_organization_confirm') }}
+                      <strong>{{ selectedOrganization()?.legalName }}</strong>?
+                    </p>
+                  </hlm-dialog-header>
+
+                  <div class="py-4">
+                    <div class="p-4 rounded-lg bg-red-50 border border-red-200">
+                      <p class="text-sm text-red-700">
+                        {{ t.translate('delete_warning_cannot_undo') }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" brnDialogClose>
+                      {{ t.translate('cancel') }}
+                    </button>
+                    <button hlmBtn variant="destructive" (click)="onDelete(ctx)" [disabled]="formSubmitting()">
+                      @if (formSubmitting()) {
+                      <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
+                      }
+                      {{ t.translate('delete') }}
+                    </button>
+                  </hlm-dialog-footer>
+                </hlm-dialog-content>
+              </hlm-dialog>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-4 flex items-center justify-between flex-wrap gap-4">
+    <div class="flex items-center gap-2">
+      <span class="text-sm text-muted-foreground">{{ t.translate('rows_per_page') }}:</span>
+      <brn-select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)">
+        <hlm-select-trigger class="w-20 h-9"><hlm-select-value /></hlm-select-trigger>
+        <hlm-select-content>
+          @for (size of pageSizeOptions; track size) { <hlm-option [value]="size">{{ size }}</hlm-option> }
+        </hlm-select-content>
+      </brn-select>
+    </div>
+    <div class="text-sm text-muted-foreground">{{ t.translate('showing') }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of') }} {{ pageInfo().total }}</div>
+    <div class="flex items-center gap-1">
+      <button hlmBtn variant="outline" size="icon" class="h-9 w-9" [disabled]="currentPage() === 1" (click)="prevPage()">
+        <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+      </button>
+      @for (page of [].constructor(totalPages()); track $index; let i = $index) {
+      @if (i + 1 === 1 || i + 1 === totalPages() || (i + 1 >= currentPage() - 1 && i + 1 <= currentPage() + 1)) {
+      <button hlmBtn [variant]="currentPage() === i + 1 ? 'default' : 'outline'" size="icon" class="h-9 w-9"
+        [style.background-color]="currentPage() === i + 1 ? '#123332' : ''" (click)="goToPage(i + 1)">{{ i + 1 }}</button>
+      } @else if (i + 1 === currentPage() - 2 || i + 1 === currentPage() + 2) { <span class="px-2 text-muted-foreground">...</span> }
+      }
+      <button hlmBtn variant="outline" size="icon" class="h-9 w-9" [disabled]="currentPage() === totalPages() || totalPages() === 0" (click)="nextPage()">
+        <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+  }
+  }
+</div>

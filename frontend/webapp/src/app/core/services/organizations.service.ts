@@ -29,4 +29,8 @@ export class OrganizationsService {
   updateOrganization(params: { id: string; body: any }) {
     return this.http.put<any>(`${this.config.rootUrl}/api/Organization/${params.id}`, params.body);
   }
+
+  deleteOrganization(id: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/Organization/${id}`);
+  }
 }

@@ -2,7 +2,8 @@
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
+import { finalize, forkJoin, of, timeout } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 
 // Material Modules
 import { MatCardModule } from '@angular/material/card';
@@ -21,14 +22,17 @@ import { MatNativeDateModule } from '@angular/material/core';
 // Core Services
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { AuthService } from '../../../core/auth.service';
+import { VveService } from '../../../core/services/vve.service';
 
 // Application Layer
 import { ListNotificationsUseCase } from '@app/application/use-cases/notification/list-notifications.use-case';
 import { CreateVisitExecutionUseCase } from '@app/application/use-cases/notification/create-visit-execution.use-case';
+import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
 
 // Domain Models
 import { Notification } from '@app/domain/models/notification/notification.entity';
 import { NotificationStatus } from '@app/domain/models/notification/notification-status.value-object';
+import { Dock } from '@app/domain/models/dock/dock.entity';
 
 // Domain Errors
 import { DomainError } from '@app/domain/errors/domain.error';
@@ -66,10 +70,13 @@ export class NotificationsSearch implements OnInit {
 	auth = inject(AuthService);
 	private listNotificationsUseCase = inject(ListNotificationsUseCase);
 	private createVisitExecutionUseCase = inject(CreateVisitExecutionUseCase);
+	private listDocksUseCase = inject(ListDocksUseCase);
+	private vveService = inject(VveService);
 	private dialog = inject(MatDialog);
 
 	// --- State Signals ---
-	notifications = signal<Notification[]>([]);
+	notifications = signal<any[]>([]);
+	docks = signal<Dock[]>([]);
 	loading = signal(false);
 	errorMessage = signal<string | null>(null);
 	successMessage = signal<string | null>(null);
@@ -101,6 +108,18 @@ export class NotificationsSearch implements OnInit {
 
 	ngOnInit(): void {
 		this.loadNotifications();
+		this.loadDocks();
+	}
+
+	private loadDocks(): void {
+		this.listDocksUseCase.execute().subscribe({
+			next: (docks) => {
+				this.docks.set(docks);
+			},
+			error: (err) => {
+				console.error('[NOTIFICATIONS] Error loading docks:', err);
+			}
+		});
 	}
 
 	toggleOrganization(): void {
@@ -156,12 +175,60 @@ export class NotificationsSearch implements OnInit {
 		).subscribe({
 			next: (notifications) => {
 				console.log('[NOTIFICATIONS] Received notifications:', notifications.length);
-				this.notifications.set(notifications);
+				// Check VVE status for approved notifications to hide Create VVE button if VVE already exists
+				this.checkVveStatus(notifications);
 			},
 			error: (err) => {
 				console.error('[NOTIFICATIONS] Error loading notifications:', err);
 				this.errorMessage.set(this.getErrorMessage(err));
 				this.notifications.set([]);
+			}
+		});
+	}
+
+	/**
+	 * Check VVE status for each approved notification
+	 */
+	private checkVveStatus(notifications: Notification[]): void {
+		const approvedNotifications = notifications.filter(n => n.status === NotificationStatus.Approved);
+		
+		console.log('[NOTIFICATIONS] Checking VVE status for', approvedNotifications.length, 'approved notifications');
+		
+		if (approvedNotifications.length === 0) {
+			console.log('[NOTIFICATIONS] No approved notifications, setting all hasVve to false');
+			this.notifications.set(notifications.map(n => ({ ...n, hasVve: false })));
+			return;
+		}
+
+		// Check VVE status for each approved notification with timeout
+		const vveChecks = approvedNotifications.map(n => 
+			this.vveService.checkNotificationVve(n.id).pipe(
+				timeout(5000), // 5 second timeout per request
+				map(result => {
+					console.log('[NOTIFICATIONS] VVE check result for', n.id, ':', result);
+					return { notificationId: n.id, hasVve: result.exists };
+				}),
+				catchError((err) => {
+					console.warn('[NOTIFICATIONS] VVE check failed for', n.id, ':', err?.message || err);
+					return of({ notificationId: n.id, hasVve: false });
+				})
+			)
+		);
+
+		forkJoin(vveChecks).subscribe({
+			next: (results) => {
+				console.log('[NOTIFICATIONS] All VVE checks completed:', results);
+				const vveMap = new Map(results.map(r => [r.notificationId, r.hasVve]));
+				const enrichedNotifications = notifications.map(n => ({
+					...n,
+					hasVve: vveMap.get(n.id) || false
+				}));
+				this.notifications.set(enrichedNotifications);
+			},
+			error: (err) => {
+				console.error('[NOTIFICATIONS] forkJoin error:', err);
+				// If check fails, just show notifications without VVE status
+				this.notifications.set(notifications.map(n => ({ ...n, hasVve: false })));
 			}
 		});
 	}
@@ -237,6 +304,7 @@ export class NotificationsSearch implements OnInit {
 			width: '500px',
 			data: {
 				notification,
+				docks: this.docks(),
 				t: this.t,
 				auth: this.auth
 			}
@@ -244,12 +312,12 @@ export class NotificationsSearch implements OnInit {
 
 		dialogRef.afterClosed().subscribe(result => {
 			if (result && result.actualArrivalTime) {
-				this.startVisitExecution(notification.id, result.actualArrivalTime, notification.vesselIMO.toString());
+				this.startVisitExecution(notification.id, result.actualArrivalTime, notification.vesselIMO.toString(), result.actualDockId);
 			}
 		});
 	}
 
-	private startVisitExecution(notificationId: string, actualArrivalTime: Date, vesselId: string): void {
+	private startVisitExecution(notificationId: string, actualArrivalTime: Date, vesselId: string, actualDockId?: string): void {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		this.loading.set(true);
@@ -279,7 +347,7 @@ export class NotificationsSearch implements OnInit {
 	}
 }
 
-// Start VVE Dialog Component
+// Start VVE Dialog Component - Updated with delay display (Requirements 1.1, 1.2, 2.1, 2.4, 2.5)
 @Component({
 	selector: 'app-start-vve-dialog',
 	standalone: true,
@@ -291,51 +359,321 @@ export class NotificationsSearch implements OnInit {
 		MatInputModule,
 		MatButtonModule,
 		MatDatepickerModule,
-		MatNativeDateModule
+		MatNativeDateModule,
+		MatSelectModule
 	],
 	template: `
-    <h2 mat-dialog-title>Create Visit Execution</h2>
+    <h2 mat-dialog-title>{{ data.t.translate('create_vve') || 'Create Visit Execution' }}</h2>
     <mat-dialog-content>
-      <p>Start the vessel visit execution by confirming the actual arrival time.</p>
-      <p><strong>Notification ID:</strong> {{ data.notification.id }}</p>
-      <p><strong>Vessel IMO:</strong> {{ data.notification.vesselIMO.toString() }}</p>
-      <p><strong>Expected Arrival:</strong> {{ data.notification.expectedArrival | date:'short' }}</p>
+      <p>{{ data.t.translate('create_vve_description') || 'Start the vessel visit execution by confirming the actual arrival and departure times.' }}</p>
+      <p><strong>{{ data.t.translate('notification_id') || 'Notification ID' }}:</strong> {{ data.notification.id }}</p>
+      <p><strong>{{ data.t.translate('vessel_imo') || 'Vessel IMO' }}:</strong> {{ data.notification.vesselIMO.toString() }}</p>
+      @if (data.notification.assignedDock) {
+      <p><strong>{{ data.t.translate('planned_dock') || 'Planned Dock' }}:</strong> {{ data.notification.assignedDock }}</p>
+      }
 
       <form [formGroup]="vveForm">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Actual Arrival Time</mat-label>
-          <input matInput [matDatepicker]="picker" formControlName="actualArrivalTime" required>
-          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-          <mat-datepicker #picker></mat-datepicker>
-          <mat-error>This field is required</mat-error>
+        <!-- Arrival Section -->
+        <div class="time-section">
+          <div class="time-row">
+            <div class="time-field">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>{{ data.t.translate('actual_arrival_time') || 'Actual Arrival Time' }}</mat-label>
+                <input matInput type="datetime-local" formControlName="actualArrivalTime" required>
+                <mat-error>{{ data.t.translate('field_required') || 'This field is required' }}</mat-error>
+              </mat-form-field>
+            </div>
+            <div class="expected-time">
+              <span class="expected-label">{{ data.t.translate('expected') || 'Expected' }}:</span>
+              <span class="expected-value">{{ formatExpectedTime(data.notification.expectedArrival) }}</span>
+            </div>
+          </div>
+          @if (arrivalDelay() !== null && data.notification.expectedArrival) {
+          <div class="delay-indicator" [class]="arrivalDelayClass()">
+            <span>{{ data.t.translate('arrival_delay') || 'Arrival delay' }}: {{ arrivalDelayFormatted() }}</span>
+          </div>
+          }
+        </div>
+
+        <!-- Departure Section -->
+        <div class="time-section">
+          <div class="time-row">
+            <div class="time-field">
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>{{ data.t.translate('actual_departure_time') || 'Actual Departure Time' }}</mat-label>
+                <input matInput type="datetime-local" formControlName="actualDepartureTime">
+                <mat-hint>{{ data.t.translate('departure_hint') || 'Optional - can be set later' }}</mat-hint>
+              </mat-form-field>
+            </div>
+            <div class="expected-time">
+              <span class="expected-label">{{ data.t.translate('expected') || 'Expected' }}:</span>
+              <span class="expected-value">{{ formatExpectedTime(data.notification.expectedDeparture) }}</span>
+            </div>
+          </div>
+          @if (departureDelay() !== null && data.notification.expectedDeparture) {
+          <div class="delay-indicator" [class]="departureDelayClass()">
+            <span>{{ data.t.translate('departure_delay') || 'Departure delay' }}: {{ departureDelayFormatted() }}</span>
+          </div>
+          }
+        </div>
+
+        <!-- Total Delay -->
+        @if (totalDelay() !== null) {
+        <div class="total-delay-section" [class]="totalDelayClass()">
+          <strong>{{ data.t.translate('total_delay') || 'Total Delay' }}: {{ totalDelayFormatted() }}</strong>
+        </div>
+        }
+
+        <!-- Dock Selection -->
+        <mat-form-field appearance="outline" class="full-width dock-field">
+          <mat-label>{{ data.t.translate('actual_dock') || 'Actual Dock' }}</mat-label>
+          <mat-select formControlName="actualDockId">
+            @for (dock of data.docks; track dock.id) {
+            <mat-option [value]="dock.id">{{ dock.name }} ({{ dock.id }})</mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ data.t.translate('dock_hint') || 'Select the dock where the vessel will berth' }}</mat-hint>
         </mat-form-field>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-stroked-button [mat-dialog-close]="null">Cancel</button>
+      <button mat-stroked-button [mat-dialog-close]="null">{{ data.t.translate('cancel') || 'Cancel' }}</button>
       <button mat-flat-button color="primary"
               [disabled]="vveForm.invalid"
-              [mat-dialog-close]="{ actualArrivalTime: vveForm.value.actualArrivalTime }">
-        Create VVE
+              [mat-dialog-close]="{ 
+                actualArrivalTime: getDateFromInput(vveForm.value.actualArrivalTime), 
+                actualDepartureTime: getDateFromInput(vveForm.value.actualDepartureTime),
+                actualDockId: vveForm.value.actualDockId 
+              }">
+        {{ data.t.translate('create_vve') || 'Create VVE' }}
       </button>
     </mat-dialog-actions>
   `,
 	styles: [`
     .full-width {
       width: 100%;
+    }
+    .time-section {
+      margin-bottom: 1rem;
+      padding: 0.75rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .time-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .time-field {
+      flex: 1;
+    }
+    .expected-time {
+      display: flex;
+      flex-direction: column;
+      padding-top: 0.5rem;
+      min-width: 140px;
+    }
+    .expected-label {
+      font-size: 0.75rem;
+      color: #666;
+    }
+    .expected-value {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #333;
+    }
+    .delay-indicator {
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .delay-late {
+      background-color: #fee2e2;
+      color: #dc2626;
+      border-left: 3px solid #dc2626;
+    }
+    .delay-early {
+      background-color: #dcfce7;
+      color: #16a34a;
+      border-left: 3px solid #16a34a;
+    }
+    .delay-neutral {
+      background-color: #f3f4f6;
+      color: #6b7280;
+      border-left: 3px solid #6b7280;
+    }
+    .total-delay-section {
+      margin: 1rem 0;
+      padding: 0.75rem;
+      border-radius: 4px;
+      text-align: center;
+    }
+    .dock-field {
       margin-top: 1rem;
     }
   `]
 })
-export class StartVVEDialogComponent {
+export class StartVVEDialogComponent implements OnInit {
 	data = inject<any>(MAT_DIALOG_DATA);
 	private fb = inject(FormBuilder);
 
 	vveForm: FormGroup;
 
+	// Delay signals for real-time calculation
+	arrivalDelay = signal<number | null>(null);
+	departureDelay = signal<number | null>(null);
+	totalDelay = signal<number | null>(null);
+	arrivalDelayFormatted = signal<string>('N/A');
+	departureDelayFormatted = signal<string>('N/A');
+	totalDelayFormatted = signal<string>('N/A');
+	arrivalDelayClass = signal<string>('delay-neutral');
+	departureDelayClass = signal<string>('delay-neutral');
+	totalDelayClass = signal<string>('delay-neutral');
+
 	constructor() {
 		this.vveForm = this.fb.group({
-			actualArrivalTime: [new Date(), Validators.required]
+			actualArrivalTime: ['', Validators.required],
+			actualDepartureTime: [''],
+			actualDockId: ['']
 		});
+	}
+
+	ngOnInit(): void {
+		// Pre-fill with planned dock if available
+		if (this.data.notification?.assignedDock) {
+			this.vveForm.patchValue({
+				actualDockId: this.data.notification.assignedDock
+			});
+		}
+
+		// Pre-fill arrival time with expected arrival from notification (not current time)
+		if (this.data.notification?.expectedArrival) {
+			const expectedArrival = new Date(this.data.notification.expectedArrival);
+			if (!isNaN(expectedArrival.getTime())) {
+				this.vveForm.patchValue({ actualArrivalTime: this.formatDateTimeLocal(expectedArrival) });
+			}
+		}
+
+		// Pre-fill departure time with expected departure from notification
+		if (this.data.notification?.expectedDeparture) {
+			const expectedDeparture = new Date(this.data.notification.expectedDeparture);
+			if (!isNaN(expectedDeparture.getTime())) {
+				this.vveForm.patchValue({ actualDepartureTime: this.formatDateTimeLocal(expectedDeparture) });
+			}
+		}
+
+		// Subscribe to form changes for real-time delay calculation
+		this.vveForm.get('actualArrivalTime')?.valueChanges.subscribe(() => this.calculateDelays());
+		this.vveForm.get('actualDepartureTime')?.valueChanges.subscribe(() => this.calculateDelays());
+
+		// Initial calculation
+		this.calculateDelays();
+	}
+
+	/**
+	 * Format date to datetime-local input format
+	 */
+	private formatDateTimeLocal(date: Date): string {
+		const year = date.getFullYear();
+		const month = String(date.getMonth() + 1).padStart(2, '0');
+		const day = String(date.getDate()).padStart(2, '0');
+		const hours = String(date.getHours()).padStart(2, '0');
+		const minutes = String(date.getMinutes()).padStart(2, '0');
+		return `${year}-${month}-${day}T${hours}:${minutes}`;
+	}
+
+	/**
+	 * Format expected time for display
+	 */
+	formatExpectedTime(dateStr: string | null | undefined): string {
+		if (!dateStr) return 'N/A';
+		const date = new Date(dateStr);
+		if (isNaN(date.getTime())) return 'N/A';
+		return date.toLocaleString('pt-PT', {
+			day: '2-digit',
+			month: '2-digit',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit'
+		});
+	}
+
+	/**
+	 * Convert datetime-local input value to Date
+	 */
+	getDateFromInput(value: string | null): Date | null {
+		if (!value) return null;
+		const date = new Date(value);
+		return isNaN(date.getTime()) ? null : date;
+	}
+
+	/**
+	 * Calculate delays in real-time (Requirements 2.1, 2.2)
+	 */
+	private calculateDelays(): void {
+		const actualArrival = this.getDateFromInput(this.vveForm.get('actualArrivalTime')?.value);
+		const actualDeparture = this.getDateFromInput(this.vveForm.get('actualDepartureTime')?.value);
+		const expectedArrival = this.data.notification?.expectedArrival ? new Date(this.data.notification.expectedArrival) : null;
+		const expectedDeparture = this.data.notification?.expectedDeparture ? new Date(this.data.notification.expectedDeparture) : null;
+
+		// Calculate arrival delay
+		if (actualArrival && expectedArrival && !isNaN(expectedArrival.getTime())) {
+			const delayMs = actualArrival.getTime() - expectedArrival.getTime();
+			const delayMinutes = Math.round(delayMs / (1000 * 60));
+			this.arrivalDelay.set(delayMinutes);
+			this.arrivalDelayFormatted.set(this.formatDelayValue(delayMinutes));
+			this.arrivalDelayClass.set(this.getDelayClassName(delayMinutes));
+		} else {
+			this.arrivalDelay.set(null);
+			this.arrivalDelayFormatted.set('N/A');
+			this.arrivalDelayClass.set('delay-neutral');
+		}
+
+		// Calculate departure delay
+		if (actualDeparture && expectedDeparture && !isNaN(expectedDeparture.getTime())) {
+			const delayMs = actualDeparture.getTime() - expectedDeparture.getTime();
+			const delayMinutes = Math.round(delayMs / (1000 * 60));
+			this.departureDelay.set(delayMinutes);
+			this.departureDelayFormatted.set(this.formatDelayValue(delayMinutes));
+			this.departureDelayClass.set(this.getDelayClassName(delayMinutes));
+		} else {
+			this.departureDelay.set(null);
+			this.departureDelayFormatted.set('N/A');
+			this.departureDelayClass.set('delay-neutral');
+		}
+
+		// Calculate total delay (Requirement 3.1)
+		const arrival = this.arrivalDelay();
+		const departure = this.departureDelay();
+		if (arrival !== null || departure !== null) {
+			const total = (arrival ?? 0) + (departure ?? 0);
+			this.totalDelay.set(total);
+			this.totalDelayFormatted.set(this.formatDelayValue(total));
+			this.totalDelayClass.set(this.getDelayClassName(total));
+		} else {
+			this.totalDelay.set(null);
+			this.totalDelayFormatted.set('N/A');
+			this.totalDelayClass.set('delay-neutral');
+		}
+	}
+
+	/**
+	 * Format delay value for display (Requirement 2.3)
+	 */
+	private formatDelayValue(minutes: number): string {
+		if (minutes === 0) return '0 min';
+		const sign = minutes > 0 ? '+' : '';
+		return `${sign}${minutes} min`;
+	}
+
+	/**
+	 * Get CSS class based on delay value (Requirements 2.4, 2.5)
+	 */
+	private getDelayClassName(minutes: number, tolerance: number = 5): string {
+		if (minutes > tolerance) return 'delay-late';
+		if (minutes < -tolerance) return 'delay-early';
+		return 'delay-neutral';
 	}
 }

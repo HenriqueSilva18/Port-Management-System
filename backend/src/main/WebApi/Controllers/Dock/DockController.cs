@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Application.Services.Dock;
 using Application.DTO.Dock;
@@ -79,6 +80,25 @@ namespace WebApi.Controllers.Dock
 
             // Return 201 Created
             return CreatedAtAction(nameof(GetDockById), new { id = resultDto.Id }, resultDto);
+        }
+
+        // DELETE: api/Dock/{id}
+        // Deletes a Dock by its ID.
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteDock(string id)
+        {
+            bool success = await _dockService.DeleteAsync(id, _errorMessages);
+
+            if (!success)
+            {
+                if (_errorMessages.Any(e => e.Contains("not found")))
+                {
+                    return NotFound(_errorMessages);
+                }
+                return BadRequest(_errorMessages);
+            }
+
+            return NoContent(); // Return 204 No Content on successful deletion
         }
     }
 }

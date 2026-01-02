@@ -22,6 +22,7 @@ import { provideIcons } from '@ng-icons/core';
 import {
   lucidePlus,
   lucideEdit,
+  lucideTrash2,
   lucideRefreshCw,
   lucideArrowLeft,
   lucideX,
@@ -32,6 +33,7 @@ import {
 } from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { AUTH_SERVICE_TOKEN } from '@app/application/ports/auth.service.interface';
 import { Dock } from '@app/domain/models/dock/dock.entity';
 import { VesselType } from '@app/domain/models/vessel/vessel-type.entity';
 import { Coordinates } from '@app/domain/models/shared/coordinates.value-object';
@@ -39,6 +41,7 @@ import { Dimensions } from '@app/domain/models/shared/dimensions.value-object';
 import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
 import { CreateDockUseCase } from '@app/application/use-cases/dock/create-dock.use-case';
 import { UpdateDockUseCase } from '@app/application/use-cases/dock/update-dock.use-case';
+import { DeleteDockUseCase } from '@app/application/use-cases/dock/delete-dock.use-case';
 import { ListVesselTypesUseCase } from '@app/application/use-cases/vessel/list-vessel-types.use-case';
 
 @Component({
@@ -60,6 +63,7 @@ import { ListVesselTypesUseCase } from '@app/application/use-cases/vessel/list-v
     provideIcons({
       lucidePlus,
       lucideEdit,
+      lucideTrash2,
       lucideRefreshCw,
       lucideArrowLeft,
       lucideX,
@@ -77,9 +81,14 @@ export class DocksMenu implements OnInit {
   private listDocksUseCase = inject(ListDocksUseCase);
   private createDockUseCase = inject(CreateDockUseCase);
   private updateDockUseCase = inject(UpdateDockUseCase);
+  private deleteDockUseCase = inject(DeleteDockUseCase);
   private listVesselTypesUseCase = inject(ListVesselTypesUseCase);
+  private authService = inject(AUTH_SERVICE_TOKEN);
   private router = inject(Router);
   t = inject(TRANSLATION_SERVICE_TOKEN);
+
+  // Check if user is admin
+  isAdmin = computed(() => this.authService.internalRole() === 'ADMIN');
 
   // State signals
   docks = signal<Dock[]>([]);
@@ -424,7 +433,34 @@ export class DocksMenu implements OnInit {
       });
   }
 
+  /**
+   * Delete dock (admin only)
+   */
+  onDelete(ctx: { close: () => void }): void {
+    const selected = this.selectedDock();
+    if (!selected) {
+      return;
+    }
 
+    this.formSubmitting.set(true);
+    this.errorMessage.set(null);
+
+    this.deleteDockUseCase.execute(selected.id)
+      .pipe(finalize(() => this.formSubmitting.set(false)))
+      .subscribe({
+        next: () => {
+          this.successMessage.set(this.t.translate('success_deleting_dock'));
+          ctx.close();
+          this.loadDocks();
+          setTimeout(() => this.successMessage.set(null), 5000);
+        },
+        error: (err) => {
+          console.error('Error deleting dock:', err);
+          this.errorMessage.set(this.getErrorMessage(err));
+          ctx.close();
+        }
+      });
+  }
 
   /**
    * Clear filters

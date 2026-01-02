@@ -94,4 +94,10 @@ export interface IIncidentTypeRepository {
      * Check if an incident type has any children
      */
     hasChildren(code: string): Promise<boolean>;
+
+    /**
+     * Find the maximum incident type code in the database
+     * Used for generating new unique codes
+     */
+    findMaxCode(): Promise<string | null>;
 }

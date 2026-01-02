@@ -174,6 +174,28 @@ export class TaskCategoryRepository {
   }
 
   /**
+   * Find the maximum task category ID in the database
+   * Used for generating new unique IDs
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await TaskCategoryModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max task category ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
    * Build MongoDB query from filters
    */
   private buildQuery(filters?: TaskCategoryFilters): any {

@@ -21,4 +21,7 @@ public interface IDockService
     
     // Searches for Docks based on optional filter criteria.
     Task<IEnumerable<DockDTO>> SearchAsync(string? nameFilter, string? locationFilter, string? vesselTypeName);
+
+    // Deletes a Dock by its string ID.
+    Task<bool> DeleteAsync(string idValue, List<string> errorMessages);
 }

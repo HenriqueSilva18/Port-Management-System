@@ -94,6 +94,12 @@ export interface IOperationPlanRepository {
    * Count total operation plans matching filters
    */
   count(filters?: PlanFilters): Promise<number>;
+
+  /**
+   * Find the maximum operation plan ID in the database
+   * Used for generating new unique IDs
+   */
+  findMaxId(): Promise<string | null>;
 }
 
 // Re-export for backwards compatibility

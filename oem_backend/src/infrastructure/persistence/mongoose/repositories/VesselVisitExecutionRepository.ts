@@ -161,6 +161,67 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
   }
 
   /**
+   * Find the maximum VVE ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await VesselVisitExecutionModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max VVE ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a vessel visit execution by ID
+   */
+  async delete(id: VesselVisitExecutionId): Promise<void> {
+    try {
+      const result = await VesselVisitExecutionModel.findByIdAndDelete(id.getValue()).exec();
+
+      if (!result) {
+        throw new NotFoundError('VesselVisitExecution', id.getValue());
+      }
+
+      logger.info('Vessel visit execution deleted', { id: id.getValue() });
+    } catch (error) {
+      logger.error('Error deleting vessel visit execution', error instanceof Error ? error : undefined, {
+        id: id.getValue(),
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Find vessel visit execution by notification ID
+   */
+  async findByNotificationId(notificationId: string): Promise<VesselVisitExecution | null> {
+    try {
+      const document = await VesselVisitExecutionModel.findOne({ notificationId }).exec();
+
+      if (!document) {
+        return null;
+      }
+
+      return this.toDomain(document);
+    } catch (error) {
+      logger.error('Error finding VVE by notification ID', error instanceof Error ? error : undefined, {
+        notificationId,
+      });
+      throw error;
+    }
+  }
+
+  /**
    * Verify that an operation plan exists (referential integrity)
    */
   private async verifyOperationPlanExists(operationPlanId: OperationPlanId): Promise<void> {
@@ -180,8 +241,11 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
     const query: any = {};
 
     if (!filters) {
+      logger.debug('No filters provided, returning empty query');
       return query;
     }
+
+    logger.debug('Building query with filters', { filters });
 
     if (filters.vesselId) {
       query.vesselId = filters.vesselId;
@@ -193,6 +257,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
 
     if (filters.status) {
       query.status = filters.status;
+      logger.debug('Status filter applied', { status: filters.status });
     }
 
     if (filters.arrivalAfter || filters.arrivalBefore) {
@@ -214,6 +279,8 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         query.actualDeparture.$lte = filters.departureBefore;
       }
     }
+
+    logger.debug('Final MongoDB query', { query });
 
     return query;
   }

@@ -365,6 +365,14 @@ export class VesselVisitExecution {
   }
 
   /**
+   * Update the actual dock ID
+   */
+  updateActualDockId(dockId: string | null): void {
+    this.actualDockId = dockId;
+    this.updatedAt = new Date();
+  }
+
+  /**
    * Record berth time (actualArrival) and dock used (US 4.1.8)
    */
   recordBerthAndDock(berthTime: Date, dockId: string): void {

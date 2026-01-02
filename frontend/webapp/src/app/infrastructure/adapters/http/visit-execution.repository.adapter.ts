@@ -75,14 +75,19 @@ export class VisitExecutionRepositoryAdapter implements IVisitExecutionRepositor
 	/**
 	 * Create a new visit execution (OEM Backend)
 	 */
-	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string): Observable<VisitExecution> {
+	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string, actualDockId?: string): Observable<VisitExecution> {
 		const url = `${environment.oemBackendUrl}/api/vessel-visit-executions`;
-		const requestBody = {
+		const requestBody: any = {
 			vesselId: vesselId,
 			notificationId: notificationId,
 			actualArrival: actualArrivalTime.toISOString(),
 			status: 'IN_PROGRESS'
 		};
+
+		// Add actualDockId if provided
+		if (actualDockId) {
+			requestBody.actualDockId = actualDockId;
+		}
 
 		console.log('=== Repository Create Visit Execution (OEM) ===');
 		console.log('URL:', url);

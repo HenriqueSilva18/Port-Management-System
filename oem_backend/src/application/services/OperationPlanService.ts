@@ -448,11 +448,29 @@ export class OperationPlanService {
 
   /**
    * Generate a new operation plan ID
+   * Format: OPL0000001
+   * Uses findMaxId to ensure unique IDs even after deletions
    */
   private async generateOperationPlanId(): Promise<OperationPlanId> {
-    const count = await this.operationPlanRepo.count({});
-    const randomSuffix = Math.floor(Math.random() * 1000);
-    const nextNumber = count + 1 + randomSuffix;
+    // Find the maximum existing ID number
+    const maxId = await this.operationPlanRepo.findMaxId();
+    
+    let nextNumber: number;
+    if (maxId) {
+      // Extract the number from the ID (e.g., "OPL0000003" -> 3)
+      const match = maxId.match(/^OPL(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if ID format is unexpected
+        const count = await this.operationPlanRepo.count({});
+        nextNumber = count + 1;
+      }
+    } else {
+      // No operation plans exist, start from 1
+      nextNumber = 1;
+    }
+    
     const id = `OPL${nextNumber.toString().padStart(7, '0')}`;
     return new OperationPlanId(id);
   }

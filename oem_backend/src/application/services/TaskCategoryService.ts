@@ -155,10 +155,28 @@ export class TaskCategoryService {
   /**
    * Generate a new task category ID
    * Format: TCAT0001
+   * Uses findMaxId to ensure unique IDs even after deletions
    */
   private async generateTaskCategoryId(): Promise<string> {
-    const count = await this.taskCategoryRepo.count();
-    const nextNumber = count + 1;
+    // Find the maximum existing ID number
+    const maxId = await this.taskCategoryRepo.findMaxId();
+    
+    let nextNumber: number;
+    if (maxId) {
+      // Extract the number from the ID (e.g., "TCAT0003" -> 3)
+      const match = maxId.match(/^TCAT(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if ID format is unexpected
+        const count = await this.taskCategoryRepo.count();
+        nextNumber = count + 1;
+      }
+    } else {
+      // No task categories exist, start from 1
+      nextNumber = 1;
+    }
+    
     return `TCAT${nextNumber.toString().padStart(4, '0')}`;
   }
 }

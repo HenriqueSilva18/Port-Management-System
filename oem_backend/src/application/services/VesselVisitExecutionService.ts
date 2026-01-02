@@ -49,6 +49,14 @@ export class VesselVisitExecutionService {
     this.logger.info('Creating vessel visit execution', { vesselId: dto.vesselId, author });
 
     try {
+      // Check if VVE already exists for this notification
+      if (dto.notificationId) {
+        const existingVve = await this.vveRepo.findByNotificationId(dto.notificationId);
+        if (existingVve) {
+          throw new BusinessRuleError(`A vessel visit execution already exists for notification ${dto.notificationId}`);
+        }
+      }
+
       // Validate operation plan exists if provided
       if (dto.operationPlanId) {
         const planId = new OperationPlanId(dto.operationPlanId);
@@ -192,6 +200,10 @@ export class VesselVisitExecutionService {
 
       if (dto.actualDeparture) {
         existingExecution.recordDeparture(new Date(dto.actualDeparture));
+      }
+
+      if (dto.actualDockId !== undefined) {
+        existingExecution.updateActualDockId(dto.actualDockId || null);
       }
 
       if (dto.executedOperations) {
@@ -428,11 +440,28 @@ export class VesselVisitExecutionService {
   /**
    * Generate a new vessel visit execution ID
    * Format: VVE0000001
+   * Uses findMaxId to ensure unique IDs even after deletions
    */
   private async generateVesselVisitExecutionId(): Promise<VesselVisitExecutionId> {
-    // Get the count of existing executions to generate next ID
-    const count = await this.vveRepo.count({});
-    const nextNumber = count + 1;
+    // Find the maximum existing ID number
+    const maxId = await this.vveRepo.findMaxId();
+    
+    let nextNumber: number;
+    if (maxId) {
+      // Extract the number from the ID (e.g., "VVE0000003" -> 3)
+      const match = maxId.match(/^VVE(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if ID format is unexpected
+        const count = await this.vveRepo.count({});
+        nextNumber = count + 1;
+      }
+    } else {
+      // No VVEs exist, start from 1
+      nextNumber = 1;
+    }
+    
     const id = `VVE${nextNumber.toString().padStart(7, '0')}`;
     return new VesselVisitExecutionId(id);
   }
@@ -763,6 +792,53 @@ export class VesselVisitExecutionService {
       return VesselVisitExecutionMapper.updateLogsToDTOArray(logs);
     } catch (error) {
       this.logger.error('Error fetching update logs', error as Error, { vveId });
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a vessel visit execution
+   * Only allows deletion of non-completed VVEs
+   */
+  async deleteExecution(id: string): Promise<void> {
+    this.logger.info('Deleting vessel visit execution', { id });
+
+    try {
+      const executionId = new VesselVisitExecutionId(id);
+
+      // Fetch existing execution
+      const execution = await this.vveRepo.findById(executionId);
+
+      if (!execution) {
+        throw new NotFoundError('Vessel Visit Execution', id);
+      }
+
+      // Validate VVE is not completed
+      if (execution.getStatus() === ExecutionStatus.COMPLETED) {
+        throw new BusinessRuleError('Cannot delete a completed vessel visit execution');
+      }
+
+      // Delete the execution
+      await this.vveRepo.delete(executionId);
+
+      this.logger.info('Vessel visit execution deleted successfully', { id });
+    } catch (error) {
+      this.logger.error('Error deleting vessel visit execution', error as Error, { id });
+      throw error;
+    }
+  }
+
+  /**
+   * Check if a VVE already exists for a notification
+   */
+  async existsForNotification(notificationId: string): Promise<boolean> {
+    this.logger.info('Checking if VVE exists for notification', { notificationId });
+
+    try {
+      const execution = await this.vveRepo.findByNotificationId(notificationId);
+      return execution !== null;
+    } catch (error) {
+      this.logger.error('Error checking VVE existence', error as Error, { notificationId });
       throw error;
     }
   }

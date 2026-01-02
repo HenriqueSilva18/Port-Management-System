@@ -17,7 +17,7 @@ export class ResourcesService {
     if (!params) {
       return this.http.get<any[]>(`${this.config.rootUrl}/api/PhysicalResource`);
     }
-    
+
     // Filter out undefined/null values
     const filteredParams: any = {};
     Object.keys(params).forEach(key => {
@@ -25,11 +25,11 @@ export class ResourcesService {
         filteredParams[key] = params[key];
       }
     });
-    
-    const queryString = Object.keys(filteredParams).length > 0 
-      ? `?${new URLSearchParams(filteredParams).toString()}` 
+
+    const queryString = Object.keys(filteredParams).length > 0
+      ? `?${new URLSearchParams(filteredParams).toString()}`
       : '';
-    
+
     return this.http.get<any[]>(`${this.config.rootUrl}/api/PhysicalResource${queryString}`);
   }
 
@@ -39,5 +39,9 @@ export class ResourcesService {
 
   updatePhysicalResource(params: { code: string; body: any }) {
     return this.http.put<any>(`${this.config.rootUrl}/api/PhysicalResource/${params.code}`, params.body);
+  }
+
+  deletePhysicalResource(code: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/PhysicalResource/${code}`);
   }
 }

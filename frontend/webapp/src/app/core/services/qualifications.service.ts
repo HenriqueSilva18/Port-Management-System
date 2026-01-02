@@ -17,7 +17,7 @@ export class QualificationsService {
     if (!params) {
       return this.http.get<any[]>(`${this.config.rootUrl}/api/Qualification`);
     }
-    
+
     // Filter out undefined/null values
     const filteredParams: any = {};
     Object.keys(params).forEach(key => {
@@ -25,11 +25,11 @@ export class QualificationsService {
         filteredParams[key] = params[key];
       }
     });
-    
-    const queryString = Object.keys(filteredParams).length > 0 
-      ? `?${new URLSearchParams(filteredParams).toString()}` 
+
+    const queryString = Object.keys(filteredParams).length > 0
+      ? `?${new URLSearchParams(filteredParams).toString()}`
       : '';
-    
+
     return this.http.get<any[]>(`${this.config.rootUrl}/api/Qualification${queryString}`);
   }
 
@@ -39,5 +39,9 @@ export class QualificationsService {
 
   updateQualification(params: { code: string; body: any }) {
     return this.http.put<any>(`${this.config.rootUrl}/api/Qualification/${params.code}`, params.body);
+  }
+
+  deleteQualification(code: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/Qualification/${code}`);
   }
 }

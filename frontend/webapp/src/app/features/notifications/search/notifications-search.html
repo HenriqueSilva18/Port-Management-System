@@ -112,10 +112,17 @@
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let notification">
                 @if (notification.status === NotificationStatus.Approved) {
-                  <button mat-raised-button color="primary" (click)="openStartVVEDialog(notification)">
-                    <mat-icon>play_arrow</mat-icon>
-                    Create VVE
-                  </button>
+                  @if (notification.hasVve) {
+                    <mat-chip class="vve-resolved-badge">
+                      <mat-icon>check_circle</mat-icon>
+                      {{ t.translate('vve_resolved_badge') || 'VVE Resolved' }}
+                    </mat-chip>
+                  } @else {
+                    <button mat-raised-button color="primary" (click)="openStartVVEDialog(notification)">
+                      <mat-icon>play_arrow</mat-icon>
+                      Create VVE
+                    </button>
+                  }
                 }
               </td>
             </ng-container>
