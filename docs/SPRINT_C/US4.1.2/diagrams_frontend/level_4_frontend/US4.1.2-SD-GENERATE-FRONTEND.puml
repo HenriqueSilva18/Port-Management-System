@@ -1,0 +1,111 @@
+@startuml US4.1.2-SD-GENERATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.2 - Generate Operation Plan (Level 4 - Frontend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "GeneratePlanDialogComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "PlanningService\n(Angular Service)" as Service
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "Iarti Backend\n(External)" as Iarti
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' 1. GENERATE PREVIEW FLOW
+' =================================================================================================
+
+Operator o-> Component : click generate button
+activate Component #BBDEFB
+
+Component -> Component : onGeneratePlans()
+
+Component -> Service : generateOperationPlansForDate(date, algorithm)
+activate Service #BBDEFB
+
+Service -> Http : post(iartiUrl + '/generate-operation-plans', payload)
+activate Http #BBDEFB
+
+Http -> Iarti : POST /api/iarti/generate-operation-plans
+activate Iarti #BBDEFB
+Iarti --> Http : 200 OK (GenerateOperationPlansResponse)
+deactivate Iarti
+
+Http --> Service : Observable<GenerateOperationPlansResponse>
+deactivate Http
+
+Service -> Service : mapGeneratedPlan(plan)
+Service --> Component : Observable<GenerateOperationPlansResponse>
+deactivate Service
+
+Component -> Component : generatedPlans.set(plans)
+Component -> Component : currentStep.set('preview')
+
+Component -->o Operator : displays generated plans list
+deactivate Component
+
+' =================================================================================================
+' 2. SAVE PLANS FLOW
+' =================================================================================================
+
+Operator o-> Component : click save selected
+activate Component #BBDEFB
+
+Component -> Component : onSaveSelectedPlans()
+Component -> Component : saveNextPlan(plans, 0)
+
+loop for each selected plan
+    Component -> Service : createPlan(request)
+    activate Service #BBDEFB
+
+    Service -> Http : post(baseUrl + '/operation-plans', request)
+    activate Http #BBDEFB
+
+    Http -> OEM : POST /api/oem/operation-plans
+    activate OEM #BBDEFB
+    OEM --> Http : 201 Created (OperationPlan)
+    deactivate OEM
+
+    Http --> Service : Observable<OperationPlan>
+    deactivate Http
+
+    Service -> Service : mapPlanFromBackend(response)
+    Service --> Component : Observable<OperationPlan>
+    deactivate Service
+
+    Component -> Component : savedCount.set(index + 1)
+end
+
+Component -> Component : currentStep.set('success')
+Component -->o Operator : displays success message
+deactivate Component
+
+@enduml

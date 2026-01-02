@@ -1,0 +1,160 @@
+@startuml US4.1.9-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.9 - Update VVE with Executed Operations (Level 4 - Frontend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "UpdateOperationsDialogComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "VveService\n(Angular Service)" as VveService
+participant "PlanningService\n(Angular Service)" as PlanService
+participant "AuthService\n(Angular Service)" as AuthService
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' 1. INITIALIZE DIALOG FLOW
+' =================================================================================================
+
+Operator o-> Component : opens dialog for VVE
+activate Component #BBDEFB
+
+Component -> Component : ngOnInit()
+Component -> Component : initializeOperations()
+note right: Maps existing executed\noperations to EditableOperation[]
+
+Component -> Component : loadPlannedOperations()
+Component -> PlanService : getPlanByNotificationId(notificationId)
+activate PlanService #BBDEFB
+
+PlanService -> Http : get(baseUrl + '/operation-plans?notificationId=...')
+activate Http #BBDEFB
+
+Http -> OEM : GET /api/operation-plans?notificationId=...
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (OperationPlan[])
+deactivate OEM
+
+Http --> PlanService : Observable<OperationPlan[]>
+deactivate Http
+
+PlanService --> Component : Observable<OperationPlan[]>
+deactivate PlanService
+
+Component -> Component : plannedOperations.set(ops)
+Component -> Component : availablePlannedOps()
+note right: Filters out operations\nalready in executed list
+
+Component -->o Operator : displays planned and executed operations
+deactivate Component
+
+' =================================================================================================
+' 2. LOAD FROM PLAN FLOW
+' =================================================================================================
+
+Operator o-> Component : clicks "Load from Plan" for an operation
+activate Component #BBDEFB
+
+Component -> Component : loadFromPlan(plannedOp)
+note right: Creates EditableOperation from\nPlanned Operation template
+
+Component -> Component : operations.update(ops => [...ops, newOp])
+Component -> Component : reindexOperations()
+
+Component -->o Operator : shows new operation in executed list
+deactivate Component
+
+' =================================================================================================
+' 3. MODIFY OPERATIONS FLOW
+' =================================================================================================
+
+Operator o-> Component : modifies start/end times, resources, or status
+activate Component #BBDEFB
+
+Component -> Component : updateOperation(operationId, field, value)
+note right: Updates specific field\nin operations signal
+
+alt field is 'actualStart' or 'actualEnd'
+    Component -> Component : recalculates actualDuration
+end
+
+Component -->o Operator : displays updated value
+deactivate Component
+
+' =================================================================================================
+' 4. SAVE OPERATIONS FLOW
+' =================================================================================================
+
+Operator o-> Component : clicks Save button
+activate Component #BBDEFB
+
+Component -> Component : validate()
+note right: Checks all required fields\nand valid date ranges
+
+Component -> Component : loading.set(true)
+
+Component -> AuthService : userId()
+activate AuthService #BBDEFB
+AuthService --> Component : operatorId
+deactivate AuthService
+
+Component -> AuthService : userEmail()
+activate AuthService #BBDEFB
+AuthService --> Component : operatorEmail
+deactivate AuthService
+
+Component -> Component : builds UpdateExecutedOperationsRequest
+note right: Maps operations[] to DTO\nwith operatorId and operatorEmail
+
+Component -> VveService : updateExecutedOperations(vveId, request)
+activate VveService #BBDEFB
+
+VveService -> Http : patch(apiUrl + '/{id}/operations', request)
+activate Http #BBDEFB
+
+Http -> OEM : PATCH /api/vessel-visit-executions/{id}/operations
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (VesselVisitExecutionDto)
+deactivate OEM
+
+Http --> VveService : Observable<VesselVisitExecutionDto>
+deactivate Http
+
+VveService --> Component : Observable<VesselVisitExecutionDto>
+deactivate VveService
+
+Component -> Component : success.set('Operations updated successfully')
+Component -> Component : closed.emit({ updated: true })
+
+Component -->o Operator : displays success message and closes dialog
+deactivate Component
+
+@enduml

@@ -1,0 +1,121 @@
+@startuml US4.1.12-SD-CREATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Create Incident Type (Level 4 - Frontend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "ManageIncidentTypesComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "IncidentTypeService\n(Angular Service)" as Service
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' CREATE INCIDENT TYPE FLOW
+' =================================================================================================
+
+Officer o-> Component : clicks "Add New" button
+activate Component #BBDEFB
+
+Component -> Component : openCreateDialog()
+Component -> Component : resetForm()
+Component -> Component : formName.set('')
+Component -> Component : formSeverity.set('MINOR')
+Component -> Component : formParentId.set(null)
+
+Component -->o Officer : displays create dialog with form
+deactivate Component
+
+Officer o-> Component : fills form and clicks save
+activate Component #BBDEFB
+
+Component -> Component : onCreate(ctx)
+Component -> Component : formSubmitted.set(true)
+Component -> Component : validates form (isNameInvalid, isSeverityInvalid)
+
+alt validation passes
+    Component -> Component : formSubmitting.set(true)
+    
+    Component -> Component : builds CreateIncidentTypeRequest
+    note right
+        {
+          name: formName(),
+          description: formDescription(),
+          severity: formSeverity(),
+          parentId: formParentId()
+        }
+    end note
+    
+    Component -> Service : createIncidentType(request)
+    activate Service #BBDEFB
+    
+    Service -> Http : post(baseUrl, request)
+    activate Http #BBDEFB
+    
+    Http -> OEM : POST /api/oem/incident-types
+    activate OEM #BBDEFB
+    OEM --> Http : 201 Created (IncidentType)
+    deactivate OEM
+    
+    Http --> Service : Observable<IncidentType>
+    deactivate Http
+    
+    Service --> Component : Observable<IncidentType>
+    deactivate Service
+    
+    Component -> Component : successMessage.set("created successfully")
+    Component -> Component : ctx.close()
+    Component -> Component : loadIncidentTypes()
+    
+    Component -> Service : getIncidentTypesWithParentNames()
+    activate Service #BBDEFB
+    Service -> Http : get(baseUrl)
+    activate Http #BBDEFB
+    Http -> OEM : GET /api/oem/incident-types
+    activate OEM #BBDEFB
+    OEM --> Http : 200 OK (IncidentType[])
+    deactivate OEM
+    Http --> Service : Observable<IncidentType[]>
+    deactivate Http
+    Service -> Service : map parentId to parentName
+    Service --> Component : Observable<IncidentType[]>
+    deactivate Service
+    
+    Component -> Component : incidentTypes.set(types)
+    
+    Component -->o Officer : displays updated list with success message
+else validation fails
+    Component -->o Officer : displays validation errors
+end
+
+deactivate Component
+
+@enduml

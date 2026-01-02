@@ -1,0 +1,20 @@
+@startuml
+title Use Case for US4.1.12
+
+left to right direction
+
+actor "Port Authority Officer" as Officer
+
+rectangle "Port Management System (OEM)" {
+    usecase "Create Incident Type" as UC_Create
+    usecase "Update Incident Type" as UC_Update
+    usecase "Delete Incident Type" as UC_Delete
+    usecase "List Incident Types" as UC_List
+}
+
+Officer -- UC_Create
+Officer -- UC_Update
+Officer -- UC_Delete
+Officer -- UC_List
+
+@enduml

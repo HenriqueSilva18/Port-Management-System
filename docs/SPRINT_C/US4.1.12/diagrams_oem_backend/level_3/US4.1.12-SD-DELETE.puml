@@ -1,0 +1,72 @@
+@startuml US4.1.12-SD-DELETE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Delete Incident Type (Level 3 - Backend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+participant "<<component>>\nIncidentTypeController" as Controller
+participant "<<component>>\nIncidentTypeService" as Service
+participant "<<component>>\nIncidentTypeRepository" as Repository
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+Officer o-> Controller : DELETE /api/incident-types/{code}
+activate Controller #BBDEFB
+
+Controller -> Service : deleteIncidentType(code)
+activate Service #BBDEFB
+
+Service -> Service : validates code format
+
+Service -> Repository : findByCode(code)
+activate Repository #BBDEFB
+Repository --> Service : existingIncidentType
+deactivate Repository
+
+Service -> Repository : hasChildren(code)
+activate Repository #BBDEFB
+Repository --> Service : boolean
+deactivate Repository
+
+alt hasChildren == true
+    Service --> Controller : throws BusinessRuleError\n"Cannot delete incident type with children"
+else hasChildren == false
+    Service -> Repository : delete(code)
+    activate Repository #BBDEFB
+    Repository ->o DB : delete in DB
+    Repository --> Service : void
+    deactivate Repository
+    
+    Service --> Controller : void
+    deactivate Service
+    
+    Controller -->o Officer : 204 No Content
+    deactivate Controller
+end
+
+@enduml

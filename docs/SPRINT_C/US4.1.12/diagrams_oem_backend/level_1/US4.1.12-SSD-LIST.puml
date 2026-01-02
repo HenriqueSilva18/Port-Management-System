@@ -1,0 +1,35 @@
+@startuml US4.1.12-SSD-LIST
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US4.1.12 - List Incident Types
+
+actor "Port Authority Officer" as Officer
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Officer #BBDEFB
+Officer -> System : requests to view incident types catalog
+activate System #BBDEFB
+System --> Officer : displays list of incident types\n(hierarchical, with filters)
+deactivate System
+
+opt apply filters
+    Officer -> System : applies filters (severity, name, parent)
+    activate System #BBDEFB
+    System --> Officer : displays filtered incident types
+    deactivate System
+end
+
+@enduml

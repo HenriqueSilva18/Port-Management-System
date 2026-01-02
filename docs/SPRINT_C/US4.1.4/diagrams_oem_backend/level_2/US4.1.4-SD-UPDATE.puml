@@ -1,0 +1,56 @@
+@startuml US4.1.4-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.4 - Update Operation Plan
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nOEM Backend" as Backend
+participant "<<system (C4)>>\nMaster Data Backend" as MasterData
+
+activate Operator #BBDEFB
+Operator -> UI : requests to update operation plan
+activate UI #BBDEFB
+UI -> Backend : GET /api/operation-plans/:id
+activate Backend #BBDEFB
+Backend --> UI : returns operation plan details
+deactivate Backend
+
+UI --> Operator : displays operation plan editing form
+deactivate UI
+
+Operator -> UI : modifies plan and saves changes
+activate UI #BBDEFB
+UI -> Backend : PUT /api/operation-plans/:id
+activate Backend #BBDEFB
+
+Backend -> MasterData : requests resource and staff availability data
+activate MasterData #BBDEFB
+MasterData --> Backend : returns resources and staff data
+deactivate MasterData
+
+note right of Backend
+    Validates changes against 
+    fetched resource availability
+end note
+
+Backend --> UI : updated plan + validation warnings (if any)
+deactivate Backend
+
+UI --> Operator : displays success message and warnings (if any)
+deactivate UI
+
+@enduml

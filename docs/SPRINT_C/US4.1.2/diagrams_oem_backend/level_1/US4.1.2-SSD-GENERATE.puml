@@ -1,0 +1,38 @@
+@startuml US4.1.2-SSD-GENERATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US4.1.2 - Generate Operation Plan
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Operator #BBDEFB
+Operator -> System : requests to generate operation plans
+activate System #BBDEFB
+System --> Operator : requests target date and scheduling algorithm
+deactivate System
+
+Operator -> System : selects target date and algorithm
+activate System #BBDEFB
+System --> Operator : displays generated operation plans
+deactivate System
+
+Operator -> System : confirms/saves operation plans
+activate System #BBDEFB
+System --> Operator : displays success message
+deactivate System
+
+@enduml

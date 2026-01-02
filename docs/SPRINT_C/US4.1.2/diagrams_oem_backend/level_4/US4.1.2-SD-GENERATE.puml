@@ -1,0 +1,187 @@
+@startuml US4.1.2-SD-GENERATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.2 - Generate Operation Plan (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+
+' --- ROUTING LAYER ---
+participant "SchedulingRoutes\n(/api/routes)" as Route
+participant "SchedulingController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "GeneratePlanUseCase\n(/application/services/scheduling)" as GenerateService
+participant "SavePlanUseCase\n(/application/services/scheduling)" as SaveService
+
+' --- DOMAIN LAYER ---
+participant "ScheduledOperationPlan\n(/domain/entities)" as ScheduledEntity
+participant "OperationPlan\n(/domain/entities)" as PersistenceEntity
+participant "VesselVisitNotification\n(/domain/entities)" as VVNEntity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "VvnRestClient\n(/infrastructure/http)" as VvnRest
+participant "OptimalSchedulingAlgorithm\n(/infrastructure/scheduling)" as Algo
+participant "OperationPlanRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "OperationPlanModel\n(Mongoose)" as DBModel
+
+' --- EXTERNAL SYSTEMS ---
+participant "<<system (C4)>>\nIarti Backend" as Iarti
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' 1. GENERATE PLAN FLOW
+' =================================================================================================
+
+Operator o-> Route : POST /api/plans/generate\n(targetDate, algorithmType='optimal')
+activate Route #BBDEFB
+
+' Middleware calls (simplified)
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+
+Route -> Controller : generate(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> GenerateService : execute(requestDTO)
+activate GenerateService #BBDEFB
+
+' 1. Validate Input
+GenerateService -> GenerateService : validateRequest(requestDTO)
+
+' 2. Fetch VVNs
+GenerateService -> VvnRest : getVvnsByDate(targetDate)
+activate VvnRest #BBDEFB
+
+VvnRest -> Iarti : GET /api/vvns?date=...
+activate Iarti #BBDEFB
+Iarti --> VvnRest : JSON response (VVNs)
+deactivate Iarti
+
+VvnRest -> VVNEntity : new VesselVisitNotification(...)
+activate VVNEntity #BBDEFB
+VVNEntity --> VvnRest : vvn instance
+deactivate VVNEntity
+
+VvnRest --> GenerateService : VesselVisitNotification[]
+deactivate VvnRest
+
+' 3. Get Available Resources (Mock/Internal in current impl, but conceptually needed)
+GenerateService -> GenerateService : getAvailableResources(targetDate)
+
+' 4. Schedule
+GenerateService -> Algo : schedule(vvns, resources)
+activate Algo #BBDEFB
+
+Algo -> Iarti : POST /api/iarti/schedule-optimal\n(date)
+activate Iarti #BBDEFB
+Iarti --> Algo : JSON response (schedule, warnings)
+deactivate Iarti
+
+Algo -> Algo : mapResponseToDomain(schedule)
+Algo --> GenerateService : SchedulingResult(operations, assignments)
+deactivate Algo
+
+' 5. Build Scheduled Plan
+GenerateService -> ScheduledEntity : new ScheduledOperationPlan(vvns, result, metadata)
+activate ScheduledEntity #BBDEFB
+ScheduledEntity --> GenerateService : plan instance
+deactivate ScheduledEntity
+
+' 6. Convert to Response
+GenerateService -> GenerateService : toResponseDTO(plan)
+GenerateService --> Controller : GeneratePlanResponseDTO
+deactivate GenerateService
+
+Controller --> Route : 200 OK (plan preview)
+deactivate Controller
+
+Route -->o Operator : response
+deactivate Route
+
+' =================================================================================================
+' 2. SAVE PLAN FLOW
+' =================================================================================================
+
+Operator o-> Route : POST /api/plans/save\n(SavePlanRequestDTO)
+activate Route #BBDEFB
+
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+
+Route -> Controller : save(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> SaveService : execute(request)
+activate SaveService #BBDEFB
+
+' 1. Reconstruct Domain Entity from DTO
+SaveService -> SaveService : toDomainEntity(request.plan)
+activate SaveService #BBDEFB
+SaveService -> ScheduledEntity : new ScheduledOperationPlan(...)
+activate ScheduledEntity #BBDEFB
+ScheduledEntity --> SaveService : plan instance
+deactivate ScheduledEntity
+deactivate SaveService
+
+' 2. Map to Persistence Entity
+SaveService -> SaveService : toPersistenceEntity(scheduledPlan)
+activate SaveService #BBDEFB
+SaveService -> PersistenceEntity : new OperationPlan(id, notifications, operations...)
+activate PersistenceEntity #BBDEFB
+PersistenceEntity --> SaveService : operationPlan
+deactivate PersistenceEntity
+deactivate SaveService
+
+' 3. Save to Repository
+SaveService -> Repo : save(operationPlan)
+activate Repo #BBDEFB
+
+Repo -> Repo : toPersistence(operationPlan)
+Repo -> DBModel : create(persistenceModel)
+activate DBModel #BBDEFB
+DBModel ->o DB : insert in DB
+DBModel --> Repo : saved
+deactivate DBModel
+
+Repo -> Repo : toDomain(saved)
+Repo --> SaveService : OperationPlan
+deactivate Repo
+
+' 4. Audit & Response
+SaveService -> SaveService : recordAudit(plan, result)
+SaveService -> SaveService : toResponseDTO(result)
+
+SaveService --> Controller : SavePlanResponseDTO
+deactivate SaveService
+
+Controller --> Route : 200 OK (success)
+deactivate Controller
+
+Route -->o Operator : response
+deactivate Route
+
+@enduml
