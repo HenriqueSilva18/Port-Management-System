@@ -31,6 +31,28 @@ export class GDPRRequestRepository {
     }
 
     /**
+     * Find all requests (Admin)
+     */
+    async findAll(): Promise<GDPRRequest[]> {
+        const docs = await GDPRRequestModel.find().sort({ createdAt: -1 }).exec();
+        return docs.map(doc => this.mapToEntity(doc));
+    }
+
+    /**
+     * Update request status
+     */
+    async findByIdAndUpdateStatus(id: string, status: GDPRRequestStatus): Promise<GDPRRequest | null> {
+        const doc = await GDPRRequestModel.findByIdAndUpdate(
+            id,
+            { status, updatedAt: new Date() },
+            { new: true }
+        ).exec();
+
+        if (!doc) return null;
+        return this.mapToEntity(doc);
+    }
+
+    /**
      * Map MongoDB document to domain entity
      */
     private mapToEntity(doc: GDPRRequestDocument): GDPRRequest {

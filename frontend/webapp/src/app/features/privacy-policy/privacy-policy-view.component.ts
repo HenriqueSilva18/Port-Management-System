@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PrivacyPolicyService, PrivacyPolicy } from '../../core/services/privacy-policy.service';
@@ -7,6 +7,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCalendar, lucideShield, lucideHistory, lucideCheckCircle, lucideAlertCircle, lucideArrowLeft } from '@ng-icons/lucide';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
     selector: 'app-privacy-policy-view',
@@ -25,6 +26,8 @@ export class PrivacyPolicyViewComponent implements OnInit {
     loading = true;
     error: string | null = null;
     sanitizedContent: SafeHtml | null = null;
+
+    t = inject(TRANSLATION_SERVICE_TOKEN);
 
     constructor(
         private policyService: PrivacyPolicyService,

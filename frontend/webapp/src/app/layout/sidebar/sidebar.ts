@@ -78,7 +78,8 @@ export class Sidebar {
 			roles: ['ADMIN', 'TESTER'],
 			children: [
 				{ label: 'users', route: '/admin', roles: ['ADMIN', 'TESTER'] },
-				{ label: 'privacy_policy_manage', route: '/admin/privacy-policy', roles: ['ADMIN'] }
+				{ label: 'privacy_policy_manage', route: '/admin/privacy-policy', roles: ['ADMIN'] },
+				{ label: 'data_rights_requests', route: '/admin/gdpr-requests', roles: ['ADMIN'] }
 
 			]
 		},

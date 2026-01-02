@@ -159,6 +159,14 @@ export class PrivacyPolicyRepository implements IPrivacyPolicyRepository {
     }
 
     /**
+     * Find all acceptances by user
+     */
+    async findUserAcceptances(userId: string): Promise<PolicyAcceptance[]> {
+        const docs = await PolicyAcceptanceModel.find({ userId }).sort({ acceptedAt: -1 }).exec();
+        return docs.map(doc => this.acceptanceToDomain(doc));
+    }
+
+    /**
      * Convert MongoDB document to domain entity
      */
     private toDomain(doc: IPrivacyPolicyDocument): PrivacyPolicy {

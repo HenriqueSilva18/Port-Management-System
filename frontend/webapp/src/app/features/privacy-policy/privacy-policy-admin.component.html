@@ -86,4 +86,44 @@
         </div>
 
     </form>
+
+    <!-- History -->
+    <div class="mt-12 pt-8 border-t">
+        <h2 class="text-xl font-semibold mb-4">Policy History</h2>
+
+        <div class="rounded-md border">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b bg-muted/50">
+                        <th class="p-3 text-left font-medium">Version</th>
+                        <th class="p-3 text-left font-medium">Title</th>
+                        <th class="p-3 text-left font-medium">Effective Date</th>
+                        <th class="p-3 text-left font-medium">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let p of policyHistory" class="border-b hover:bg-muted/50">
+                        <td class="p-3">{{ p.version }}</td>
+                        <td class="p-3">{{ p.title }}</td>
+                        <td class="p-3">{{ p.effectiveDate | date:'mediumDate' }}</td>
+                        <td class="p-3">
+                            <span *ngIf="p.isActive"
+                                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-green-500 text-white shadow hover:bg-green-600">
+                                Active
+                            </span>
+                            <span *ngIf="!p.isActive"
+                                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">
+                                Archived
+                            </span>
+                        </td>
+                    </tr>
+                    <tr *ngIf="policyHistory.length === 0">
+                        <td colspan="4" class="p-8 text-center text-muted-foreground">
+                            No policy history found.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

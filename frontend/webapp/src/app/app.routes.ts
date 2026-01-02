@@ -325,6 +325,12 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/privacy-policy/privacy-policy-admin.component')
 								.then(m => m.PrivacyPolicyAdminComponent)
+					},
+					{
+						path: 'gdpr-requests',
+						loadComponent: () =>
+							import('./features/admin/gdpr/admin-gdpr.component')
+								.then(m => m.AdminGdprComponent)
 					}
 
 				]
@@ -353,6 +359,14 @@ export const routes: Routes = [
 		]
 	},
 
+	// --- PRIVACY POLICY (US 4.5.1) - PUBLIC ACCESS (no auth required) ---
+	{
+		path: 'privacy-policy',
+		loadComponent: () =>
+			import('./features/privacy-policy/privacy-policy-view.component')
+				.then(m => m.PrivacyPolicyViewComponent)
+	},
+
 	// Activation route (outside layout to validate token before auth)
 	{
 		path: 'activate',
@@ -361,13 +375,6 @@ export const routes: Routes = [
 				.then(m => m.ActivateComponent)
 	},
 
-	// --- PRIVACY POLICY (US 4.5.1) - PUBLIC ACCESS ---
-	{
-		path: 'privacy-policy',
-		loadComponent: () =>
-			import('./features/privacy-policy/privacy-policy-view.component')
-				.then(m => m.PrivacyPolicyViewComponent)
-	},
-
 	{ path: '**', redirectTo: '' }
 ];
+
