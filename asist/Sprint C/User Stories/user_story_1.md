@@ -1,10 +1,6 @@
 # User Story 1 - Disaster Recovery Plan (ASIST)
 
-**Sprint:** C  
-**UC:** ASIST (Administração de Sistemas)  
-**Issue ID:** #4.4.1  
-**Status:** COMPLETA  
-**Data:** Dezembro 2025
+User Story realizada pelo aluno João Ribeiro 1230595
 
 ---
 

@@ -1,8 +1,6 @@
 # User Story 4.4.4 - Access Management Validation
 
-**Sprint:** C  
-**Status:** IMPLEMENTED  
-**Date:** December 23, 2025
+User Story realizada pelo aluno João Ribeiro 1230595
 
 ---
 
