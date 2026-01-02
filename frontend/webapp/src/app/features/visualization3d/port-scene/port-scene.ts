@@ -112,6 +112,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private targetSpotlightPos: THREE.Vector3 = new THREE.Vector3(0, 200, 0);
   private currentSpotlightTarget: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
 
+  // Background music
+  private audioElement: HTMLAudioElement | null = null;
+  isMusicPlaying: boolean = false;
+  musicVolume: number = 0.5;
+
   ngAfterViewInit(): void {
     this.initScene();
     this.startAnimation();
@@ -122,6 +127,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     // Stop status polling
     if (this.statusPollingSubscription) {
       this.statusPollingSubscription.unsubscribe();
+    }
+
+    // Stop and clean up audio
+    if (this.audioElement) {
+      this.audioElement.pause();
+      this.audioElement = null;
     }
 
     // Clean up resources when component is destroyed
@@ -199,6 +210,58 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     console.log('Resetting camera to default position (R key pressed)');
     this.camera.resetCamera();
+  }
+
+  /**
+   * Toggle background music playback
+   * Initializes audio on first play (required for browser autoplay policies)
+   */
+  toggleMusic(): void {
+    // Initialize audio element on first use
+    if (!this.audioElement) {
+      this.audioElement = new Audio('assets/audio/TheFatRat - Unity.mp3');
+      this.audioElement.loop = true;
+      this.audioElement.volume = this.musicVolume;
+
+      // Handle when music ends (shouldn't happen with loop, but just in case)
+      this.audioElement.onended = () => {
+        this.isMusicPlaying = false;
+      };
+
+      // Handle errors
+      this.audioElement.onerror = (e) => {
+        console.error('Error loading audio file:', e);
+        this.isMusicPlaying = false;
+      };
+    }
+
+    // Toggle play/pause
+    if (this.isMusicPlaying) {
+      this.audioElement.pause();
+      this.isMusicPlaying = false;
+      console.log('Music paused');
+    } else {
+      this.audioElement.play()
+        .then(() => {
+          this.isMusicPlaying = true;
+          console.log('Music playing');
+        })
+        .catch((error) => {
+          console.error('Failed to play audio:', error);
+          this.isMusicPlaying = false;
+        });
+    }
+  }
+
+  /**
+   * Set music volume
+   * @param volume Volume level (0.0 to 1.0)
+   */
+  setMusicVolume(volume: number): void {
+    this.musicVolume = volume;
+    if (this.audioElement) {
+      this.audioElement.volume = this.musicVolume;
+    }
   }
 
   /**
