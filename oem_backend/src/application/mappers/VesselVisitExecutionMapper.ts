@@ -40,7 +40,13 @@ export class VesselVisitExecutionMapper {
       status: this.executionStatusToDTO(entity.getStatus()),
       author: entity.getAuthor(),
       createdAt: entity.getCreatedAt().toISOString(),
-      updatedAt: entity.getUpdatedAt().toISOString()
+      updatedAt: entity.getUpdatedAt().toISOString(),
+      // Delay fields
+      arrivalDelay: entity.getArrivalDelay(),
+      departureDelay: entity.getDepartureDelay(),
+      totalDelay: entity.getTotalDelay(),
+      expectedArrival: entity.getExpectedArrival()?.toISOString() || null,
+      expectedDeparture: entity.getExpectedDeparture()?.toISOString() || null
     };
   }
 
@@ -55,9 +61,16 @@ export class VesselVisitExecutionMapper {
       operationPlanId: dto.operationPlanId ? new OperationPlanId(dto.operationPlanId) : null,
       actualArrival: new Date(dto.actualArrival),
       actualDeparture: dto.actualDeparture ? new Date(dto.actualDeparture) : null,
+      actualDockId: dto.actualDockId || null,
       executedOperations: dto.executedOperations?.map(op => this.executedOperationToDomain(op)) || [],
       status: dto.status ? this.executionStatusToDomain(dto.status) : ExecutionStatus.IN_PROGRESS,
-      author: author
+      author: author,
+      // Delay fields
+      arrivalDelay: dto.arrivalDelay,
+      departureDelay: dto.departureDelay,
+      totalDelay: dto.totalDelay,
+      expectedArrival: dto.expectedArrival ? new Date(dto.expectedArrival) : null,
+      expectedDeparture: dto.expectedDeparture ? new Date(dto.expectedDeparture) : null
     });
   }
 

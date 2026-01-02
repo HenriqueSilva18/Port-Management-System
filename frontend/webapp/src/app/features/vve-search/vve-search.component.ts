@@ -7,7 +7,8 @@ import {
     VesselVisitExecutionDto,
     VveFilters,
     ExecutionStatus,
-    RecordBerthRequest
+    RecordBerthRequest,
+    UpdateVveRequest
 } from '../../api/models/vve.models';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use-case';
@@ -131,10 +132,15 @@ export class VveSearchComponent implements OnInit {
     // Delete modal
     formSubmitting = signal(false);
     showDeleteModal = signal(false);
-    showResolveModal = signal(false);
+
 
     // Resolve VVE
     departureTimeInput = signal('');
+
+    // Edit dialog delay calculations (matching create dialog)
+    editArrivalDelay = signal<number | null>(null);
+    editDepartureDelay = signal<number | null>(null);
+    editTotalDelay = signal<number | null>(null);
 
     pageSizeOptions = [5, 10, 20, 50];
 
@@ -158,7 +164,7 @@ export class VveSearchComponent implements OnInit {
     // Check if user is admin
     isAdmin = computed(() => {
         const role = this.authService.internalRole();
-        return role === 'ADMIN';
+        return role?.toUpperCase() === 'ADMIN';
     });
 
     /**
@@ -182,10 +188,15 @@ export class VveSearchComponent implements OnInit {
     }
 
     /**
-     * Check if VVE can be deleted (not completed and user is admin)
+     * Check if VVE can be deleted
+     * Admin can delete any VVE (including completed)
+     * Non-admin can only delete non-completed VVEs
      */
     canDelete(vve: VesselVisitExecutionDto): boolean {
-        return vve.status !== ExecutionStatus.COMPLETED && this.isAdmin();
+        if (this.isAdmin()) {
+            return true; // Admin can delete any VVE
+        }
+        return vve.status !== ExecutionStatus.COMPLETED; // Non-admin cannot delete completed
     }
 
     /**
@@ -343,19 +354,19 @@ export class VveSearchComponent implements OnInit {
     }
 
     /**
-     * Open update modal for selected VVE
+     * Open edit dialog for a VVE
      */
-    openUpdateModal(): void {
-        const vve = this.selectedVve();
-        if (!vve) return;
-
-        // Pre-fill with existing values if available
+    openEditDialog(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
         this.arrivalTimeInput.set(vve.actualArrival ? vve.actualArrival.slice(0, 16) : '');
+        this.departureTimeInput.set(vve.actualDeparture ? vve.actualDeparture.slice(0, 16) : '');
         this.dockIdInput.set(vve.actualDockId || '');
         this.updateError.set(null);
         this.updateSuccess.set(null);
         this.showUpdateModal.set(true);
 
+        // Calculate initial delays
+        this.calculateEditDelays();
     }
 
     /**
@@ -486,17 +497,7 @@ export class VveSearchComponent implements OnInit {
         this.showComparisonModal.set(false);
     }
 
-    /**
-     * Open edit dialog for a VVE
-     */
-    openEditDialog(vve: VesselVisitExecutionDto): void {
-        this.selectedVve.set(vve);
-        this.arrivalTimeInput.set(vve.actualArrival ? vve.actualArrival.slice(0, 16) : '');
-        this.dockIdInput.set(vve.actualDockId || '');
-        this.updateError.set(null);
-        this.updateSuccess.set(null);
-        this.showUpdateModal.set(true);
-    }
+
 
     /**
      * Open delete dialog for a VVE
@@ -534,7 +535,66 @@ export class VveSearchComponent implements OnInit {
     }
 
     /**
-     * Delete a VVE (legacy method for dialog context)
+     * Update a VVE (for dialog context)
+     */
+    onUpdate(ctx: { close: () => void }): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        const arrivalTime = this.arrivalTimeInput();
+        const departureTime = this.departureTimeInput();
+        const dockId = this.dockIdInput().trim();
+
+        if (!arrivalTime) {
+            this.updateError.set(this.t.translate('arrival_time_required') || 'Arrival time is required.');
+            return;
+        }
+
+        if (!dockId) {
+            this.updateError.set(this.t.translate('dock_required') || 'Dock ID is required.');
+            return;
+        }
+
+        this.updateLoading.set(true);
+        this.updateError.set(null);
+
+        // Recalculate delays to ensure we have the latest values based on inputs
+        this.calculateEditDelays();
+
+        const request: UpdateVveRequest = {
+            actualArrival: new Date(arrivalTime).toISOString(),
+            actualDeparture: departureTime ? new Date(departureTime).toISOString() : undefined,
+            actualDockId: dockId,
+            status: departureTime ? ExecutionStatus.COMPLETED : ExecutionStatus.IN_PROGRESS,
+            // Include calculated delay fields
+            arrivalDelay: this.editArrivalDelay(),
+            departureDelay: this.editDepartureDelay(),
+            totalDelay: this.editTotalDelay(),
+            expectedArrival: vve.expectedArrival,
+            expectedDeparture: vve.expectedDeparture
+        };
+
+        this.vveService.updateVVE(vve.id, request)
+            .pipe(finalize(() => this.updateLoading.set(false)))
+            .subscribe({
+                next: (updated) => {
+                    if (updated.dockDiscrepancyWarning && updated.plannedDockId) {
+                        this.discrepancyWarning.set(updated.dockDiscrepancyWarning);
+                        this.discrepancyPlannedDock.set(updated.plannedDockId);
+                        this.discrepancyActualDock.set(updated.actualDockId);
+                    }
+                    this.search();
+                    ctx.close();
+                },
+                error: (err) => {
+                    console.error('Error updating VVE:', err);
+                    this.updateError.set(err.error?.message || this.t.translate('update_error'));
+                }
+            });
+    }
+
+    /**
+     * Delete a VVE (for dialog context)
      */
     onDelete(ctx: { close: () => void }): void {
         this.submitDelete();
@@ -557,55 +617,7 @@ export class VveSearchComponent implements OnInit {
         this.showComparisonModal.set(true);
     }
 
-    /**
-     * Open resolve dialog for a VVE
-     */
-    openResolveDialog(vve: VesselVisitExecutionDto): void {
-        this.selectedVve.set(vve);
-        this.departureTimeInput.set(new Date().toISOString().slice(0, 16));
-        this.error.set(null);
-        this.showResolveModal.set(true);
-    }
 
-    /**
-     * Submit resolve
-     */
-    submitResolve(): void {
-        const vve = this.selectedVve();
-        if (!vve) return;
-
-        const departureTime = this.departureTimeInput();
-        if (!departureTime) {
-            this.error.set(this.t.translate('departure_time_required') || 'Departure time is required');
-            return;
-        }
-
-        this.formSubmitting.set(true);
-        this.error.set(null);
-
-        this.vveService.recordDeparture(vve.id, new Date(departureTime).toISOString())
-            .pipe(finalize(() => this.formSubmitting.set(false)))
-            .subscribe({
-                next: () => {
-                    this.successMessage.set(this.t.translate('vve_resolved_success') || 'VVE resolved successfully');
-                    this.showResolveModal.set(false);
-                    this.search();
-                    setTimeout(() => this.successMessage.set(null), 5000);
-                },
-                error: (err) => {
-                    console.error('Error resolving VVE:', err);
-                    this.error.set(err.error?.message || this.t.translate('vve_resolve_error') || 'Failed to resolve VVE');
-                }
-            });
-    }
-
-    /**
-     * Resolve a VVE (legacy method for dialog context)
-     */
-    onResolve(ctx: { close: () => void }): void {
-        this.submitResolve();
-        ctx.close();
-    }
 
     // === Delay Display Methods (vve-delay-display feature) ===
 
@@ -660,5 +672,104 @@ export class VveSearchComponent implements OnInit {
             return 'text-green-400'; // Early
         }
         return 'text-white'; // Neutral
+    }
+
+    /**
+     * Get tooltip text for delay column showing breakdown of arrival and departure delays
+     * @param vve - The VVE execution
+     * @returns Tooltip text string
+     */
+    getDelayTooltip(vve: VesselVisitExecutionDto): string {
+        const arrivalText = vve.arrivalDelay !== null && vve.arrivalDelay !== undefined
+            ? this.formatDelayDisplay(vve.arrivalDelay)
+            : 'N/A';
+        const departureText = vve.departureDelay !== null && vve.departureDelay !== undefined
+            ? this.formatDelayDisplay(vve.departureDelay)
+            : 'N/A';
+
+        return `${this.t.translate('arrival_delay') || 'Arrival Delay'}: ${arrivalText}\n${this.t.translate('departure_delay') || 'Departure Delay'}: ${departureText}`;
+    }
+
+    /**
+     * Calculate delays for edit dialog in real-time
+     */
+    calculateEditDelays(): void {
+        const vve = this.selectedVve();
+        if (!vve) {
+            this.editArrivalDelay.set(null);
+            this.editDepartureDelay.set(null);
+            this.editTotalDelay.set(null);
+            return;
+        }
+
+        const actualArrivalStr = this.arrivalTimeInput();
+        const actualDepartureStr = this.departureTimeInput();
+
+        // Calculate arrival delay
+        if (actualArrivalStr && vve.expectedArrival) {
+            const actualArrival = new Date(actualArrivalStr);
+            const expectedArrival = new Date(vve.expectedArrival);
+            if (!isNaN(actualArrival.getTime()) && !isNaN(expectedArrival.getTime())) {
+                const delayMs = actualArrival.getTime() - expectedArrival.getTime();
+                const delayMinutes = Math.round(delayMs / (1000 * 60));
+                this.editArrivalDelay.set(delayMinutes);
+            } else {
+                this.editArrivalDelay.set(null);
+            }
+        } else {
+            this.editArrivalDelay.set(null);
+        }
+
+        // Calculate departure delay
+        if (actualDepartureStr && vve.expectedDeparture) {
+            const actualDeparture = new Date(actualDepartureStr);
+            const expectedDeparture = new Date(vve.expectedDeparture);
+            if (!isNaN(actualDeparture.getTime()) && !isNaN(expectedDeparture.getTime())) {
+                const delayMs = actualDeparture.getTime() - expectedDeparture.getTime();
+                const delayMinutes = Math.round(delayMs / (1000 * 60));
+                this.editDepartureDelay.set(delayMinutes);
+            } else {
+                this.editDepartureDelay.set(null);
+            }
+        } else {
+            this.editDepartureDelay.set(null);
+        }
+
+        // Calculate total delay
+        // Calculate total delay
+        const arrival = this.editArrivalDelay();
+        const departure = this.editDepartureDelay();
+        if (arrival !== null) {
+            // If departure is set (not null), sum it. Otherwise just use arrival delay.
+            const total = arrival + (departure ?? 0);
+            this.editTotalDelay.set(total);
+        } else {
+            this.editTotalDelay.set(null);
+        }
+    }
+
+    /**
+     * Format expected time for display
+     */
+    formatExpectedTime(dateStr: string | null | undefined): string {
+        if (!dateStr) return 'N/A';
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return 'N/A';
+        return date.toLocaleString('pt-PT', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    /**
+     * Get CSS class for delay indicator based on value
+     */
+    getDelayClassName(minutes: number, tolerance: number = 5): string {
+        if (minutes > tolerance) return 'delay-late';
+        if (minutes < -tolerance) return 'delay-early';
+        return 'delay-neutral';
     }
 }

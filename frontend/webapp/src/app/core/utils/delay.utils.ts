@@ -53,18 +53,17 @@ export function calculateDelay(actual: Date | string | null | undefined, expecte
  * @returns Soma dos atrasos, ou apenas arrivalDelay se departureDelay é null
  */
 export function calculateTotalDelay(arrivalDelay: number | null, departureDelay: number | null): number | null {
-    if (arrivalDelay === null && departureDelay === null) {
+    // Se arrivalDelay é null, não podemos calcular total delay corretamente sem arrival
+    if (arrivalDelay === null) {
         return null;
     }
 
-    if (arrivalDelay === null) {
-        return departureDelay;
-    }
-
+    // Se departureDelay é null, o total é apenas o arrivalDelay
     if (departureDelay === null) {
         return arrivalDelay;
     }
 
+    // Se ambos existem, soma-se
     return arrivalDelay + departureDelay;
 }
 

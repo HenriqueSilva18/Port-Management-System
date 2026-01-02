@@ -16,3 +16,76 @@
 .delay-cell:hover .delay-tooltip {
   display: block !important;
 }
+
+// Edit dialog styles (matching create dialog)
+.time-section {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.time-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.time-field {
+  flex: 1;
+}
+
+.expected-time {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.5rem;
+  min-width: 140px;
+}
+
+.expected-label {
+  font-size: 0.75rem;
+  color: #666;
+}
+
+.expected-value {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #333;
+}
+
+.delay-indicator {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.delay-late {
+  background-color: #fee2e2;
+  color: #dc2626;
+  border-left: 3px solid #dc2626;
+}
+
+.delay-early {
+  background-color: #dcfce7;
+  color: #16a34a;
+  border-left: 3px solid #16a34a;
+}
+
+.delay-neutral {
+  background-color: #f3f4f6;
+  color: #6b7280;
+  border-left: 3px solid #6b7280;
+}
+
+.total-delay-section {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.dock-field {
+  margin-top: 1rem;
+}

@@ -72,6 +72,13 @@ export class VesselVisitExecution {
   private createdAt: Date;
   private updatedAt: Date;
 
+  // New fields for Delay Tracking (Requirement 3.3)
+  private arrivalDelay: number | null = null;
+  private departureDelay: number | null = null;
+  private totalDelay: number | null = null;
+  private expectedArrival: Date | null = null;
+  private expectedDeparture: Date | null = null;
+
   constructor(props: {
     id: VesselVisitExecutionId;
     vesselId: string;
@@ -85,6 +92,12 @@ export class VesselVisitExecution {
     author: string;
     createdAt?: Date;
     updatedAt?: Date;
+    // Delay props
+    arrivalDelay?: number | null;
+    departureDelay?: number | null;
+    totalDelay?: number | null;
+    expectedArrival?: Date | null;
+    expectedDeparture?: Date | null;
   }) {
     this.id = props.id;
     this.vesselId = props.vesselId;
@@ -98,6 +111,13 @@ export class VesselVisitExecution {
     this.author = props.author;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
+
+    // Initialize delay fields
+    this.arrivalDelay = props.arrivalDelay !== undefined ? props.arrivalDelay : null;
+    this.departureDelay = props.departureDelay !== undefined ? props.departureDelay : null;
+    this.totalDelay = props.totalDelay !== undefined ? props.totalDelay : null;
+    this.expectedArrival = props.expectedArrival || null;
+    this.expectedDeparture = props.expectedDeparture || null;
 
     this.validate();
   }
@@ -415,6 +435,45 @@ export class VesselVisitExecution {
    */
   updateStatus(newStatus: ExecutionStatus): void {
     this.status = newStatus;
+    this.updatedAt = new Date();
+  }
+
+  // Getters for Delay Tracking
+  getArrivalDelay(): number | null {
+    return this.arrivalDelay;
+  }
+
+  getDepartureDelay(): number | null {
+    return this.departureDelay;
+  }
+
+  getTotalDelay(): number | null {
+    return this.totalDelay;
+  }
+
+  getExpectedArrival(): Date | null {
+    return this.expectedArrival ? new Date(this.expectedArrival) : null;
+  }
+
+  getExpectedDeparture(): Date | null {
+    return this.expectedDeparture ? new Date(this.expectedDeparture) : null;
+  }
+
+  /**
+   * Update delay information
+   */
+  updateDelays(
+    arrivalDelay: number | null,
+    departureDelay: number | null,
+    totalDelay: number | null,
+    expectedArrival: Date | null,
+    expectedDeparture: Date | null
+  ): void {
+    this.arrivalDelay = arrivalDelay;
+    this.departureDelay = departureDelay;
+    this.totalDelay = totalDelay;
+    this.expectedArrival = expectedArrival;
+    this.expectedDeparture = expectedDeparture;
     this.updatedAt = new Date();
   }
 }

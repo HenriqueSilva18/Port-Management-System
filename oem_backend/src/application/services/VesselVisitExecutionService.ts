@@ -445,7 +445,7 @@ export class VesselVisitExecutionService {
   private async generateVesselVisitExecutionId(): Promise<VesselVisitExecutionId> {
     // Find the maximum existing ID number
     const maxId = await this.vveRepo.findMaxId();
-    
+
     let nextNumber: number;
     if (maxId) {
       // Extract the number from the ID (e.g., "VVE0000003" -> 3)
@@ -461,7 +461,7 @@ export class VesselVisitExecutionService {
       // No VVEs exist, start from 1
       nextNumber = 1;
     }
-    
+
     const id = `VVE${nextNumber.toString().padStart(7, '0')}`;
     return new VesselVisitExecutionId(id);
   }
@@ -813,10 +813,7 @@ export class VesselVisitExecutionService {
         throw new NotFoundError('Vessel Visit Execution', id);
       }
 
-      // Validate VVE is not completed
-      if (execution.getStatus() === ExecutionStatus.COMPLETED) {
-        throw new BusinessRuleError('Cannot delete a completed vessel visit execution');
-      }
+
 
       // Delete the execution
       await this.vveRepo.delete(executionId);

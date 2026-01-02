@@ -202,17 +202,20 @@ export class VesselVisitExecutionController {
    */
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      const query = req.validatedQuery || req.query;
+      console.log('DEBUG: List Execution Query Params:', query);
+
       const filters: VesselVisitExecutionFilters = {
-        vesselId: req.query.vesselId as string,
-        operationPlanId: req.query.operationPlanId as string,
-        status: req.query.status as any,
-        arrivalAfter: req.query.arrivalAfter as string,
-        arrivalBefore: req.query.arrivalBefore as string
+        vesselId: query.vesselId as string,
+        operationPlanId: query.operationPlanId as string,
+        status: query.status as any,
+        arrivalAfter: query.arrivalAfter as string,
+        arrivalBefore: query.arrivalBefore as string
       };
 
       const pagination = {
-        page: parseInt(req.query.page as string) || 1,
-        limit: parseInt(req.query.limit as string) || 10
+        page: parseInt(query.page as string) || 1,
+        limit: parseInt(query.limit as string) || 10
       };
 
       const result = await this.vveService.listExecutions(filters, pagination);

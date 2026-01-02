@@ -32,6 +32,12 @@ export interface IVesselVisitExecutionDocument extends Omit<Document, '_id'> {
   author: string;
   createdAt: Date;
   updatedAt: Date;
+  // Delay fields
+  arrivalDelay?: number | null;
+  departureDelay?: number | null;
+  totalDelay?: number | null;
+  expectedArrival?: Date | null;
+  expectedDeparture?: Date | null;
 }
 
 /**
@@ -80,6 +86,12 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
       index: true,
     },
     author: { type: String, required: true },
+    // Delay fields
+    arrivalDelay: { type: Number, default: null },
+    departureDelay: { type: Number, default: null },
+    totalDelay: { type: Number, default: null },
+    expectedArrival: { type: Date, default: null },
+    expectedDeparture: { type: Date, default: null },
   },
   {
     collection: 'vessel_visit_executions',

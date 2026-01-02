@@ -175,7 +175,9 @@ export class NotificationsSearch implements OnInit {
 		).subscribe({
 			next: (notifications) => {
 				console.log('[NOTIFICATIONS] Received notifications:', notifications.length);
-				// Check VVE status for approved notifications to hide Create VVE button if VVE already exists
+				// Show notifications immediately with hasVve = false
+				this.notifications.set(notifications.map(n => ({ ...n, hasVve: false })));
+				// Check VVE status in background (non-blocking)
 				this.checkVveStatus(notifications);
 			},
 			error: (err) => {
@@ -187,23 +189,22 @@ export class NotificationsSearch implements OnInit {
 	}
 
 	/**
-	 * Check VVE status for each approved notification
+	 * Check VVE status for each approved notification (runs in background)
 	 */
 	private checkVveStatus(notifications: Notification[]): void {
 		const approvedNotifications = notifications.filter(n => n.status === NotificationStatus.Approved);
-		
+
 		console.log('[NOTIFICATIONS] Checking VVE status for', approvedNotifications.length, 'approved notifications');
-		
+
 		if (approvedNotifications.length === 0) {
-			console.log('[NOTIFICATIONS] No approved notifications, setting all hasVve to false');
-			this.notifications.set(notifications.map(n => ({ ...n, hasVve: false })));
+			console.log('[NOTIFICATIONS] No approved notifications to check');
 			return;
 		}
 
-		// Check VVE status for each approved notification with timeout
-		const vveChecks = approvedNotifications.map(n => 
+		// Check VVE status for each approved notification with reduced timeout
+		const vveChecks = approvedNotifications.map(n =>
 			this.vveService.checkNotificationVve(n.id).pipe(
-				timeout(5000), // 5 second timeout per request
+				timeout(2000), // Reduced to 2 seconds
 				map(result => {
 					console.log('[NOTIFICATIONS] VVE check result for', n.id, ':', result);
 					return { notificationId: n.id, hasVve: result.exists };
@@ -227,8 +228,7 @@ export class NotificationsSearch implements OnInit {
 			},
 			error: (err) => {
 				console.error('[NOTIFICATIONS] forkJoin error:', err);
-				// If check fails, just show notifications without VVE status
-				this.notifications.set(notifications.map(n => ({ ...n, hasVve: false })));
+				// If check fails, keep showing notifications without VVE status
 			}
 		});
 	}
@@ -312,25 +312,60 @@ export class NotificationsSearch implements OnInit {
 
 		dialogRef.afterClosed().subscribe(result => {
 			if (result && result.actualArrivalTime) {
-				this.startVisitExecution(notification.id, result.actualArrivalTime, notification.vesselIMO.toString(), result.actualDockId);
+				this.startVisitExecution(
+					notification.id,
+					result.actualArrivalTime,
+					result.actualDepartureTime,
+					notification.vesselIMO.toString(),
+					result.actualDockId,
+					result.arrivalDelay,
+					result.departureDelay,
+					result.totalDelay,
+					notification.expectedArrival ? notification.expectedArrival.toISOString() : null,
+					notification.expectedDeparture ? notification.expectedDeparture.toISOString() : null
+				);
 			}
 		});
 	}
 
-	private startVisitExecution(notificationId: string, actualArrivalTime: Date, vesselId: string, actualDockId?: string): void {
+	private startVisitExecution(
+		notificationId: string,
+		actualArrivalTime: Date,
+		actualDepartureTime: Date | null,
+		vesselId: string,
+		actualDockId: string,
+		arrivalDelay: number | null,
+		departureDelay: number | null,
+		totalDelay: number | null,
+		expectedArrival: string | null = null,
+		expectedDeparture: string | null = null
+	): void {
 		this.errorMessage.set(null);
 		this.successMessage.set(null);
 		this.loading.set(true);
 
-		// Get creator ID from auth service (use userName or default to SYSTEM)
-		const creatorId = this.auth.userName() || 'SYSTEM';
-
 		console.log('=== Starting Visit Execution ===');
 		console.log('Notification ID:', notificationId);
 		console.log('Actual Arrival Time:', actualArrivalTime);
-		console.log('Creator ID:', creatorId);
+		console.log('Actual Departure Time:', actualDepartureTime);
+		console.log('Actual Dock ID:', actualDockId);
 
-		this.createVisitExecutionUseCase.execute(notificationId, actualArrivalTime, creatorId, vesselId).pipe(
+		// Use VveService.createVVE to include all fields including delays
+		const createRequest: any = {
+			notificationId,
+			vesselId,
+			actualArrival: actualArrivalTime.toISOString(),
+			actualDeparture: actualDepartureTime ? actualDepartureTime.toISOString() : undefined,
+			actualDockId: actualDockId,
+			expectedArrival: expectedArrival,
+			expectedDeparture: expectedDeparture,
+			status: actualDepartureTime ? 'COMPLETED' as any : 'IN_PROGRESS' as any,
+			arrivalDelay,
+			departureDelay,
+			totalDelay
+		};
+
+		this.vveService.createVVE(createRequest).pipe(
 			finalize(() => this.loading.set(false))
 		).subscribe({
 			next: (visitExecution) => {
@@ -368,9 +403,7 @@ export class NotificationsSearch implements OnInit {
       <p>{{ data.t.translate('create_vve_description') || 'Start the vessel visit execution by confirming the actual arrival and departure times.' }}</p>
       <p><strong>{{ data.t.translate('notification_id') || 'Notification ID' }}:</strong> {{ data.notification.id }}</p>
       <p><strong>{{ data.t.translate('vessel_imo') || 'Vessel IMO' }}:</strong> {{ data.notification.vesselIMO.toString() }}</p>
-      @if (data.notification.assignedDock) {
-      <p><strong>{{ data.t.translate('planned_dock') || 'Planned Dock' }}:</strong> {{ data.notification.assignedDock }}</p>
-      }
+      <p><strong>{{ data.t.translate('vessel_imo') || 'Vessel IMO' }}:</strong> {{ data.notification.vesselIMO.toString() }}</p>
 
       <form [formGroup]="vveForm">
         <!-- Arrival Section -->
@@ -402,7 +435,6 @@ export class NotificationsSearch implements OnInit {
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>{{ data.t.translate('actual_departure_time') || 'Actual Departure Time' }}</mat-label>
                 <input matInput type="datetime-local" formControlName="actualDepartureTime">
-                <mat-hint>{{ data.t.translate('departure_hint') || 'Optional - can be set later' }}</mat-hint>
               </mat-form-field>
             </div>
             <div class="expected-time">
@@ -427,12 +459,18 @@ export class NotificationsSearch implements OnInit {
         <!-- Dock Selection -->
         <mat-form-field appearance="outline" class="full-width dock-field">
           <mat-label>{{ data.t.translate('actual_dock') || 'Actual Dock' }}</mat-label>
-          <mat-select formControlName="actualDockId">
+          <mat-select formControlName="actualDockId" required>
             @for (dock of data.docks; track dock.id) {
             <mat-option [value]="dock.id">{{ dock.name }} ({{ dock.id }})</mat-option>
             }
           </mat-select>
-          <mat-hint>{{ data.t.translate('dock_hint') || 'Select the dock where the vessel will berth' }}</mat-hint>
+          <mat-error>{{ data.t.translate('field_required') || 'This field is required' }}</mat-error>
+          <mat-hint>
+            {{ data.t.translate('dock_hint') || 'Select the dock' }}
+            @if (data.notification.assignedDock) {
+             | <strong>{{ data.t.translate('expected') || 'Expected' }}: {{ data.notification.assignedDock }}</strong>
+            }
+          </mat-hint>
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -443,7 +481,10 @@ export class NotificationsSearch implements OnInit {
               [mat-dialog-close]="{ 
                 actualArrivalTime: getDateFromInput(vveForm.value.actualArrivalTime), 
                 actualDepartureTime: getDateFromInput(vveForm.value.actualDepartureTime),
-                actualDockId: vveForm.value.actualDockId 
+                actualDockId: vveForm.value.actualDockId,
+                arrivalDelay: arrivalDelay(),
+                departureDelay: departureDelay(),
+                totalDelay: totalDelay()
               }">
         {{ data.t.translate('create_vve') || 'Create VVE' }}
       </button>
@@ -535,35 +576,14 @@ export class StartVVEDialogComponent implements OnInit {
 	constructor() {
 		this.vveForm = this.fb.group({
 			actualArrivalTime: ['', Validators.required],
-			actualDepartureTime: [''],
-			actualDockId: ['']
+			actualDepartureTime: [''],  // Made optional
+			actualDockId: ['', Validators.required]  // Made required
 		});
 	}
 
 	ngOnInit(): void {
-		// Pre-fill with planned dock if available
-		if (this.data.notification?.assignedDock) {
-			this.vveForm.patchValue({
-				actualDockId: this.data.notification.assignedDock
-			});
-		}
-
-		// Pre-fill arrival time with expected arrival from notification (not current time)
-		if (this.data.notification?.expectedArrival) {
-			const expectedArrival = new Date(this.data.notification.expectedArrival);
-			if (!isNaN(expectedArrival.getTime())) {
-				this.vveForm.patchValue({ actualArrivalTime: this.formatDateTimeLocal(expectedArrival) });
-			}
-		}
-
-		// Pre-fill departure time with expected departure from notification
-		if (this.data.notification?.expectedDeparture) {
-			const expectedDeparture = new Date(this.data.notification.expectedDeparture);
-			if (!isNaN(expectedDeparture.getTime())) {
-				this.vveForm.patchValue({ actualDepartureTime: this.formatDateTimeLocal(expectedDeparture) });
-			}
-		}
-
+		// Fields should be empty as per user request
+		// Expected values are displayed as labels, not pre-filled
 		// Subscribe to form changes for real-time delay calculation
 		this.vveForm.get('actualArrivalTime')?.valueChanges.subscribe(() => this.calculateDelays());
 		this.vveForm.get('actualDepartureTime')?.valueChanges.subscribe(() => this.calculateDelays());
@@ -644,11 +664,11 @@ export class StartVVEDialogComponent implements OnInit {
 			this.departureDelayClass.set('delay-neutral');
 		}
 
-		// Calculate total delay (Requirement 3.1)
+		// Calculate total delay
 		const arrival = this.arrivalDelay();
 		const departure = this.departureDelay();
-		if (arrival !== null || departure !== null) {
-			const total = (arrival ?? 0) + (departure ?? 0);
+		if (arrival !== null) {
+			const total = arrival + (departure ?? 0);
 			this.totalDelay.set(total);
 			this.totalDelayFormatted.set(this.formatDelayValue(total));
 			this.totalDelayClass.set(this.getDelayClassName(total));

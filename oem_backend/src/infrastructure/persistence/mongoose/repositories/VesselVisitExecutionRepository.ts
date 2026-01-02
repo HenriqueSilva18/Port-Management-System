@@ -314,6 +314,12 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       author: execution.getAuthor(),
       createdAt: execution.getCreatedAt(),
       updatedAt: execution.getUpdatedAt(),
+      // Delay fields
+      arrivalDelay: execution.getArrivalDelay(),
+      departureDelay: execution.getDepartureDelay(),
+      totalDelay: execution.getTotalDelay(),
+      expectedArrival: execution.getExpectedArrival(),
+      expectedDeparture: execution.getExpectedDeparture()
     };
   }
 
@@ -350,6 +356,12 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       author: document.author || 'Unknown', // Fallback for existing records (though migration is better)
       createdAt: new Date(document.createdAt),
       updatedAt: new Date(document.updatedAt),
+      // Delay fields
+      arrivalDelay: document.arrivalDelay,
+      departureDelay: document.departureDelay,
+      totalDelay: document.totalDelay,
+      expectedArrival: document.expectedArrival ? new Date(document.expectedArrival) : null,
+      expectedDeparture: document.expectedDeparture ? new Date(document.expectedDeparture) : null
     });
   }
 }

@@ -34,6 +34,9 @@ const createVesselVisitExecutionSchema = Joi.object({
   operationPlanId: Joi.string().pattern(/^OPL\d{7}$/).optional(),
   actualArrival: Joi.string().isoDate().required(),
   actualDeparture: Joi.string().isoDate().optional(),
+  actualDockId: Joi.string().optional(),
+  expectedArrival: Joi.string().isoDate().optional(),
+  expectedDeparture: Joi.string().isoDate().optional(),
   executedOperations: Joi.array().items(executedOperationSchema).optional(),
   status: Joi.string().valid('IN_PROGRESS', 'COMPLETED', 'CANCELLED').optional()
 });

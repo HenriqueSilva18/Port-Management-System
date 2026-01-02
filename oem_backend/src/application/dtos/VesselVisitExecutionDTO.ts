@@ -48,6 +48,14 @@ export interface CreateVesselVisitExecutionDTO {
   actualDeparture?: string; // ISO 8601 date string
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
+  actualDockId?: string;
+  // Delay fields
+  // Delay fields
+  arrivalDelay?: number;
+  departureDelay?: number;
+  totalDelay?: number;
+  expectedArrival?: string;
+  expectedDeparture?: string;
 }
 
 /**
@@ -59,6 +67,12 @@ export interface UpdateVesselVisitExecutionDTO {
   actualDockId?: string; // Actual dock ID
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
+  // Delay fields
+  arrivalDelay?: number;
+  departureDelay?: number;
+  totalDelay?: number;
+  expectedArrival?: string;
+  expectedDeparture?: string;
 }
 
 /**
@@ -115,6 +129,12 @@ export interface VesselVisitExecutionDTO {
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string
   metrics?: ExecutionMetricsDTO; // Optional metrics (calculated on demand)
+  // Delay fields
+  arrivalDelay: number | null;
+  departureDelay: number | null;
+  totalDelay: number | null;
+  expectedArrival: string | null;
+  expectedDeparture: string | null;
 }
 
 /**
