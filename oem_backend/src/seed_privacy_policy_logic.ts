@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import mongoose from 'mongoose';
-import { PrivacyPolicy } from './src/domain/entities/PrivacyPolicy';
-import { PrivacyPolicyRepository } from './src/infrastructure/persistence/mongoose/repositories/PrivacyPolicyRepository';
-import { PrivacyPolicyId } from './src/domain/value-objects/PrivacyPolicyId';
+import { PrivacyPolicy } from './domain/entities/PrivacyPolicy';
+import { PrivacyPolicyRepository } from './infrastructure/persistence/mongoose/repositories/PrivacyPolicyRepository';
+import { PrivacyPolicyId } from './domain/value-objects/PrivacyPolicyId';
 
 export class PrivacyPolicySeeder {
     static async seed() {
