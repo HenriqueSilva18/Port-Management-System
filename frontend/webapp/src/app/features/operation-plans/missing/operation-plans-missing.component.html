@@ -98,7 +98,7 @@
                     [ngModel]="selectedAlgorithm()" (ngModelChange)="selectedAlgorithm.set($event)">
                     <option value="automatic">{{ t.translate('algorithm_automatic') }}</option>
                     <option value="optimal">{{ t.translate('algorithm_optimal') }}</option>
-                    <option value="heuristic-dspt">{{ t.translate('algorithm_heuristic-dspt') }}</option>
+                    <option value="heuristic">{{ t.translate('algorithm_heuristic-dspt') }}</option>
                     <option value="genetic">{{ t.translate('algorithm_genetic') }}</option>
                 </select>
             </div>
@@ -106,7 +106,7 @@
             <div class="flex gap-4 pt-4">
                 <button hlmBtn variant="destructive" (click)="onConfirmRegenerate()" [disabled]="regenerating()">
                     <span *ngIf="regenerating()" class="mr-2">...</span>
-                    {{ t.translate('confirm_and_regenerate') }}
+                    {{ t.translate('confirm_and_regeneration') }}
                 </button>
                 <button hlmBtn variant="outline" (click)="onCancelRegenerate()" [disabled]="regenerating()">
                     {{ t.translate('cancel') }}

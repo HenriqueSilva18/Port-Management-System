@@ -12,6 +12,7 @@ import Joi from 'joi';
 import { OperationPlanController } from '../controllers/OperationPlanController';
 import { OperationPlanService } from '../../application/services/OperationPlanService';
 import { OperationPlanRepository } from '../../infrastructure/persistence/mongoose/repositories/OperationPlanRepository';
+import { VvnRestClient } from '../../infrastructure/http/VvnRestClient';
 import { validateBody, validateQuery, validateParams } from '../middlewares/validator';
 import { jwtAuthMiddleware as jwtMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
@@ -187,7 +188,8 @@ export default (app: Router) => {
 
   // Initialize dependencies
   const operationPlanRepo = new OperationPlanRepository();
-  const operationPlanService = new OperationPlanService(operationPlanRepo, logger);
+  const vvnRestClient = new VvnRestClient(logger);
+  const operationPlanService = new OperationPlanService(operationPlanRepo, logger, vvnRestClient);
   const controller = new OperationPlanController(operationPlanService);
 
   /**
@@ -458,6 +460,77 @@ export default (app: Router) => {
     validateParams(idParamSchema),
     validateBody(updateOperationPlanSchema),
     controller.update
+  );
+
+  /**
+   * @swagger
+   * /api/operation-plans/regenerate:
+   *   post:
+   *     summary: Regenerate all operation plans for a specific date (US 4.1.5)
+   *     description: |
+   *       Deletes all existing operation plans for the specified date and generates new ones
+   *       using the selected scheduling algorithm. This operation overwrites existing plans.
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - date
+   *               - algorithmType
+   *             properties:
+   *               date:
+   *                 type: string
+   *                 pattern: '^\d{2}-\d{2}-\d{4}$'
+   *                 description: Target date in DD-MM-YYYY format
+   *                 example: "02-01-2026"
+   *               algorithmType:
+   *                 type: string
+   *                 enum: [automatic, simple, optimal, heuristic, genetic]
+   *                 description: Scheduling algorithm to use for regeneration
+   *                 example: "automatic"
+   *     responses:
+   *       200:
+   *         description: Plans regenerated successfully
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 message:
+   *                   type: string
+   *                   example: "Successfully regenerated plans for 02-01-2026"
+   *                 plansDeleted:
+   *                   type: integer
+   *                   description: Number of plans deleted
+   *                   example: 5
+   *                 plansCreated:
+   *                   type: integer
+   *                   description: Number of new plans created
+   *                   example: 5
+   *       400:
+   *         $ref: '#/components/responses/ValidationError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
+   *       403:
+   *         $ref: '#/components/responses/ForbiddenError'
+   */
+  const regenerateSchema = Joi.object({
+    date: Joi.string().pattern(/^\d{2}-\d{2}-\d{4}$/).required()
+      .messages({ 'string.pattern.base': 'Date must be in DD-MM-YYYY format' }),
+    algorithmType: Joi.string().valid('automatic', 'simple', 'optimal', 'heuristic', 'genetic').required()
+  });
+
+  route.post(
+    '/regenerate',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateBody(regenerateSchema),
+    controller.regenerate
   );
 
   /**

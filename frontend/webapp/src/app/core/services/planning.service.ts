@@ -298,12 +298,16 @@ export class PlanningService {
         );
     }
 
+
     /**
      * Regenerate plans for a specific date
      */
     regeneratePlans(request: GeneratePlanRequest): Observable<any> {
+        // Convert date from YYYY-MM-DD to DD-MM-YYYY for backend
+        const convertedDate = this.convertToBackendDate(request.targetDate);
+
         return this.http.post<{ message: string }>(`${this.baseUrl}/operation-plans/regenerate`, {
-            date: request.targetDate,
+            date: convertedDate,
             algorithmType: request.algorithmType
         });
     }

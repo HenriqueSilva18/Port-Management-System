@@ -104,6 +104,35 @@ export class OperationPlanController {
   };
 
   /**
+   * Regenerate all operation plans for a specific date (US 4.1.5)
+   * POST /api/operation-plans/regenerate
+   */
+  regenerate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { date, algorithmType } = req.body;
+
+      // Extract author info from authenticated user
+      const authorId = (req as any).user?.sub || 'system';
+      const authorEmail = (req as any).user?.email || (req as any).user?.preferred_username || 'system@system';
+      const authorName = (req as any).user?.name || (req as any).user?.preferred_username || 'System';
+
+      logger.info('Regenerating plans for date', { date, algorithmType, authorId });
+
+      const result = await this.operationPlanService.regeneratePlansForDate(
+        date,
+        algorithmType,
+        authorId,
+        authorEmail,
+        authorName
+      );
+
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Delete an operation plan
    * DELETE /api/operation-plans/:id
    */

@@ -7,7 +7,8 @@ import { IOperationPlanRepository, PlanFilters, EnhancedPlanFilters, EnhancedPag
 import { OperationPlan } from '../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../domain/value-objects/OperationPlanId';
 import { Logger } from '../../shared/logger/logger';
-import { NotFoundError, ValidationError } from '../../shared/errors';
+import { NotFoundError, ValidationError, BusinessRuleError } from '../../shared/errors';
+import { IVvnApiClient } from '../../domain/services/IVvnApiClient';
 import {
   OperationPlanDTO,
   CreateOperationPlanDTO,
@@ -32,7 +33,8 @@ export class OperationPlanService {
 
   constructor(
     private readonly operationPlanRepo: IOperationPlanRepository,
-    private readonly logger: Logger
+    private readonly logger: Logger,
+    private readonly vvnService?: IVvnApiClient // Optional for backward compatibility, but required for correct regeneration
   ) {
     this.vesselInfoLookup = new VesselInfoLookupService(logger);
   }
@@ -442,6 +444,226 @@ export class OperationPlanService {
       this.logger.info('Operation plan deleted successfully', { id });
     } catch (error) {
       this.logger.error('Error deleting operation plan', error as Error, { id });
+      throw error;
+    }
+  }
+
+  /**
+   * Regenerate all operation plans for a specific date (US 4.1.5)
+   * Deletes existing plans for the date and generates new ones using the selected algorithm
+   */
+  async regeneratePlansForDate(
+    date: string,
+    algorithmType: string,
+    authorId: string,
+    authorEmail: string,
+    authorName: string
+  ): Promise<{ message: string; plansDeleted: number; plansCreated: number }> {
+    this.logger.info('Regenerating plans for date', { date, algorithmType, authorId });
+
+    try {
+      // Parse date from DD-MM-YYYY format
+      const parsedDate = parseDateDDMMYYYY(date, 'date');
+
+      // Set date range for the entire day
+      const startOfDay = new Date(parsedDate);
+      startOfDay.setUTCHours(0, 0, 0, 0);
+
+      const endOfDay = new Date(parsedDate);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+
+      // Find all existing plans for this date
+      const existingPlans = await this.operationPlanRepo.findAll({
+        targetDateStart: startOfDay,
+        targetDateEnd: endOfDay
+      } as EnhancedPlanFilters, { page: 1, limit: 1000 });
+
+      this.logger.info(`Found ${existingPlans.length} existing plans to delete for ${date}`);
+
+      // Delete all existing plans
+      let deletedCount = 0;
+      for (const plan of existingPlans) {
+        await this.operationPlanRepo.delete(plan.getId());
+        deletedCount++;
+      }
+
+      this.logger.info(`Deleted ${deletedCount} existing plans for ${date}`);
+
+      // Generate new plans by calling IARTI scheduling service
+      // Convert date to YYYY-MM-DD format for IARTI
+      const [day, month, year] = date.split('-');
+      const iartiDate = `${year}-${month}-${day}`;
+
+      // Call IARTI to generate new plans
+      const iartiBaseUrl = process.env.IARTI_BASE_URL || 'http://localhost:5050';
+
+      // Map algorithm type to IARTI endpoint
+      let iartiEndpoint: string;
+
+      switch (algorithmType) {
+        case 'optimal':
+          iartiEndpoint = '/api/iarti/schedule-optimal';
+          break;
+        case 'heuristic':
+          iartiEndpoint = '/api/iarti/schedule-rc-dspt';
+          break;
+        case 'genetic':
+          iartiEndpoint = '/api/iarti/schedule-rc-genetic';
+          break;
+        case 'simple':
+        case 'automatic':
+        default:
+          iartiEndpoint = '/api/iarti/schedule';
+          break;
+      }
+
+      const iartiUrl = `${iartiBaseUrl}${iartiEndpoint}`;
+
+      this.logger.info('Calling IARTI to generate new plans', {
+        iartiUrl,
+        iartiDate,
+        algorithmType,
+        author: authorName
+      });
+
+      try {
+        const response = await fetch(iartiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            date: iartiDate
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`IARTI service returned ${response.status}: ${response.statusText}`);
+        }
+
+        const responseData = await response.json() as any;
+
+        // IARTI returns 'schedule' not 'plans'
+        const scheduleItems = responseData.schedule || [];
+        this.logger.info(`IARTI generated ${scheduleItems.length} scheduled operations`);
+
+        if (scheduleItems.length === 0) {
+          this.logger.warn('IARTI returned empty schedule', { date, algorithmType });
+          return {
+            message: `No plans generated for ${date} - IARTI returned empty schedule`,
+            plansDeleted: deletedCount,
+            plansCreated: 0
+          };
+        }
+
+        // Group operations by vesselIMO to create one plan per vessel
+        const operationsByVessel = new Map<string, any[]>();
+
+        for (const item of scheduleItems) {
+          const vesselIMO = item.vesselIMO;
+          if (!operationsByVessel.has(vesselIMO)) {
+            operationsByVessel.set(vesselIMO, []);
+          }
+          operationsByVessel.get(vesselIMO)!.push(item);
+        }
+
+        this.logger.info(`Grouped operations for ${operationsByVessel.size} vessels`);
+
+        // Fetch actual VVNs for this date to link with plans
+        const vvnMap = new Map<string, string>(); // IMO -> NotificationID
+        if (this.vvnService) {
+          try {
+            const vvns = await this.vvnService.getVvnsByDate(parsedDate);
+            this.logger.info(`Fetched ${vvns.length} VVNs from backend for ${date}`);
+
+            for (const vvn of vvns) {
+              // Based on VvnRestClient, getVesselId() corresponds to vesselIMO
+              if (vvn.getVesselId()) {
+                vvnMap.set(vvn.getVesselId(), vvn.getId());
+              }
+            }
+          } catch (vvnError) {
+            this.logger.error('Failed to fetch VVNs for date', vvnError as Error);
+          }
+        } else {
+          this.logger.warn('IVvnApiClient not provided to OperationPlanService, using temporary IDs');
+        }
+
+        // Create operation plans for each vessel
+        let createdCount = 0;
+        for (const [vesselIMO, operations] of operationsByVessel) {
+          try {
+            // Find notification ID for this vessel on the target date
+            // Try to find real notification ID from VVN service, fallback to generated one
+            let notificationId = vvnMap.get(vesselIMO);
+
+            if (!notificationId) {
+              this.logger.warn(`Could not find VVN for vessel ${vesselIMO} on ${date}, using fallback ID`);
+              notificationId = `TEMP-${vesselIMO}-${date}`;
+            }
+
+            this.logger.info('Creating operation plan', { vesselIMO, notificationId, operationCount: operations.length });
+
+            // Sort operations by startTime
+            operations.sort((a, b) => a.startTime - b.startTime);
+
+            // Map IARTI operations to our format
+            const mappedOperations = operations.map((op, index) => ({
+              type: 'LOADING' as const, // Default type - should be determined from data
+              containerIso: `CONTAINER-${index + 1}`, // Placeholder
+              sequenceNumber: index + 1,
+              startTime: new Date(parsedDate.getTime() + op.startTime * 60000).toISOString(),
+              endTime: new Date(parsedDate.getTime() + op.endTime * 60000).toISOString(),
+              status: 'TO_START_NO_DELAY' as const,
+              assignedCrane: op.assignedCranes?.[0] || 'CRANE-1',
+              assignedStaff: [op.assignedStaff].filter(Boolean)
+            }));
+
+            await this.createOperationPlan({
+              notificationId,
+              operations: mappedOperations,
+              metadata: {
+                author: authorName,
+                authorId: authorId,
+                authorEmail: authorEmail,
+                algorithmUsed: algorithmType
+              }
+            });
+
+            createdCount++;
+          } catch (createError: any) {
+            this.logger.error('Failed to create plan for vessel', createError, { vesselIMO });
+          }
+        }
+
+        this.logger.info('Regeneration complete', {
+          date,
+          plansDeleted: deletedCount,
+          plansCreated: createdCount
+        });
+
+        return {
+          message: `Successfully regenerated ${createdCount} plans for ${date}`,
+          plansDeleted: deletedCount,
+          plansCreated: createdCount
+        };
+
+      } catch (iartiError: any) {
+        this.logger.error('IARTI scheduling service error', iartiError);
+
+        // Provide more helpful error messages
+        let errorMsg = 'IARTI service unavailable';
+        if (iartiError.cause?.code === 'ECONNREFUSED') {
+          errorMsg = `Could not connect to IARTI service at ${iartiUrl}. Please verify the service is running.`;
+        } else if (iartiError.message) {
+          errorMsg = iartiError.message;
+        }
+
+        throw new BusinessRuleError(`Failed to generate new plans: ${errorMsg}`);
+      }
+
+    } catch (error) {
+      this.logger.error('Error regenerating plans for date', error as Error, { date, algorithmType });
       throw error;
     }
   }
