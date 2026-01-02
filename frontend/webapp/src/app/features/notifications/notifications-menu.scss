@@ -1,1 +1,7 @@
-﻿@use '../docks/docks-menu.scss';
+﻿.notifications-container {
+  min-height: calc(100vh - 200px);
+}
+
+:host {
+  display: block;
+}

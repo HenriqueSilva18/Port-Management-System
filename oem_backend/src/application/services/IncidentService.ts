@@ -413,11 +413,28 @@ export class IncidentService {
   /**
    * Generate a new incident ID
    * Format: INC0000001
+   * Uses findMaxId to ensure unique IDs even after deletions
    */
   private async generateIncidentId(): Promise<IncidentId> {
-    // Get the count of existing incidents to generate next ID
-    const count = await this.incidentRepo.count({});
-    const nextNumber = count + 1;
+    // Find the maximum existing ID number
+    const maxId = await this.incidentRepo.findMaxId();
+    
+    let nextNumber: number;
+    if (maxId) {
+      // Extract the number from the ID (e.g., "INC0000003" -> 3)
+      const match = maxId.match(/^INC(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if ID format is unexpected
+        const count = await this.incidentRepo.count({});
+        nextNumber = count + 1;
+      }
+    } else {
+      // No incidents exist, start from 1
+      nextNumber = 1;
+    }
+    
     const id = `INC${nextNumber.toString().padStart(7, '0')}`;
     return new IncidentId(id);
   }

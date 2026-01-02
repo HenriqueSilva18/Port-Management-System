@@ -17,7 +17,7 @@ export class StaffService {
     if (!params) {
       return this.http.get<any[]>(`${this.config.rootUrl}/api/StaffMember`);
     }
-    
+
     // Filter out undefined/null values
     const filteredParams: any = {};
     Object.keys(params).forEach(key => {
@@ -25,11 +25,11 @@ export class StaffService {
         filteredParams[key] = params[key];
       }
     });
-    
-    const queryString = Object.keys(filteredParams).length > 0 
-      ? `?${new URLSearchParams(filteredParams).toString()}` 
+
+    const queryString = Object.keys(filteredParams).length > 0
+      ? `?${new URLSearchParams(filteredParams).toString()}`
       : '';
-    
+
     return this.http.get<any[]>(`${this.config.rootUrl}/api/StaffMember${queryString}`);
   }
 
@@ -43,5 +43,9 @@ export class StaffService {
 
   updateStaffMember(params: { mecanographicNumber: string; body: any }) {
     return this.http.put<any>(`${this.config.rootUrl}/api/StaffMember/${params.mecanographicNumber}`, params.body);
+  }
+
+  deleteStaffMember(mecanographicNumber: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/StaffMember/${mecanographicNumber}`);
   }
 }

@@ -1,11 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { TranslationService } from '../../core/services/translation.service';
 import { filter } from 'rxjs/operators';
+
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { provideIcons } from '@ng-icons/core';
+import {
+  lucideSearch, lucideUserPlus, lucideUsers, lucideShield, lucideMail,
+  lucideFileText, lucideArrowLeft, lucideChevronRight
+} from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-admin-menu',
@@ -14,9 +19,14 @@ import { filter } from 'rxjs/operators';
     CommonModule,
     RouterLink,
     RouterOutlet,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule
+    ...HlmButtonImports,
+    ...HlmIconImports
+  ],
+  providers: [
+    provideIcons({
+      lucideSearch, lucideUserPlus, lucideUsers, lucideShield, lucideMail,
+      lucideFileText, lucideArrowLeft, lucideChevronRight
+    })
   ],
   templateUrl: './admin-menu.html',
   styleUrls: ['./admin-menu.scss']
@@ -37,5 +47,9 @@ export class AdminMenu {
 
   private checkIsRootRoute(url: string): boolean {
     return url === '/admin' || url === '/admin/';
+  }
+
+  onBack(): void {
+    window.history.back();
   }
 }

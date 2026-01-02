@@ -14,13 +14,16 @@ import { ListDocksUseCase } from '@app/application/use-cases/dock/list-docks.use
 import { Dock } from '@app/domain/models/dock/dock.entity';
 import { UpdateOperationsDialogComponent } from './update-operations-dialog/update-operations-dialog.component';
 import { ComparisonDialogComponent } from './comparison-dialog/comparison-dialog.component';
+import { AuthService } from '@app/core/auth.service';
 
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { BrnSelectImports } from '@spartan-ng/brain/select';
+import { BrnDialogImports } from '@spartan-ng/brain/dialog';
 import { provideIcons } from '@ng-icons/core';
 import {
     lucideSearch,
@@ -32,7 +35,9 @@ import {
     lucideEdit,
     lucideAnchor,
     lucideSettings,
-    lucideClock
+    lucideClock,
+    lucideTrash2,
+    lucideCheckCircle
 } from '@ng-icons/lucide';
 
 /**
@@ -52,7 +57,9 @@ import {
         ...HlmTableImports,
         ...HlmIconImports,
         ...HlmSelectImports,
-        ...BrnSelectImports
+        ...HlmDialogImports,
+        ...BrnSelectImports,
+        ...BrnDialogImports
     ],
     providers: [
         provideIcons({
@@ -65,7 +72,9 @@ import {
             lucideEdit,
             lucideAnchor,
             lucideSettings,
-            lucideClock
+            lucideClock,
+            lucideTrash2,
+            lucideCheckCircle
         })
     ],
     templateUrl: './vve-search.component.html',
@@ -74,6 +83,7 @@ import {
 export class VveSearchComponent implements OnInit {
     private vveService = inject(VveService);
     private listDocksUseCase = inject(ListDocksUseCase);
+    private authService = inject(AuthService);
     t = inject(TRANSLATION_SERVICE_TOKEN);
 
     // Docks for dropdown
@@ -90,6 +100,7 @@ export class VveSearchComponent implements OnInit {
     executions = signal<VesselVisitExecutionDto[]>([]);
     loading = signal(false);
     error = signal<string | null>(null);
+    successMessage = signal<string | null>(null);
 
     // Pagination signals
     currentPage = signal(1);
@@ -117,6 +128,14 @@ export class VveSearchComponent implements OnInit {
     // Comparison modal
     showComparisonModal = signal(false);
 
+    // Delete modal
+    formSubmitting = signal(false);
+    showDeleteModal = signal(false);
+    showResolveModal = signal(false);
+
+    // Resolve VVE
+    departureTimeInput = signal('');
+
     pageSizeOptions = [5, 10, 20, 50];
 
     // Status options for template
@@ -136,9 +155,37 @@ export class VveSearchComponent implements OnInit {
         return { start, end, total };
     });
 
+    // Check if user is admin
+    isAdmin = computed(() => {
+        const role = this.authService.internalRole();
+        return role === 'ADMIN';
+    });
+
+    /**
+     * Check if VVE is completed (handles different status formats from backend)
+     */
+    isCompleted(vve: VesselVisitExecutionDto): boolean {
+        const status = vve.status?.toString().toUpperCase();
+        return status === 'COMPLETED' || status === ExecutionStatus.COMPLETED;
+    }
+
     ngOnInit(): void {
         this.search();
         this.loadDocks();
+    }
+
+    /**
+     * Check if VVE can be edited (not completed)
+     */
+    canEdit(vve: VesselVisitExecutionDto): boolean {
+        return vve.status !== ExecutionStatus.COMPLETED;
+    }
+
+    /**
+     * Check if VVE can be deleted (not completed and user is admin)
+     */
+    canDelete(vve: VesselVisitExecutionDto): boolean {
+        return vve.status !== ExecutionStatus.COMPLETED && this.isAdmin();
     }
 
     /**
@@ -148,7 +195,6 @@ export class VveSearchComponent implements OnInit {
         this.loading.set(true);
         this.error.set(null);
 
-        // Build filters
         const filters: VveFilters = {};
         if (this.vesselIdInput().trim()) {
             filters.vesselId = this.vesselIdInput().trim();
@@ -167,6 +213,8 @@ export class VveSearchComponent implements OnInit {
             .pipe(finalize(() => this.loading.set(false)))
             .subscribe({
                 next: (response) => {
+                    // Debug: log status values to identify format issues
+                    console.log('[VVE Search] Loaded VVEs:', response.data.map(v => ({ id: v.id, status: v.status, statusType: typeof v.status })));
                     this.executions.set(response.data);
                     this.totalPages.set(response.pagination.totalPages);
                     this.totalRecords.set(response.pagination.total);
@@ -255,14 +303,18 @@ export class VveSearchComponent implements OnInit {
     }
 
     /**
-     * Get status badge class
+     * Get status badge class (handles different status formats from backend)
      */
-    getStatusClass(status: ExecutionStatus): string {
-        switch (status) {
+    getStatusClass(status: ExecutionStatus | string): string {
+        const normalizedStatus = status?.toString().toUpperCase();
+        switch (normalizedStatus) {
+            case 'COMPLETED':
             case ExecutionStatus.COMPLETED:
                 return 'bg-green-100 text-green-800';
+            case 'IN_PROGRESS':
             case ExecutionStatus.IN_PROGRESS:
                 return 'bg-blue-100 text-blue-800';
+            case 'CANCELLED':
             case ExecutionStatus.CANCELLED:
                 return 'bg-red-100 text-red-800';
             default:
@@ -432,5 +484,181 @@ export class VveSearchComponent implements OnInit {
      */
     onComparisonModalClosed(): void {
         this.showComparisonModal.set(false);
+    }
+
+    /**
+     * Open edit dialog for a VVE
+     */
+    openEditDialog(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.arrivalTimeInput.set(vve.actualArrival ? vve.actualArrival.slice(0, 16) : '');
+        this.dockIdInput.set(vve.actualDockId || '');
+        this.updateError.set(null);
+        this.updateSuccess.set(null);
+        this.showUpdateModal.set(true);
+    }
+
+    /**
+     * Open delete dialog for a VVE
+     */
+    openDeleteDialog(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.error.set(null);
+        this.showDeleteModal.set(true);
+    }
+
+    /**
+     * Submit delete
+     */
+    submitDelete(): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        this.formSubmitting.set(true);
+        this.error.set(null);
+
+        this.vveService.deleteVVE(vve.id)
+            .pipe(finalize(() => this.formSubmitting.set(false)))
+            .subscribe({
+                next: () => {
+                    this.successMessage.set(this.t.translate('vve_deleted_success') || 'VVE deleted successfully');
+                    this.showDeleteModal.set(false);
+                    this.search();
+                    setTimeout(() => this.successMessage.set(null), 5000);
+                },
+                error: (err) => {
+                    console.error('Error deleting VVE:', err);
+                    this.error.set(err.error?.message || this.t.translate('vve_delete_error') || 'Failed to delete VVE');
+                }
+            });
+    }
+
+    /**
+     * Delete a VVE (legacy method for dialog context)
+     */
+    onDelete(ctx: { close: () => void }): void {
+        this.submitDelete();
+        ctx.close();
+    }
+
+    /**
+     * Open operations dialog for a VVE
+     */
+    openOperationsDialogForVve(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.showOperationsModal.set(true);
+    }
+
+    /**
+     * Open comparison dialog for a VVE
+     */
+    openComparisonDialogForVve(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.showComparisonModal.set(true);
+    }
+
+    /**
+     * Open resolve dialog for a VVE
+     */
+    openResolveDialog(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.departureTimeInput.set(new Date().toISOString().slice(0, 16));
+        this.error.set(null);
+        this.showResolveModal.set(true);
+    }
+
+    /**
+     * Submit resolve
+     */
+    submitResolve(): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        const departureTime = this.departureTimeInput();
+        if (!departureTime) {
+            this.error.set(this.t.translate('departure_time_required') || 'Departure time is required');
+            return;
+        }
+
+        this.formSubmitting.set(true);
+        this.error.set(null);
+
+        this.vveService.recordDeparture(vve.id, new Date(departureTime).toISOString())
+            .pipe(finalize(() => this.formSubmitting.set(false)))
+            .subscribe({
+                next: () => {
+                    this.successMessage.set(this.t.translate('vve_resolved_success') || 'VVE resolved successfully');
+                    this.showResolveModal.set(false);
+                    this.search();
+                    setTimeout(() => this.successMessage.set(null), 5000);
+                },
+                error: (err) => {
+                    console.error('Error resolving VVE:', err);
+                    this.error.set(err.error?.message || this.t.translate('vve_resolve_error') || 'Failed to resolve VVE');
+                }
+            });
+    }
+
+    /**
+     * Resolve a VVE (legacy method for dialog context)
+     */
+    onResolve(ctx: { close: () => void }): void {
+        this.submitResolve();
+        ctx.close();
+    }
+
+    // === Delay Display Methods (vve-delay-display feature) ===
+
+    /**
+     * Format delay value for display (Requirements 4.2)
+     * @param delayMinutes - Delay in minutes
+     * @returns Formatted string (e.g., "+30 min", "-15 min", "N/A")
+     */
+    formatDelayDisplay(delayMinutes: number | null | undefined): string {
+        if (delayMinutes === null || delayMinutes === undefined) {
+            return 'N/A';
+        }
+        if (delayMinutes === 0) {
+            return '0 min';
+        }
+        const sign = delayMinutes > 0 ? '+' : '';
+        return `${sign}${delayMinutes} min`;
+    }
+
+    /**
+     * Get CSS class for delay badge based on value (Requirements 4.3, 4.4, 4.5)
+     * @param delayMinutes - Delay in minutes
+     * @param tolerance - Tolerance in minutes (default: 5)
+     * @returns CSS class string
+     */
+    getDelayClass(delayMinutes: number | null | undefined, tolerance: number = 5): string {
+        if (delayMinutes === null || delayMinutes === undefined) {
+            return 'bg-gray-100 text-gray-600';
+        }
+        if (delayMinutes > tolerance) {
+            return 'bg-red-100 text-red-700'; // Late
+        }
+        if (delayMinutes < -tolerance) {
+            return 'bg-green-100 text-green-700'; // Early
+        }
+        return 'bg-gray-100 text-gray-600'; // Neutral (within tolerance)
+    }
+
+    /**
+     * Get text color class for delay in tooltip (Requirements 5.2, 5.3)
+     * @param delayMinutes - Delay in minutes
+     * @returns CSS class string for text color
+     */
+    getDelayTextClass(delayMinutes: number | null | undefined): string {
+        if (delayMinutes === null || delayMinutes === undefined) {
+            return 'text-gray-400';
+        }
+        if (delayMinutes > 5) {
+            return 'text-red-400'; // Late
+        }
+        if (delayMinutes < -5) {
+            return 'text-green-400'; // Early
+        }
+        return 'text-white'; // Neutral
     }
 }

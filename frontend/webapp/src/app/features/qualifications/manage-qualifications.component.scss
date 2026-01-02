@@ -1,0 +1,15 @@
+.qualifications-container {
+  min-height: calc(100vh - 200px);
+}
+
+// Ensure table cells don't overflow
+td {
+  max-width: 300px;
+}
+
+// Truncate long descriptions
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -40,4 +40,8 @@ export class VesselsService {
   updateVesselRecord(imo: string, body: any) {
     return this.http.put<any>(`${this.config.rootUrl}/api/VesselRecord/${imo}`, body);
   }
+
+  deleteVesselRecord(imo: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/VesselRecord/${imo}`);
+  }
 }

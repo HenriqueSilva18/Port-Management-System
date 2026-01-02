@@ -56,6 +56,7 @@ export interface CreateVesselVisitExecutionDTO {
 export interface UpdateVesselVisitExecutionDTO {
   actualArrival?: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
+  actualDockId?: string; // Actual dock ID
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
 }

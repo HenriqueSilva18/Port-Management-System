@@ -32,7 +32,9 @@ export interface IVisitExecutionRepository {
 	 * @param notificationId The ID of the approved notification
 	 * @param actualArrivalTime The actual arrival time at the port
 	 * @param creatorId The ID of the user creating the execution
+	 * @param vesselId The vessel IMO
+	 * @param actualDockId Optional dock ID where the vessel will berth
 	 * @returns Observable of the created VisitExecution entity
 	 */
-	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string): Observable<VisitExecution>;
+	create(notificationId: string, actualArrivalTime: Date, creatorId: string, vesselId: string, actualDockId?: string): Observable<VisitExecution>;
 }

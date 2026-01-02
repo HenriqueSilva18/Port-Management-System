@@ -100,180 +100,60 @@ export const routes: Routes = [
 			{
 				path: 'organizations',
 				loadComponent: () =>
-					import('./features/organizations/organizations-menu')
-						.then(m => m.OrganizationsMenu),
+					import('./features/organizations/manage-organizations.component')
+						.then(m => m.ManageOrganizationsComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/organizations/search/organizations-search')
-								.then(m => m.OrganizationsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/organizations/create/organizations-create')
-								.then(m => m.OrganizationsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/organizations/update/organizations-update')
-								.then(m => m.OrganizationsUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- STORAGE AREAS ---
 			{
 				path: 'storage-areas',
 				loadComponent: () =>
-					import('./features/storage-areas/storage-areas-menu')
-						.then(m => m.StorageAreasMenu),
+					import('./features/storage-areas/manage-storage-areas.component')
+						.then(m => m.ManageStorageAreasComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/storage-areas/search/storage-areas-search')
-								.then(m => m.StorageAreasSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/storage-areas/create/storage-areas-create')
-								.then(m => m.StorageAreasCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/storage-areas/update/storage-areas-update')
-								.then(m => m.StorageAreasUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- QUALIFICATIONS ---
 			{
 				path: 'qualifications',
 				loadComponent: () =>
-					import('./features/qualifications/qualifications-menu')
-						.then(m => m.QualificationsMenu),
+					import('./features/qualifications/manage-qualifications.component')
+						.then(m => m.ManageQualificationsComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/qualifications/search/qualifications-search')
-								.then(m => m.QualificationsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/qualifications/create/qualifications-create')
-								.then(m => m.QualificationsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/qualifications/update/qualifications-update')
-								.then(m => m.QualificationsUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- RESOURCES ---
 			{
 				path: 'resources',
 				loadComponent: () =>
-					import('./features/resources/resources-menu')
-						.then(m => m.ResourcesMenu),
+					import('./features/resources/manage-resources.component')
+						.then(m => m.ManageResourcesComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/resources/search/resources-search')
-								.then(m => m.ResourcesSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/resources/create/resources-create')
-								.then(m => m.ResourcesCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/resources/update/resources-update')
-								.then(m => m.ResourcesUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- STAFF ---
 			{
 				path: 'staff',
 				loadComponent: () =>
-					import('./features/staff/staff-menu')
-						.then(m => m.StaffMenu),
+					import('./features/staff/manage-staff.component')
+						.then(m => m.ManageStaffComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/staff/search/staff-search')
-								.then(m => m.StaffSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/staff/create/staff-create')
-								.then(m => m.StaffCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/staff/update/staff-update')
-								.then(m => m.StaffUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- VESSELS ---
 			{
 				path: 'vessels',
 				loadComponent: () =>
-					import('./features/vessels/vessels-menu')
-						.then(m => m.VesselsMenu),
+					import('./features/vessels/manage-vessels.component')
+						.then(m => m.ManageVesselsComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/vessels/search/vessels-search')
-								.then(m => m.VesselsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/vessels/create/vessels-create')
-								.then(m => m.VesselsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/vessels/update/vessels-update')
-								.then(m => m.VesselsUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- NOTIFICATIONS ---

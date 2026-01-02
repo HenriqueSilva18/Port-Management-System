@@ -81,4 +81,10 @@ export interface IIncidentRepository {
    * Get statistics about frequent incidents within a time range
    */
   findFrequentIncidents(timeRange: DateTimeRange): Promise<IncidentStatistics[]>;
+
+  /**
+   * Find the maximum incident ID in the database
+   * Used for generating new unique IDs
+   */
+  findMaxId(): Promise<string | null>;
 }

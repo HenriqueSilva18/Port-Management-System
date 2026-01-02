@@ -374,7 +374,44 @@
                 </hlm-dialog-content>
               </hlm-dialog>
 
+              <!-- Delete Button (Admin only) -->
+              @if (isAdmin()) {
+              <hlm-dialog>
+                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon" class="text-red-600 hover:text-red-700 hover:bg-red-50" (click)="selectedDock.set(dock)">
+                  <ng-icon hlm name="lucideTrash2" class="h-4 w-4" />
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[400px] w-[95vw]">
+                  <hlm-dialog-header>
+                    <h3 hlmDialogTitle>{{ t.translate('delete_dock') }}</h3>
+                    <p hlmDialogDescription>{{ t.translate('delete_dock_confirm') }}</p>
+                  </hlm-dialog-header>
 
+                  <div class="py-4">
+                    <div class="p-4 rounded-lg bg-red-50 border border-red-200">
+                      <div class="flex items-center gap-3">
+                        <ng-icon hlm name="lucideAlertTriangle" class="h-5 w-5 text-red-600" />
+                        <div>
+                          <p class="font-medium text-red-800">{{ selectedDock()?.name }}</p>
+                          <p class="text-sm text-red-600">ID: {{ selectedDock()?.id }}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" brnDialogClose>
+                      {{ t.translate('cancel') }}
+                    </button>
+                    <button hlmBtn variant="destructive" (click)="onDelete(ctx)" [disabled]="formSubmitting()">
+                      @if (formSubmitting()) {
+                      <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
+                      }
+                      {{ t.translate('delete') }}
+                    </button>
+                  </hlm-dialog-footer>
+                </hlm-dialog-content>
+              </hlm-dialog>
+              }
             </div>
           </td>
         </tr>

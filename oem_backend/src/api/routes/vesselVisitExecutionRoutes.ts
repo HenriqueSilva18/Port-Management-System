@@ -115,6 +115,19 @@ export default (app: Router) => {
   );
 
   /**
+   * @route   GET /api/vessel-visit-executions/check-notification/:notificationId
+   * @desc    Check if VVE exists for notification
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   * NOTE: This route MUST be before /:id routes to avoid being caught by the :id param
+   */
+  route.get(
+    '/check-notification/:notificationId',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    controller.checkNotificationVve
+  );
+
+  /**
    * @route   GET /api/vessel-visit-executions/:id
    * @desc    Get vessel visit execution by ID
    * @access  Private (LOGISTICS_OPERATOR, ADMIN)
@@ -221,6 +234,19 @@ export default (app: Router) => {
     requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
     validateParams(idParamSchema),
     controller.getUpdateLogs
+  );
+
+  /**
+   * @route   DELETE /api/vessel-visit-executions/:id
+   * @desc    Delete a vessel visit execution
+   * @access  Private (ADMIN only)
+   */
+  route.delete(
+    '/:id',
+    jwtMiddleware,
+    requireRole('ADMIN'),
+    validateParams(idParamSchema),
+    controller.delete
   );
 
   app.use('/vessel-visit-executions', route);

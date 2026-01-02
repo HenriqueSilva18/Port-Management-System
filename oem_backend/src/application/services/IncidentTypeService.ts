@@ -271,10 +271,27 @@ export class IncidentTypeService {
   /**
    * Generate a new incident type code
    * Format: T-INC001
+   * Uses findMaxCode to ensure unique codes even after deletions
    */
   private async generateIncidentTypeCode(): Promise<string> {
-    const count = await this.incidentTypeRepo.count();
-    const nextNumber = count + 1;
+    // Find the maximum existing code number
+    const maxCode = await this.incidentTypeRepo.findMaxCode();
+    
+    let nextNumber: number;
+    if (maxCode) {
+      // Extract the number from the code (e.g., "T-INC003" -> 3)
+      const match = maxCode.match(/^T-INC(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if code format is unexpected
+        const count = await this.incidentTypeRepo.count();
+        nextNumber = count + 1;
+      }
+    } else {
+      // No incident types exist, start from 1
+      nextNumber = 1;
+    }
 
     if (nextNumber > 999) {
       throw new BusinessRuleError('Maximum number of incident types (999) reached');

@@ -196,6 +196,27 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   }
 
   /**
+   * Find the maximum operation plan ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await OperationPlanModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max operation plan ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
    * Type guard to check if filters are EnhancedPlanFilters
    */
   private isEnhancedFilters(filters?: PlanFilters | EnhancedPlanFilters): filters is EnhancedPlanFilters {

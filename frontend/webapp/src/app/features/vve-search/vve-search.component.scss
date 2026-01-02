@@ -1,2 +1,18 @@
 // Most styles are handled by Tailwind classes in the HTML
 // This file can be used for any custom overrides if necessary
+
+// Delay tooltip styles (vve-delay-display feature - Requirements 5.1-5.6)
+.delay-cell {
+  position: relative;
+  
+  .delay-tooltip {
+    pointer-events: none;
+    white-space: nowrap;
+    min-width: 16rem;
+  }
+}
+
+// Ensure tooltip is visible on hover
+.delay-cell:hover .delay-tooltip {
+  display: block !important;
+}

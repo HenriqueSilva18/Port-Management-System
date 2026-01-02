@@ -53,6 +53,13 @@ export interface VesselVisitExecutionDto {
     createdAt: string; // ISO 8601 date string
     updatedAt: string; // ISO 8601 date string
     metrics?: ExecutionMetricsDto;
+    
+    // Delay fields (vve-delay-display feature - Requirement 3.3)
+    arrivalDelay?: number | null;      // in minutes (positive = late, negative = early)
+    departureDelay?: number | null;    // in minutes (positive = late, negative = early)
+    totalDelay?: number | null;        // in minutes (arrivalDelay + departureDelay)
+    expectedArrival?: string | null;   // ISO 8601 date string from notification
+    expectedDeparture?: string | null; // ISO 8601 date string from notification
 }
 
 export interface VveFilters {
@@ -92,6 +99,7 @@ export interface CreateVveRequest {
 export interface UpdateVveRequest {
     actualArrival?: string;
     actualDeparture?: string;
+    actualDockId?: string;
     executedOperations?: ExecutedOperationDto[];
     status?: ExecutionStatus;
 }
