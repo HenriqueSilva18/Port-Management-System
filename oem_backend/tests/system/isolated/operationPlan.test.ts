@@ -207,6 +207,12 @@ describe('System (Isolated): Operation Plan', () => {
 
             const planId = createRes.body.id;
 
+            // Robust Mock for Validation calls (handles potentially varying call counts)
+            mockFetch.mockImplementation(async () => ({
+                ok: true,
+                json: async () => []
+            }));
+
             // 2. Update (Change operation time)
             await request(app)
                 .put(`/api/operation-plans/${planId}`)

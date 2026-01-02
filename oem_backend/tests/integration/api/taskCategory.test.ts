@@ -32,7 +32,8 @@ const createMockTaskCategoryRepository = (): jest.Mocked<TaskCategoryRepository>
   findAll: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
-  count: jest.fn()
+  count: jest.fn(),
+  findMaxId: jest.fn()
 } as any);
 
 describe('TaskCategory API Integration Tests (US 4.1.14)', () => {
@@ -154,6 +155,7 @@ describe('TaskCategory API Integration Tests (US 4.1.14)', () => {
     it('should generate Task Category ID with correct pattern', async () => {
       // Arrange
       mockRepo.count.mockResolvedValue(5);
+      mockRepo.findMaxId.mockResolvedValue('TCAT0005');
       mockRepo.save.mockImplementation(async (category) => category);
 
       const requestBody = {

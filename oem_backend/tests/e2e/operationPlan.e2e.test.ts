@@ -21,7 +21,8 @@ describe('E2E: Operation Plan API (Real World Context)', () => {
         // 1. Connect to Real DB
         await connect();
 
-        // 2. Start Server Programmatically
+        // 2. Start Server Programmatically (force random port to avoid conflicts)
+        process.env.PORT = '0'; // 0 tells Node/Express to pick a random available port
         const instance = await startServer();
         if (instance) {
             app = instance.app;

@@ -30,7 +30,8 @@ const createMockTaskCategoryRepository = (): jest.Mocked<TaskCategoryRepository>
   findAll: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
-  count: jest.fn()
+  count: jest.fn(),
+  findMaxId: jest.fn()
 } as any);
 
 describe('TaskCategoryService - Integration Tests (US 4.1.14)', () => {
@@ -40,7 +41,7 @@ describe('TaskCategoryService - Integration Tests (US 4.1.14)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRepo = createMockTaskCategoryRepository();
-    
+
     service = new TaskCategoryService(
       mockRepo,
       mockLogger as any
@@ -84,6 +85,7 @@ describe('TaskCategoryService - Integration Tests (US 4.1.14)', () => {
       };
 
       mockRepo.count.mockResolvedValue(5); // 5 existing categories
+      mockRepo.findMaxId.mockResolvedValue('TCAT0005');
       mockRepo.save.mockImplementation(async (category) => category);
 
       // Act
@@ -444,15 +446,18 @@ describe('TaskCategoryService - Integration Tests (US 4.1.14)', () => {
 
       // First call
       mockRepo.count.mockResolvedValueOnce(0);
+      mockRepo.findMaxId.mockResolvedValueOnce(null);
       mockRepo.save.mockImplementation(async (category) => category);
       const result1 = await service.createTaskCategory(createDTO);
 
       // Second call
       mockRepo.count.mockResolvedValueOnce(1);
+      mockRepo.findMaxId.mockResolvedValueOnce('TCAT0001');
       const result2 = await service.createTaskCategory(createDTO);
 
       // Third call
       mockRepo.count.mockResolvedValueOnce(2);
+      mockRepo.findMaxId.mockResolvedValueOnce('TCAT0002');
       const result3 = await service.createTaskCategory(createDTO);
 
       // Assert

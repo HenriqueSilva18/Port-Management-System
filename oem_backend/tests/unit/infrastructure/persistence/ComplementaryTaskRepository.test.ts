@@ -22,9 +22,9 @@ describe('ComplementaryTaskRepository', () => {
         });
 
         it('should filter by vesselVisitExecutionId', () => {
-            const vveId = new VesselVisitExecutionId('VVE001');
+            const vveId = new VesselVisitExecutionId('VVE0000001');
             const query = buildQuery({ vesselVisitExecutionId: vveId });
-            expect(query.vesselVisitExecutionId).toBe('VVE001');
+            expect(query.vesselVisitExecutionId).toBe('VVE0000001');
         });
 
         it('should filter by categoryId', () => {
@@ -50,7 +50,7 @@ describe('ComplementaryTaskRepository', () => {
         });
 
         it('should combine multiple filters', () => {
-            const vveId = new VesselVisitExecutionId('VVE001');
+            const vveId = new VesselVisitExecutionId('VVE0000001');
             const date = new Date('2024-01-01');
             const query = buildQuery({
                 vesselVisitExecutionId: vveId,
@@ -58,7 +58,7 @@ describe('ComplementaryTaskRepository', () => {
                 createdAfter: date
             });
 
-            expect(query.vesselVisitExecutionId).toBe('VVE001');
+            expect(query.vesselVisitExecutionId).toBe('VVE0000001');
             expect(query.status).toBe(TaskStatus.COMPLETED);
             expect(query.createdAt.$gte).toBe(date);
         });

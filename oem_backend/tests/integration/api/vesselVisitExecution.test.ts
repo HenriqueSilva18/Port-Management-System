@@ -42,7 +42,10 @@ const createMockVveRepository = (): jest.Mocked<IVesselVisitExecutionRepository>
   findById: jest.fn(),
   findAll: jest.fn(),
   update: jest.fn(),
-  count: jest.fn()
+  count: jest.fn(),
+  delete: jest.fn(),
+  findMaxId: jest.fn(),
+  findByNotificationId: jest.fn()
 });
 
 const createMockOperationPlanRepository = (): jest.Mocked<IOperationPlanRepository> => ({
@@ -52,7 +55,8 @@ const createMockOperationPlanRepository = (): jest.Mocked<IOperationPlanReposito
   findAll: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
-  count: jest.fn()
+  count: jest.fn(),
+  findMaxId: jest.fn()
 });
 
 const createMockVveUpdateLogRepository = (): jest.Mocked<IVveUpdateLogRepository> => ({
@@ -174,6 +178,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
     it('should generate VVE ID with correct pattern', async () => {
       // Arrange
       mockVveRepo.count.mockResolvedValue(5);
+      mockVveRepo.findMaxId.mockResolvedValue('VVE0000005');
       mockVveRepo.save.mockImplementation(async (vve) => vve);
 
       const requestBody = {

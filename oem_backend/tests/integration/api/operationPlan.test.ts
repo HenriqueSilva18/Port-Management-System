@@ -44,7 +44,8 @@ const createMockRepository = (): jest.Mocked<IOperationPlanRepository> => ({
     findAll: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
-    count: jest.fn()
+    count: jest.fn(),
+    findMaxId: jest.fn()
 });
 
 describe('Operation Plan Aggregate Integration Tests', () => {

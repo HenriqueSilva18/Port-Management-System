@@ -13,7 +13,7 @@
  * - When resolved (end time set), duration must be computed automatically
  */
 
-import request from 'supertest';
+const request = require('supertest');
 import express, { Express, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

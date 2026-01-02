@@ -4,7 +4,7 @@ import { IVvnApiClient } from '../../../../src/domain/services/IVvnApiClient';
 import { GeneratePlanUseCase } from '../../../../src/application/services/scheduling/GeneratePlanUseCase';
 import { Logger } from '../../../../src/shared/logger/logger';
 import { SearchOperationPlansDTO } from '../../../../src/application/dtos/OperationPlanDTO';
-import { ValidationError } from '../../../../src/shared/errors';
+import { NotFoundError, ValidationError, BusinessRuleError } from '../../../../src/shared/errors';
 import { OperationPlan } from '../../../../src/domain/entities/OperationPlan';
 import { OperationPlanId } from '../../../../src/domain/value-objects/OperationPlanId';
 
@@ -25,6 +25,7 @@ describe('OperationPlanService - searchOperationPlans', () => {
       update: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
+      findMaxId: jest.fn(),
     } as jest.Mocked<IOperationPlanRepository>;
 
     // Create mock VVN client
@@ -515,6 +516,151 @@ describe('OperationPlanService - searchOperationPlans', () => {
         error,
         { searchDto }
       );
+    });
+  });
+
+  describe('Create Operation Plan', () => {
+    it('should create operation plan successfully', async () => {
+      const dto = {
+        notificationId: 'VVN001',
+        operations: [{
+          type: 'LOADING',
+          containerIso: 'CONT001',
+          sequenceNumber: 1,
+          startTime: new Date('2024-01-01T10:00:00Z').toISOString(),
+          endTime: new Date('2024-01-01T11:00:00Z').toISOString(),
+          status: 'TO_START_NO_DELAY',
+          assignedCrane: 'CRANE-01',
+          assignedStaff: ['STAFF-01']
+        }],
+        metadata: {
+          author: 'Test',
+          authorId: 'U1',
+          authorEmail: 'test@example.com',
+          algorithmUsed: 'simple'
+        }
+      } as any;
+
+      mockRepo.findByNotificationId.mockResolvedValue(null);
+      // Mock findMaxId for ID generation
+      (mockRepo as any).findMaxId = jest.fn().mockResolvedValue('OPL0000000');
+
+      const savedPlan = new OperationPlan({
+        id: new OperationPlanId('OPL0000001'),
+        notificationId: 'VVN001',
+        operations: [{
+          type: 'LOADING',
+          containerIso: 'CONT001',
+          sequenceNumber: 1,
+          startTime: new Date('2024-01-01T10:00:00Z'),
+          endTime: new Date('2024-01-01T11:00:00Z'),
+          status: 'TO_START_NO_DELAY'
+        } as any],
+        metadata: {
+          ...dto.metadata,
+          creationDate: new Date()
+        }
+      });
+      mockRepo.save.mockResolvedValue(savedPlan);
+
+      const result = await service.createOperationPlan(dto);
+
+      expect(result.id).toBe('OPL0000001');
+      expect(mockRepo.save).toHaveBeenCalled();
+
+      // Note: 'Processing operation plan creation' isn't exact match, 
+      // actual log is 'Creating operation plan'. 
+      // Let's fix the expect string to match implementation:
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Creating operation plan',
+        { notificationId: dto.notificationId }
+      );
+    });
+
+    it('should throw error if plan already exists for notification', async () => {
+      const dto = { notificationId: 'VVN001' } as any;
+      mockRepo.findByNotificationId.mockResolvedValue({} as any);
+
+      await expect(service.createOperationPlan(dto))
+        .rejects
+        .toThrow(ValidationError);
+    });
+  });
+
+  describe('Update Operation Plan', () => {
+    it('should update operation plan successfully', async () => {
+      const id = 'OPL0000001';
+      const dto = {
+        operations: [{
+          type: 'LOADING',
+          containerIso: 'CONT001',
+          sequenceNumber: 1,
+          startTime: new Date('2024-01-01T10:00:00Z').toISOString(),
+          endTime: new Date('2024-01-01T11:00:00Z').toISOString(),
+          status: 'TO_START_NO_DELAY',
+          assignedCrane: 'CRANE-01',
+          assignedStaff: ['STAFF-01']
+        }]
+      } as any;
+
+      const existingPlan = new OperationPlan({
+        id: new OperationPlanId(id),
+        notificationId: 'VVN001',
+        operations: [{
+          type: 'LOADING',
+          containerIso: 'CONT001',
+          sequenceNumber: 1,
+          startTime: new Date('2024-01-01T10:00:00Z'),
+          endTime: new Date('2024-01-01T11:00:00Z'),
+          status: 'TO_START_NO_DELAY'
+        } as any],
+        metadata: { creationDate: new Date(), author: 'U1', authorId: 'U1', authorEmail: 'e', algorithmUsed: 'A' }
+      });
+
+      mockRepo.findById.mockResolvedValue(existingPlan);
+      mockRepo.update.mockResolvedValue(existingPlan);
+
+      await service.updateOperationPlan(id, dto);
+
+      expect(mockRepo.update).toHaveBeenCalled();
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Updating operation plan',
+        expect.anything()
+      );
+    });
+
+    it('should throw NotFoundError if plan does not exist', async () => {
+      mockRepo.findById.mockResolvedValue(null);
+      // Use valid ID format so it passes validation and hits the NotFound check
+      await expect(service.updateOperationPlan('OPL9999999', {} as any))
+        .rejects
+        .toThrow(NotFoundError);
+    });
+  });
+
+  describe('Delete Operation Plan', () => {
+    it('should delete operation plan successfully', async () => {
+      const id = 'OPL0000001';
+      const existingPlan = { getId: () => new OperationPlanId(id) } as any;
+
+      mockRepo.findById.mockResolvedValue(existingPlan);
+      mockRepo.delete.mockResolvedValue();
+
+      await service.deleteOperationPlan(id);
+
+      expect(mockRepo.delete).toHaveBeenCalled();
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Deleting operation plan',
+        { id }
+      );
+    });
+
+    it('should throw NotFoundError if plan does not exist', async () => {
+      mockRepo.findById.mockResolvedValue(null);
+      // Use valid ID format
+      await expect(service.deleteOperationPlan('OPL9999999'))
+        .rejects
+        .toThrow(NotFoundError);
     });
   });
 });

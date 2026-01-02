@@ -12,7 +12,7 @@
  * - Categories may optionally define a default duration or expected impact
  */
 
-import request from 'supertest';
+const request = require('supertest');
 import express, { Express, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';

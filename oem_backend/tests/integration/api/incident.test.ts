@@ -39,7 +39,8 @@ const createMockIncidentRepository = (): jest.Mocked<IIncidentRepository> => ({
   update: jest.fn(),
   count: jest.fn(),
   delete: jest.fn(),
-  findFrequentIncidents: jest.fn()
+  findFrequentIncidents: jest.fn(),
+  findMaxId: jest.fn()
 });
 
 const createMockVveRepository = (): jest.Mocked<IVesselVisitExecutionRepository> => ({
@@ -47,7 +48,10 @@ const createMockVveRepository = (): jest.Mocked<IVesselVisitExecutionRepository>
   findById: jest.fn(),
   findAll: jest.fn(),
   update: jest.fn(),
-  count: jest.fn()
+  count: jest.fn(),
+  delete: jest.fn(),
+  findMaxId: jest.fn(),
+  findByNotificationId: jest.fn()
 });
 
 describe('Incident API Integration Tests (US 4.1.13)', () => {
@@ -228,6 +232,7 @@ describe('Incident API Integration Tests (US 4.1.13)', () => {
     it('should generate Incident ID with correct pattern', async () => {
       // Arrange
       mockIncidentRepo.count.mockResolvedValue(5);
+      mockIncidentRepo.findMaxId.mockResolvedValue('INC0000005');
       mockIncidentRepo.save.mockImplementation(async (incident) => incident);
 
       const requestBody = {
