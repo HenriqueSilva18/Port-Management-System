@@ -99,8 +99,12 @@ describe('Operation Plan Aggregate Integration Tests', () => {
         });
     });
 
+    const mockFetch = jest.fn();
+    global.fetch = mockFetch;
+
     beforeEach(() => {
         jest.clearAllMocks();
+        mockFetch.mockClear();
         mockRepo.count.mockResolvedValue(0);
     });
 
@@ -304,6 +308,85 @@ describe('Operation Plan Aggregate Integration Tests', () => {
             // Assert
             expect(response.status).toBe(200);
             expect(mockRepo.update).toHaveBeenCalled();
+        });
+
+        it('should return warnings when updating triggers a conflict', async () => {
+            // Arrange
+            const existingPlan = new OperationPlan({
+                id: new OperationPlanId('OPL0000001'),
+                notificationId: 'VVN123',
+                operations: [{
+                    type: 'LOADING' as any,
+                    containerIso: 'CONT-DUMMY',
+                    sequenceNumber: 1,
+                    startTime: new Date(),
+                    endTime: new Date(Date.now() + 3600000),
+                    status: 'TO_START_NO_DELAY' as any
+                }],
+                metadata: { creationDate: new Date(), author: 'U1', authorId: 'U1', authorEmail: 'u1@e.c', algorithmUsed: 'A' }
+            });
+            mockRepo.findById.mockResolvedValue(existingPlan);
+
+            // Mock Repo Update to return the updated plan (even if not accurate logic, we just need it to return something)
+            mockRepo.update.mockResolvedValue(existingPlan);
+
+            // Mock Fetch to return available crane
+            // First call: getPhysicalResources
+            // Second call: getStaffMembers
+            mockFetch
+                .mockResolvedValueOnce({
+                    ok: true,
+                    json: async () => ([{
+                        code: 'CRANE-01',
+                        status: 'OPERATIONAL',
+                        operationalWindows: [] // Available 24/7 if empty
+                    }])
+                })
+                .mockResolvedValueOnce({
+                    ok: true,
+                    json: async () => ([]) // No staff for this test
+                });
+
+            // Two overlapping operations on same crane
+            const payload = {
+                reasonForChange: 'Conflict test',
+                authorId: 'U2',
+                authorEmail: 'u2@e.c',
+                operations: [
+                    {
+                        type: 'LOADING',
+                        containerIso: 'CONT-A',
+                        sequenceNumber: 1,
+                        startTime: '2025-01-01T10:00:00Z',
+                        endTime: '2025-01-01T11:00:00Z',
+                        status: 'TO_START_NO_DELAY',
+                        assignedCrane: 'CRANE-01'
+                    },
+                    {
+                        type: 'LOADING',
+                        containerIso: 'CONT-B',
+                        sequenceNumber: 2,
+                        startTime: '2025-01-01T10:30:00Z', // Overlaps
+                        endTime: '2025-01-01T11:30:00Z',
+                        status: 'TO_START_NO_DELAY',
+                        assignedCrane: 'CRANE-01'
+                    }
+                ]
+            };
+
+            // Act
+            const response = await request(app)
+                .put('/api/operation-plans/OPL0000001')
+                .send(payload);
+
+            // Assert
+            expect(response.status).toBe(200);
+            expect(response.body.warnings).toBeDefined();
+            expect(response.body.warnings.length).toBeGreaterThan(0);
+
+            const conflictWarning = response.body.warnings.find((w: any) => w.code === 'CRANE_CONFLICT');
+            expect(conflictWarning).toBeDefined();
+            expect(conflictWarning.message).toContain("Crane 'CRANE-01' has");
         });
 
         it('should return 404 if updating non-existent plan', async () => {

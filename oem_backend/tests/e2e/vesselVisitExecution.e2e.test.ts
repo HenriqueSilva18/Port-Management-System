@@ -101,6 +101,10 @@ describe('VesselVisitExecution E2E Tests - System with Isolation (US 4.1.7)', ()
       controller.recordDeparture(req, res, next);
     });
 
+    app.patch('/api/vessel-visit-executions/:id/operations', (req, res, next) => {
+      controller.updateOperations(req, res, next);
+    });
+
     // Error handler
     app.use((err: any, req: Request, res: Response, next: NextFunction) => {
       const status = err.statusCode || err.status || 500;
@@ -370,6 +374,56 @@ describe('VesselVisitExecution E2E Tests - System with Isolation (US 4.1.7)', ()
         .get(`/api/vessel-visit-executions/${vveId}`);
 
       expect(getResponse.body.status).toBe('COMPLETED');
+    });
+
+    /**
+     * Test: Update executed operations
+     * AC: The SPA must allow the operator to confirm or modify start/end times and resource usage.
+     */
+    it('should update executed operations in database', async () => {
+      // Arrange - Create VVE
+      const createResponse = await request(app)
+        .post('/api/vessel-visit-executions')
+        .send({
+          vesselId: 'IMO1234567',
+          notificationId: 'VNF0000001',
+          actualArrival: '2025-12-30T10:00:00Z'
+        });
+
+      const vveId = createResponse.body.id;
+
+      // Act - Update operations
+      const updateResponse = await request(app)
+        .patch(`/api/vessel-visit-executions/${vveId}/operations`)
+        .send({
+          operatorId: 'e2e-user',
+          operatorEmail: 'e2e-test-user@example.com',
+          executedOperations: [
+            {
+              operationId: 'OP-001',
+              cargoType: 'CONTAINER',
+              quantity: 1,
+              actualDuration: 3600,
+              resourcesUsed: ['CRANE-1'],
+              actualStart: new Date().toISOString(),
+              actualEnd: new Date(Date.now() + 3600000).toISOString(),
+              status: 'COMPLETED'
+            }
+          ]
+        });
+
+      // Assert
+      expect(updateResponse.status).toBe(200);
+      expect(updateResponse.body.executedOperations).toHaveLength(1);
+      expect(updateResponse.body.executedOperations[0].operationId).toBe('OP-001');
+      expect(updateResponse.body.executedOperations[0].status).toBe('COMPLETED');
+
+      // Verify Persistence
+      const getResponse = await request(app)
+        .get(`/api/vessel-visit-executions/${vveId}`);
+
+      expect(getResponse.body.executedOperations).toHaveLength(1);
+      expect(getResponse.body.executedOperations[0].operationId).toBe('OP-001');
     });
   });
 

@@ -20,8 +20,11 @@ jest.mock('uuid', () => ({
 }));
 
 import express, { Express, Request, Response, NextFunction } from 'express';
-import { VesselVisitExecution, ExecutionStatus } from '../../../src/domain/entities/VesselVisitExecution';
+import { VesselVisitExecution, ExecutionStatus, ExecutedOperationStatus } from '../../../src/domain/entities/VesselVisitExecution';
 import { VesselVisitExecutionId } from '../../../src/domain/value-objects/VesselVisitExecutionId';
+import { OperationPlan, OperationStatus, OperationType } from '../../../src/domain/entities/OperationPlan';
+import { OperationPlanId } from '../../../src/domain/value-objects/OperationPlanId';
+
 import { VesselVisitExecutionService } from '../../../src/application/services/VesselVisitExecutionService';
 import { VesselVisitExecutionController } from '../../../src/api/controllers/VesselVisitExecutionController';
 import { IVesselVisitExecutionRepository } from '../../../src/domain/repositories/IVesselVisitExecutionRepository';
@@ -119,6 +122,14 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
     app.patch('/api/vessel-visit-executions/:id/departure', (req, res, next) => {
       controller.recordDeparture(req, res, next);
+    });
+
+    app.patch('/api/vessel-visit-executions/:id/operations', (req, res, next) => {
+      controller.updateOperations(req, res, next);
+    });
+
+    app.patch('/api/vessel-visit-executions/:id/operations', (req, res, next) => {
+      controller.updateOperations(req, res, next);
     });
 
     // Error handler
@@ -462,6 +473,126 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
       // Assert
       expect(response.headers['content-type']).toMatch(/application\/json/);
+    });
+  });
+
+  describe('PATCH /api/vessel-visit-executions/:id/operations', () => {
+    /**
+     * Test: Update executed operations (US 4.1.9)
+     * AC: The SPA must allow the operator to confirm or modify start/end times and resource usage.
+     */
+    it('should update executed operations and return 200', async () => {
+      // Arrange
+      const mockVve = new VesselVisitExecution({
+        id: new VesselVisitExecutionId('VVE0000001'),
+        vesselId: 'IMO1234567',
+        actualArrival: new Date('2025-12-30T10:00:00Z'),
+        author: 'user@test.com'
+      });
+      mockVveRepo.findById.mockResolvedValue(mockVve);
+      mockVveRepo.update.mockImplementation(async (vve) => vve);
+
+      const requestBody = {
+        operatorId: 'user-123',
+        operatorEmail: 'user@test.com',
+        executedOperations: [
+          {
+            operationId: 'OP-001',
+            cargoType: 'CONTAINER',
+            quantity: 1,
+            actualDuration: 3600,
+            resourcesUsed: ['CRANE-1'],
+            actualStart: '2025-12-30T10:00:00Z',
+            actualEnd: '2025-12-30T11:00:00Z',
+            status: 'COMPLETED'
+          }
+        ]
+      };
+
+      // Act
+      const response = await request(app)
+        .patch('/api/vessel-visit-executions/VVE0000001/operations')
+        .send(requestBody);
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body.executedOperations).toHaveLength(1);
+      expect(response.body.executedOperations[0].status).toBe('COMPLETED');
+    });
+
+    it('should sync operation status with Operation Plan', async () => {
+      console.log('DEBUG TEST: OperationStatus:', OperationStatus);
+      // Arrange
+      const planId = new OperationPlanId('OPL0000001');
+      const mockVve = new VesselVisitExecution({
+        id: new VesselVisitExecutionId('VVE0000001'),
+        vesselId: 'IMO1234567',
+        actualArrival: new Date(),
+        author: 'u1',
+        operationPlanId: planId
+      });
+
+      // Mock Plan
+      // Mock Plan (Use plain object to bypass domain validation)
+      const mockPlan = {
+        getId: jest.fn().mockReturnValue(planId),
+        updateOperationStatus: jest.fn(),
+        getOperations: jest.fn().mockReturnValue([{
+          sequenceNumber: 1,
+          containerIso: 'CONT-A',
+          type: OperationType.LOADING,
+          status: 'TO_START_NO_DELAY'
+        }]),
+        getOperationsSorted: jest.fn().mockReturnValue([{
+          sequenceNumber: 1,
+          containerIso: 'CONT-A',
+          type: OperationType.LOADING,
+          status: 'TO_START_NO_DELAY'
+        }])
+      } as unknown as OperationPlan;
+
+      mockVveRepo.findById.mockResolvedValue(mockVve);
+      mockVveRepo.update.mockImplementation(async (v) => v);
+
+      mockOperationPlanRepo.findById.mockResolvedValue(mockPlan);
+      mockOperationPlanRepo.update.mockImplementation(async (p) => p);
+
+      const requestBody = {
+        operatorId: 'user-123',
+        operatorEmail: 'user@test.com',
+        executedOperations: [
+          {
+            operationId: 'CONT-A', // ID matches containerIso
+            cargoType: 'CONTAINER',
+            quantity: 1,
+            actualDuration: 3600,
+            resourcesUsed: ['C1'],
+            actualStart: new Date().toISOString(),
+            actualEnd: new Date(Date.now() + 3600000).toISOString(),
+            status: 'COMPLETED' // Should trigger sync to COMPLETE
+          }
+        ]
+      };
+
+      // Act
+      const response = await request(app)
+        .patch('/api/vessel-visit-executions/VVE0000001/operations')
+        .send(requestBody);
+
+      // Assert
+      if (response.status !== 200) {
+        console.log('DEBUG TEST: Response Error:', JSON.stringify(response.body, null, 2));
+      }
+      expect(response.status).toBe(200);
+
+      // Verify Plan was fetched
+      expect(mockOperationPlanRepo.findById).toHaveBeenCalled();
+
+      // Verify Plan status update was triggered
+      expect(mockPlan.updateOperationStatus).toHaveBeenCalledWith(1, OperationStatus.COMPLETE);
+
+      // Verify Plan update was persisted
+      expect(mockOperationPlanRepo.update).toHaveBeenCalledWith(mockPlan);
     });
   });
 
