@@ -14,8 +14,11 @@ set NODE_OPTIONS=--max-old-space-size=4096
 :: WARNING: This connects to the URI defined in your environment.
 :: Ensure it's not production if you are running destructive tests (though cleanup is implemented).
 
-echo Running tests in tests/e2e/operationPlan.e2e.test.ts...
-call npx jest tests/e2e/operationPlan.e2e.test.ts --detectOpenHandles --forceExit
+:: Set non-default port for E2E tests to avoid conflicts
+set PORT=3010
+
+echo Running all E2E tests in tests/e2e...
+call npx jest tests/e2e --testMatch "**/*.e2e.test.ts" --detectOpenHandles --forceExit
 
 if %ERRORLEVEL% EQU 0 (
     echo.

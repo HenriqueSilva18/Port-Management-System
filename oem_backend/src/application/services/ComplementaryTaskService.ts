@@ -32,7 +32,7 @@ export class ComplementaryTaskService {
     private readonly taskRepo: IComplementaryTaskRepository,
     private readonly vveRepo: IVesselVisitExecutionRepository,
     private readonly logger: Logger
-  ) {}
+  ) { }
 
   /**
    * Create a new complementary task
@@ -44,9 +44,14 @@ export class ComplementaryTaskService {
       // Validate vessel visit execution exists
       const vveId = new VesselVisitExecutionId(dto.vesselVisitExecutionId);
       const vve = await this.vveRepo.findById(vveId);
-      
+
       if (!vve) {
         throw new NotFoundError('Vessel Visit Execution', dto.vesselVisitExecutionId);
+      }
+
+      // Auto-generate ID if not provided
+      if (!dto.id) {
+        dto.id = 'CTASK' + Math.floor(1000000 + Math.random() * 9000000).toString();
       }
 
       // Convert DTO to domain entity
@@ -186,14 +191,14 @@ export class ComplementaryTaskService {
 
       // Calculate totals
       const totalTasksDuration = statistics.reduce((sum: number, stat: TaskEfficiencyStatistics) => sum + stat.totalDuration, 0);
-      
+
       // For now, we'll estimate total operations duration as 10x tasks duration
       // This should be replaced with actual data from vessel visit executions
       const totalOperationsDuration = totalTasksDuration * 10;
-      
+
       // Calculate efficiency ratio (tasks duration as percentage of operations duration)
-      const efficiencyRatio = totalOperationsDuration > 0 
-        ? (totalTasksDuration / totalOperationsDuration) * 100 
+      const efficiencyRatio = totalOperationsDuration > 0
+        ? (totalTasksDuration / totalOperationsDuration) * 100
         : 0;
 
       // Convert to DTO
@@ -227,8 +232,8 @@ export class ComplementaryTaskService {
    * Calculate impact description based on statistics
    */
   private calculateImpactDescription(taskDuration: number, totalOperationsDuration: number): string {
-    const impactPercentage = totalOperationsDuration > 0 
-      ? (taskDuration / totalOperationsDuration) * 100 
+    const impactPercentage = totalOperationsDuration > 0
+      ? (taskDuration / totalOperationsDuration) * 100
       : 0;
 
     if (impactPercentage < 5) {
