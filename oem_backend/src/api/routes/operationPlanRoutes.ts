@@ -464,6 +464,88 @@ export default (app: Router) => {
 
   /**
    * @swagger
+   * /api/operation-plans/{id}/validate:
+   *   post:
+   *     summary: Validate operation plan changes without saving (US 4.1.4)
+   *     description: |
+   *       Validates proposed operation plan changes and returns any resource conflicts.
+   *       Does NOT save changes - use this before PUT to preview conflicts.
+   *       Enables the validate-before-save user flow.
+   *     tags: [OperationPlans]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: path
+   *         name: id
+   *         required: true
+   *         schema:
+   *           type: string
+   *           pattern: '^OPL\d{7}$'
+   *         description: The operation plan ID
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - reasonForChange
+   *               - authorId
+   *               - authorEmail
+   *             properties:
+   *               operations:
+   *                 type: array
+   *                 items:
+   *                   $ref: '#/components/schemas/Operation'
+   *               reasonForChange:
+   *                 type: string
+   *                 description: Reason for the update (for audit purposes)
+   *               authorId:
+   *                 type: string
+   *                 description: ID of the user making the change
+   *               authorEmail:
+   *                 type: string
+   *                 format: email
+   *                 description: Email of the user making the change
+   *     responses:
+   *       200:
+   *         description: Validation results (no changes saved)
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 warnings:
+   *                   type: array
+   *                   description: Resource conflict warnings
+   *                   items:
+   *                     type: object
+   *                     properties:
+   *                       code:
+   *                         type: string
+   *                         enum: [CRANE_UNAVAILABLE, STAFF_UNAVAILABLE, CRANE_CONFLICT, STAFF_CONFLICT, TIME_OVERLAP]
+   *                       message:
+   *                         type: string
+   *                       resourceId:
+   *                         type: string
+   *                       operationSequence:
+   *                         type: integer
+   *       404:
+   *         $ref: '#/components/responses/NotFoundError'
+   *       401:
+   *         $ref: '#/components/responses/UnauthorizedError'
+   */
+  route.post(
+    '/:id/validate',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateParams(idParamSchema),
+    validateBody(updateOperationPlanSchema),
+    controller.validate
+  );
+
+  /**
+   * @swagger
    * /api/operation-plans/regenerate:
    *   post:
    *     summary: Regenerate all operation plans for a specific date (US 4.1.5)

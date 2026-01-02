@@ -13,7 +13,8 @@ import {
     Operation,
     CreateOperationPlanRequest,
     UpdatePlanRequest,
-    UpdatePlanResponse
+    UpdatePlanResponse,
+    ResourceWarning
 } from '../../domain/models/operation-plan/operation-plan.model';
 import { AuthService } from '../auth.service';
 
@@ -226,6 +227,15 @@ export class PlanningService {
                 plan: this.mapPlanFromBackend(response.plan)
             }))
         );
+    }
+
+    /**
+     * Validate operation plan changes without saving (US 4.1.4)
+     * Returns warnings for resource conflicts without persisting changes
+     * Used for validate-before-save flow
+     */
+    validatePlanChanges(id: string, request: UpdatePlanRequest): Observable<{ warnings: ResourceWarning[] }> {
+        return this.http.post<{ warnings: ResourceWarning[] }>(`${this.baseUrl}/operation-plans/${id}/validate`, request);
     }
 
     /**

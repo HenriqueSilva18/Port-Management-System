@@ -318,7 +318,9 @@ export class EditPlanDialogComponent implements OnInit {
     }
 
     /**
-     * Save changes
+     * Step 1: Validate changes (no save yet)
+     * If conflicts exist, show dialog for user confirmation
+     * If no conflicts, save immediately
      */
     onSave(): void {
         if (!this.validate()) {
@@ -339,17 +341,51 @@ export class EditPlanDialogComponent implements OnInit {
             authorEmail: this.authService.userEmail() || 'unknown@system'
         };
 
-        this.planningService.updatePlan(p.id, request)
+        // Step 1: Validate first (no save)
+        this.planningService.validatePlanChanges(p.id, request)
             .pipe(finalize(() => this.saving.set(false)))
             .subscribe({
                 next: (response) => {
                     if (response.warnings && response.warnings.length > 0) {
+                        // Show conflicts - let user decide whether to save
                         this.warnings.set(response.warnings);
                         this.showWarningsAlert.set(true);
                     } else {
-                        this.closed.emit({ saved: true, planId: p.id });
-                        this.context()?.close();
+                        // No conflicts - save immediately
+                        this.performSave();
                     }
+                },
+                error: (err) => {
+                    console.error('Error validating plan:', err);
+                    this.errorMessage.set(err.error?.message || this.t.translate('error_validating_plan'));
+                }
+            });
+    }
+
+    /**
+     * Step 2: Actually save the changes (called after validation passes or user confirms)
+     */
+    private performSave(): void {
+        const p = this.plan();
+        if (!p) return;
+
+        this.saving.set(true);
+        this.errorMessage.set(null);
+
+        const request: UpdatePlanRequest = {
+            operations: this.editableOperations(),
+            status: this.editablePlanStatus(),
+            reasonForChange: this.reasonForChange(),
+            authorId: this.authService.userId() || 'unknown',
+            authorEmail: this.authService.userEmail() || 'unknown@system'
+        };
+
+        this.planningService.updatePlan(p.id, request)
+            .pipe(finalize(() => this.saving.set(false)))
+            .subscribe({
+                next: () => {
+                    this.closed.emit({ saved: true, planId: p.id });
+                    this.context()?.close();
                 },
                 error: (err) => {
                     console.error('Error updating plan:', err);
@@ -359,20 +395,19 @@ export class EditPlanDialogComponent implements OnInit {
     }
 
     /**
-     * Confirm save despite warnings
+     * User confirmed to save despite warnings
      */
     confirmSaveWithWarnings(): void {
-        const p = this.plan();
         this.showWarningsAlert.set(false);
-        this.closed.emit({ saved: true, planId: p?.id });
-        this.context()?.close();
+        this.performSave();
     }
 
     /**
-     * Cancel save due to warnings
+     * User cancelled - go back to editing (no save happens)
      */
     cancelSaveWithWarnings(): void {
         this.showWarningsAlert.set(false);
+        // Do nothing - changes are NOT saved, user can continue editing
     }
 
     /**

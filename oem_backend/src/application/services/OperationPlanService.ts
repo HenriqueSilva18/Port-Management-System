@@ -279,6 +279,45 @@ export class OperationPlanService {
   }
 
   /**
+   * Validate operation plan changes without saving (US 4.1.4)
+   * Returns warnings for resource conflicts without persisting changes
+   * Used for validate-before-save flow
+   */
+  async validateOperationPlanChanges(
+    id: string,
+    dto: UpdateOperationPlanDTO,
+    token?: string
+  ): Promise<{ warnings: ResourceWarningDTO[] }> {
+    this.logger.info('Validating operation plan changes (no save)', { id });
+
+    try {
+      const operationPlanId = new OperationPlanId(id);
+      const existingPlan = await this.operationPlanRepo.findById(operationPlanId);
+
+      if (!existingPlan) {
+        throw new NotFoundError('Operation Plan', id);
+      }
+
+      // Validate operations and collect warnings
+      let warnings: ResourceWarningDTO[] = [];
+      if (dto.operations && dto.operations.length > 0) {
+        const validationService = new OperationPlanValidationService();
+        warnings = await validationService.validateOperations(dto.operations, token);
+
+        this.logger.info('Validation completed (no save)', {
+          warningCount: warnings.length,
+          warnings: warnings.map(w => w.code)
+        });
+      }
+
+      return { warnings };
+    } catch (error) {
+      this.logger.error('Error validating operation plan changes', error as Error, { id, dto });
+      throw error;
+    }
+  }
+
+  /**
    * Update an operation plan with validation and audit logging (US 4.1.4)
    * Returns warnings for resource conflicts without blocking the update
    */
@@ -676,7 +715,7 @@ export class OperationPlanService {
   private async generateOperationPlanId(): Promise<OperationPlanId> {
     // Find the maximum existing ID number
     const maxId = await this.operationPlanRepo.findMaxId();
-    
+
     let nextNumber: number;
     if (maxId) {
       // Extract the number from the ID (e.g., "OPL0000003" -> 3)
@@ -692,7 +731,7 @@ export class OperationPlanService {
       // No operation plans exist, start from 1
       nextNumber = 1;
     }
-    
+
     const id = `OPL${nextNumber.toString().padStart(7, '0')}`;
     return new OperationPlanId(id);
   }

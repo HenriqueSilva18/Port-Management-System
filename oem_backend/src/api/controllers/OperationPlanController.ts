@@ -104,6 +104,27 @@ export class OperationPlanController {
   };
 
   /**
+   * Validate operation plan changes without saving (US 4.1.4)
+   * POST /api/operation-plans/:id/validate
+   * Returns warnings for resource conflicts without persisting changes
+   */
+  validate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto: UpdateOperationPlanDTO = req.body;
+
+      // Extract auth token to pass to C# backend for resource availability checks
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+
+      const result = await this.operationPlanService.validateOperationPlanChanges(id, dto, token);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
    * Regenerate all operation plans for a specific date (US 4.1.5)
    * POST /api/operation-plans/regenerate
    */
