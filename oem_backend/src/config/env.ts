@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 // Load environment variables from .env file
 const envFound = dotenv.config();
 
-if (envFound.error) {
+// Only throw if .env is missing AND we're not in a CI/test environment with pre-set variables
+if (envFound.error && !process.env.MONGODB_URI) {
   throw new Error("⚠️  Couldn't find .env file  ⚠️");
 }
 

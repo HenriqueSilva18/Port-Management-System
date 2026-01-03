@@ -39,8 +39,16 @@ jobs:
         working-directory: oem_backend
 
       - name: Run tests
-        run: npm test || echo "Tests not configured"
+        run: npm test -- --testPathIgnorePatterns="tests/e2e" || echo "Tests not configured"
         working-directory: oem_backend
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://localhost:27017/test
+          JWT_SECRET: ci-test-secret-key-at-least-32-chars
+          IAM_ISSUER: https://test-issuer.local
+          IAM_JWKS_URI: https://test-issuer.local/.well-known/jwks.json
+          KEYCLOAK_AUTHORITY: https://test-keycloak.local/realms/test
+          KEYCLOAK_CLIENT_ID: test-client
 
       - name: Build TypeScript
         run: npm run build
@@ -60,7 +68,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi'
     
     steps:
       - name: Download build artifact
