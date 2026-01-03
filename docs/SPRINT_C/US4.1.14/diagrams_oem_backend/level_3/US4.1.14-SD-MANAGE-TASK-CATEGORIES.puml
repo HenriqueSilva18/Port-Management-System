@@ -1,0 +1,101 @@
+@startuml US4.1.14-SD-MANAGE-TASK-CATEGORIES
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.14 - Manage Task Categories (Level 3 - Backend)
+
+actor "Port Operations Supervisor" as Supervisor <<hidden>>
+
+participant "<<component>>\nTaskCategoryController" as Controller
+participant "<<component>>\nTaskCategoryService" as Service
+participant "<<component>>\nTaskCategory" as Category
+participant "<<component>>\nTaskCategoryRepository" as Repository
+participant "Database" as DB <<hidden>>
+
+' --- CREATE FLOW ---
+Supervisor o-> Controller : POST /api/task-categories
+activate Controller #BBDEFB
+
+Controller -> Service : createTaskCategory(dto)
+activate Service #BBDEFB
+
+Service -> Service : validate(dto)
+
+Service -> Category : create(...)
+activate Category #BBDEFB
+Category --> Service : categoryInstance
+deactivate Category
+
+Service -> Repository : save(categoryInstance)
+activate Repository #BBDEFB
+Repository ->o DB : save
+Repository --> Service : savedCategory
+deactivate Repository
+
+Service --> Controller : categoryDTO
+deactivate Service
+
+Controller -->o Supervisor : 201 Created
+deactivate Controller
+
+' --- LIST FLOW ---
+Supervisor o-> Controller : GET /api/task-categories
+activate Controller #BBDEFB
+
+Controller -> Service : listTaskCategories()
+activate Service #BBDEFB
+
+Service -> Repository : findAll()
+activate Repository #BBDEFB
+Repository ->o DB : find
+Repository --> Service : categories
+deactivate Repository
+
+Service --> Controller : listDTO
+deactivate Service
+
+Controller -->o Supervisor : 200 OK
+deactivate Controller
+
+' --- DELETE FLOW ---
+Supervisor o-> Controller : DELETE /api/task-categories/{id}
+activate Controller #BBDEFB
+
+Controller -> Service : deleteTaskCategory(id)
+activate Service #BBDEFB
+
+Service -> Repository : delete(id)
+activate Repository #BBDEFB
+Repository ->o DB : delete
+Repository --> Service : void
+deactivate Repository
+
+Service --> Controller : void
+deactivate Service
+
+Controller -->o Supervisor : 204 No Content
+deactivate Controller
+
+@enduml

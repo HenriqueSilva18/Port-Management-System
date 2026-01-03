@@ -1,0 +1,99 @@
+@startuml US4.1.7-SD-CREATE-VVE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.7 - Create VVE (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "VesselVisitExecutionRoutes\n(/api/routes)" as Route
+participant "VesselVisitExecutionController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "VesselVisitExecutionService\n(/application/services)" as Service
+
+' --- DOMAIN LAYER ---
+participant "VesselVisitExecution\n(/domain/entities)" as VVEEntity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "VesselVisitExecutionRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "VesselVisitExecutionModel\n(Mongoose)" as DBModel
+
+' --- EXTERNAL SYSTEMS ---
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' CREATE VVE FLOW
+' =================================================================================================
+
+Operator o-> Route : POST /api/vessel-visit-executions\n(dto)
+activate Route #BBDEFB
+
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+
+Route -> Controller : create(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : createExecution(dto, author)
+activate Service #BBDEFB
+
+' 1. Validate Input
+Service -> Service : validateRequest(dto)
+
+' 2. Create Domain Entity
+Service -> VVEEntity : create(vesselId, arrivalTime, author)
+activate VVEEntity #BBDEFB
+VVEEntity --> Service : vveInstance
+deactivate VVEEntity
+
+' 3. Save to Repository
+Service -> Repo : save(vveInstance)
+activate Repo #BBDEFB
+
+Repo -> Repo : toPersistence(vveInstance)
+Repo -> DBModel : create(persistenceModel)
+activate DBModel #BBDEFB
+DBModel ->o DB : insert in DB
+DBModel --> Repo : savedDoc
+deactivate DBModel
+
+Repo -> Repo : toDomain(savedDoc)
+Repo --> Service : savedVve
+deactivate Repo
+
+' 4. Response
+Service -> Service : toDTO(savedVve)
+Service --> Controller : vveResponseDTO
+deactivate Service
+
+Controller --> Route : 201 Created (vve details)
+deactivate Controller
+
+Route -->o Operator : response
+deactivate Route
+
+@enduml
