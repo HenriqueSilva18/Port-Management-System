@@ -54,6 +54,6 @@ export default function swaggerLoader(app: Express): void {
 
 function getBaseUrl(): string {
     return process.env.NODE_ENV === 'production'
-        ? 'https://vs-gate.dei.isep.ipp.pt:10927'
+        ? 'https://vs-gate.dei.isep.ipp.pt:10649'
         : 'http://localhost:3000';
 }

@@ -1,129 +1,173 @@
 @startuml US4.1.3-SD-SEARCH-FRONTEND
-title US4.1.3 - Search Operation Plans (Level 4 - Frontend Implementation)
+skinparam packageStyle rectangle
+skinparam shadowing false
 
-skinparam sequenceArrowThickness 2
-skinparam roundcorner 10
-skinparam maxmessagesize 160
-skinparam responseMessageBelowArrow true
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
 
-box "Angular Component" #LightBlue
-participant "<<Component>>\nOperationPlansListComponent" as Component
-end box
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
 
-box "Application Services" #LightGreen
-participant "<<Service>>\nPlanningService" as PlanningService
-end box
+autonumber
 
-box "HTTP Layer" #LightYellow
-participant "<<Angular>>\nHttpClient" as HttpClient
-end box
+title Sequence Diagram: US4.1.3 - Search Operation Plans (Level 4 - Frontend)
 
-box "Backend" #LightPink
-participant "<<API>>\nOEM Backend" as Backend
-end box
+actor "Logistics Operator" as Operator <<hidden>>
 
-== Component Initialization ==
+' --- PRESENTATION LAYER ---
+participant "OperationPlansListComponent\n(Angular Component)" as Component
 
--> Component : ngOnInit()
-activate Component
+' --- SERVICE LAYER ---
+participant "PlanningService\n(Angular Service)" as Service
+participant "HttpClient\n(Angular)" as Http
 
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as Backend
+
+' =================================================================================================
+' 1. LOAD PLANS FLOW
+' =================================================================================================
+
+Operator o-> Component : navigates to operation plans page
+activate Component #BBDEFB
+
+Component -> Component : ngOnInit()
 Component -> Component : loadPlans()
 
-== Load Plans from API ==
+Component -> Service : searchPlans(params)
+activate Service #BBDEFB
 
-Component -> Component : Build SearchPlansParams
-note right
-  {
-    page: 1,
-    limit: 100,
-    startDate?: string,
-    endDate?: string,
-    vesselIMO?: string
-  }
-end note
+Service -> Http : get(baseUrl + '/operation-plans', { params })
+activate Http #BBDEFB
 
-Component -> PlanningService : searchPlans(params)
-activate PlanningService
-
-PlanningService -> HttpClient : get('/api/operation-plans', { params })
-activate HttpClient
-
-HttpClient -> Backend : HTTP GET
-activate Backend
-
-Backend --> HttpClient : { data, pagination }
+Http -> Backend : GET /api/oem/operation-plans
+activate Backend #BBDEFB
+Backend --> Http : 200 OK (PaginatedPlansResponse)
 deactivate Backend
 
-HttpClient --> PlanningService : Observable<PaginatedPlansResponse>
-deactivate HttpClient
+Http --> Service : Observable<PaginatedPlansResponse>
+deactivate Http
 
-PlanningService --> Component : PaginatedPlansResponse
-deactivate PlanningService
+Service -> Service : mapPlanFromBackend(response)
+Service --> Component : Observable<PaginatedPlansResponse>
+deactivate Service
 
-Component -> Component : this.rawPlans = response.data
+Component -> Component : rawPlans.set(response.data)
 Component -> Component : applyLocalFilters()
 
-== Apply Local Filters ==
+Component -->o Operator : displays plans table
+deactivate Component
 
+' =================================================================================================
+' 2. APPLY API FILTERS FLOW
+' =================================================================================================
+
+Operator o-> Component : enters date range and vessel IMO
+activate Component #BBDEFB
+
+Component -> Component : onApplyFilters()
+Component -> Component : validateDateRange()
+
+Component -> Service : searchPlans(filteredParams)
+activate Service #BBDEFB
+
+Service -> Http : get(baseUrl + '/operation-plans', { params })
+activate Http #BBDEFB
+
+Http -> Backend : GET /api/oem/operation-plans?startDate=...&endDate=...&vesselIMO=...
+activate Backend #BBDEFB
+Backend --> Http : 200 OK (PaginatedPlansResponse)
+deactivate Backend
+
+Http --> Service : Observable<PaginatedPlansResponse>
+deactivate Http
+
+Service --> Component : Observable<PaginatedPlansResponse>
+deactivate Service
+
+Component -> Component : rawPlans.set(response.data)
+Component -> Component : applyLocalFilters()
+
+Component -->o Operator : displays filtered results
+deactivate Component
+
+' =================================================================================================
+' 3. CLIENT-SIDE FILTERING FLOW
+' =================================================================================================
+
+Operator o-> Component : selects dock/crane/staff filters
+activate Component #BBDEFB
+
+Component -> Component : toggleDockFilter(dock)
 Component -> Component : applyClientSideFilters(rawPlans)
-note right
-  **Client-side filters:**
-  - filterSelectedNotifications
-  - filterVesselName (partial match)
-  - filterSelectedDocks
-  - filterSelectedCranes
-  - filterSelectedStaff
-  - filterStatuses
-end note
+Component -> Component : filteredPlans = rawPlans.filter(...)
+Component -> Component : plans.set(filteredPlans)
 
-Component -> Component : applyClientSideSorting(filteredPlans)
-note right
-  **Sorting options:**
-  - vesselName: a.localeCompare(b)
-  - startTime: operation[0].startTime
-  - createdAt: plan.createdAt
-end note
+Component -->o Operator : live updates table
+deactivate Component
 
-Component -> Component : this.plans.set(sortedPlans)
-Component -> Component : this.totalRecords.set(count)
-Component -> Component : this.totalPages.set(ceil(count/pageSize))
+' =================================================================================================
+' 4. SORTING FLOW
+' =================================================================================================
 
-== Toggle Sort ==
+Operator o-> Component : clicks column header
+activate Component #BBDEFB
 
--> Component : toggleSort('startTime')
+Component -> Component : toggleSort(column)
 
 alt Same column
-    Component -> Component : Toggle sortOrder\n(asc ↔ desc)
+    Component -> Component : sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'
 else Different column
-    Component -> Component : Set sortBy = column
-    Component -> Component : Set sortOrder = 'asc'
+    Component -> Component : sortBy.set(column)
+    Component -> Component : sortOrder.set('asc')
 end
 
-Component -> Component : applyLocalFilters()
+Component -> Component : applyClientSideSorting(filteredPlans)
+Component -> Component : plans.set(sortedPlans)
 
-== Toggle Filter Dropdowns ==
+Component -->o Operator : displays sorted results
+deactivate Component
 
--> Component : toggleDockFilter('DCK001')
+' =================================================================================================
+' 5. PAGINATION FLOW
+' =================================================================================================
 
-Component -> Component : Update filterSelectedDocks signal
+Operator o-> Component : clicks page number
+activate Component #BBDEFB
 
-Component -> Component : applyLocalFilters()
-
-== Pagination Navigation ==
-
--> Component : goToPage(2)
-
-Component -> Component : currentPage.set(2)
-
+Component -> Component : goToPage(pageNumber)
+Component -> Component : currentPage.set(pageNumber)
 Component -> Component : paginatedPlans = plans.slice(start, end)
 
-== View Plan Details ==
+Component -->o Operator : displays page content
+deactivate Component
 
--> Component : viewPlan(plan)
+' =================================================================================================
+' 6. VIEW PLAN DETAILS FLOW
+' =================================================================================================
 
+Operator o-> Component : clicks view button
+activate Component #BBDEFB
+
+Component -> Component : viewPlan(plan)
 Component -> Component : selectedPlan.set(plan)
 Component -> Component : viewDialogOpen.set(true)
 
+Component -->o Operator : displays plan details dialog
 deactivate Component
 
 @enduml
