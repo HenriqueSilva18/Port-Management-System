@@ -1,0 +1,18 @@
+@startuml US4.1.5-SD-REGENERATE-FRONTEND
+autonumber
+participant "RegeneratePlanComponent" as CMP
+participant "OperationPlanService" as SVC
+participant "HttpClient" as HTTP
+
+activate CMP
+CMP -> SVC : regenerate(date, algorithm)
+activate SVC
+SVC -> HTTP : post('/api/operation-plans/regenerate', { date, algorithmType })
+activate HTTP
+HTTP --> SVC : Observable<response>
+deactivate HTTP
+SVC --> CMP : Observable<response>
+deactivate SVC
+CMP -> CMP : handleSuccess()
+deactivate CMP
+@enduml

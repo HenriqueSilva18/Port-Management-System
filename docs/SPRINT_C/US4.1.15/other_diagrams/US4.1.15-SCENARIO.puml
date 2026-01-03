@@ -1,0 +1,10 @@
+@startuml US4.1.15-SCENARIO
+left to right direction
+actor "Logistics Operator" as LO
+
+package "Port Management System" {
+  usecase "Manage Complementary Tasks" as UC1
+}
+
+LO --> UC1
+@enduml

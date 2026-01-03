@@ -1,0 +1,12 @@
+@startuml US4.1.10-SSD-SEARCH
+autonumber
+actor "Logistics Operator" as LO
+participant "System" as SYS
+
+activate LO
+LO -> SYS : search VVEs (with filters: date, vessel, status)
+activate SYS
+SYS --> LO : returns list of VVEs with calculated metrics
+deactivate SYS
+deactivate LO
+@enduml

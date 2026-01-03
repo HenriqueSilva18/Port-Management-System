@@ -1,0 +1,26 @@
+@startuml US4.1.10-DOMAIN-EXCERPT
+hide methods
+left to right direction
+
+class VesselVisitExecution {
+    id
+    actualArrival
+    actualDeparture
+    status
+}
+
+class OperationPlan {
+    id
+}
+
+class ExecutedOperation {
+    operationId
+    actualStart
+    actualEnd
+    actualDuration
+}
+
+VesselVisitExecution "1" *-- "0..*" ExecutedOperation : contains
+VesselVisitExecution "1" --> "0..1" OperationPlan : references
+
+@enduml

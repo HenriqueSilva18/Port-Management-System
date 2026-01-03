@@ -1,0 +1,42 @@
+@startuml US4.1.10-SD-SEARCH
+autonumber
+participant "VveController" as CTRL
+participant "VveService" as SVC
+participant "VveRepository" as REPO
+participant "OperationPlanRepository" as OPREPO
+participant "VesselVisitExecution" as VVE
+
+activate CTRL
+CTRL -> SVC : listExecutions(filters, pagination)
+activate SVC
+SVC -> REPO : findAll(filters, pagination)
+activate REPO
+REPO --> SVC : vveList
+deactivate REPO
+SVC -> REPO : count(filters)
+activate REPO
+REPO --> SVC : total
+deactivate REPO
+
+loop for each vve in vveList
+    SVC -> SVC : calculateMetrics(vve)
+    activate SVC
+    SVC -> VVE : getOperationPlanId()
+    activate VVE
+    VVE --> SVC : planId
+    deactivate VVE
+    opt planId exists
+        SVC -> OPREPO : findById(planId)
+        activate OPREPO
+        OPREPO --> SVC : plan
+        deactivate OPREPO
+        SVC -> SVC : computeDelays(vve, plan)
+    end
+    SVC --> SVC : metrics
+    deactivate SVC
+end
+
+SVC --> CTRL : { data, pagination }
+deactivate SVC
+deactivate CTRL
+@enduml
