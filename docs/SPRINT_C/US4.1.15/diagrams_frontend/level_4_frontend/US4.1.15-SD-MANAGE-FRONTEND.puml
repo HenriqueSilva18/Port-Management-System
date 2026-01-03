@@ -1,0 +1,18 @@
+@startuml US4.1.15-SD-MANAGE-FRONTEND
+autonumber
+participant "ManageComplementaryTasksComponent" as CMP
+participant "ComplementaryTaskService" as SVC
+participant "HttpClient" as HTTP
+
+activate CMP
+CMP -> SVC : create(task)
+activate SVC
+SVC -> HTTP : post('/api/complementary-tasks', task)
+activate HTTP
+HTTP --> SVC : Observable<Task>
+deactivate HTTP
+SVC --> CMP : Observable<Task>
+deactivate SVC
+CMP -> CMP : refreshList()
+deactivate CMP
+@enduml

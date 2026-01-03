@@ -1,0 +1,22 @@
+@startuml US4.1.15-SD-MANAGE
+autonumber
+actor "Logistics Operator" as LO
+participant "Frontend" as FE
+participant "OEM Backend" as BE
+participant "Database" as DB
+
+activate LO
+LO -> FE : create task
+activate FE
+FE -> BE : POST /api/complementary-tasks
+activate BE
+BE -> DB : save task
+activate DB
+DB --> BE : success
+deactivate DB
+BE --> FE : 201 Created
+deactivate BE
+FE --> LO : success message
+deactivate FE
+deactivate LO
+@enduml

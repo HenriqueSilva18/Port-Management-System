@@ -1,0 +1,23 @@
+@startuml US4.1.15-SD-MANAGE-FRONTEND
+autonumber
+actor "User" as USR
+participant "View" as VIEW
+participant "ManageComponent" as CMP
+participant "Service" as SVC
+
+activate USR
+USR -> VIEW : submits form
+activate VIEW
+VIEW -> CMP : onSubmit()
+activate CMP
+CMP -> SVC : create(task)
+activate SVC
+SVC ->] : POST /api/complementary-tasks
+SVC <--] : 201 Created
+SVC --> CMP : Observable<Task>
+deactivate SVC
+CMP -> VIEW : showSuccess()
+deactivate CMP
+deactivate VIEW
+deactivate USR
+@enduml

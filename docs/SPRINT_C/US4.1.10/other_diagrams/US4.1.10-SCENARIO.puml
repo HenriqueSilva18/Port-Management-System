@@ -1,0 +1,13 @@
+@startuml US4.1.10-SCENARIO
+left to right direction
+actor "Logistics Operator" as LO
+
+package "Port Management System" {
+  usecase "Search Vessel Visit Executions" as UC1
+  usecase "View Performance Metrics" as UC2
+}
+
+LO --> UC1
+LO --> UC2
+UC1 <.. UC2 : <<include>>
+@enduml

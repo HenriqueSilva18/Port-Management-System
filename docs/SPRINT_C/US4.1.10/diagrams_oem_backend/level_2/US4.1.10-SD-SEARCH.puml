@@ -1,0 +1,27 @@
+@startuml US4.1.10-SD-SEARCH
+autonumber
+actor "Logistics Operator" as LO
+participant "Frontend" as FE
+participant "OEM Backend" as BE
+participant "Database" as DB
+
+activate LO
+LO -> FE : enters search criteria
+activate FE
+FE -> BE : GET /api/vessel-visit-executions?filters...
+activate BE
+BE -> DB : query executions
+activate DB
+DB --> BE : executions data
+deactivate DB
+BE -> DB : query operation plans (for metrics)
+activate DB
+DB --> BE : plan data
+deactivate DB
+BE -> BE : calculateMetrics()
+BE --> FE : 200 OK (List with metrics)
+deactivate BE
+FE --> LO : displays list
+deactivate FE
+deactivate LO
+@enduml
