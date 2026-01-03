@@ -80,6 +80,10 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, 
     
     generate_plans_sequentially(Notifications, Date, DayName, StartGlobalTime, Token, Cranes, StaffMembers, SafeAuthor, SafeAuthorId, SafeAuthorEmail, SafeAlgorithm, Plans),
     
+    % Calculate total delay across all plans
+    sum_plan_delays(Plans, TotalDelay),
+    format(user_error, '[OPGEN] Total delay for all vessels: ~w minutes~n', [TotalDelay]),
+    
     % Calculate computation time
     get_time(End),
     ComputationTime is End - Now,
@@ -90,8 +94,16 @@ generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, 
         date: Date,
         plans: Plans,
         notificationsProcessed: NotifCount,
+        totalDelay: TotalDelay,
         computationTime: ComputationTime
     }.
+
+% Sum delays from all plans
+sum_plan_delays([], 0).
+sum_plan_delays([Plan|Rest], Total) :-
+    (get_dict(delay, Plan, Delay) -> true ; Delay = 0),
+    sum_plan_delays(Rest, RestTotal),
+    Total is Delay + RestTotal.
 
 % --- Sequential Generator Loop ---
 
@@ -207,9 +219,14 @@ generate_plan_for_notification(Date, DayName, StartTimeIn, Token, Cranes, Staff,
     ;   generate_default_operations(Date, NotifId, Operations), EndTimeOut = StartTimeIn
     ),
     
+    % Calculate delay: difference between scheduled end time and expected departure
+    calculate_vessel_delay(Notification, Date, EndTimeOut, Delay),
+    format(user_error, '[OPGEN] Vessel ~w delay: ~w minutes~n', [NotifId, Delay]),
+    
     Plan = _{
         notificationId: NotifId,
         operations: Operations,
+        delay: Delay,
         metadata: _{
             author: Author,
             authorId: AuthorId,
@@ -217,6 +234,17 @@ generate_plan_for_notification(Date, DayName, StartTimeIn, Token, Cranes, Staff,
             algorithmUsed: Algorithm
         }
     }.
+
+% Calculate vessel delay in minutes
+% Delay = max(0, ScheduledEndTime - ExpectedDepartureTime)
+calculate_vessel_delay(Notification, Date, EndTimeMinutes, Delay) :-
+    (   (get_dict(expectedDeparture, Notification, DepartureStr) ; get_dict(estimatedDeparture, Notification, DepartureStr)),
+        DepartureStr \= null, DepartureStr \= ''
+    ->  parse_iso_to_minutes(DepartureStr, Date, DepartureMinutes),
+        DelayRaw is EndTimeMinutes - DepartureMinutes,
+        Delay is max(0, DelayRaw)
+    ;   Delay = 0
+    ).
 
 % ============================================
 % Extract Operations from Manifests and Assign Resources

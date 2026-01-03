@@ -154,6 +154,7 @@ export class PlanningService {
                 assignedDock: plan.vesselInfo.assignedDock
             } : undefined,
             operations: operations,
+            delay: plan.delay || 0,  // Map delay from OEM backend
             metadata: {
                 creationDate: plan.metadata?.creationDate || plan.createdAt,
                 author: plan.metadata?.author || 'System',
@@ -374,6 +375,7 @@ export class PlanningService {
         return {
             notificationId: plan.notificationId,
             operations: operations,
+            delay: plan.delay || 0,  // Delay in minutes from IARTI
             metadata: {
                 creationDate: new Date().toISOString(),
                 author: plan.metadata?.author || 'IARTI',
@@ -402,5 +404,6 @@ export interface GenerateOperationPlansResponse {
     date: string;
     plans: OperationPlan[];
     notificationsProcessed: number;
+    totalDelay: number;  // Total delay in minutes for all vessels
     computationTime: number;
 }

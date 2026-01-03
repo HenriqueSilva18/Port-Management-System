@@ -38,6 +38,7 @@ const operationSchema = Joi.object({
 const createOperationPlanSchema = Joi.object({
   notificationId: Joi.string().required(),
   operations: Joi.array().items(operationSchema).min(1).required(),
+  delay: Joi.number().integer().min(0).optional().default(0),  // Delay in minutes for this vessel
   metadata: Joi.object({
     author: Joi.string().required(),
     authorId: Joi.string().allow('', null).optional(),

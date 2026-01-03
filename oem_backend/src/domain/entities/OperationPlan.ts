@@ -63,6 +63,7 @@ export class OperationPlan {
   private readonly notificationId: string;
   private vesselInfo?: VesselInfo;  // Optional for backward compatibility
   private operations: Operation[];
+  private readonly delay: number;  // Delay in minutes for this vessel
   private readonly metadata: PlanMetadata;
   private readonly createdAt: Date;
   private updatedAt: Date;
@@ -72,6 +73,7 @@ export class OperationPlan {
     notificationId: string;
     vesselInfo?: VesselInfo;
     operations: Operation[];
+    delay?: number;
     metadata: PlanMetadata;
     createdAt?: Date;
     updatedAt?: Date;
@@ -80,6 +82,7 @@ export class OperationPlan {
     this.notificationId = props.notificationId;
     this.vesselInfo = props.vesselInfo;
     this.operations = props.operations || [];
+    this.delay = props.delay || 0;
     this.metadata = props.metadata;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
@@ -264,6 +267,10 @@ export class OperationPlan {
 
   getOperations(): Operation[] {
     return [...this.operations];
+  }
+
+  getDelay(): number {
+    return this.delay;
   }
 
   getMetadata(): PlanMetadata {

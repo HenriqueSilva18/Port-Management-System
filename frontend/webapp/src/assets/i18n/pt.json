@@ -817,5 +817,8 @@
 	"departure_time_required": "A hora de partida é obrigatória",
 	"vve_resolved_success": "VVE resolvida com sucesso",
 	"vve_resolve_error": "Falha ao resolver VVE",
-	"edit_vve": "Editar VVE"
+	"edit_vve": "Editar VVE",
+	"delay": "Atraso",
+	"min": "min",
+	"hours": "horas"
 }

@@ -54,6 +54,7 @@ export interface CreateOperationPlanDTO {
   notificationId: string;
   vesselInfo?: VesselInfoDTO;  // Optional - for search/filtering
   operations: OperationDTO[];
+  delay?: number;  // Delay in minutes for this vessel
   metadata: {
     author: string;
     authorId: string;
@@ -113,6 +114,7 @@ export interface OperationPlanDTO {
   notificationId: string;
   vesselInfo?: VesselInfoDTO;  // Optional - for search/filtering (US 4.1.3)
   operations: OperationDTO[];
+  delay?: number;  // Delay in minutes for this vessel
   metadata: PlanMetadataDTO;
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string

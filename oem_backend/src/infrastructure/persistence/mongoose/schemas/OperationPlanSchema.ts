@@ -42,6 +42,7 @@ export interface IOperationPlanDocument extends Omit<Document, '_id'> {
   notificationId: string;
   vesselInfo?: IVesselInfoDocument;  // Optional for backward compatibility
   operations: IOperationDocument[];
+  delay?: number;  // Delay in minutes for this vessel
   metadata: IPlanMetadata;
   createdAt: Date;
   updatedAt: Date;
@@ -117,6 +118,12 @@ const OperationPlanSchema = new Schema<IOperationPlanDocument>(
         validator: (v: IOperationDocument[]) => v && v.length > 0,
         message: 'At least one operation is required'
       }
+    },
+    delay: {
+      type: Number,
+      required: false,
+      default: 0,
+      min: 0
     },
     metadata: {
       creationDate: { type: Date, required: true },

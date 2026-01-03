@@ -826,5 +826,8 @@
 	"departure_time_required": "Departure time is required",
 	"vve_resolved_success": "VVE resolved successfully",
 	"vve_resolve_error": "Failed to resolve VVE",
-	"edit_vve": "Edit VVE"
+	"edit_vve": "Edit VVE",
+	"delay": "Delay",
+	"min": "min",
+	"hours": "hours"
 }

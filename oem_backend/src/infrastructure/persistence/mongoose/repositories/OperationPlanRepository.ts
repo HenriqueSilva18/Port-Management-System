@@ -385,6 +385,7 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         assignedCrane: op.assignedCrane,
         assignedStaff: op.assignedStaff
       })),
+      delay: plan.getDelay(),
       metadata: {
         creationDate: metadata.creationDate,
         author: metadata.author,
@@ -421,6 +422,7 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         assignedDock: document.vesselInfo.assignedDock
       } : undefined,
       operations,
+      delay: document.delay || 0,
       metadata: {
         creationDate: new Date(document.metadata.creationDate),
         author: document.metadata.author,

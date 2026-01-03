@@ -76,7 +76,7 @@
     @if (currentStep() === 'preview') {
     <div class="py-4 space-y-4 max-h-[60vh] overflow-y-auto">
         <!-- Summary -->
-        <div class="grid grid-cols-3 gap-4 p-4 bg-muted/50 rounded-lg">
+        <div class="grid grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('date') }}</span>
                 <span class="font-medium">{{ targetDate() }}</span>
@@ -84,6 +84,13 @@
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('plans_generated') }}</span>
                 <span class="font-medium">{{ generatedPlans().length }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('total_delay') || 'Total Delay'
+                    }}</span>
+                <span class="font-medium" [class.text-orange-600]="(generationResponse()?.totalDelay || 0) > 0">
+                    {{ formatDelay(generationResponse()?.totalDelay || 0) }}
+                </span>
             </div>
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('computation_time') }}</span>
@@ -122,6 +129,7 @@
                             <th hlmTh class="w-12"></th>
                             <th hlmTh>{{ t.translate('notification_id') }}</th>
                             <th hlmTh>{{ t.translate('operations') }}</th>
+                            <th hlmTh>{{ t.translate('delay') || 'Delay' }}</th>
                             <th hlmTh>{{ t.translate('preview') }}</th>
                         </tr>
                     </thead>
@@ -150,6 +158,13 @@
                                         ↓ {{ plan.unloadingCount || 0 }}
                                     </span>
                                 </div>
+                            </td>
+                            <td hlmTd>
+                                <span class="font-medium" [class.text-green-600]="(plan.delay || 0) === 0"
+                                    [class.text-orange-600]="(plan.delay || 0) > 0 && (plan.delay || 0) <= 60"
+                                    [class.text-red-600]="(plan.delay || 0) > 60">
+                                    {{ formatDelay(plan.delay || 0) }}
+                                </span>
                             </td>
                             <td hlmTd>
                                 <div class="text-xs text-muted-foreground">

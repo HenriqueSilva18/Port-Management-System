@@ -29,6 +29,7 @@ export class OperationPlanMapper {
         assignedDock: vesselInfo.assignedDock
       } : undefined,
       operations: entity.getOperationsSorted().map(op => this.operationToDTO(op)),
+      delay: entity.getDelay(),
       metadata: {
         creationDate: metadata.creationDate.toISOString(),
         author: metadata.author,
@@ -54,6 +55,7 @@ export class OperationPlanMapper {
         assignedDock: dto.vesselInfo.assignedDock
       } : undefined,
       operations: dto.operations.map(op => this.operationToDomain(op)),
+      delay: dto.delay || 0,
       metadata: {
         creationDate: new Date(),
         author: dto.metadata.author,

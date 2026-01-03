@@ -155,6 +155,7 @@ export interface OperationPlan {
     operations: Operation[];           // NEW: List of operations
     metadata: PlanMetadata;
     status: PlanStatus;
+    delay?: number;                   // Delay in minutes for this vessel (calculated by IARTI)
     targetDate: string;               // Target date for the operation plan
     createdAt: string;
     updatedAt: string;
@@ -184,6 +185,7 @@ export interface PaginatedPlansResponse {
 export interface CreateOperationPlanRequest {
     notificationId: string;
     operations: Operation[];
+    delay?: number;  // Delay in minutes for this vessel
     metadata: {
         author: string;
         authorId: string;

@@ -356,6 +356,12 @@
             </div>
           </th>
           <th hlmTh class="bg-gray-100">{{ t.translate('operations') }}</th>
+          <th hlmTh class="bg-gray-100 cursor-pointer hover:bg-gray-200" (click)="toggleSort('delay')">
+            <div class="flex items-center gap-1">
+              {{ t.translate('delay') || 'Delay' }}
+              <ng-icon hlm [name]="getSortIcon('delay')" class="h-4 w-4" />
+            </div>
+          </th>
           <th hlmTh class="bg-gray-100 cursor-pointer hover:bg-gray-200" (click)="toggleSort('createdAt')">
             <div class="flex items-center gap-1">
               {{ t.translate('creation_date') }}
@@ -421,6 +427,13 @@
                 ↓ {{ plan.unloadingCount || 0 }}
               </span>
             </div>
+          </td>
+          <td hlmTd>
+            <span class="font-medium" [class.text-green-600]="(plan.delay || 0) === 0"
+              [class.text-orange-600]="(plan.delay || 0) > 0 && (plan.delay || 0) <= 60"
+              [class.text-red-600]="(plan.delay || 0) > 60">
+              {{ formatDelay(plan.delay || 0) }}
+            </span>
           </td>
           <td hlmTd>{{ formatDate(plan.createdAt) }}</td>
           <td hlmTd>

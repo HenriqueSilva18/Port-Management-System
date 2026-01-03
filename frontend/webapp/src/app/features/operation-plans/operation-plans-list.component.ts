@@ -96,7 +96,7 @@ export class OperationPlansListComponent implements OnInit {
     showCraneFilter = signal(false);
     showStaffFilter = signal(false);
     filterStatuses = signal<string[]>([]);
-    sortBy = signal<'startTime' | 'createdAt' | 'vesselName'>('createdAt');
+    sortBy = signal<'startTime' | 'createdAt' | 'vesselName' | 'delay'>('createdAt');
     sortOrder = signal<'asc' | 'desc'>('desc');
 
     // Available status options (matches backend OperationStatus enum)
@@ -344,6 +344,10 @@ export class OperationPlansListComponent implements OnInit {
                     const startA = a.operations?.[0]?.startTime || '';
                     const startB = b.operations?.[0]?.startTime || '';
                     return startA.localeCompare(startB) * multiplier;
+                case 'delay':
+                    const delayA = a.delay || 0;
+                    const delayB = b.delay || 0;
+                    return (delayA - delayB) * multiplier;
                 case 'createdAt':
                 default:
                     return a.createdAt.localeCompare(b.createdAt) * multiplier;
@@ -459,7 +463,7 @@ export class OperationPlansListComponent implements OnInit {
     /**
      * Toggle sort column (US 4.1.3)
      */
-    toggleSort(column: 'startTime' | 'createdAt' | 'vesselName'): void {
+    toggleSort(column: 'startTime' | 'createdAt' | 'vesselName' | 'delay'): void {
         if (this.sortBy() === column) {
             // Toggle order
             this.sortOrder.set(this.sortOrder() === 'asc' ? 'desc' : 'asc');
@@ -474,11 +478,23 @@ export class OperationPlansListComponent implements OnInit {
     /**
      * Get sort icon for column
      */
-    getSortIcon(column: 'startTime' | 'createdAt' | 'vesselName'): string {
+    getSortIcon(column: 'startTime' | 'createdAt' | 'vesselName' | 'delay'): string {
         if (this.sortBy() !== column) {
             return 'lucideArrowUpDown';
         }
         return this.sortOrder() === 'asc' ? 'lucideArrowUp' : 'lucideArrowDown';
+    }
+
+    /**
+     * Format delay in minutes to human-readable string (e.g., "5h30min" or "45min")
+     */
+    formatDelay(delayMinutes: number): string {
+        if (delayMinutes === 0) return '0min';
+        const hours = Math.floor(delayMinutes / 60);
+        const mins = delayMinutes % 60;
+        if (hours === 0) return `${mins}min`;
+        if (mins === 0) return `${hours}h`;
+        return `${hours}h${mins}min`;
     }
 
     /**

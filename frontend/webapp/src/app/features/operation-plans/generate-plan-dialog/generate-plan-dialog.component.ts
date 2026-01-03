@@ -236,6 +236,7 @@ export class GeneratePlanDialogComponent implements OnInit {
         const request: CreateOperationPlanRequest = {
             notificationId: plan.notificationId,
             operations: plan.operations,
+            delay: plan.delay,  // Include delay from IARTI
             metadata: {
                 author: plan.metadata.author,
                 authorId: plan.metadata.authorId,
@@ -325,6 +326,18 @@ export class GeneratePlanDialogComponent implements OnInit {
             default:
                 return 'bg-gray-100 text-gray-800';
         }
+    }
+
+    /**
+     * Format delay in minutes to human-readable string (e.g., "5h30min" or "45min")
+     */
+    formatDelay(delayMinutes: number): string {
+        if (delayMinutes === 0) return '0min';
+        const hours = Math.floor(delayMinutes / 60);
+        const mins = delayMinutes % 60;
+        if (hours === 0) return `${mins}min`;
+        if (mins === 0) return `${hours}h`;
+        return `${hours}h${mins}min`;
     }
 
     /**
