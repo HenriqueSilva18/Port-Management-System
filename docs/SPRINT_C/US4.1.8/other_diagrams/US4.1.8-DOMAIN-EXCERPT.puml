@@ -1,0 +1,100 @@
+@startuml domain-model-excerpt-us418
+title US4.1.8 - Domain Model Excerpt - VVE Berth Info & Discrepancy Notes
+
+skinparam classAttributeIconSize 0
+
+class VesselVisitExecution <<Aggregate Root>> {
+  - vveId: string
+  - status: VveStatus
+  - plannedDockId: string
+  - actualDockId: string | null
+  - plannedBerthTime: Date
+  - actualBerthTime: Date | null
+  - discrepancyNotes: DiscrepancyNote[]
+  - executedOperations: ExecutedOperation[]
+  --
+  + updateBerthInfo(actualBerthTime, actualDockId): void
+  + addDiscrepancyNote(note): void
+  + getBerthInfo(): BerthInfo
+  + getPlannedDockId(): string
+  + hasDockDiscrepancy(): boolean
+}
+
+class DiscrepancyNote <<Value Object>> {
+  - type: DiscrepancyType
+  - message: string
+  - timestamp: Date
+  - operatorId: string
+  --
+  + getMessage(): string
+  + getType(): DiscrepancyType
+}
+
+enum DiscrepancyType <<Value Object>> {
+  DOCK_CHANGE
+  TIME_DEVIATION
+  OTHER
+}
+
+class BerthInfo <<Value Object>> {
+  - plannedDockId: string
+  - actualDockId: string | null
+  - plannedBerthTime: Date
+  - actualBerthTime: Date | null
+  --
+  + hasDockDiscrepancy(): boolean
+  + getTimeDifference(): number
+}
+
+class VveUpdateLog <<Entity>> {
+  - id: string
+  - vveId: string
+  - updateType: UpdateType
+  - previousValues: object
+  - newValues: object
+  - author: string
+  - timestamp: Date
+  - dockDiscrepancy: boolean
+  --
+  + getChanges(): object
+}
+
+enum UpdateType <<Value Object>> {
+  BERTH_INFO
+  OPERATIONS
+  STATUS
+  OTHER
+}
+
+class Dock <<Aggregate Root>> {
+  - dockId: string
+  - name: string
+  - portId: string
+  - capacity: number
+  --
+  + getId(): string
+  + getName(): string
+}
+
+' Relationships
+VesselVisitExecution --> "*" DiscrepancyNote : contains
+VesselVisitExecution --> BerthInfo : has
+DiscrepancyNote --> DiscrepancyType : categorized by
+VveUpdateLog --> UpdateType : categorized by
+VveUpdateLog "*" --> "1" VesselVisitExecution : logs changes to
+VesselVisitExecution "*" --> "1" Dock : planned dock
+VesselVisitExecution "*" --> "0..1" Dock : actual dock
+
+note bottom of DiscrepancyNote
+  Automatically created when
+  actual dock differs from
+  planned dock
+end note
+
+note right of VveUpdateLog
+  All berth info updates are
+  timestamped and logged for
+  auditability per AC-3
+end note
+
+@enduml

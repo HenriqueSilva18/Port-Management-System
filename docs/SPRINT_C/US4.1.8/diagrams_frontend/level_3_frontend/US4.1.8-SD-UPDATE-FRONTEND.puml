@@ -1,0 +1,83 @@
+@startuml US4.1.8-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock (Level 3 - Frontend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+participant "<<component>>\nUpdateBerthInfoDialog" as Component
+participant "<<service>>\nVveService" as VveService
+participant "<<service>>\nDockService" as DockService
+participant "<<container (C4)>>\nOEM Backend" as Backend
+
+' --- LOAD BERTH INFO FLOW ---
+Operator o-> Component : opens update berth info dialog
+activate Component #BBDEFB
+
+Component -> DockService : getAllDocks()
+activate DockService #BBDEFB
+DockService -> Backend : GET /api/docks
+activate Backend #BBDEFB
+Backend --> DockService : Dock[] (available docks)
+deactivate Backend
+DockService --> Component : available docks for selection
+deactivate DockService
+
+Component --> Component : displays current berth time and planned dock
+Component -->o Operator : shows dialog with berth info
+deactivate Component
+
+' --- MODIFY BERTH INFO FLOW ---
+Operator o-> Component : modifies actual berth time and/or selects different dock
+activate Component #BBDEFB
+Component -> Component : updateBerthTime(value)
+Component -> Component : updateActualDock(dockId)
+alt selected dock differs from planned dock
+    Component -> Component : showDockChangeWarning()
+end
+Component -->o Operator : displays updated info with warning if applicable
+deactivate Component
+
+' --- SAVE BERTH INFO FLOW ---
+Operator o-> Component : clicks save
+activate Component #BBDEFB
+
+Component -> Component : validate()
+Component -> VveService : updateBerthInfo(vveId, request)
+activate VveService #BBDEFB
+
+VveService -> Backend : PATCH /api/vessel-visit-executions/{id}/berth-info
+activate Backend #BBDEFB
+Backend --> VveService : updated VVE with discrepancy notes
+deactivate Backend
+
+VveService --> Component : Observable<VesselVisitExecutionDto>
+deactivate VveService
+
+Component -->o Operator : displays success message
+deactivate Component
+
+@enduml

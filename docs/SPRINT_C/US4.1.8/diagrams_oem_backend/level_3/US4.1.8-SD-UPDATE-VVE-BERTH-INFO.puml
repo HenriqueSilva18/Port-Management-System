@@ -1,0 +1,110 @@
+@startuml US4.1.8-SD-UPDATE-VVE-BERTH-INFO
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock (Level 3 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+participant "<<component>>\nVesselVisitExecutionController" as Controller
+participant "<<component>>\nVesselVisitExecutionService" as Service
+participant "<<component>>\nVesselVisitExecution" as VVE
+participant "<<component>>\nVesselVisitExecutionRepository" as VVERepo
+participant "<<component>>\nVveUpdateLogRepository" as LogRepo
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' 1. GET VVE FLOW
+Operator o-> Controller : GET /api/vessel-visit-executions/{id}
+activate Controller #BBDEFB
+
+Controller -> Service : getExecution(id)
+activate Service #BBDEFB
+
+Service -> VVERepo : findById(vveId)
+activate VVERepo #BBDEFB
+VVERepo ->o DB : fetch from database
+VVERepo --> Service : VesselVisitExecution
+deactivate VVERepo
+
+Service --> Controller : VesselVisitExecutionDTO
+deactivate Service
+
+Controller -->o Operator : 200 OK (VVE with berth info)
+deactivate Controller
+
+' 2. UPDATE BERTH INFO FLOW
+Operator o-> Controller : PATCH /api/vessel-visit-executions/{id}/berth-info
+activate Controller #BBDEFB
+
+Controller -> Service : updateBerthInfo(id, dto)
+activate Service #BBDEFB
+
+Service -> VVERepo : findById(vveId)
+activate VVERepo #BBDEFB
+VVERepo --> Service : VesselVisitExecution
+deactivate VVERepo
+
+Service -> Service : validates VVE is in progress
+Service -> Service : stores previous values for audit
+
+Service -> VVE : updateBerthInfo(actualBerthTime, actualDockId)
+activate VVE #BBDEFB
+VVE --> Service : updated berth info
+deactivate VVE
+
+' Check for dock discrepancy
+Service -> Service : compareDocks(plannedDockId, actualDockId)
+alt actual dock differs from planned dock
+    Service -> VVE : addDiscrepancyNote(message)
+    activate VVE #BBDEFB
+    note right: Warning: Dock changed from\n{plannedDockId} to {actualDockId}
+    VVE --> Service : note added
+    deactivate VVE
+end
+
+' Save VVE
+Service -> VVERepo : update(vesselVisitExecution)
+activate VVERepo #BBDEFB
+VVERepo ->o DB : save VVE changes
+VVERepo --> Service : updated VVE
+deactivate VVERepo
+
+' Create audit log
+Service -> LogRepo : save(vveUpdateLog)
+activate LogRepo #BBDEFB
+note right: Stores timestamp,\noperatorId, updateType=BERTH_INFO,\nand changes
+LogRepo ->o DB : save audit log in DB
+LogRepo --> Service : log saved
+deactivate LogRepo
+
+Service --> Controller : VesselVisitExecutionDTO
+deactivate Service
+
+Controller -->o Operator : 200 OK (updated VVE)
+deactivate Controller
+
+@enduml

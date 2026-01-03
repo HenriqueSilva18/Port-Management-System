@@ -1,0 +1,156 @@
+@startuml US4.1.8-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock (Level 4 - Frontend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "UpdateBerthInfoDialogComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "VveService\n(Angular Service)" as VveService
+participant "DockService\n(Angular Service)" as DockService
+participant "AuthService\n(Angular Service)" as AuthService
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' 1. INITIALIZE DIALOG FLOW
+' =================================================================================================
+
+Operator o-> Component : opens dialog for VVE
+activate Component #BBDEFB
+
+Component -> Component : ngOnInit()
+Component -> Component : initializeBerthInfo()
+note right: Sets up form with current\nactualBerthTime and actualDockId
+
+Component -> Component : loadAvailableDocks()
+Component -> DockService : getAllDocks()
+activate DockService #BBDEFB
+
+DockService -> Http : get(baseUrl + '/docks')
+activate Http #BBDEFB
+
+Http -> OEM : GET /api/docks
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (Dock[])
+deactivate OEM
+
+Http --> DockService : Observable<Dock[]>
+deactivate Http
+
+DockService --> Component : Observable<Dock[]>
+deactivate DockService
+
+Component -> Component : availableDocks.set(docks)
+Component -> Component : displayPlannedDock()
+note right: Shows planned dock from\nVVE for comparison
+
+Component -->o Operator : displays berth info form with dock selector
+deactivate Component
+
+' =================================================================================================
+' 2. MODIFY BERTH INFO FLOW
+' =================================================================================================
+
+Operator o-> Component : modifies actual berth time
+activate Component #BBDEFB
+
+Component -> Component : updateBerthTime(value)
+note right: Updates actualBerthTime\nin form signal
+
+Component -->o Operator : displays updated berth time
+deactivate Component
+
+Operator o-> Component : selects different dock from dropdown
+activate Component #BBDEFB
+
+Component -> Component : updateActualDock(dockId)
+Component -> Component : checkDockDiscrepancy()
+alt selected dock differs from planned dock
+    Component -> Component : dockDiscrepancyWarning.set(true)
+    Component -> Component : warningMessage.set('Warning: Selected dock differs from planned dock')
+end
+
+Component -->o Operator : shows warning if dock changed
+deactivate Component
+
+' =================================================================================================
+' 3. SAVE BERTH INFO FLOW
+' =================================================================================================
+
+Operator o-> Component : clicks Save button
+activate Component #BBDEFB
+
+Component -> Component : validate()
+note right: Checks berth time is valid\nand dock is selected
+
+Component -> Component : loading.set(true)
+
+Component -> AuthService : userId()
+activate AuthService #BBDEFB
+AuthService --> Component : operatorId
+deactivate AuthService
+
+Component -> AuthService : userEmail()
+activate AuthService #BBDEFB
+AuthService --> Component : operatorEmail
+deactivate AuthService
+
+Component -> Component : builds UpdateBerthInfoRequest
+note right: { actualBerthTime, actualDockId,\noperatorId, operatorEmail }
+
+Component -> VveService : updateBerthInfo(vveId, request)
+activate VveService #BBDEFB
+
+VveService -> Http : patch(apiUrl + '/{id}/berth-info', request)
+activate Http #BBDEFB
+
+Http -> OEM : PATCH /api/vessel-visit-executions/{id}/berth-info
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (VesselVisitExecutionDto)
+deactivate OEM
+
+Http --> VveService : Observable<VesselVisitExecutionDto>
+deactivate Http
+
+VveService --> Component : Observable<VesselVisitExecutionDto>
+deactivate VveService
+
+Component -> Component : success.set('Berth info updated successfully')
+alt response contains discrepancy notes
+    Component -> Component : displayDiscrepancyNotes(notes)
+end
+Component -> Component : closed.emit({ updated: true })
+
+Component -->o Operator : displays success message and closes dialog
+deactivate Component
+
+@enduml

@@ -1,0 +1,43 @@
+@startuml US4.1.8-SSD-UPDATE-VVE-BERTH-INFO
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title System Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nPort Management System" as System
+
+activate Operator #BBDEFB
+Operator -> System : selects in-progress VVE to update berth info
+activate System #BBDEFB
+System --> Operator : displays current berth time and planned dock
+deactivate System
+
+Operator -> System : modifies actual berth time and/or dock used
+activate System #BBDEFB
+System --> Operator : validates input
+deactivate System
+
+Operator -> System : submits berth info updates
+activate System #BBDEFB
+System -> System : compares actual dock with planned dock
+alt actual dock differs from planned
+    System -> System : generates dock discrepancy warning
+end
+System --> Operator : stores updates with timestamp
+System --> Operator : displays updated VVE with berth info and any warnings
+deactivate System
+
+@enduml
