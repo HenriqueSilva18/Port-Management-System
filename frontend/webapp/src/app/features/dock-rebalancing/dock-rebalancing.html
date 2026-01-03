@@ -1,0 +1,131 @@
+<div class="dock-rebalancing-container">
+    <mat-card>
+        <mat-card-header>
+            <mat-card-title>Dock Rebalancing (US 4.3.3)</mat-card-title>
+            <mat-card-subtitle>Optimize vessel-to-dock assignments to minimize delays</mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content>
+            <form [formGroup]="form">
+                <div class="form-row">
+                    <mat-form-field appearance="outline">
+                        <mat-label>{{ t.translate('date') }}</mat-label>
+                        <input matInput [matDatepicker]="picker" formControlName="date"
+                            [matDatepickerFilter]="dateFilter" placeholder="dd/mm/yyyy" required>
+                        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                        <mat-datepicker #picker></mat-datepicker>
+                        @if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
+                        <mat-error>{{ t.translate('field_required') }}</mat-error>
+                        }
+                    </mat-form-field>
+                </div>
+
+                <div class="button-group">
+                    <button mat-raised-button color="primary" (click)="computeRebalancing()"
+                        [disabled]="form.invalid || isLoading()">
+                        @if (isLoading()) {
+                        <mat-spinner diameter="20"></mat-spinner>
+                        }
+                        Compute Rebalancing
+                    </button>
+
+                    <button mat-button (click)="clearForm()" [disabled]="isLoading()">
+                        {{ t.translate('clear') }}
+                    </button>
+                </div>
+            </form>
+
+            @if (errorMessage()) {
+            <div class="error-message">
+                {{ errorMessage() }}
+            </div>
+            }
+
+            @if (result()) {
+            <div class="result-container">
+                <h3>Rebalancing Analysis</h3>
+
+                <div class="metrics-grid">
+                    <div class="metric-card original">
+                        <div class="metric-label">Original Total Delay</div>
+                        <div class="metric-value">{{ formatDelayToHours(result()!.originalDelayMinutes) }}</div>
+                    </div>
+                    <div class="metric-card proposed">
+                        <div class="metric-label">Proposed Total Delay</div>
+                        <div class="metric-value">{{ formatDelayToHours(result()!.proposedDelayMinutes) }}</div>
+                    </div>
+                    <div class="metric-card improvement">
+                        <div class="metric-label">Expected Improvement</div>
+                        <div class="metric-value">{{ formatImprovement(result()!.improvementPercent) }}</div>
+                    </div>
+                    <div class="metric-card count">
+                        <div class="metric-label">Vessels Affected</div>
+                        <div class="metric-value">{{ result()!.vesselCount }}</div>
+                    </div>
+                </div>
+
+                <mat-divider></mat-divider>
+
+                <h4>Dock Assignment Comparison</h4>
+
+                <table mat-table [dataSource]="getComparisonData()" class="mat-elevation-z4">
+                    <ng-container matColumnDef="vesselIMO">
+                        <th mat-header-cell *matHeaderCellDef>Vessel IMO</th>
+                        <td mat-cell *matCellDef="let element">{{ element.vesselIMO }}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="originalDock">
+                        <th mat-header-cell *matHeaderCellDef>Original Dock</th>
+                        <td mat-cell *matCellDef="let element">{{ element.originalDock }}</td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="proposedDock">
+                        <th mat-header-cell *matHeaderCellDef>Proposed Dock</th>
+                        <td mat-cell *matCellDef="let element" [class.changed]="element.hasChanged">
+                            {{ element.proposedDock }}
+                        </td>
+                    </ng-container>
+
+                    <ng-container matColumnDef="status">
+                        <th mat-header-cell *matHeaderCellDef>Status</th>
+                        <td mat-cell *matCellDef="let element">
+                            @if (element.hasChanged) {
+                            <span class="status-changed">
+                                <mat-icon>swap_horiz</mat-icon>
+                                Reassigned
+                            </span>
+                            } @else {
+                            <span class="status-unchanged">
+                                <mat-icon>check</mat-icon>
+                                No Change
+                            </span>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+                </table>
+
+                <div class="action-buttons">
+                    @if (!applySuccess()) {
+                    <button mat-raised-button color="accent" (click)="applyRebalancing()"
+                        [disabled]="isApplying() || result()!.improvementPercent <= 0"
+                        matTooltip="Apply the proposed dock reassignments">
+                        @if (isApplying()) {
+                        <mat-spinner diameter="20"></mat-spinner>
+                        }
+                        Confirm & Apply Rebalancing
+                    </button>
+                    } @else {
+                    <div class="success-message">
+                        <mat-icon>check_circle</mat-icon>
+                        Rebalancing applied successfully!
+                    </div>
+                    }
+                </div>
+            </div>
+            }
+        </mat-card-content>
+    </mat-card>
+</div>

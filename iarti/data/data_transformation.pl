@@ -1,5 +1,6 @@
 ﻿:- module(data_transformation, [
-    assert_vessels_from_json/1
+    assert_vessels_from_json/1,
+    parse_iso_to_minutes/2
 ]).
 
 :- use_module(library(http/json)).
@@ -101,7 +102,26 @@ convert_datetime_to_hour(ISO8601_String, HourOfWeek) :-
 
         HourOfWeek is (DayIndex * 24) + Hour
     ;
-        % Fallback for invalid datetime string
-        format('[IARTI] Could not parse datetime: ~w. Defaulting to 0.~n', [ISO8601_String]),
         HourOfWeek = 0
+    ).
+
+%% parse_iso_to_minutes(+ISO8601_String, -Minutes)
+%
+% Parses an ISO 8601 datetime string and returns the time of day in minutes (0-1439).
+% Uses library(time) for robustness but falls back to string parsing if needed.
+parse_iso_to_minutes(ISO8601_String, Minutes) :-
+    (   parse_time(ISO8601_String, 'iso_8601', Stamp)
+    ->  format_time(atom(HH), '%H', Stamp),
+        format_time(atom(MM), '%M', Stamp),
+        atom_number(HH, H),
+        atom_number(MM, M),
+        Minutes is H * 60 + M
+    ;   % Robust fallback: try sub_string extraction (YYYY-MM-DDTHH:MM:SS)
+        % This handles cases where library(time) might be picky or if format is slightly off
+        (   sub_string(ISO8601_String, 11, 2, _, HHStr),
+            sub_string(ISO8601_String, 14, 2, _, MMStr),
+            number_string(H, HHStr),
+            number_string(M, MMStr),
+            Minutes is H * 60 + M
+        )
     ).

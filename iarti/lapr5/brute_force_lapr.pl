@@ -1,19 +1,20 @@
 :- module(brute_force_lapr, [
-    solve_brute_force/4,
+    solve_brute_force/5,
     solve_brute_force_internal/3
 ]).
 
 :- use_module(library(lists)).
 :- use_module(library(pairs)).
 :- use_module('data/planning_data').
+:- use_module('../data/data_transformation').
 
 % ==============================================================================
 % MAIN PREDICATE
 % ==============================================================================
 
-% solve_brute_force(+Date, -Schedule, -TotalDelay, -ComputationTime)
-solve_brute_force(Date, Schedule, TotalDelay, ComputationTime) :-
-    fetch_daily_availability(Date, Data),
+% solve_brute_force(+Date, +Token, -Schedule, -TotalDelay, -ComputationTime)
+solve_brute_force(Date, Token, Schedule, TotalDelay, ComputationTime) :-
+    fetch_daily_availability(Date, Token, Data),
     get_time(Start),
     solve_brute_force_internal(Data, Schedule, TotalDelay),
     get_time(End),
@@ -77,7 +78,7 @@ evaluate_permutation(VesselList, TotalDelay-Schedule) :-
 simulate_schedule([], _, FinalSchedule, FinalSchedule).
 simulate_schedule([Vessel|Rest], CurrentTime, AccSchedule, FinalSchedule) :-
     % Extract times
-    parse_time(Vessel.hoursArrival, TIn),
+    parse_iso_to_minutes(Vessel.hoursArrival, TIn),
     
     % Calculate Duration (Rounded to nearest hour)
     BaseSpeed = 30,
@@ -104,7 +105,7 @@ simulate_schedule([Vessel|Rest], CurrentTime, AccSchedule, FinalSchedule) :-
 calculate_schedule_delay([], 0).
 calculate_schedule_delay([Entry|Rest], TotalDelay) :-
     Entry = vessel_entry(Vessel, _, EndTime),
-    parse_time(Vessel.expectedDeparture, ExpectedDeparture),
+    parse_iso_to_minutes(Vessel.expectedDeparture, ExpectedDeparture),
     Delay is max(0, EndTime - ExpectedDeparture),
     calculate_schedule_delay(Rest, RemainingDelay),
     TotalDelay is Delay + RemainingDelay.
@@ -112,7 +113,7 @@ calculate_schedule_delay([Entry|Rest], TotalDelay) :-
 % Global total delay calculation (reused for consistency with main interface)
 calculate_total_delay([Entry|Rest], AllVessels, TotalDelay) :-
     include(match_vessel(Entry.vesselIMO), AllVessels, [Vessel|_]),
-    parse_time(Vessel.expectedDeparture, ExpectedDeparture),
+    parse_iso_to_minutes(Vessel.expectedDeparture, ExpectedDeparture),
     
     Delay is max(0, Entry.endTime - ExpectedDeparture),
     
@@ -143,9 +144,4 @@ format_entry(vessel_entry(V, Start, End), Result) :-
 % ==============================================================================
 
 % Helper to parse "YYYY-MM-DDTHH:mm:ss" to minutes from start of day (simplified)
-parse_time(IsoString, Minutes) :-
-    split_string(IsoString, "T", "", [_, TimePart]),
-    split_string(TimePart, ":", "", [HStr, MStr|_]),
-    number_string(H, HStr),
-    number_string(M, MStr),
-    Minutes is H * 60 + M.
+% Helper to parse "YYYY-MM-DDTHH:mm:ss" to minutes from start of day - Using data_transformation

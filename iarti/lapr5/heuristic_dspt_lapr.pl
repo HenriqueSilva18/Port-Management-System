@@ -1,19 +1,20 @@
 :- module(heuristic_dspt_lapr, [
-    solve_heuristic_dspt/4,
+    solve_heuristic_dspt/5,
     solve_heuristic_dspt_internal/3
 ]).
 
 :- use_module(library(lists)).
 :- use_module(library(pairs)).
 :- use_module('data/planning_data').
+:- use_module('../data/data_transformation').
 
 % ==============================================================================
 % MAIN PREDICATE
 % ==============================================================================
 
-% solve_heuristic_dspt(+Date, -Schedule, -TotalDelay, -ComputationTime)
-solve_heuristic_dspt(Date, Schedule, TotalDelay, ComputationTime) :-
-    fetch_daily_availability(Date, Data),
+% solve_heuristic_dspt(+Date, +Token, -Schedule, -TotalDelay, -ComputationTime)
+solve_heuristic_dspt(Date, Token, Schedule, TotalDelay, ComputationTime) :-
+    fetch_daily_availability(Date, Token, Data),
     get_time(Start),
     solve_heuristic_dspt_internal(Data, Schedule, TotalDelay),
     get_time(End),
@@ -72,7 +73,7 @@ dspt_schedule(Unscheduled, CurrentTime, AccSchedule, FinalSchedule) :-
     choose_next_vessel(AvailableVessels, Unscheduled, CurrentTime, BestVessel, NewTime),
     
     % Extract times
-    parse_time(BestVessel.hoursArrival, TIn),
+    parse_iso_to_minutes(BestVessel.hoursArrival, TIn),
     
     % Calculate Duration (Rounded to nearest hour)
     BaseSpeed = 30,
@@ -105,7 +106,7 @@ choose_next_vessel([], Unscheduled, _, BestVessel, NewTime) :-
 find_available_vessels(Unscheduled, CurrentTime, Available) :-
     findall(V, (
         member(V, Unscheduled),
-        parse_time(V.hoursArrival, TIn),
+        parse_iso_to_minutes(V.hoursArrival, TIn),
         TIn =< CurrentTime
     ), Available).
 
@@ -123,7 +124,7 @@ find_best_spt_vessel(VesselList, BestVessel) :-
 find_earliest_arrival(Unscheduled, BestVessel, EarliestTime) :-
     findall(TIn-V, (
         member(V, Unscheduled),
-        parse_time(V.hoursArrival, TIn)
+        parse_iso_to_minutes(V.hoursArrival, TIn)
     ), Pairs),
     keysort(Pairs, [EarliestTime-BestVessel|_]).
 
@@ -145,7 +146,7 @@ format_entry(vessel_entry(V, Start, End), Result) :-
 
 calculate_total_delay([Entry|Rest], AllVessels, TotalDelay) :-
     include(match_vessel(Entry.vesselIMO), AllVessels, [Vessel|_]),
-    parse_time(Vessel.expectedDeparture, ExpectedDeparture),
+    parse_iso_to_minutes(Vessel.expectedDeparture, ExpectedDeparture),
     
     Delay is max(0, Entry.endTime - ExpectedDeparture),
     
@@ -155,10 +156,4 @@ calculate_total_delay([], _, 0).
 
 match_vessel(IMO, Vessel) :- Vessel.vesselIMO == IMO.
 
-% Helper to parse "YYYY-MM-DDTHH:mm:ss" to minutes from start of day (simplified)
-parse_time(IsoString, Minutes) :-
-    split_string(IsoString, "T", "", [_, TimePart]),
-    split_string(TimePart, ":", "", [HStr, MStr|_]),
-    number_string(H, HStr),
-    number_string(M, MStr),
-    Minutes is H * 60 + M.
+% Helper to parse "YYYY-MM-DDTHH:mm:ss" to minutes from start of day - Using data_transformation

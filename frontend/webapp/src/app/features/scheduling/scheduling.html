@@ -9,7 +9,8 @@
 				<div class="form-row">
 					<mat-form-field appearance="outline">
 						<mat-label>{{ t.translate('date') }}</mat-label>
-						<input matInput [matDatepicker]="picker" formControlName="date" required>
+						<input matInput [matDatepicker]="picker" formControlName="date"
+							[matDatepickerFilter]="dateFilter" placeholder="dd/mm/yyyy">
 						<mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
 						<mat-datepicker #picker></mat-datepicker>
 						@if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
@@ -48,23 +49,24 @@
 			</div>
 			}
 
-			@if (result()) {
+			@if (result(); as res) {
 			<div class="result-container">
 				<h3>{{ t.translate('results') }}</h3>
 
-				@if (result().totalDelay !== undefined) {
+				@if (res.totalDelay !== undefined) {
 				<div class="summary-box">
-					<strong>{{ t.translate('total_delay') }}:</strong> {{ formatDelayToHours(result().totalDelay) }}
+					<strong>{{ t.translate('total_delay') }}:</strong> {{ formatDelayToHours(res.totalDelay) }}
 					<span class="separator">|</span>
-					<strong>{{ t.translate('computation_time') }}:</strong> {{ formatComputationTime(result().computationTime) }}
-                    @if (result().strategy) {
-                        <span class="separator">|</span>
-                        <strong>Strategy:</strong> {{ result().strategy }}
-                    }
+					<strong>{{ t.translate('computation_time') }}:</strong> {{
+					formatComputationTime(res.computationTime) }}
+					@if (res.strategy) {
+					<span class="separator">|</span>
+					<strong>Strategy:</strong> {{ res.strategy }}
+					}
 				</div>
 				}
 
-				<table mat-table [dataSource]="result().schedule" class="mat-elevation-z8">
+				<table mat-table [dataSource]="res.schedule" class="mat-elevation-z8">
 
 					<!-- Vessel Column -->
 					<ng-container matColumnDef="vesselIMO">

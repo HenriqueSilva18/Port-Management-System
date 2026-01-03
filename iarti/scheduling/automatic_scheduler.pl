@@ -1,24 +1,24 @@
 :- module(automatic_scheduler, [
-    solve_automatic/5,
+    solve_automatic/6,
     solve_automatic_with_data/5 % Exported for testing
 ]).
 
 :- use_module(library(http/json)).
 :- use_module('../lapr5/data/planning_data').
+:- use_module('../data/data_transformation').
 :- use_module('../lapr5/brute_force_lapr').
 :- use_module('../lapr5/heuristic_dspt_lapr').
-% :- use_module('../algorithm/genetic'). 
 
-:- use_module('../algorithm/genetic').  % Now it's a module 
+:- use_module('../algorithm/genetic').
 
 % ==============================================================================
 % AUTOMATIC SCHEDULER
 % ==============================================================================
 
-% solve_automatic(+Date, -Schedule, -TotalDelay, -ComputationTime, -Strategy)
-solve_automatic(Date, Schedule, TotalDelay, ComputationTime, Strategy) :-
+% solve_automatic(+Date, +Token, -Schedule, -TotalDelay, -ComputationTime, -Strategy)
+solve_automatic(Date, Token, Schedule, TotalDelay, ComputationTime, Strategy) :-
     % 1. Fetch Data
-    fetch_daily_availability(Date, Data),
+    fetch_daily_availability(Date, Token, Data),
     solve_automatic_with_data(Data, Schedule, TotalDelay, ComputationTime, Strategy).
 
 solve_automatic_with_data(Data, Schedule, TotalDelay, ComputationTime, Strategy) :-
@@ -26,30 +26,38 @@ solve_automatic_with_data(Data, Schedule, TotalDelay, ComputationTime, Strategy)
     Vessels = Data.approvedVessels,
     length(Vessels, VesselCount),
     
-    % 3. Select Strategy
+    % 3. Select Strategy based on problem size
     select_limit_strategy(VesselCount, Strategy),
     
-    start_logging(Strategy, VesselCount),
+    % Log strategy selection with timestamp for traceability (US 4.3.2)
+    get_time(Timestamp),
+    format_time(atom(TimeStr), '%Y-%m-%dT%H:%M:%S', Timestamp),
+    format(user_error, '[IARTI] ~w | Algorithm Selection: ~w vessels -> Strategy: ~w~n', [TimeStr, VesselCount, Strategy]),
     
     % 4. Execute Selected Strategy
     get_time(Start),
     (
         Strategy == 'optimal' -> 
-            solve_brute_force_internal(Data, Schedule, TotalDelay)
+            (format(user_error, '[IARTI] Executing OPTIMAL (brute force) algorithm...~n', []),
+             solve_brute_force_internal(Data, Schedule, TotalDelay))
         ;
         Strategy == 'heuristic' -> 
-            solve_heuristic_dspt_internal(Data, Schedule, TotalDelay)
+            (format(user_error, '[IARTI] Executing HEURISTIC (DSPT) algorithm...~n', []),
+             solve_heuristic_dspt_internal(Data, Schedule, TotalDelay))
         ;
         Strategy == 'genetic' -> 
-            run_genetic_wrapper(Data, Schedule, TotalDelay)
+            (format(user_error, '[IARTI] Executing GENETIC algorithm...~n', []),
+             run_genetic_with_data(Data, Schedule, TotalDelay))
         ;
-        % Fallback
-        solve_heuristic_dspt_internal(Data, Schedule, TotalDelay)
+        % Fallback to heuristic
+        (format(user_error, '[IARTI] Fallback to HEURISTIC algorithm...~n', []),
+         solve_heuristic_dspt_internal(Data, Schedule, TotalDelay))
     ),
     get_time(End),
     ComputationTime is End - Start,
     
-    format(user_error, '[IARTI] Selected Strategy: ~w (Vessels: ~w, Time: ~3f s)~n', [Strategy, VesselCount, ComputationTime]).
+    format(user_error, '[IARTI] ~w | Completed: Strategy=~w, Vessels=~w, Delay=~w min, Time=~3f s~n', 
+           [TimeStr, Strategy, VesselCount, TotalDelay, ComputationTime]).
 
 % ==============================================================================
 % STRATEGY SELECTION
@@ -115,8 +123,8 @@ assert_vessel_fact(V) :-
     % V is a dict: _{vesselIMO:..., hoursArrival:..., expectedDeparture:..., containersLoad:..., containersUnload:...}
     
     % Parse times to minutes (simplified assumption or use helper)
-    parse_time_safe(V.hoursArrival, ReadyTime),
-    parse_time_safe(V.expectedDeparture, DueDate),
+    parse_iso_to_minutes(V.hoursArrival, ReadyTime),
+    parse_iso_to_minutes(V.expectedDeparture, DueDate),
     
     % Duration
     % Duration calculation similar to brute_force logic
@@ -126,12 +134,7 @@ assert_vessel_fact(V) :-
     
     assertz(genetic:vessel(V.vesselIMO, ReadyTime, DueDate, Duration, 1)).
 
-parse_time_safe(IsoString, Minutes) :-
-    split_string(IsoString, "T", "", [_, TimePart]),
-    split_string(TimePart, ":", "", [HStr, MStr|_]),
-    number_string(H, HStr),
-    number_string(M, MStr),
-    Minutes is H * 60 + M.
+% parse_time_safe moved to data_transformation as parse_iso_to_minutes
 
 start_logging(Strategy, Count) :-
     format(user_error, '[IARTI] Automatic Scheduler triggered. Vessels: ~w -> Strategy: ~w~n', [Count, Strategy]).

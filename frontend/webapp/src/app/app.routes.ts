@@ -372,6 +372,16 @@ export const routes: Routes = [
 				data: { roles: ['ADMIN', 'LOGISTICS_OPERATOR', 'TESTER'] }
 			},
 
+			// --- DOCK REBALANCING (US 4.3.3) ---
+			{
+				path: 'dock-rebalancing',
+				loadComponent: () =>
+					import('./features/dock-rebalancing/dock-rebalancing')
+						.then(m => m.DockRebalancing),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
 			// --- VVE SEARCH (US 4.1.10) ---
 			{
 				path: 'vve-search',

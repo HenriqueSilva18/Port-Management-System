@@ -1,17 +1,18 @@
 :- module(multi_crane_lapr, [
-    solve_multi_crane_lapr/4,
+    solve_multi_crane_lapr/5,
     solve_multi_crane_internal/3
 ]).
 
 :- use_module('data/planning_data').
+:- use_module('../data/data_transformation').
 
 % ==============================================================================
 % PONTO DE ENTRADA
 % ==============================================================================
 
-% solve_multi_crane_lapr(+Date, -Schedule, -TotalDelay, -ComputationTime)
-solve_multi_crane_lapr(Date, Schedule, TotalDelay, ComputationTime) :-
-    fetch_daily_availability(Date, Data),
+% solve_multi_crane_lapr(+Date, +Token, -Schedule, -TotalDelay, -ComputationTime)
+solve_multi_crane_lapr(Date, Token, Schedule, TotalDelay, ComputationTime) :-
+    fetch_daily_availability(Date, Token, Data),
     get_time(Start),
     solve_multi_crane_internal(Data, Schedule, TotalDelay),
     get_time(End),
@@ -77,8 +78,8 @@ mc_dspt_schedule(Unscheduled, CurrentTime, AccSchedule, FinalSchedule, MaxCranes
     choose_next_vessel(AvailableVessels, Unscheduled, CurrentTime, BestVessel, NewTime),
     
     % Extract times from Vessel Dict
-    parse_time(BestVessel.hoursArrival, TIn),
-    parse_time(BestVessel.expectedDeparture, TOut),
+    parse_iso_to_minutes(BestVessel.hoursArrival, TIn),
+    parse_iso_to_minutes(BestVessel.expectedDeparture, TOut),
     
     % Calculate Total Time in minutes, rounded to nearest hour
     BaseSpeed = 30, % containers per hour
@@ -133,7 +134,7 @@ find_optimal_cranes_for_vessel(StartTime, _, TotalTime, MaxCranes, MaxCranes, En
 
 mc_sequence_temporization([], _, Acc, Acc).
 mc_sequence_temporization([vessel_crane(V, Cranes)|Vs], CurrentTime, Acc, SeqTriplets) :-
-    parse_time(V.hoursArrival, TIn),
+    parse_iso_to_minutes(V.hoursArrival, TIn),
     
     BaseSpeed = 30,
     TotalContainers is V.containersUnload + V.containersLoad,
@@ -168,7 +169,7 @@ choose_next_vessel([], Unscheduled, _, BestVessel, NewTime) :-
 find_available_vessels(Unscheduled, CurrentTime, Available) :-
     findall(V, (
         member(V, Unscheduled),
-        parse_time(V.hoursArrival, TIn),
+        parse_iso_to_minutes(V.hoursArrival, TIn),
         TIn =< CurrentTime
     ), Available).
 
@@ -186,25 +187,20 @@ find_best_spt_vessel(VesselList, BestVessel) :-
 find_earliest_arrival(Unscheduled, BestVessel, EarliestTime) :-
     findall(TIn-V, (
         member(V, Unscheduled),
-        parse_time(V.hoursArrival, TIn)
+        parse_iso_to_minutes(V.hoursArrival, TIn)
     ), Pairs),
     keysort(Pairs, [EarliestTime-BestVessel|_]).
 
 % Helper to parse ISO time to minutes from start of day (or just use raw if comparable)
 % The backend returns DateTime. We need to convert to minutes for the algorithm.
 % Simplification: Extract HH:MM and convert to minutes.
-parse_time(DateTimeString, Minutes) :-
-    sub_string(DateTimeString, 11, 2, _, HHStr),
-    sub_string(DateTimeString, 14, 2, _, MMStr),
-    number_string(HH, HHStr),
-    number_string(MM, MMStr),
-    Minutes is HH * 60 + MM.
+% Helper to parse ISO time to minutes from start of day (or just use raw if comparable) - Using data_transformation
 
 calculate_total_delay([], _, 0).
 calculate_total_delay([Entry|Rest], AllVessels, TotalDelay) :-
     % Find original vessel info to get expected departure
     include(match_vessel(Entry.vesselIMO), AllVessels, [Vessel|_]),
-    parse_time(Vessel.expectedDeparture, ExpectedDeparture),
+    parse_iso_to_minutes(Vessel.expectedDeparture, ExpectedDeparture),
     
     Delay is max(0, Entry.endTime - ExpectedDeparture),
     

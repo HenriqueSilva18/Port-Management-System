@@ -19,6 +19,7 @@
 :- use_module('scheduling/optimal_scheduler').
 :- use_module('scheduling/alternative_endpoint').
 :- use_module('scheduling/automatic_scheduler').
+:- use_module('algorithm/dock_rebalancing').
 :- use_module('lapr5/multi_crane_lapr').
 :- use_module('lapr5/heuristic_dspt_lapr').
 :- use_module('lapr5/brute_force_lapr').
@@ -43,6 +44,7 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 :- http_handler('/api/iarti/schedule-multi-crane', handle_multi_crane_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-heuristic-dspt', handle_heuristic_dspt_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-automatic', handle_automatic_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/dock-rebalance', handle_dock_rebalance, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
@@ -139,7 +141,13 @@ handle_multi_crane_schedule(Request) :-
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
 
-            solve_multi_crane_lapr(Date, Schedule, TotalDelay, ComputationTime),
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = '' 
+            ),
+
+            solve_multi_crane_lapr(Date, Token, Schedule, TotalDelay, ComputationTime),
             
             reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
         ),
@@ -172,7 +180,13 @@ handle_heuristic_dspt_schedule(Request) :-
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
 
-            solve_heuristic_dspt(Date, Schedule, TotalDelay, ComputationTime),
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = '' 
+            ),
+
+            solve_heuristic_dspt(Date, Token, Schedule, TotalDelay, ComputationTime),
             
             reply_json_dict(_{status: "ok", schedule: Schedule, totalDelay: TotalDelay, computationTime: ComputationTime})
         ),
@@ -205,7 +219,13 @@ handle_automatic_schedule(Request) :-
             ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
             ),
 
-            solve_automatic(Date, Schedule, TotalDelay, ComputationTime, Strategy),
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = '' 
+            ),
+
+            solve_automatic(Date, Token, Schedule, TotalDelay, ComputationTime, Strategy),
             
             reply_json_dict(_{
                 status: "ok", 
@@ -213,6 +233,73 @@ handle_automatic_schedule(Request) :-
                 totalDelay: TotalDelay, 
                 computationTime: ComputationTime,
                 strategy: Strategy
+            })
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Dock Rebalancing Endpoint (US 4.3.3)
+% ============================================
+
+handle_dock_rebalance(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_dock_rebalance(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            % Get officer ID from request if provided (for audit logging)
+            (   get_dict(officerId, Input, OfficerId)
+            ->  true
+            ;   OfficerId = 'anonymous'
+            ),
+
+            % Log the rebalancing request with timestamp
+            get_time(Timestamp),
+            format_time(atom(TimeStr), '%Y-%m-%dT%H:%M:%S', Timestamp),
+            format(user_error, '[IARTI] ~w | Dock Rebalancing Request | Date: ~w | Officer: ~w~n', 
+                   [TimeStr, Date, OfficerId]),
+
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = '' 
+            ),
+
+            % Call the rebalancing algorithm
+            rebalance_docks(Date, Token, Result),
+            
+            % Log the result
+            format(user_error, '[IARTI] ~w | Rebalancing Complete | Original Delay: ~w min | Proposed Delay: ~w min | Improvement: ~2f%~n',
+                   [TimeStr, Result.originalDelayMinutes, Result.proposedDelayMinutes, Result.improvementPercent]),
+
+            reply_json_dict(_{
+                status: "ok",
+                date: Date,
+                originalAllocation: Result.originalAllocation,
+                proposedAllocation: Result.proposedAllocation,
+                originalDelayMinutes: Result.originalDelayMinutes,
+                proposedDelayMinutes: Result.proposedDelayMinutes,
+                improvementPercent: Result.improvementPercent,
+                vesselCount: Result.vesselCount,
+                officerId: OfficerId,
+                timestamp: TimeStr
             })
         ),
         Error,
@@ -377,6 +464,94 @@ serve_openapi_spec(_Request) :-
                                                 }
                                             },
                                             schedule: _{type: "array"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/schedule-automatic': _{
+                post: _{
+                    summary: "Generate Automatic Schedule (US 4.3.2)",
+                    description: "Automatically selects the most suitable scheduling algorithm (optimal, heuristic, or genetic) based on problem size. Optimal for <5 vessels, Heuristic for 5-20 vessels, Genetic for >20 vessels.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2025-11-15", description: "Target date (YYYY-MM-DD)"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Schedule computed successfully with strategy indication",
+                            content: _{
+                                'application/json': _{
+                                    schema: _{
+                                        type: "object",
+                                        properties: _{
+                                            status: _{type: "string", example: "ok"},
+                                            schedule: _{type: "array"},
+                                            totalDelay: _{type: "number", description: "Total delay in minutes"},
+                                            computationTime: _{type: "number", description: "Computation time in seconds"},
+                                            strategy: _{type: "string", example: "heuristic", description: "Selected algorithm: optimal, heuristic, or genetic"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/dock-rebalance': _{
+                post: _{
+                    summary: "Rebalance Dock Assignments (US 4.3.3)",
+                    description: "Rebalances the distribution of approved Vessel Visit Notifications across available docks for a given day to minimize expected vessel departure delays.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2025-11-15", description: "Target date (YYYY-MM-DD)"},
+                                        officerId: _{type: "string", example: "USR123", description: "Officer ID for audit logging (optional)"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Rebalancing proposal computed successfully",
+                            content: _{
+                                'application/json': _{
+                                    schema: _{
+                                        type: "object",
+                                        properties: _{
+                                            status: _{type: "string", example: "ok"},
+                                            date: _{type: "string"},
+                                            originalAllocation: _{type: "array", description: "Current dock assignments"},
+                                            proposedAllocation: _{type: "array", description: "Proposed optimized assignments"},
+                                            originalDelayMinutes: _{type: "number"},
+                                            proposedDelayMinutes: _{type: "number"},
+                                            improvementPercent: _{type: "number"},
+                                            vesselCount: _{type: "integer"},
+                                            officerId: _{type: "string"},
+                                            timestamp: _{type: "string"}
                                         }
                                     }
                                 }
