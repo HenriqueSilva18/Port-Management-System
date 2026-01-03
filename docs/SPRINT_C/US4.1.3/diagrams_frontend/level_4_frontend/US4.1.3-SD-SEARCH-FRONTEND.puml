@@ -1,0 +1,129 @@
+@startuml US4.1.3-SD-SEARCH-FRONTEND
+title US4.1.3 - Search Operation Plans (Level 4 - Frontend Implementation)
+
+skinparam sequenceArrowThickness 2
+skinparam roundcorner 10
+skinparam maxmessagesize 160
+skinparam responseMessageBelowArrow true
+
+box "Angular Component" #LightBlue
+participant "<<Component>>\nOperationPlansListComponent" as Component
+end box
+
+box "Application Services" #LightGreen
+participant "<<Service>>\nPlanningService" as PlanningService
+end box
+
+box "HTTP Layer" #LightYellow
+participant "<<Angular>>\nHttpClient" as HttpClient
+end box
+
+box "Backend" #LightPink
+participant "<<API>>\nOEM Backend" as Backend
+end box
+
+== Component Initialization ==
+
+-> Component : ngOnInit()
+activate Component
+
+Component -> Component : loadPlans()
+
+== Load Plans from API ==
+
+Component -> Component : Build SearchPlansParams
+note right
+  {
+    page: 1,
+    limit: 100,
+    startDate?: string,
+    endDate?: string,
+    vesselIMO?: string
+  }
+end note
+
+Component -> PlanningService : searchPlans(params)
+activate PlanningService
+
+PlanningService -> HttpClient : get('/api/operation-plans', { params })
+activate HttpClient
+
+HttpClient -> Backend : HTTP GET
+activate Backend
+
+Backend --> HttpClient : { data, pagination }
+deactivate Backend
+
+HttpClient --> PlanningService : Observable<PaginatedPlansResponse>
+deactivate HttpClient
+
+PlanningService --> Component : PaginatedPlansResponse
+deactivate PlanningService
+
+Component -> Component : this.rawPlans = response.data
+Component -> Component : applyLocalFilters()
+
+== Apply Local Filters ==
+
+Component -> Component : applyClientSideFilters(rawPlans)
+note right
+  **Client-side filters:**
+  - filterSelectedNotifications
+  - filterVesselName (partial match)
+  - filterSelectedDocks
+  - filterSelectedCranes
+  - filterSelectedStaff
+  - filterStatuses
+end note
+
+Component -> Component : applyClientSideSorting(filteredPlans)
+note right
+  **Sorting options:**
+  - vesselName: a.localeCompare(b)
+  - startTime: operation[0].startTime
+  - createdAt: plan.createdAt
+end note
+
+Component -> Component : this.plans.set(sortedPlans)
+Component -> Component : this.totalRecords.set(count)
+Component -> Component : this.totalPages.set(ceil(count/pageSize))
+
+== Toggle Sort ==
+
+-> Component : toggleSort('startTime')
+
+alt Same column
+    Component -> Component : Toggle sortOrder\n(asc ↔ desc)
+else Different column
+    Component -> Component : Set sortBy = column
+    Component -> Component : Set sortOrder = 'asc'
+end
+
+Component -> Component : applyLocalFilters()
+
+== Toggle Filter Dropdowns ==
+
+-> Component : toggleDockFilter('DCK001')
+
+Component -> Component : Update filterSelectedDocks signal
+
+Component -> Component : applyLocalFilters()
+
+== Pagination Navigation ==
+
+-> Component : goToPage(2)
+
+Component -> Component : currentPage.set(2)
+
+Component -> Component : paginatedPlans = plans.slice(start, end)
+
+== View Plan Details ==
+
+-> Component : viewPlan(plan)
+
+Component -> Component : selectedPlan.set(plan)
+Component -> Component : viewDialogOpen.set(true)
+
+deactivate Component
+
+@enduml
