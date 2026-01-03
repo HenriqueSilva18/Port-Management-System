@@ -55,7 +55,7 @@ jobs:
         working-directory: oem_backend
 
       - name: Upload build artifact
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arqsi'
         uses: actions/upload-artifact@v4
         with:
           name: backend-build
