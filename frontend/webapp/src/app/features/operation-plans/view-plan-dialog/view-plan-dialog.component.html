@@ -14,29 +14,57 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg">
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('plan_id') }}</span>
-                <span class="font-medium text-foreground">{{ plan()?.id }}</span>
+                <span class="font-medium text-foreground font-mono">{{ plan()?.id }}</span>
             </div>
             <div>
-                <span class="text-xs text-muted-foreground block">{{ t.translate('target_date') }}</span>
-                <span class="font-medium text-foreground">{{ formatDate(plan()?.targetDate || '') }}</span>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('notification_id') }}</span>
+                <span class="font-medium text-foreground font-mono">{{ plan()?.notificationId }}</span>
             </div>
             <div>
-                <span class="text-xs text-muted-foreground block">{{ t.translate('vessels_count') }}</span>
-                <span class="font-medium text-foreground">{{ plan()?.vvnCount }}</span>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('vessel_name') }}</span>
+                <span class="font-medium text-foreground">{{ plan()?.vesselInfo?.name || '-' }}</span>
+                <span class="text-xs text-muted-foreground block">{{ plan()?.vesselInfo?.imo || '' }}</span>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('dock') }}</span>
+                <span
+                    class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                    {{ plan()?.vesselInfo?.assignedDock || '-' }}
+                </span>
             </div>
             <div>
                 <span class="text-xs text-muted-foreground block">{{ t.translate('operations_count') }}</span>
-                <span class="font-medium text-foreground">{{ plan()?.plannedOperations?.length }}</span>
+                <div class="flex gap-2 mt-1">
+                    <span
+                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                        ↑ {{ loadingOperations().length }}
+                    </span>
+                    <span
+                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                        ↓ {{ unloadingOperations().length }}
+                    </span>
+                </div>
+            </div>
+            <div>
+                <span class="text-xs text-muted-foreground block">{{ t.translate('status') }}</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                    [class]="getStatusClass(plan()?.status || '')">
+                    {{ t.translate('status_' + plan()?.status) }}
+                </span>
             </div>
         </div>
 
         <!-- Metadata -->
         <div class="p-4 rounded-lg border bg-card">
             <h4 class="text-sm font-semibold mb-2">{{ t.translate('metadata') }}</h4>
-            <div class="grid grid-cols-2 gap-4 text-sm">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
                     <span class="text-xs text-muted-foreground block">{{ t.translate('created_at') }}</span>
-                    <span>{{ formatDateTime(plan()?.metadata?.creationDate || '') }}</span>
+                    <span>{{ formatDateTime(plan()?.createdAt || '') }}</span>
+                </div>
+                <div>
+                    <span class="text-xs text-muted-foreground block">{{ t.translate('updated_at') }}</span>
+                    <span>{{ formatDateTime(plan()?.updatedAt || '') }}</span>
                 </div>
                 <div>
                     <span class="text-xs text-muted-foreground block">{{ t.translate('algorithm_type') }}</span>
@@ -49,71 +77,63 @@
             </div>
         </div>
 
-        <!-- Scheduled Vessels -->
+        <!-- Operations -->
         <div class="space-y-2">
             <h4 class="font-medium flex items-center gap-2 text-foreground">
-                <ng-icon hlm name="lucideShip" class="h-4 w-4" />
-                {{ t.translate('scheduled_vessels') }} ({{ plan()?.vvnSummaries?.length || 0 }})
+                <ng-icon hlm name="lucidePackage" class="h-4 w-4" />
+                {{ t.translate('operations') }} ({{ plan()?.operations?.length || 0 }})
             </h4>
             <div hlmTableContainer class="rounded-lg border">
                 <table hlmTable>
                     <thead hlmTHead>
                         <tr hlmTr>
-                            <th hlmTh>{{ t.translate('vessel_id') }}</th>
-                            <th hlmTh>{{ t.translate('vessel_name') }}</th>
-                            <th hlmTh>{{ t.translate('arrival') }}</th>
-                            <th hlmTh>{{ t.translate('departure') }}</th>
-                            <th hlmTh>{{ t.translate('berth') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody hlmTBody>
-                        @for (vvn of plan()?.vvnSummaries; track vvn.vvnId) {
-                        <tr hlmTr>
-                            <td hlmTd>{{ vvn.vesselId }}</td>
-                            <td hlmTd>{{ vvn.vesselName || '-' }}</td>
-                            <td hlmTd>{{ formatDateTime(vvn.estimatedArrival) }}</td>
-                            <td hlmTd>{{ formatDateTime(vvn.estimatedDeparture) }}</td>
-                            <td hlmTd>{{ vvn.berthId }}</td>
-                        </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Planned Operations -->
-        <div class="space-y-2">
-            <h4 class="font-medium flex items-center gap-2 text-foreground">
-                <ng-icon hlm name="lucideCalendar" class="h-4 w-4" />
-                {{ t.translate('planned_operations') }} ({{ plan()?.plannedOperations?.length || 0 }})
-            </h4>
-            <div hlmTableContainer class="rounded-lg border">
-                <table hlmTable>
-                    <thead hlmTHead>
-                        <tr hlmTr>
-                            <th hlmTh>{{ t.translate('operation_id') }}</th>
-                            <th hlmTh>{{ t.translate('cargo_type') }}</th>
-                            <th hlmTh>{{ t.translate('quantity') }}</th>
+                            <th hlmTh>#</th>
+                            <th hlmTh>{{ t.translate('type') }}</th>
+                            <th hlmTh>{{ t.translate('container_iso') }}</th>
                             <th hlmTh>{{ t.translate('scheduled_time') }}</th>
                             <th hlmTh>{{ t.translate('resources') }}</th>
+                            <th hlmTh>{{ t.translate('status') }}</th>
                         </tr>
                     </thead>
                     <tbody hlmTBody>
-                        @for (op of paginatedOperations(); track op.operationId) {
+                        @for (op of paginatedOperations(); track op.sequenceNumber) {
                         <tr hlmTr>
-                            <td hlmTd class="font-medium">{{ op.operationId }}</td>
-                            <td hlmTd>{{ op.cargoType }}</td>
-                            <td hlmTd>{{ op.quantity }}</td>
-                            <td hlmTd>{{ formatDateTime(op.scheduledStart) }} - {{ formatDateTime(op.scheduledEnd) }}
+                            <td hlmTd class="font-medium">{{ op.sequenceNumber }}</td>
+                            <td hlmTd>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                    [class]="getTypeClass(op.type)">
+                                    {{ op.type === 'LOADING' ? '↑' : '↓' }} {{ op.type }}
+                                </span>
+                            </td>
+                            <td hlmTd class="font-mono text-sm">{{ op.containerIso }}</td>
+                            <td hlmTd>
+                                {{ formatDateTime(op.startTime) }} - {{ formatDateTime(op.endTime) }}
                             </td>
                             <td hlmTd>
-                                <div class="flex flex-wrap gap-1">
-                                    @for (res of op.assignedResources; track res) {
+                                <div class="flex flex-col gap-1">
+                                    @if (op.assignedCrane) {
                                     <span
-                                        class="inline-block px-2 py-0.5 text-xs rounded bg-secondary text-secondary-foreground">{{
-                                        res }}</span>
+                                        class="inline-flex items-center px-2 py-0.5 rounded textxs font-medium bg-blue-100 text-blue-800 w-fit">
+                                        {{ op.assignedCrane }}
+                                    </span>
+                                    }
+                                    @if (op.assignedStaff && op.assignedStaff.length > 0) {
+                                    <span
+                                        class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 w-fit"
+                                        [title]="op.assignedStaff.join(', ')">
+                                        {{ op.assignedStaff.length }} Staff
+                                    </span>
+                                    }
+                                    @if (!op.assignedCrane && (!op.assignedStaff || op.assignedStaff.length === 0)) {
+                                    <span class="text-muted-foreground text-xs">-</span>
                                     }
                                 </div>
+                            </td>
+                            <td hlmTd>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                                    [class]="getStatusClass(op.status)">
+                                    {{ t.translate('status_' + op.status) }}
+                                </span>
                             </td>
                         </tr>
                         }

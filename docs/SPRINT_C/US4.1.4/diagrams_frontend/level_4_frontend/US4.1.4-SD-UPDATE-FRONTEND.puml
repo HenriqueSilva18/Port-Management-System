@@ -1,0 +1,111 @@
+@startuml US4.1.4-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.4 - Update Operation Plan (Level 4 - Frontend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "EditPlanDialogComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "PlanningService\n(Angular Service)" as Service
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' UPDATE PLAN FLOW
+' =================================================================================================
+
+Operator o-> Component : click save button
+activate Component #BBDEFB
+
+Component -> Component : onSave()
+
+' 1. Client-side Validation
+Component -> Component : validate()
+note right
+    Checks reason for change,
+    valid time ranges, etc.
+end note
+
+' 2. Server-side Validation (Check for Conflicts)
+Component -> Service : validatePlanChanges(id, request)
+activate Service #BBDEFB
+
+Service -> Http : post(baseUrl + '/operation-plans/' + id + '/validate', request)
+activate Http #BBDEFB
+
+Http -> OEM : POST /api/oem/operation-plans/:id/validate
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (warnings)
+deactivate OEM
+
+Http --> Service : Observable<{ warnings: ResourceWarning[] }>
+deactivate Http
+
+Service --> Component : Observable<{ warnings }>
+deactivate Service
+
+alt if warnings exist
+    Component -> Component : showWarningsAlert.set(true)
+    Component -->o Operator : displays conflicts dialog
+    
+    Operator o-> Component : click confirm save
+    Component -> Component : confirmSaveWithWarnings()
+    Component -> Component : performSave()
+else no warnings
+    Component -> Component : performSave()
+end
+
+' 3. Perform Save
+Component -> Service : updatePlan(id, request)
+activate Service #BBDEFB
+
+Service -> Http : put(baseUrl + '/operation-plans/' + id, request)
+activate Http #BBDEFB
+
+Http -> OEM : PUT /api/oem/operation-plans/:id
+activate OEM #BBDEFB
+OEM --> Http : 200 OK (UpdatePlanResponse)
+deactivate OEM
+
+Http --> Service : Observable<UpdatePlanResponse>
+deactivate Http
+
+Service -> Service : mapPlanFromBackend(response.plan)
+Service --> Component : Observable<UpdatePlanResponse>
+deactivate Service
+
+Component -> Component : closed.emit({ saved: true })
+Component -> Component : onClose()
+
+Component -->o Operator : displays success message
+deactivate Component
+
+@enduml

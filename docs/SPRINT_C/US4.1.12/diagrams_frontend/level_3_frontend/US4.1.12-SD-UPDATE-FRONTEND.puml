@@ -1,0 +1,69 @@
+@startuml US4.1.12-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Update Incident Type (Level 3 - Frontend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+participant "<<component>>\nManageIncidentTypesComponent" as Component
+participant "<<service>>\nIncidentTypeService" as Service
+participant "<<container (C4)>>\nOEM Backend" as Backend
+
+' --- UPDATE INCIDENT TYPE FLOW ---
+Officer o-> Component : clicks edit button on incident type
+activate Component #BBDEFB
+
+Component -> Component : openEditDialog(type)
+Component -> Component : selectedType.set(type)
+Component -> Component : populateFormWithExistingData()
+
+Component -->o Officer : displays form with current values
+deactivate Component
+
+Officer o-> Component : submits updated data\n(name, description, severity, parentId)
+activate Component #BBDEFB
+
+Component -> Component : onUpdate(ctx)
+Component -> Component : validates form
+
+Component -> Service : updateIncidentType(code, request)
+activate Service #BBDEFB
+
+Service -> Backend : PUT /api/oem/incident-types/{code}
+activate Backend #BBDEFB
+Backend --> Service : updated incident type (200)
+deactivate Backend
+
+Service --> Component : Observable<IncidentType>
+deactivate Service
+
+Component -> Component : successMessage.set(...)
+Component -> Component : loadIncidentTypes()
+
+Component -->o Officer : displays success message
+deactivate Component
+
+@enduml

@@ -13,7 +13,7 @@
 
 ### Objetivo
 
-Implementar um servidor de ficheiros centralizado utilizando o protocolo **Samba (SMB/CIFS)** para permitir a interoperabilidade entre sistemas Linux e Windows. O foco principal é a segurança dos dados através da implementação de uma **Matriz de Autorização**, garantindo que apenas utilizadores autenticados e autorizados (Post-admission Access Control) possam aceder ou modificar ficheiros sensíveis.
+Implementar um servidor de ficheiros centralizado utilizando o protocolo **Samba (SMB/CIFS)** para permitir a interoperabilidade entre sistemas Linux e Windows. O foco principal é a segurança dos dados [user_story_11.md](user_story_11.md)através da implementação de uma **Matriz de Autorização**, garantindo que apenas utilizadores autenticados e autorizados (Post-admission Access Control) possam aceder ou modificar ficheiros sensíveis.
 
 ---
 ### Base Teórica (Conexão com os Tópicos ASIST)

@@ -10,6 +10,7 @@ import { Severity } from '../../../../domain/value-objects/Severity';
 import { DateTimeRange } from '../../../../domain/value-objects/DateTimeRange';
 import { IncidentModel, IIncidentDocument } from '../schemas/IncidentSchema';
 import { IncidentTypeModel } from '../schemas/IncidentTypeSchema';
+import { VesselVisitExecutionModel } from '../schemas/VesselVisitExecutionSchema';
 import logger from '../../../../shared/logger/logger';
 import { NotFoundError } from '../../../../shared/errors';
 
@@ -66,7 +67,20 @@ export class IncidentRepository implements IIncidentRepository {
     pagination?: Pagination
   ): Promise<Incident[]> {
     try {
-      const query = this.buildQuery(filters);
+      // If filtering by vesselImo, first find VVE IDs for that vessel
+      let vveIdsForVessel: string[] | undefined;
+      if (filters?.vesselImo) {
+        const vves = await VesselVisitExecutionModel.find({ vesselId: filters.vesselImo }).select('_id').exec();
+        vveIdsForVessel = vves.map(vve => vve._id.toString());
+        
+        // If no VVEs found for this vessel, return empty array
+        if (vveIdsForVessel.length === 0) {
+          logger.debug('No VVEs found for vessel', { vesselImo: filters.vesselImo });
+          return [];
+        }
+      }
+
+      const query = this.buildQuery(filters, vveIdsForVessel);
       let queryBuilder = IncidentModel.find(query);
 
       // Apply pagination
@@ -143,7 +157,19 @@ export class IncidentRepository implements IIncidentRepository {
    */
   async count(filters?: IncidentFilters): Promise<number> {
     try {
-      const query = this.buildQuery(filters);
+      // If filtering by vesselImo, first find VVE IDs for that vessel
+      let vveIdsForVessel: string[] | undefined;
+      if (filters?.vesselImo) {
+        const vves = await VesselVisitExecutionModel.find({ vesselId: filters.vesselImo }).select('_id').exec();
+        vveIdsForVessel = vves.map(vve => vve._id.toString());
+        
+        // If no VVEs found for this vessel, return 0
+        if (vveIdsForVessel.length === 0) {
+          return 0;
+        }
+      }
+
+      const query = this.buildQuery(filters, vveIdsForVessel);
       const count = await IncidentModel.countDocuments(query).exec();
 
       logger.debug('Incidents counted', {
@@ -154,6 +180,45 @@ export class IncidentRepository implements IIncidentRepository {
       return count;
     } catch (error) {
       logger.error('Error counting incidents', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete an incident by ID
+   */
+  async delete(id: IncidentId): Promise<void> {
+    try {
+      const result = await IncidentModel.findByIdAndDelete(id.getValue()).exec();
+
+      if (!result) {
+        throw new NotFoundError('Incident', id.getValue());
+      }
+
+      logger.info('Incident deleted', { id: id.getValue() });
+    } catch (error) {
+      logger.error('Error deleting incident', error instanceof Error ? error : undefined, { id: id.getValue() });
+      throw error;
+    }
+  }
+
+  /**
+   * Find the maximum incident ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await IncidentModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max incident ID', error instanceof Error ? error : undefined);
       throw error;
     }
   }
@@ -233,9 +298,20 @@ export class IncidentRepository implements IIncidentRepository {
 
   /**
    * Build MongoDB query from filters
+   * @param filters - The incident filters
+   * @param vveIdsForVessel - Optional array of VVE IDs to filter by (used when filtering by vesselImo)
    */
-  private buildQuery(filters?: IncidentFilters): any {
+  private buildQuery(filters?: IncidentFilters, vveIdsForVessel?: string[]): any {
     const query: any = {};
+
+    if (!filters && !vveIdsForVessel) {
+      return query;
+    }
+
+    // Filter by VVE IDs from vessel IMO search
+    if (vveIdsForVessel && vveIdsForVessel.length > 0) {
+      query.affectedVveIds = { $in: vveIdsForVessel };
+    }
 
     if (!filters) {
       return query;
@@ -248,6 +324,11 @@ export class IncidentRepository implements IIncidentRepository {
 
     if (filters.incidentTypeId) {
       query.incidentTypeId = filters.incidentTypeId;
+    }
+
+    // Filter by description (partial match, case-insensitive)
+    if (filters.description) {
+      query.description = { $regex: filters.description, $options: 'i' };
     }
 
     if (filters.severity) {

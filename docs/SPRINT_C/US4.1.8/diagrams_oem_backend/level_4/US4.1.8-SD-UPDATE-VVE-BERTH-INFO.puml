@@ -1,0 +1,202 @@
+@startuml US4.1.8-SD-UPDATE-VVE-BERTH-INFO
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+
+' --- ROUTING LAYER ---
+participant "VesselVisitExecutionRoutes\n(/api/routes)" as Route
+participant "VesselVisitExecutionController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "VesselVisitExecutionService\n(/application/services)" as Service
+participant "VesselVisitExecutionMapper\n(/application/mappers)" as Mapper
+
+' --- DOMAIN LAYER ---
+participant "VesselVisitExecution\n(/domain/entities)" as VVEEntity
+participant "VveUpdateLog\n(/domain/entities)" as LogEntity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "VesselVisitExecutionRepository\n(/infrastructure/persistence/mongoose)" as VVERepo
+participant "VveUpdateLogRepository\n(/infrastructure/persistence/mongoose)" as LogRepo
+participant "VesselVisitExecutionModel\n(Mongoose)" as VVEModel
+participant "VveUpdateLogModel\n(Mongoose)" as LogModel
+
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' 1. GET VVE FLOW
+' =================================================================================================
+
+Operator o-> Route : GET /api/vessel-visit-executions/{id}
+activate Route #BBDEFB
+
+Route -> Route : jwtMiddleware()
+Route -> Route : roleMiddleware(['LOGISTICS_OPERATOR', 'ADMIN'])
+
+Route -> Controller : getById(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : getExecution(id)
+activate Service #BBDEFB
+
+Service -> VVERepo : findById(vveId)
+activate VVERepo #BBDEFB
+
+VVERepo -> VVEModel : findOne({ _id: id })
+activate VVEModel #BBDEFB
+VVEModel ->o DB : fetch from database
+VVEModel --> VVERepo : document
+deactivate VVEModel
+
+VVERepo -> VVERepo : toDomain(document)
+VVERepo --> Service : VesselVisitExecution
+deactivate VVERepo
+
+Service -> Mapper : toDTO(execution)
+activate Mapper #BBDEFB
+Mapper --> Service : VesselVisitExecutionDTO
+deactivate Mapper
+
+Service --> Controller : VesselVisitExecutionDTO
+deactivate Service
+
+Controller --> Route : 200 OK
+deactivate Controller
+
+Route -->o Operator : response (VVE with berth info)
+deactivate Route
+
+' =================================================================================================
+' 2. UPDATE BERTH INFO FLOW
+' =================================================================================================
+
+Operator o-> Route : PATCH /api/vessel-visit-executions/{id}/berth-info\n(UpdateBerthInfoDTO)
+activate Route #BBDEFB
+
+Route -> Route : jwtMiddleware()
+Route -> Route : roleMiddleware(['LOGISTICS_OPERATOR', 'ADMIN'])
+Route -> Route : validateBody(schema)
+
+Route -> Controller : updateBerthInfo(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : updateBerthInfo(id, dto)
+activate Service #BBDEFB
+
+' 1. Fetch existing VVE
+Service -> VVERepo : findById(vveId)
+activate VVERepo #BBDEFB
+VVERepo -> VVEModel : findOne({ _id: id })
+activate VVEModel #BBDEFB
+VVEModel --> VVERepo : document
+deactivate VVEModel
+VVERepo -> VVERepo : toDomain(document)
+VVERepo --> Service : VesselVisitExecution
+deactivate VVERepo
+
+' 2. Validate VVE status
+Service -> Service : validateStatus(execution)\n[must be IN_PROGRESS]
+
+' 3. Store previous values for audit
+Service -> VVEEntity : getBerthInfo()
+activate VVEEntity #BBDEFB
+VVEEntity --> Service : previousBerthInfo
+deactivate VVEEntity
+Service -> Service : storePreviousValues(previousBerthInfo)
+
+' 4. Get planned dock for comparison
+Service -> VVEEntity : getPlannedDockId()
+activate VVEEntity #BBDEFB
+VVEEntity --> Service : plannedDockId
+deactivate VVEEntity
+
+' 5. Update domain entity with new berth info
+Service -> VVEEntity : updateBerthInfo(actualBerthTime, actualDockId)
+activate VVEEntity #BBDEFB
+VVEEntity -> VVEEntity : validateBerthTime()
+VVEEntity --> Service : updated
+deactivate VVEEntity
+
+' 6. Check dock discrepancy and add warning
+Service -> Service : compareDocks(plannedDockId, actualDockId)
+alt actual dock differs from planned dock
+    Service -> VVEEntity : addDiscrepancyNote({\n  type: 'DOCK_CHANGE',\n  message: 'Dock changed from X to Y',\n  timestamp: now,\n  operatorId: operatorId\n})
+    activate VVEEntity #BBDEFB
+    note right: Automatic warning added\nfor dock discrepancy
+    VVEEntity --> Service : note added
+    deactivate VVEEntity
+end
+
+' 7. Save updated VVE
+Service -> VVERepo : update(vesselVisitExecution)
+activate VVERepo #BBDEFB
+VVERepo -> VVERepo : toPersistence(execution)
+VVERepo -> VVEModel : findOneAndUpdate(...)
+activate VVEModel #BBDEFB
+VVEModel ->o DB : save VVE changes in DB
+VVEModel --> VVERepo : savedDocument
+deactivate VVEModel
+VVERepo -> VVERepo : toDomain(savedDocument)
+VVERepo --> Service : updated VesselVisitExecution
+deactivate VVERepo
+
+' 8. Create audit log entry
+Service -> LogEntity : new VveUpdateLog({...})
+activate LogEntity #BBDEFB
+note right: id, vveId, updateType=BERTH_INFO,\npreviousValues, newValues,\nauthor=operatorEmail, timestamp,\ndockDiscrepancy=true/false
+LogEntity --> Service : updateLog instance
+deactivate LogEntity
+
+Service -> LogRepo : save(vveUpdateLog)
+activate LogRepo #BBDEFB
+LogRepo -> LogRepo : toPersistence(log)
+LogRepo -> LogModel : create(persistenceModel)
+activate LogModel #BBDEFB
+LogModel ->o DB : insert audit log in DB
+LogModel --> LogRepo : savedDocument
+deactivate LogModel
+LogRepo --> Service : saved log
+deactivate LogRepo
+
+' 9. Map to response DTO
+Service -> Mapper : toDTO(updatedExecution)
+activate Mapper #BBDEFB
+Mapper --> Service : VesselVisitExecutionDTO
+deactivate Mapper
+
+Service --> Controller : VesselVisitExecutionDTO
+deactivate Service
+
+Controller --> Route : 200 OK (success)
+deactivate Controller
+
+Route -->o Operator : response (updated VVE with discrepancy notes)
+deactivate Route
+
+@enduml

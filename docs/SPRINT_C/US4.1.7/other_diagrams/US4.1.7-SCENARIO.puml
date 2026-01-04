@@ -1,0 +1,14 @@
+@startuml
+title Use Case for US4.1.7
+
+left to right direction
+
+actor "Logistics Operator" as Operator
+
+rectangle "Port Management System (OEM)" {
+    usecase "Create Vessel Visit Execution" as UC_CreateVVE
+}
+
+Operator -- UC_CreateVVE
+
+@enduml

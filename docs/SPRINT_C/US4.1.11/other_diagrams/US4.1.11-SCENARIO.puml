@@ -1,0 +1,11 @@
+@startuml US4.1.11-SCENARIO
+left to right direction
+actor "Logistics Operator" as LO
+rectangle "System" {
+  usecase "Complete Vessel Visit Execution" as UC1
+  usecase "List Vessel Visit Executions" as UC2
+}
+LO --> UC1
+LO --> UC2
+UC1 ..> UC2 : extends
+@enduml

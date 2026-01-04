@@ -159,6 +159,41 @@
 
     <!-- Filters -->
     <div class="mb-4 p-4 rounded-lg bg-muted/50 border flex flex-wrap items-end gap-4">
+        <!-- Description Filter -->
+        <div class="flex-1 min-w-[200px]">
+            <label class="mb-2 block text-sm font-medium">{{ t.translate('description') || 'Description' }}</label>
+            <input type="text"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                [ngModel]="filterDescription()" (ngModelChange)="filterDescription.set($event)"
+                [placeholder]="t.translate('search_description') || 'Search by description...'" />
+        </div>
+
+        <!-- Vessel IMO Filter -->
+        <div class="min-w-[150px]">
+            <label class="mb-2 block text-sm font-medium">{{ t.translate('vessel_imo') || 'Vessel IMO' }}</label>
+            <input type="text"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                [ngModel]="filterVesselImo()" (ngModelChange)="filterVesselImo.set($event)"
+                [placeholder]="t.translate('search_vessel_imo') || 'IMO number...'" />
+        </div>
+
+        <!-- Incident Type Filter -->
+        <div class="min-w-[180px]">
+            <label class="mb-2 block text-sm font-medium">{{ t.translate('incident_type') || 'Incident Type' }}</label>
+            <brn-select [placeholder]="t.translate('all') || 'All'" [ngModel]="filterIncidentTypeId()"
+                (ngModelChange)="filterIncidentTypeId.set($event)">
+                <hlm-select-trigger class="w-full">
+                    <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content>
+                    <hlm-option value="">{{ t.translate('all') || 'All' }}</hlm-option>
+                    @for (type of incidentTypes(); track type.code) {
+                    <hlm-option [value]="type.code">{{ type.name }}</hlm-option>
+                    }
+                </hlm-select-content>
+            </brn-select>
+        </div>
+
         <div class="min-w-[150px]">
             <label class="mb-2 block text-sm font-medium">{{ t.translate('severity') || 'Severity' }}</label>
             <brn-select [placeholder]="t.translate('all') || 'All'" [ngModel]="filterSeverity()"
@@ -195,13 +230,32 @@
             <label class="mb-2 block text-sm font-medium">{{ t.translate('active_status') || 'Active Status' }}</label>
             <div class="flex gap-1">
                 <button hlmBtn [variant]="filterIsActive() === null ? 'default' : 'outline'" size="sm"
-                    (click)="setActiveFilter(null)">All</button>
+                    (click)="setActiveFilter(null)">{{ t.translate('all') || 'All' }}</button>
                 <button hlmBtn [variant]="filterIsActive() === true ? 'default' : 'outline'" size="sm"
-                    (click)="setActiveFilter(true)">Active</button>
+                    (click)="setActiveFilter(true)">{{ t.translate('active') || 'Active' }}</button>
                 <button hlmBtn [variant]="filterIsActive() === false ? 'default' : 'outline'" size="sm"
-                    (click)="setActiveFilter(false)">Resolved</button>
+                    (click)="setActiveFilter(false)">{{ t.translate('resolved') || 'Resolved' }}</button>
             </div>
         </div>
+
+        <!-- Date Range Filters -->
+        <div class="min-w-[180px]">
+            <label class="mb-2 block text-sm font-medium">{{ t.translate('start_time_after') || 'Start After' }}</label>
+            <input type="datetime-local"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                [ngModel]="filterStartTimeAfter()" (ngModelChange)="filterStartTimeAfter.set($event)" />
+        </div>
+
+        <div class="min-w-[180px]">
+            <label class="mb-2 block text-sm font-medium">{{ t.translate('start_time_before') || 'Start Before' }}</label>
+            <input type="datetime-local"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                [ngModel]="filterStartTimeBefore()" (ngModelChange)="filterStartTimeBefore.set($event)" />
+        </div>
+
+        <button hlmBtn variant="default" (click)="applyFilters()">
+            {{ t.translate('apply') || 'Apply' }}
+        </button>
 
         <button hlmBtn variant="outline" (click)="clearFilters()">
             <ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />
@@ -444,6 +498,48 @@
                                 </hlm-dialog-content>
                             </hlm-dialog>
                             }
+
+                            <!-- Delete Button (always visible) -->
+                            <hlm-dialog>
+                                <button hlmDialogTrigger hlmBtn variant="ghost" size="icon"
+                                    (click)="openDeleteDialog(incident)"
+                                    class="text-red-600 hover:text-red-700 hover:bg-red-50">
+                                    <ng-icon hlm name="lucideTrash2" class="h-4 w-4" />
+                                </button>
+                                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[400px]">
+                                    <hlm-dialog-header>
+                                        <h3 hlmDialogTitle>{{ t.translate('delete_incident') || 'Delete Incident' }}</h3>
+                                        <p hlmDialogDescription>
+                                            {{ t.translate('delete_incident_confirm') || 'Are you sure you want to delete incident' }}
+                                            <strong>{{ selectedIncident()?.id }}</strong>?
+                                        </p>
+                                    </hlm-dialog-header>
+
+                                    <div class="py-4">
+                                        <div class="p-4 rounded-lg bg-red-50 border border-red-200">
+                                            <p class="text-sm text-red-700">
+                                                {{ t.translate('delete_incident_warning') || 'This action cannot be undone. All data associated with this incident will be permanently removed.' }}
+                                            </p>
+                                        </div>
+
+                                        @if (errorMessage()) {
+                                        <div class="mt-4 p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                                            {{ errorMessage() }}
+                                        </div>
+                                        }
+                                    </div>
+
+                                    <hlm-dialog-footer>
+                                        <button hlmBtn variant="outline" brnDialogClose>{{ t.translate('cancel') || 'Cancel' }}</button>
+                                        <button hlmBtn variant="destructive" (click)="onDelete(ctx)" [disabled]="formSubmitting()">
+                                            @if (formSubmitting()) {
+                                            <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
+                                            }
+                                            {{ t.translate('delete') || 'Delete' }}
+                                        </button>
+                                    </hlm-dialog-footer>
+                                </hlm-dialog-content>
+                            </hlm-dialog>
                         </div>
                     </td>
                 </tr>
@@ -458,6 +554,22 @@
 
     <!-- Pagination Controls -->
     <div class="mt-4 flex items-center justify-between flex-wrap gap-4">
+        <!-- Page Size Selector -->
+        <div class="flex items-center gap-2">
+            <span class="text-sm text-muted-foreground">{{ t.translate('rows_per_page') || 'Rows per page' }}:</span>
+            <brn-select [placeholder]="pageSize().toString()" [ngModel]="pageSize()"
+                (ngModelChange)="onPageSizeChange($event)">
+                <hlm-select-trigger class="w-20 h-9">
+                    <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content>
+                    @for (size of pageSizeOptions; track size) {
+                    <hlm-option [value]="size">{{ size }}</hlm-option>
+                    }
+                </hlm-select-content>
+            </brn-select>
+        </div>
+
         <!-- Page Info -->
         <div class="text-sm text-muted-foreground">
             {{ t.translate('showing') || 'Showing' }} {{ pageInfo().start }} - {{ pageInfo().end }} {{ t.translate('of')
@@ -471,7 +583,16 @@
                 <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
             </button>
 
-            <span class="px-4 text-sm text-muted-foreground">Page {{ currentPage() }} of {{ totalPages() }}</span>
+            @for (page of [].constructor(totalPages()); track $index; let i = $index) {
+            @if (i + 1 === 1 || i + 1 === totalPages() || (i + 1 >= currentPage() - 1 && i + 1 <= currentPage() + 1)) {
+            <button hlmBtn [variant]="currentPage() === i + 1 ? 'default' : 'outline'" size="icon" class="h-9 w-9"
+                (click)="goToPage(i + 1)">
+                {{ i + 1 }}
+            </button>
+            } @else if (i + 1 === currentPage() - 2 || i + 1 === currentPage() + 2) {
+            <span class="px-2 text-muted-foreground">...</span>
+            }
+            }
 
             <button hlmBtn variant="outline" size="icon" class="h-9 w-9" [disabled]="currentPage() >= totalPages()"
                 (click)="nextPage()">

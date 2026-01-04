@@ -4,6 +4,16 @@
  */
 
 /**
+ * Executed operation status enum (US 4.1.9)
+ */
+export enum ExecutedOperationStatusDTO {
+  STARTED = 'STARTED',
+  COMPLETED = 'COMPLETED',
+  DELAYED = 'DELAYED',
+  CANCELLED = 'CANCELLED'
+}
+
+/**
  * Executed operation DTO
  */
 export interface ExecutedOperationDTO {
@@ -14,6 +24,9 @@ export interface ExecutedOperationDTO {
   resourcesUsed: string[];
   actualStart: string; // ISO 8601 date string
   actualEnd: string; // ISO 8601 date string
+  status?: ExecutedOperationStatusDTO; // NEW: Operation execution status
+  plannedOperationSequence?: number; // NEW: Link to planned operation
+  operationType?: 'LOADING' | 'UNLOADING'; // NEW: Operation type
 }
 
 /**
@@ -33,9 +46,17 @@ export interface CreateVesselVisitExecutionDTO {
   notificationId?: string;
   operationPlanId?: string;
   actualArrival: string; // ISO 8601 date string
+  actualUnberth?: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
+  actualDockId?: string;
+  // Delay fields
+  arrivalDelay?: number;
+  departureDelay?: number;
+  totalDelay?: number;
+  expectedArrival?: string;
+  expectedDeparture?: string;
 }
 
 /**
@@ -43,9 +64,27 @@ export interface CreateVesselVisitExecutionDTO {
  */
 export interface UpdateVesselVisitExecutionDTO {
   actualArrival?: string; // ISO 8601 date string
+  actualUnberth?: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
+  actualDockId?: string; // Actual dock ID
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
+  // Delay fields
+  arrivalDelay?: number;
+  departureDelay?: number;
+  totalDelay?: number;
+  expectedArrival?: string;
+  expectedDeparture?: string;
+}
+
+/**
+ * DTO for updating executed operations (US 4.1.9)
+ * Includes operator tracking for audit trail
+ */
+export interface UpdateExecutedOperationsDTO {
+  executedOperations: ExecutedOperationDTO[];
+  operatorId: string;
+  operatorEmail: string;
 }
 
 /**
@@ -59,6 +98,14 @@ export interface RecordArrivalDTO {
  * DTO for recording departure
  */
 export interface RecordDepartureDTO {
+  departureTime: string; // ISO 8601 date string
+}
+
+/**
+ * DTO for completing a vessel visit execution
+ */
+export interface CompleteVesselVisitExecutionDTO {
+  unberthTime: string; // ISO 8601 date string
   departureTime: string; // ISO 8601 date string
 }
 
@@ -83,14 +130,22 @@ export interface VesselVisitExecutionDTO {
   vesselId: string;
   notificationId?: string;
   operationPlanId: string | null;
-  actualArrival: string; // ISO 8601 date string
+  actualArrival: string; // ISO 8601 date string (also used as berth time)
+  actualUnberth: string | null; // ISO 8601 date string
   actualDeparture: string | null; // ISO 8601 date string
+  actualDockId: string | null; // Actual dock used (US 4.1.8)
   executedOperations: ExecutedOperationDTO[];
   status: ExecutionStatusDTO;
   author: string;
   createdAt: string; // ISO 8601 date string
   updatedAt: string; // ISO 8601 date string
   metrics?: ExecutionMetricsDTO; // Optional metrics (calculated on demand)
+  // Delay fields
+  arrivalDelay: number | null;
+  departureDelay: number | null;
+  totalDelay: number | null;
+  expectedArrival: string | null;
+  expectedDeparture: string | null;
 }
 
 /**
@@ -130,4 +185,35 @@ export interface PaginatedVesselVisitExecutionsDTO {
     total: number;
     totalPages: number;
   };
+}
+
+/**
+ * DTO for recording berth time (arrival) and dock (US 4.1.8)
+ */
+export interface RecordBerthDTO {
+  arrivalTime: string; // ISO 8601 date string (used as berth time)
+  dockId: string;
+}
+
+/**
+ * Dock discrepancy DTO
+ */
+export interface DockDiscrepancyDTO {
+  plannedDockId: string;
+  actualDockId: string;
+  warning: string;
+}
+
+/**
+ * VVE Update Log DTO (US 4.1.8)
+ */
+export interface VveUpdateLogDTO {
+  id: string;
+  vveId: string;
+  updateType: string;
+  previousValues: Record<string, any>;
+  newValues: Record<string, any>;
+  dockDiscrepancy?: DockDiscrepancyDTO;
+  author: string;
+  timestamp: string; // ISO 8601 date string
 }

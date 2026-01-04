@@ -1,0 +1,173 @@
+@startuml US4.1.4-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.4 - Update Operation Plan (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "OperationPlanRoutes\n(/api/routes)" as Route
+participant "OperationPlanController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "OperationPlanService\n(/application/services)" as Service
+participant "OperationPlanValidationService\n(/application/services)" as ValidationService
+participant "OperationPlanMapper\n(/application/mappers)" as Mapper
+
+' --- DOMAIN LAYER ---
+participant "OperationPlan\n(/domain/entities)" as DomainModel
+participant "OperationPlanId\n(/domain/value-objects)" as PlanId
+participant "AuditLog\n(/domain/entities)" as AuditEntity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "ResourceAvailabilityClient\n(/infrastructure/http)" as ResourceClient
+participant "OperationPlanRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "AuditLogRepository\n(/infrastructure/persistence/mongoose)" as AuditRepo
+participant "OperationPlanModel\n(Mongoose)" as DBModel
+participant "AuditLogModel\n(Mongoose)" as AuditModel
+
+' --- EXTERNAL SYSTEMS ---
+participant "<<system (C4)>>\nMaster Data Backend" as MasterData
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' UPDATE PLAN FLOW
+' =================================================================================================
+
+Operator o-> Route : PUT /api/operation-plans/:id\n(UpdateOperationPlanDTO)
+activate Route #BBDEFB
+
+' Middleware calls
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+
+Route -> Controller : update(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Controller : extractAuthToken(req)
+Controller -> Service : updateOperationPlanWithValidation(id, dto, token)
+activate Service #BBDEFB
+
+' 1. Fetch Existing Plan
+Service -> PlanId : new OperationPlanId(id)
+activate PlanId #BBDEFB
+PlanId --> Service : idVO
+deactivate PlanId
+
+Service -> Repo : findById(idVO)
+activate Repo #BBDEFB
+Repo -> DBModel : findOne({ domainId: id })
+activate DBModel #BBDEFB
+DBModel --> Repo : document
+deactivate DBModel
+
+Repo -> Repo : toDomain(document)
+Repo --> Service : existingPlan
+deactivate Repo
+
+' 2. Validation Logic
+Service -> ValidationService : validateOperations(dto.operations, token)
+activate ValidationService #BBDEFB
+
+' 2.1 Fetch Resources
+ValidationService -> ResourceClient : getPhysicalResources(token)
+activate ResourceClient #BBDEFB
+ResourceClient -> MasterData : GET /api/PhysicalResource
+activate MasterData #BBDEFB
+MasterData --> ResourceClient : JSON (cranes)
+deactivate MasterData
+ResourceClient --> ValidationService : PhysicalResourceDTO[]
+deactivate ResourceClient
+
+ValidationService -> ResourceClient : getStaffMembers(token)
+activate ResourceClient #BBDEFB
+ResourceClient -> MasterData : GET /api/StaffMember
+activate MasterData #BBDEFB
+MasterData --> ResourceClient : JSON (staff)
+deactivate MasterData
+ResourceClient --> ValidationService : StaffMemberDTO[]
+deactivate ResourceClient
+
+' 2.2 Detect Conflicts
+ValidationService -> ValidationService : detectCraneConflicts(ops, cranes)
+ValidationService -> ValidationService : detectStaffConflicts(ops, staff)
+ValidationService --> Service : ResourceWarningDTO[]
+deactivate ValidationService
+
+' 3. Apply Changes
+Service -> Mapper : mapOperations(dto.operations)
+activate Mapper #BBDEFB
+Mapper --> Service : Operation[]
+deactivate Mapper
+
+Service -> DomainModel : new OperationPlan(idVO, notifId, ops, metadata...)
+activate DomainModel #BBDEFB
+DomainModel --> Service : updatedPlan
+deactivate DomainModel
+
+' 4. Persist Changes
+Service -> Repo : update(updatedPlan)
+activate Repo #BBDEFB
+Repo -> Repo : toPersistence(updatedPlan)
+Repo -> DBModel : findOneAndUpdate({ domainId: id }, persistenceModel, { new: true })
+activate DBModel #BBDEFB
+DBModel ->o DB : update in DB
+DBModel --> Repo : saved
+deactivate DBModel
+
+Repo -> Repo : toDomain(saved)
+Repo --> Service : savedPlan
+deactivate Repo
+
+' 5. Audit Log
+Service -> AuditRepo : create(auditLogEntry)
+activate AuditRepo #BBDEFB
+AuditRepo -> AuditEntity : new AuditLog(...)
+activate AuditEntity #BBDEFB
+AuditEntity --> AuditRepo : auditInstance
+deactivate AuditEntity
+
+AuditRepo -> AuditModel : create(persistenceModel)
+activate AuditModel #BBDEFB
+AuditModel ->o DB : insert audit in DB
+deactivate AuditModel
+deactivate AuditRepo
+
+' 6. Return Response
+Service -> Mapper : toDTO(savedPlan)
+activate Mapper #BBDEFB
+Mapper --> Service : planDTO
+deactivate Mapper
+Service --> Controller : UpdateResponseDTO(planDTO, warnings, auditInfo)
+deactivate Service
+
+Controller --> Route : 200 OK (response)
+deactivate Controller
+
+Route -->o Operator : response
+deactivate Route
+
+@enduml

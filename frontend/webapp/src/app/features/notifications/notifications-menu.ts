@@ -1,12 +1,16 @@
 ﻿import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { AuthService } from '../../core/auth.service';
 import { filter } from 'rxjs/operators';
+
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { provideIcons } from '@ng-icons/core';
+import {
+  lucidePlus, lucideList, lucideClipboardCheck, lucideArrowLeft, lucideChevronRight
+} from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-notifications-menu',
@@ -15,9 +19,13 @@ import { filter } from 'rxjs/operators';
     CommonModule,
     RouterLink,
     RouterOutlet,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule
+    ...HlmButtonImports,
+    ...HlmIconImports
+  ],
+  providers: [
+    provideIcons({
+      lucidePlus, lucideList, lucideClipboardCheck, lucideArrowLeft, lucideChevronRight
+    })
   ],
   templateUrl: './notifications-menu.html',
   styleUrls: ['./notifications-menu.scss']
@@ -39,5 +47,9 @@ export class NotificationsMenu {
 
   private checkIsRootRoute(url: string): boolean {
     return url === '/notifications' || url === '/notifications/';
+  }
+
+  onBack(): void {
+    window.history.back();
   }
 }

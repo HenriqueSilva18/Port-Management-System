@@ -39,7 +39,16 @@ export class IncidentTypeService {
             params = params.set('name', filters.name);
         }
 
-        return this.http.get<IncidentType[]>(this.baseUrl, { params });
+        console.log('[IncidentTypeService] Fetching incident types from:', this.baseUrl);
+        return this.http.get<any>(this.baseUrl, { params }).pipe(
+            map(response => {
+                console.log('[IncidentTypeService] Raw response:', response);
+                // Handle both array and paginated response
+                const types = Array.isArray(response) ? response : (response.data || []);
+                console.log('[IncidentTypeService] Processed incident types:', types?.length || 0);
+                return types as IncidentType[];
+            })
+        );
     }
 
     /**

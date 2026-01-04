@@ -5,9 +5,39 @@ import { OperationPlanId } from '../value-objects/OperationPlanId';
  * Filters for querying operation plans
  */
 export interface PlanFilters {
-  vesselVisitId?: string;
+  notificationId?: string;
   createdAfter?: Date;
   createdBefore?: Date;
+}
+
+/**
+ * Enhanced filters for advanced operation plan queries
+ */
+export interface EnhancedPlanFilters extends PlanFilters {
+  // Date range filters
+  targetDateStart?: Date;
+  targetDateEnd?: Date;
+
+  // Status filters
+  statuses?: string[];
+
+  // Operation type filter
+  operationType?: 'LOADING' | 'UNLOADING';
+
+  // Vessel filters (US 4.1.3)
+  vesselName?: string;    // Partial match on vessel name
+  vesselIMO?: string;     // Exact match on vessel IMO
+
+  // Resource filter (US 4.1.3)
+  assignedResources?: string[]; // Resource IDs to filter by
+}
+
+/**
+ * Sort options for flexible sorting (US 4.1.3)
+ */
+export interface SortOptions {
+  field: 'startTime' | 'createdAt' | 'sequenceNumber' | 'vesselName';
+  order: 'asc' | 'desc';
 }
 
 /**
@@ -19,9 +49,15 @@ export interface Pagination {
 }
 
 /**
+ * Enhanced pagination with sorting support
+ */
+export interface EnhancedPagination extends Pagination {
+  sortBy?: SortOptions;
+}
+
+/**
  * Repository interface for Operation Plans
  * Defines contract for persistence operations
- * Implementation will be in infrastructure layer
  */
 export interface IOperationPlanRepository {
   /**
@@ -35,9 +71,9 @@ export interface IOperationPlanRepository {
   findById(id: OperationPlanId): Promise<OperationPlan | null>;
 
   /**
-   * Find operation plan by Vessel Visit ID
+   * Find operation plan by Notification ID (1:1 relationship)
    */
-  findByVesselVisitId(vesselVisitId: string): Promise<OperationPlan | null>;
+  findByNotificationId(notificationId: string): Promise<OperationPlan | null>;
 
   /**
    * Find all operation plans with optional filters and pagination
@@ -58,4 +94,13 @@ export interface IOperationPlanRepository {
    * Count total operation plans matching filters
    */
   count(filters?: PlanFilters): Promise<number>;
+
+  /**
+   * Find the maximum operation plan ID in the database
+   * Used for generating new unique IDs
+   */
+  findMaxId(): Promise<string | null>;
 }
+
+// Re-export for backwards compatibility
+export { PlanFilters as OperationPlanPagination };

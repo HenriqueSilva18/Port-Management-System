@@ -1,0 +1,153 @@
+@startuml US4.1.12-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Update Incident Type (Level 4 - Backend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "incidentTypeRoutes\n(/api/routes)" as Route
+participant "IncidentTypeController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "IncidentTypeService\n(/application/services)" as Service
+participant "IncidentTypeMapper\n(/application/mappers)" as Mapper
+
+' --- DOMAIN LAYER ---
+participant "IncidentType\n(/domain/entities)" as Entity
+participant "IncidentTypeCode\n(/domain/value-objects)" as CodeVO
+
+' --- INFRASTRUCTURE LAYER ---
+participant "IncidentTypeRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "IncidentTypeModel\n(Mongoose)" as DBModel
+
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' UPDATE INCIDENT TYPE FLOW
+' =================================================================================================
+
+Officer o-> Route : PUT /api/incident-types/{code}\n(UpdateIncidentTypeDTO)
+activate Route #BBDEFB
+
+' Middleware calls
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+
+Route -> Controller : update(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : updateIncidentType(code, dto)
+activate Service #BBDEFB
+
+' 1. Validate Code Format
+Service -> CodeVO : isValid(code)
+activate CodeVO #BBDEFB
+CodeVO --> Service : boolean
+deactivate CodeVO
+
+' 2. Find Existing Type
+Service -> Repo : findByCode(code)
+activate Repo #BBDEFB
+Repo -> DBModel : findOne({ code })
+activate DBModel #BBDEFB
+DBModel --> Repo : document
+deactivate DBModel
+Repo -> Repo : toDomain(document)
+Repo --> Service : existingIncidentType
+deactivate Repo
+
+' 3. Check Name Uniqueness (if name changed)
+opt name changed
+    Service -> Repo : existsByName(name, excludeCode)
+    activate Repo #BBDEFB
+    Repo -> DBModel : findOne({ name, code: { $ne: excludeCode } })
+    activate DBModel #BBDEFB
+    DBModel --> Repo : document | null
+    deactivate DBModel
+    Repo --> Service : boolean
+    deactivate Repo
+end
+
+' 4. Validate Parent (if parentId changed)
+opt parentId changed
+    Service -> Repo : existsByCode(parentId)
+    activate Repo #BBDEFB
+    Repo -> DBModel : findOne({ code: parentId })
+    activate DBModel #BBDEFB
+    DBModel --> Repo : document | null
+    deactivate DBModel
+    Repo --> Service : boolean
+    deactivate Repo
+    
+    Service -> Service : wouldCreateCycle(code, parentId)
+    activate Service #BBDEFB
+    note right: Walks up hierarchy to detect cycles
+    deactivate Service
+end
+
+' 5. Apply Updates
+Service -> Mapper : applyUpdate(existingType, dto)
+activate Mapper #BBDEFB
+Mapper -> Entity : updateName() / updateDescription()\nupdateSeverity() / updateParent()
+activate Entity #BBDEFB
+Entity -> Entity : validate()
+Entity --> Mapper : updatedIncidentType
+deactivate Entity
+Mapper --> Service : updatedIncidentType
+deactivate Mapper
+
+' 6. Save to Repository
+Service -> Repo : update(incidentType)
+activate Repo #BBDEFB
+
+Repo -> Repo : toPersistence(incidentType)
+Repo -> DBModel : findOneAndUpdate({ code }, persistenceModel)
+activate DBModel #BBDEFB
+DBModel ->o DB : update in DB
+DBModel --> Repo : updated
+deactivate DBModel
+
+Repo -> Repo : toDomain(updated)
+Repo --> Service : savedIncidentType
+deactivate Repo
+
+' 7. Map to DTO
+Service -> Mapper : toDTO(savedIncidentType)
+activate Mapper #BBDEFB
+Mapper --> Service : incidentTypeDTO
+deactivate Mapper
+
+Service --> Controller : incidentTypeDTO
+deactivate Service
+
+Controller --> Route : 200 OK
+deactivate Controller
+
+Route -->o Officer : response
+deactivate Route
+
+@enduml

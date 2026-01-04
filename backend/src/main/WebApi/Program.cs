@@ -223,10 +223,6 @@ builder.Services.AddScoped<ITextureService, TextureService>();
 // builder.Services.AddScoped<IUserPolicyAcceptanceRepository, UserPolicyAcceptanceRepository>();
 // builder.Services.AddScoped<IPrivacyPolicyService, PrivacyPolicyService>();
 
-// Complementary Tasks - Moved to OEM Backend
-// builder.Services.AddScoped<IComplementaryTaskRepository, ComplementaryTaskRepository>();
-// builder.Services.AddScoped<IComplementaryTaskService, ComplementaryTaskService>();
-
 
 // Authorization
 builder.Services.AddScoped<IAuthorizationHandler, RoleAuthorizationHandler>();

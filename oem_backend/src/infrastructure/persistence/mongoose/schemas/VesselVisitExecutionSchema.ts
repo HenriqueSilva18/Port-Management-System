@@ -11,6 +11,9 @@ export interface IExecutedOperationDocument {
   resourcesUsed: string[];
   actualStart: Date;
   actualEnd: Date;
+  status?: 'STARTED' | 'COMPLETED' | 'DELAYED' | 'CANCELLED';
+  plannedOperationSequence?: number;
+  operationType?: 'LOADING' | 'UNLOADING';
 }
 
 /**
@@ -23,11 +26,19 @@ export interface IVesselVisitExecutionDocument extends Omit<Document, '_id'> {
   operationPlanId?: string;
   actualArrival: Date;
   actualDeparture?: Date;
+  actualUnberth?: Date;
+  actualDockId?: string;
   executedOperations: IExecutedOperationDocument[];
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   author: string;
   createdAt: Date;
   updatedAt: Date;
+  // Delay fields
+  arrivalDelay?: number | null;
+  departureDelay?: number | null;
+  totalDelay?: number | null;
+  expectedArrival?: Date | null;
+  expectedDeparture?: Date | null;
 }
 
 /**
@@ -42,6 +53,13 @@ const ExecutedOperationSchema = new Schema<IExecutedOperationDocument>(
     resourcesUsed: [{ type: String }],
     actualStart: { type: Date, required: true },
     actualEnd: { type: Date, required: true },
+    status: {
+      type: String,
+      enum: ['STARTED', 'COMPLETED', 'DELAYED', 'CANCELLED'],
+      default: 'STARTED'
+    },
+    plannedOperationSequence: { type: Number },
+    operationType: { type: String, enum: ['LOADING', 'UNLOADING'] }
   },
   { _id: false }
 );
@@ -57,6 +75,8 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
     operationPlanId: { type: String, ref: 'OperationPlan', index: true },
     actualArrival: { type: Date, required: true, index: true },
     actualDeparture: { type: Date },
+    actualUnberth: { type: Date },
+    actualDockId: { type: String, index: true },
     executedOperations: {
       type: [ExecutedOperationSchema],
       default: [],
@@ -68,6 +88,12 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
       index: true,
     },
     author: { type: String, required: true },
+    // Delay fields
+    arrivalDelay: { type: Number, default: null },
+    departureDelay: { type: Number, default: null },
+    totalDelay: { type: Number, default: null },
+    expectedArrival: { type: Date, default: null },
+    expectedDeparture: { type: Date, default: null },
   },
   {
     collection: 'vessel_visit_executions',

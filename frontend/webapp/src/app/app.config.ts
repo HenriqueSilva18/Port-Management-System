@@ -9,6 +9,7 @@ import { ApiConfiguration } from './api/api-configuration';
 import { authConfig } from './auth.config';
 import { REPOSITORY_PROVIDERS, SERVICE_PROVIDERS } from './infrastructure/config/dependency-injection.config';
 import { environment } from '../environments/environment';
+import { oemAuthInterceptor } from './core/interceptors/oem-auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,7 +18,8 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(),
     provideHttpClient(
       withInterceptors([
-        authInterceptor()
+        authInterceptor(),
+        oemAuthInterceptor
       ])
     ),
 
@@ -32,5 +34,3 @@ export const appConfig: ApplicationConfig = {
     ...SERVICE_PROVIDERS
   ]
 };
-
-

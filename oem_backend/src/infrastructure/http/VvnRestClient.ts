@@ -40,7 +40,7 @@ export class VvnRestClient implements IVvnApiClient {
     private readonly logger: Logger;
 
     constructor(logger: Logger) {
-        this.baseUrl = config.externalServices.vvnApiUrl || 'http://localhost:3001/api';
+        this.baseUrl = config.externalServices.vvnApiUrl || 'http://localhost:5005/api';
         this.logger = logger;
     }
 
@@ -50,8 +50,8 @@ export class VvnRestClient implements IVvnApiClient {
     async getVvnsByDate(date: Date, token?: string): Promise<VesselVisitNotification[]> {
         const dateString = this.formatDateForApi(date);
 
-        // Use configured URL or fallback to the known VS Gate URL
-        const baseUrl = config.externalServices.vvnApiUrl || 'https://vs-gate.dei.isep.ipp.pt:10926/api';
+        // Use configured URL or fallback to the known local C# backend (matching VesselInfoLookup)
+        const baseUrl = config.externalServices.vvnApiUrl || 'http://localhost:5005/api';
 
         this.logger.info('Fetching VVNs for date', { date: dateString, baseUrl });
 

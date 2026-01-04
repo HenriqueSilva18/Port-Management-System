@@ -28,4 +28,8 @@ export class StorageAreasService {
   updateStorageArea(params: { id: string; body: any }) {
     return this.http.put<any>(`${this.config.rootUrl}/api/StorageArea/${params.id}`, params.body);
   }
+
+  deleteStorageArea(id: string) {
+    return this.http.delete<void>(`${this.config.rootUrl}/api/StorageArea/${id}`);
+  }
 }

@@ -98,7 +98,9 @@ export class IncidentService {
       // Convert DTO filters to domain filters
       const domainFilters: DomainIncidentFilters = {
         vveId: filters.vveId,
+        vesselImo: filters.vesselImo,
         incidentTypeId: filters.incidentTypeId,
+        description: filters.description,
         severity: filters.severity as any,
         status: filters.status as any,
         isActive: filters.isActive,
@@ -162,12 +164,32 @@ export class IncidentService {
       }
 
       // Update fields if provided
+      if (dto.incidentTypeId) {
+        existingIncident.updateIncidentTypeId(dto.incidentTypeId);
+      }
+
+      if (dto.startTime) {
+        existingIncident.updateStartTime(new Date(dto.startTime));
+      }
+
       if (dto.severity) {
         existingIncident.updateSeverity(dto.severity as any);
       }
 
+      if (dto.description) {
+        existingIncident.updateDescription(dto.description);
+      }
+
       if (dto.status) {
         existingIncident.updateStatus(dto.status as any);
+      }
+
+      if (dto.vveAssociationType) {
+        existingIncident.updateVveAssociationType(dto.vveAssociationType as any);
+      }
+
+      if (dto.affectedVveIds !== undefined) {
+        existingIncident.updateAffectedVveIds(dto.affectedVveIds);
       }
 
       // Save updated incident
@@ -364,13 +386,55 @@ export class IncidentService {
   }
 
   /**
+   * Delete an incident
+   */
+  async deleteIncident(id: string): Promise<void> {
+    this.logger.info('Deleting incident', { id });
+
+    try {
+      const incidentId = new IncidentId(id);
+
+      // Verify incident exists
+      const incident = await this.incidentRepo.findById(incidentId);
+      if (!incident) {
+        throw new NotFoundError('Incident', id);
+      }
+
+      // Delete the incident
+      await this.incidentRepo.delete(incidentId);
+
+      this.logger.info('Incident deleted successfully', { id });
+    } catch (error) {
+      this.logger.error('Error deleting incident', error as Error, { id });
+      throw error;
+    }
+  }
+
+  /**
    * Generate a new incident ID
    * Format: INC0000001
+   * Uses findMaxId to ensure unique IDs even after deletions
    */
   private async generateIncidentId(): Promise<IncidentId> {
-    // Get the count of existing incidents to generate next ID
-    const count = await this.incidentRepo.count({});
-    const nextNumber = count + 1;
+    // Find the maximum existing ID number
+    const maxId = await this.incidentRepo.findMaxId();
+    
+    let nextNumber: number;
+    if (maxId) {
+      // Extract the number from the ID (e.g., "INC0000003" -> 3)
+      const match = maxId.match(/^INC(\d+)$/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      } else {
+        // Fallback to count + 1 if ID format is unexpected
+        const count = await this.incidentRepo.count({});
+        nextNumber = count + 1;
+      }
+    } else {
+      // No incidents exist, start from 1
+      nextNumber = 1;
+    }
+    
     const id = `INC${nextNumber.toString().padStart(7, '0')}`;
     return new IncidentId(id);
   }

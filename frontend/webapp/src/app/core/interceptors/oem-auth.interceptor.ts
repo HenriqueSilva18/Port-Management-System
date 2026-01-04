@@ -5,8 +5,8 @@ import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { environment } from '../../../environments/environment';
 
 /**
- * Custom HTTP Interceptor for OEM Backend
- * Ensures JWT token is sent with all requests to the OEM backend (different port)
+ * Custom HTTP Interceptor for OEM Backend and IARTI
+ * Ensures JWT token is sent with all requests to the OEM backend and IARTI
  */
 export const oemAuthInterceptor: HttpInterceptorFn = (
     req: HttpRequest<unknown>,
@@ -14,8 +14,12 @@ export const oemAuthInterceptor: HttpInterceptorFn = (
 ): Observable<HttpEvent<unknown>> => {
     const oidcService = inject(OidcSecurityService);
 
-    // Check if request is going to OEM backend
-    if (req.url.startsWith(environment.oemBackendUrl)) {
+    // Check if request is going to OEM backend or IARTI
+    const needsAuth = req.url.startsWith(environment.oemBackendUrl) ||
+                      req.url.includes('/api/iarti') ||
+                      req.url.includes('/api/oem');
+
+    if (needsAuth) {
         return oidcService.getAccessToken().pipe(
             take(1),
             switchMap(token => {

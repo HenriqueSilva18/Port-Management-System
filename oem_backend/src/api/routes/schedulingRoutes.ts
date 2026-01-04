@@ -13,6 +13,8 @@ import { SavePlanUseCase } from '../../application/services/scheduling/SavePlanU
 import { ListPlansUseCase } from '../../application/services/scheduling/ListPlansUseCase';
 import { SimpleSchedulingAlgorithm } from '../../infrastructure/scheduling/SimpleSchedulingAlgorithm';
 import { OptimalSchedulingAlgorithm } from '../../infrastructure/scheduling/OptimalSchedulingAlgorithm';
+import { HeuristicSchedulingAlgorithm } from '../../infrastructure/scheduling/HeuristicSchedulingAlgorithm';
+import { GeneticSchedulingAlgorithm } from '../../infrastructure/scheduling/GeneticSchedulingAlgorithm';
 import { VvnRestClient } from '../../infrastructure/http/VvnRestClient';
 import { OemRestClient } from '../../infrastructure/http/OemRestClient';
 import { OperationPlanRepository } from '../../infrastructure/persistence/mongoose/repositories/OperationPlanRepository';
@@ -33,10 +35,10 @@ const generatePlanSchema = Joi.object({
             'any.required': 'Target date is required'
         }),
     algorithmType: Joi.string()
-        .valid('simple', 'optimal')
+        .valid('simple', 'optimal', 'heuristic', 'genetic')
         .required()
         .messages({
-            'any.only': 'Algorithm type must be either "simple" or "optimal"',
+            'any.only': 'Algorithm type must be one of: "simple", "optimal", "heuristic", "genetic"',
             'any.required': 'Algorithm type is required'
         })
 });
@@ -74,7 +76,8 @@ const metadataSchema = Joi.object({
     creationDate: Joi.string().isoDate().required(),
     author: Joi.string().required(),
     authorId: Joi.string().required(),
-    algorithmUsed: Joi.string().valid('simple', 'optimal').required()
+    authorEmail: Joi.string().allow('', null).optional(),
+    algorithmUsed: Joi.string().valid('simple', 'optimal', 'heuristic', 'genetic').required()
 });
 
 const savePlanSchema = Joi.object({
@@ -107,6 +110,8 @@ export default (app: Router) => {
     const schedulingAlgorithms = new Map<AlgorithmType, ISchedulingAlgorithm>();
     schedulingAlgorithms.set('simple', new SimpleSchedulingAlgorithm());
     schedulingAlgorithms.set('optimal', new OptimalSchedulingAlgorithm());
+    schedulingAlgorithms.set('heuristic', new HeuristicSchedulingAlgorithm());
+    schedulingAlgorithms.set('genetic', new GeneticSchedulingAlgorithm());
 
     // Use Cases
     const generatePlanUseCase = new GeneratePlanUseCase(

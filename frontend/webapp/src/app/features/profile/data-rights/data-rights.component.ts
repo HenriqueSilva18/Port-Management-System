@@ -1,41 +1,35 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatSelectModule } from '@angular/material/select';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import { provideIcons } from '@ng-icons/core';
+import { lucideDownload, lucideSend, lucideHistory, lucideAlertCircle } from '@ng-icons/lucide';
+import { NgIconComponent } from '@ng-icons/core';
 
 @Component({
     selector: 'app-data-rights',
     standalone: true,
     imports: [
         CommonModule,
-        MatButtonModule,
-        MatCardModule,
-        MatSelectModule,
-        MatInputModule,
-        MatFormFieldModule,
-        MatProgressBarModule,
-        MatSnackBarModule,
-        FormsModule
+        FormsModule,
+        NgIconComponent
     ],
-    templateUrl: './data-rights.component.html',
-    styleUrls: ['./data-rights.component.scss']
+    providers: [
+        provideIcons({ lucideDownload, lucideSend, lucideHistory, lucideAlertCircle })
+    ],
+    templateUrl: './data-rights.component.html'
 })
 export class DataRightsComponent implements OnInit {
     private http = inject(HttpClient);
-    private snackBar = inject(MatSnackBar);
+    t = inject(TRANSLATION_SERVICE_TOKEN);
 
     loading = false;
     requestType = 'RECTIFICATION';
     requestData = '';
     requests: any[] = [];
+    message: { type: 'success' | 'error', text: string } | null = null;
 
     // Targeted at OEM backend (port 3000) where GDPR implementation resides
     private apiUrl = `${environment.oemBackendUrl}/api/gdpr`;
@@ -78,12 +72,12 @@ export class DataRightsComponent implements OnInit {
                 a.click();
                 window.URL.revokeObjectURL(url);
                 this.loading = false;
-                this.snackBar.open('Data exported successfully', 'Close', { duration: 3000 });
+                this.showMessage('success', this.t.translate('DATA_RIGHTS.SUCCESS_EXPORT'));
             },
             error: (err) => {
                 console.error(err);
                 this.loading = false;
-                this.snackBar.open('Failed to export data', 'Close', { duration: 3000 });
+                this.showMessage('error', this.t.translate('DATA_RIGHTS.ERROR_EXPORT'));
             }
         });
     }
@@ -101,14 +95,18 @@ export class DataRightsComponent implements OnInit {
             next: (res) => {
                 this.loading = false;
                 this.requestData = '';
-                this.snackBar.open('Request submitted successfully', 'Close', { duration: 3000 });
+                this.showMessage('success', this.t.translate('DATA_RIGHTS.SUCCESS_REQUEST'));
                 this.fetchRequests();
             },
             error: (err) => {
                 this.loading = false;
-                this.snackBar.open('Failed to submit request', 'Close', { duration: 3000 });
+                this.showMessage('error', this.t.translate('DATA_RIGHTS.ERROR_REQUEST'));
             }
         });
     }
-}
 
+    showMessage(type: 'success' | 'error', text: string) {
+        this.message = { type, text };
+        setTimeout(() => this.message = null, 5000);
+    }
+}

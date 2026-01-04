@@ -1,0 +1,28 @@
+@startuml US4.1.6-DOMAIN-EXCERPT
+hide methods
+left to right direction
+
+class OperationPlan {
+    id
+    notificationId
+    createdAt
+}
+
+class Operation {
+    type
+    containerIso
+    sequenceNumber
+    startTime
+    endTime
+    status
+}
+
+class OperationPlanMetadata {
+    author
+    algorithmUsed
+}
+
+OperationPlan "1" *-- "1..*" Operation : contains
+OperationPlan "1" *-- "1" OperationPlanMetadata : has
+
+@enduml

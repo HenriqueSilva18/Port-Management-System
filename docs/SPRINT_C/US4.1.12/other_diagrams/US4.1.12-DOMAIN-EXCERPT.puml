@@ -1,0 +1,67 @@
+@startuml domain-model-excerpt-us4112
+title US4.1.12 - Domain Model Excerpt - Incident Types & Incidents
+
+skinparam classAttributeIconSize 0
+
+class IncidentType <<Aggregate Root>> {
+  - code: IncidentTypeCode
+  - name: string
+  - description: string
+  - severity: IncidentTypeSeverity
+  - parentId: string | null
+  - createdAt: Date
+  --
+  + updateName(name): void
+  + updateDescription(description): void
+  + updateSeverity(severity): void
+  + updateParent(parentId): void
+  + isRoot(): boolean
+}
+
+class IncidentTypeCode <<Value Object>> {
+  - value: string
+  --
+  + getValue(): string
+  + {static} generate(number): IncidentTypeCode
+  + {static} isValid(code): boolean
+}
+
+enum IncidentTypeSeverity <<Value Object>> {
+  MINOR
+  MAJOR
+  CRITICAL
+}
+
+class Incident <<Aggregate Root>> {
+  - id: IncidentId
+  - incidentTypeId: string
+  - startTime: Date
+  - endTime: Date | null
+  - severity: Severity
+  - status: IncidentStatus
+  - affectedVveIds: string[]
+  --
+  + resolve(endTime): void
+  + updateStatus(status): void
+  + associateVve(vveId): void
+}
+
+class VesselVisitExecution <<Aggregate Root>> {
+  - vveId: string
+  ...
+}
+
+' Relationships
+IncidentType --> IncidentTypeCode : identified by
+IncidentType --> IncidentTypeSeverity : classified by
+IncidentType "0..1" <-- "*" IncidentType : parent/child
+
+Incident "*" --> "1" IncidentType : categorized by
+Incident "*" --> "*" VesselVisitExecution : affects
+
+note right of IncidentType::parentId
+  References another IncidentType
+  for hierarchical structure
+end note
+
+@enduml

@@ -1,0 +1,111 @@
+@startuml US4.1.13-SD-MANAGE-INCIDENTS
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.13 - Manage Incidents (Level 3 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+participant "<<component>>\nIncidentController" as Controller
+participant "<<component>>\nIncidentService" as Service
+participant "<<component>>\nIncident" as Incident
+participant "<<component>>\nIncidentRepository" as Repository
+participant "Database" as DB <<hidden>>
+
+' --- CREATE INCIDENT FLOW ---
+Operator o-> Controller : POST /api/incidents
+activate Controller #BBDEFB
+
+Controller -> Service : createIncident(dto)
+activate Service #BBDEFB
+
+Service -> Service : validateRequest(dto)
+
+Service -> Incident : create(...)
+activate Incident #BBDEFB
+Incident --> Service : incidentInstance
+deactivate Incident
+
+Service -> Repository : save(incidentInstance)
+activate Repository #BBDEFB
+Repository ->o DB : save
+Repository --> Service : savedIncident
+deactivate Repository
+
+Service --> Controller : incidentDTO
+deactivate Service
+
+Controller -->o Operator : 201 Created
+deactivate Controller
+
+' --- LIST INCIDENTS FLOW ---
+Operator o-> Controller : GET /api/incidents?params
+activate Controller #BBDEFB
+
+Controller -> Service : listIncidents(filters, pagination)
+activate Service #BBDEFB
+
+Service -> Repository : findAndCount(filters)
+activate Repository #BBDEFB
+Repository ->o DB : query
+Repository --> Service : incidents
+deactivate Repository
+
+Service --> Controller : incidentListDTO
+deactivate Service
+
+Controller -->o Operator : 200 OK
+deactivate Controller
+
+' --- RESOLVE INCIDENT FLOW ---
+Operator o-> Controller : POST /api/incidents/{id}/resolve
+activate Controller #BBDEFB
+
+Controller -> Service : resolveIncident(id, dto)
+activate Service #BBDEFB
+
+Service -> Repository : findById(id)
+activate Repository #BBDEFB
+Repository --> Service : incident
+deactivate Repository
+
+Service -> Incident : resolve(endTime)
+activate Incident #BBDEFB
+Incident -> Incident : calculateDuration()
+Incident --> Service : updatedIncident
+deactivate Incident
+
+Service -> Repository : save(updatedIncident)
+activate Repository #BBDEFB
+Repository --> Service : saved
+deactivate Repository
+
+Service --> Controller : incidentDTO
+deactivate Service
+
+Controller -->o Operator : 200 OK
+deactivate Controller
+
+@enduml

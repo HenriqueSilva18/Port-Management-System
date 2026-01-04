@@ -1,0 +1,62 @@
+@startuml US4.1.12-SD-LIST
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - List Incident Types (Level 3 - Backend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+participant "<<component>>\nIncidentTypeController" as Controller
+participant "<<component>>\nIncidentTypeService" as Service
+participant "<<component>>\nIncidentTypeMapper" as Mapper
+participant "<<component>>\nIncidentTypeRepository" as Repository
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+Officer o-> Controller : GET /api/incident-types
+activate Controller #BBDEFB
+
+Controller -> Service : listIncidentTypes(filters)
+activate Service #BBDEFB
+
+Service -> Repository : findAll(domainFilters)
+activate Repository #BBDEFB
+Repository ->o DB : query in DB
+Repository --> Service : incidentTypes[]
+deactivate Repository
+
+Service -> Mapper : toDTOArray(incidentTypes)
+activate Mapper #BBDEFB
+Mapper --> Service : incidentTypeDTOs[]
+deactivate Mapper
+
+Service --> Controller : incidentTypeDTOs[]
+deactivate Service
+
+Controller -->o Officer : 200 OK (list)
+deactivate Controller
+
+@enduml

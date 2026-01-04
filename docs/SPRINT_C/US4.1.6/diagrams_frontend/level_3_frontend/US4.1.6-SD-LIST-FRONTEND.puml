@@ -1,0 +1,23 @@
+@startuml US4.1.6-SD-LIST-FRONTEND-LEVEL3
+autonumber
+participant "View (HTML)" as VIEW
+participant "Component" as COMP
+participant "Service" as SVC
+participant "HttpClient" as HTTP
+
+activate VIEW
+VIEW -> COMP : ngOnInit() / loadPlans()
+activate COMP
+COMP -> SVC : searchPlans(params)
+activate SVC
+SVC -> HTTP : get(url, params)
+activate HTTP
+HTTP --> SVC : observable<Plans>
+deactivate HTTP
+SVC --> COMP : observable<Plans>
+deactivate SVC
+COMP -> COMP : applyLocalFilters()
+COMP --> VIEW : updateTable()
+deactivate COMP
+deactivate VIEW
+@enduml

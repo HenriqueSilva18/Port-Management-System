@@ -1,0 +1,19 @@
+@startuml US4.1.6-SD-LIST-BACKEND-LEVEL4
+autonumber
+participant "OperationPlanController" as CTRL
+participant "OperationPlanService" as SVC
+participant "OperationPlanRepository" as REPO
+
+activate CTRL
+CTRL -> SVC : searchOperationPlans(dto)
+activate SVC
+SVC -> REPO : search(query, page, limit)
+activate REPO
+REPO -> REPO : buildMongooseQuery(filters)
+REPO -> REPO : executeQuery()
+REPO --> SVC : { data, total }
+deactivate REPO
+SVC --> CTRL : { data, pagination }
+deactivate SVC
+deactivate CTRL
+@enduml

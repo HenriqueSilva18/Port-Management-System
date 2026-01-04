@@ -1,0 +1,14 @@
+@startuml
+title Use Case for US4.1.2
+
+left to right direction
+
+actor "Logistics Operator" as Operator
+
+rectangle "Port Management System (OEM)" {
+    usecase "Generate Operation Plan" as UC_Generate
+}
+
+Operator -- UC_Generate
+
+@enduml

@@ -1,0 +1,21 @@
+@startuml US4.1.6-SD-LIST-FRONTEND-LEVEL4
+autonumber
+participant "OperationPlansListComponent" as COMP
+participant "PlanningService" as SVC
+participant "HttpClient" as HTTP
+
+activate COMP
+COMP -> COMP : loadPlans()
+COMP -> SVC : searchPlans(params)
+activate SVC
+SVC -> HTTP : get('/api/operation-plans', { params })
+activate HTTP
+HTTP --> SVC : observable
+deactivate HTTP
+SVC --> COMP : observable
+deactivate SVC
+COMP -> COMP : this.rawPlans = response.data
+COMP -> COMP : applyLocalFilters()
+COMP -> COMP : this.plans.set(filtered)
+deactivate COMP
+@enduml

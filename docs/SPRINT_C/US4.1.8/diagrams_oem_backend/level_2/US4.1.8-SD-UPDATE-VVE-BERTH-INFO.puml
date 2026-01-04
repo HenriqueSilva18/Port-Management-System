@@ -1,0 +1,56 @@
+@startuml US4.1.8-SD-UPDATE-VVE-BERTH-INFO
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam actor {
+    BackgroundColor #BBDEFB
+}
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.8 - Update VVE with Actual Berth Time and Dock
+
+actor "Logistics Operator" as Operator
+participant "<<system (C4)>>\nVisualization (UI)" as UI
+participant "<<system (C4)>>\nOEM Backend" as Backend
+
+activate Operator #BBDEFB
+Operator -> UI : selects in-progress VVE to update berth info
+activate UI #BBDEFB
+UI -> Backend : GET /api/vessel-visit-executions/{id}
+activate Backend #BBDEFB
+Backend --> UI : VVE with current berth info and planned dock
+deactivate Backend
+UI --> Operator : displays current berth time and planned dock
+deactivate UI
+
+
+Operator -> UI : modifies actual berth time and/or dock used
+activate UI #BBDEFB
+UI --> Operator : validates input locally
+deactivate UI
+
+
+Operator -> UI : submits berth info updates
+activate UI #BBDEFB
+UI -> Backend : PATCH /api/vessel-visit-executions/{id}/berth-info
+activate Backend #BBDEFB
+Backend -> Backend : validates VVE is in progress
+Backend -> Backend : compares actual dock with planned dock
+alt actual dock differs from planned
+    Backend -> Backend : creates dock discrepancy note
+end
+Backend -> Backend : stores previous values for audit
+Backend -> Backend : creates audit log with timestamp and operator ID
+Backend --> UI : updated VVE with berth info and discrepancy notes
+deactivate Backend
+UI --> Operator : displays success and updated VVE
+deactivate UI
+
+@enduml

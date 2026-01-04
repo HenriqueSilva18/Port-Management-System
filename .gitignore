@@ -423,6 +423,7 @@ tools/local/
 
 # GitHub Actions workflow logs (optional)
 .github/workflows/*.log
+.github/workflows/*-local.yml
 
 # Dotnet user secrets (if using)
 **/secrets.json

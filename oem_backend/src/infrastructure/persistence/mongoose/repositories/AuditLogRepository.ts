@@ -54,6 +54,27 @@ export class AuditLogRepository {
   }
 
   /**
+   * Find all audit logs
+   * 
+   * @param limit - Maximum number of results
+   * @returns Array of audit logs
+   */
+  async findAll(limit: number = 100): Promise<AuditLog[]> {
+    try {
+      const logs = await AuditLogModel
+        .find({})
+        .sort({ timestamp: -1 })
+        .limit(limit)
+        .lean();
+
+      return logs.map(this.mapToEntity);
+    } catch (error) {
+      logger.error('Failed to find all audit logs', error as Error);
+      return [];
+    }
+  }
+
+  /**
    * Find audit logs by user ID
    * 
    * @param userId - User ID
@@ -169,22 +190,22 @@ export class AuditLogRepository {
       const [total, successful, failed, users, reasons] = await Promise.all([
         // Total attempts
         AuditLogModel.countDocuments({ timestamp: { $gte: since } }),
-        
+
         // Successful attempts
         AuditLogModel.countDocuments({
           timestamp: { $gte: since },
           result: 'success',
         }),
-        
+
         // Failed attempts
         AuditLogModel.countDocuments({
           timestamp: { $gte: since },
           result: 'failure',
         }),
-        
+
         // Unique users
         AuditLogModel.distinct('userId', { timestamp: { $gte: since } }),
-        
+
         // Top failure reasons
         AuditLogModel.aggregate([
           {

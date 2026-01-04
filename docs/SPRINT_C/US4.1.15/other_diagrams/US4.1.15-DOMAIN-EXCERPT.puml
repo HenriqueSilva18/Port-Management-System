@@ -1,0 +1,19 @@
+@startuml US4.1.15-DOMAIN-EXCERPT
+hide methods
+left to right direction
+
+class ComplementaryTask {
+    id
+    type
+    description
+    duration
+    scheduledTime
+}
+
+class Resource {
+    id
+}
+
+ComplementaryTask "1" --> "0..*" Resource : uses
+
+@enduml

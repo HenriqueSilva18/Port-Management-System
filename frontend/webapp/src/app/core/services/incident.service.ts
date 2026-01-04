@@ -35,7 +35,9 @@ export class IncidentService {
 
         if (filters) {
             if (filters.vveId) params = params.set('vveId', filters.vveId);
+            if (filters.vesselImo) params = params.set('vesselImo', filters.vesselImo);
             if (filters.incidentTypeId) params = params.set('incidentTypeId', filters.incidentTypeId);
+            if (filters.description) params = params.set('description', filters.description);
             if (filters.severity) params = params.set('severity', filters.severity);
             if (filters.status) params = params.set('status', filters.status);
             if (filters.isActive !== undefined) params = params.set('isActive', filters.isActive.toString());
@@ -100,5 +102,12 @@ export class IncidentService {
      */
     addNote(incidentId: string, text: string, addedBy: string): Observable<Incident> {
         return this.http.post<Incident>(`${this.baseUrl}/${incidentId}/notes`, { text, addedBy });
+    }
+
+    /**
+     * Delete an incident
+     */
+    delete(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.baseUrl}/${id}`);
     }
 }

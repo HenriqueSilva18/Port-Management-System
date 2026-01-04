@@ -1,0 +1,201 @@
+@startuml US4.1.3-SD-SEARCH-OPERATION-PLANS
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.3 - Search Operation Plans (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "OperationPlanRoutes\n(/api/routes)" as Route
+participant "OperationPlanController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "OperationPlanService\n(/application/services)" as Service
+participant "OperationPlanMapper\n(/application/mappers)" as Mapper
+
+' --- DOMAIN LAYER ---
+participant "OperationPlan\n(/domain/entities)" as Entity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "OperationPlanRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "OperationPlanModel\n(Mongoose)" as Model
+
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' 1. SEARCH OPERATION PLANS FLOW
+' =================================================================================================
+
+Operator o-> Route : GET /api/operation-plans\n(query params)
+activate Route #BBDEFB
+
+' Middleware calls
+Route -> Route : jwtMiddleware()
+Route -> Route : validateQuery(listQuerySchema)
+
+Route -> Controller : list(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Controller : Extract searchDto from req.query
+note right
+  {
+    date?: "DD-MM-YYYY",
+    startDate?: "DD-MM-YYYY",
+    endDate?: "DD-MM-YYYY",
+    vesselIMO?: string,
+    vesselName?: string,
+    statuses?: "STATUS1,STATUS2",
+    sortBy?: "createdAt" | "startTime",
+    sortOrder?: "asc" | "desc",
+    page?: number,
+    limit?: number
+  }
+end note
+
+Controller -> Service : searchOperationPlans(searchDto)
+activate Service #BBDEFB
+
+Service -> Service : logger.info('Searching operation plans')
+
+' --- Parse and Validate Dates ---
+Service -> Service : parseDate(date)\n→ targetDateStart/End
+
+alt date provided (single day)
+    Service -> Service : Set targetDateStart = 00:00:00
+    Service -> Service : Set targetDateEnd = 23:59:59.999
+end
+
+alt startDate & endDate provided
+    Service -> Service : Parse both dates
+    
+    alt startDate > endDate
+        Service --> Controller : throw ValidationError\n('dateRange', 'Start date must be <= end date')
+    end
+end
+
+' --- Build Filters ---
+Service -> Service : Build EnhancedPlanFilters
+note right
+  {
+    targetDateStart?: Date,
+    targetDateEnd?: Date,
+    vesselIMO?: string,
+    vesselName?: string,
+    statuses?: PlanStatus[]
+  }
+end note
+
+' --- Parse Statuses ---
+alt statuses provided
+    Service -> Service : Split by comma, uppercase
+    
+    loop for each status
+        alt invalid status
+            Service --> Controller : throw ValidationError\n('statuses', 'Invalid status values')
+        end
+    end
+end
+
+' --- Build Pagination ---
+Service -> Service : Build EnhancedPagination
+note right
+  {
+    page: number (default 1),
+    limit: number (default 20, max 100),
+    sortBy?: { field, order }
+  }
+end note
+
+' --- Query Repository ---
+Service -> Repo : findAll(filters, pagination)
+activate Repo #BBDEFB
+
+Repo -> Model : find({ ...mongoQuery })\n.sort(sortOptions)\n.skip(offset)\n.limit(limit)
+activate Model #BBDEFB
+
+Model ->o DB : query
+Model --> Repo : Mongoose Documents[]
+deactivate Model
+
+Repo -> Repo : Map documents to Entities
+
+loop for each document
+    Repo -> Entity : new OperationPlan(props)
+    activate Entity #BBDEFB
+    Entity --> Repo : OperationPlan
+    deactivate Entity
+end
+
+Repo --> Service : OperationPlan[]
+deactivate Repo
+
+' --- Count Total ---
+Service -> Repo : count(filters)
+activate Repo #BBDEFB
+
+Repo -> Model : countDocuments({ ...mongoQuery })
+activate Model #BBDEFB
+Model ->o DB : count query
+Model --> Repo : number
+deactivate Model
+
+Repo --> Service : totalCount
+deactivate Repo
+
+' --- Map to DTOs ---
+loop for each plan in results
+    Service -> Mapper : toDTO(plan)
+    activate Mapper #BBDEFB
+    Mapper --> Service : OperationPlanDTO
+    deactivate Mapper
+end
+
+' --- Build Response ---
+Service -> Service : Calculate totalPages\n= ceil(total / limit)
+
+Service --> Controller : PaginatedOperationPlansDTO
+note right
+  {
+    data: OperationPlanDTO[],
+    pagination: {
+      page: number,
+      limit: number,
+      total: number,
+      totalPages: number
+    }
+  }
+end note
+deactivate Service
+
+Controller -> Controller : res.status(200).json(result)
+
+Controller --> Route : 200 OK
+deactivate Controller
+
+Route -->o Operator : { data, pagination }
+deactivate Route
+
+@enduml

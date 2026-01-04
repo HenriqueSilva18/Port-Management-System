@@ -30,6 +30,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
   // Signals for reactive state management
   private _isAuthenticated = signal(false);
   private _userName = signal<string | null>(null);
+  private _userEmail = signal<string | null>(null);
   private _userId = signal<string | null>(null);
   private _keycloakRoles = signal<string[]>([]);
   private _internalRole = signal<string | null>(null);
@@ -38,6 +39,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
   // Public readonly signals
   readonly isAuthenticated: Signal<boolean> = this._isAuthenticated.asReadonly();
   readonly userName: Signal<string | null> = this._userName.asReadonly();
+  readonly userEmail: Signal<string | null> = this._userEmail.asReadonly();
   readonly userId: Signal<string | null> = this._userId.asReadonly();
   readonly keycloakRoles: Signal<string[]> = this._keycloakRoles.asReadonly();
   readonly internalRole: Signal<string | null> = this._internalRole.asReadonly();
@@ -89,6 +91,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
 
         this._internalRole.set(user.role);
         this._userName.set(user.name);
+        this._userEmail.set(user.email);
         this._userId.set(user.id);
       }),
       catchError(error => {
@@ -183,6 +186,7 @@ export class AuthenticationServiceAdapter implements IAuthenticationService {
   private clearLocalState(): void {
     this._isAuthenticated.set(false);
     this._userName.set(null);
+    this._userEmail.set(null);
     this._userId.set(null);
     this._keycloakRoles.set([]);
     this._internalRole.set(null);

@@ -19,6 +19,10 @@ export class AuthService {
     return this.authService.userName();
   }
 
+  userEmail() {
+    return this.authService.userEmail();
+  }
+
   userId() {
     return this.authService.userId();
   }

@@ -1,0 +1,18 @@
+@startuml US4.1.10-SD-SEARCH-FRONTEND
+autonumber
+participant "VveSearchComponent" as CMP
+participant "VveService" as SVC
+participant "HttpClient" as HTTP
+
+activate CMP
+CMP -> SVC : search(filters)
+activate SVC
+SVC -> HTTP : get('/api/vessel-visit-executions', { params: filters })
+activate HTTP
+HTTP --> SVC : Observable<PaginatedResult>
+deactivate HTTP
+SVC --> CMP : Observable<PaginatedResult>
+deactivate SVC
+CMP -> CMP : this.dataSource.data = result.data
+deactivate CMP
+@enduml

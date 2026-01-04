@@ -114,7 +114,9 @@ export interface AssociateVveRequest {
  */
 export interface IncidentFilters {
     vveId?: string;
+    vesselImo?: string;
     incidentTypeId?: string;
+    description?: string;
     severity?: IncidentSeverity;
     status?: IncidentStatus;
     isActive?: boolean;

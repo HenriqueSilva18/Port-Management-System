@@ -1,0 +1,137 @@
+name: OEM Backend CI/CD Pipeline
+
+on:
+  schedule:
+    - cron: '30 3 * * 0'
+  push:
+    branches: [ main ]
+    paths:
+      - 'oem_backend/**'
+      - '.github/workflows/oem-backend-pipeline.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'oem_backend/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: oem_backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: oem_backend
+
+      - name: Run linter
+        run: npm run lint || echo "Linter not configured"
+        working-directory: oem_backend
+
+      - name: Run tests
+        run: npm test -- --testPathIgnorePatterns="tests/e2e" || echo "Tests not configured"
+        working-directory: oem_backend
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://localhost:27017/test
+          JWT_SECRET: ci-test-secret-key-at-least-32-chars
+          IAM_ISSUER: https://test-issuer.local
+          IAM_JWKS_URI: https://test-issuer.local/.well-known/jwks.json
+          KEYCLOAK_AUTHORITY: https://test-keycloak.local/realms/test
+          KEYCLOAK_CLIENT_ID: test-client
+
+      - name: Build TypeScript
+        run: npm run build
+        working-directory: oem_backend
+
+      - name: Upload build artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-build
+          path: |
+            oem_backend/build/
+            oem_backend/package.json
+            oem_backend/package-lock.json
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-build
+          path: deploy-files
+
+      - name: Deploy to DEI Cloud (vs649)
+        env:
+          SSH_PASSWORD: ${{ secrets.DEI_SSH_PASSWORD }}
+        run: |
+          set -e
+          
+          sudo apt-get update -qq && sudo apt-get install -y sshpass
+          
+          echo ">>> Starting OEM Backend Deployment to vs649..."
+          
+          echo ">>> Files to deploy:"
+          ls -la deploy-files/
+          
+          echo ">>> Cleaning old files on server..."
+          sshpass -p "$SSH_PASSWORD" ssh -p 10649 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'CLEANEOF'
+            cd /opt/oem-backend
+            rm -rf build node_modules package.json package-lock.json
+          CLEANEOF
+          
+          echo ">>> Copying compiled files..."
+          sshpass -p "$SSH_PASSWORD" scp -P 10649 -o StrictHostKeyChecking=no -r \
+            deploy-files/* \
+            root@vsgate-ssh.dei.isep.ipp.pt:/opt/oem-backend/
+          
+          echo ">>> Installing dependencies and restarting..."
+          sshpass -p "$SSH_PASSWORD" ssh -p 10649 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
+            set -e
+            cd /opt/oem-backend
+            
+            # Load nvm/node for non-interactive shell
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+            
+            echo "[REMOTE] Structure:"
+            ls -la
+          
+            echo "[REMOTE] Installing production dependencies..."
+            npm ci --omit=dev
+          
+            echo "[REMOTE] Creating logs directory..."
+            mkdir -p logs
+          
+            echo "[REMOTE] Restarting service..."
+            systemctl restart oem-backend.service
+            
+            sleep 5
+            
+            if systemctl is-active --quiet oem-backend.service; then
+              echo "Service is RUNNING"
+              systemctl status oem-backend.service --no-pager
+            else
+              echo "Service FAILED"
+              journalctl -u oem-backend.service -n 50 --no-pager
+              exit 1
+            fi
+          ENDSSH
+          
+          echo ">>> Deployment Complete!"

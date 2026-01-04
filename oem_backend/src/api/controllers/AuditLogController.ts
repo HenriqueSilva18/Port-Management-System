@@ -1,7 +1,7 @@
 import { Response } from 'express';
-import { injectable, inject } from 'inversify';
 import { AuthenticatedRequest } from '../../infrastructure/auth/JwtMiddleware';
 import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
+import { VveUpdateLogRepository } from '../../infrastructure/persistence/mongoose/repositories/VveUpdateLogRepository';
 import { AuditEventType } from '../../domain/entities/AuditLog';
 import logger from '../../shared/logger/logger';
 
@@ -11,11 +11,11 @@ import logger from '../../shared/logger/logger';
  * Provides endpoints for querying audit logs.
  * Access restricted to ADMIN and AUDITOR roles.
  */
-@injectable()
 export class AuditLogController {
   constructor(
-    @inject('AuditLogRepository') private auditLogRepo: AuditLogRepository
-  ) {}
+    private auditLogRepo: AuditLogRepository,
+    private vveUpdateLogRepo: VveUpdateLogRepository
+  ) { }
 
   /**
    * Get own audit logs
@@ -72,9 +72,7 @@ export class AuditLogController {
       if (eventType) {
         logs = await this.auditLogRepo.findByEventType(eventType, limit);
       } else {
-        // Get recent logs (last 24 hours by default)
-        const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        logs = await this.auditLogRepo.findFailedAttempts(since, limit);
+        logs = await this.auditLogRepo.findAll(limit);
       }
 
       res.status(200).json({
@@ -210,6 +208,34 @@ export class AuditLogController {
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to retrieve audit logs',
+      });
+    }
+  }
+
+  /**
+   * Get VVE update logs
+   * 
+   * GET /api/audit-logs/vve-updates
+   * 
+   * Returns all VVE update logs.
+   * Restricted to ADMIN and AUDITOR roles.
+   */
+  async getVveUpdateLogs(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const limit = parseInt(req.query.limit as string) || 100;
+
+      const logs = await this.vveUpdateLogRepo.findAll(limit);
+
+      res.status(200).json({
+        success: true,
+        data: logs,
+        count: logs.length,
+      });
+    } catch (error) {
+      logger.error('Failed to get VVE update logs', error as Error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve VVE update logs',
       });
     }
   }

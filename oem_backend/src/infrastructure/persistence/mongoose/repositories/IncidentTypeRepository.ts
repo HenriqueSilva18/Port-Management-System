@@ -274,6 +274,28 @@ export class IncidentTypeRepository implements IIncidentTypeRepository {
   }
 
   /**
+   * Find the maximum incident type code in the database
+   * Used for generating new unique codes
+   */
+  async findMaxCode(): Promise<string | null> {
+    try {
+      const result = await IncidentTypeModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max incident type code', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
    * Build MongoDB query from filters
    */
   private buildQuery(filters?: IncidentTypeFilters): any {

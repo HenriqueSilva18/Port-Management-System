@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 // Load environment variables from .env file
 const envFound = dotenv.config();
 
-if (envFound.error) {
+// Only throw if .env is missing AND we're not in a CI/test environment with pre-set variables
+if (envFound.error && !process.env.MONGODB_URI) {
   throw new Error("⚠️  Couldn't find .env file  ⚠️");
 }
 
@@ -35,6 +36,7 @@ class EnvironmentConfig {
 
   // Optional External Services
   public readonly MASTER_DATA_API_URL?: string;
+  public readonly MASTER_DATA_API_URL_PROD?: string;
   public readonly VVN_API_URL?: string;
   public readonly OEM_API_URL?: string;
 
@@ -59,6 +61,7 @@ class EnvironmentConfig {
 
     // Optional
     this.MASTER_DATA_API_URL = process.env.MASTER_DATA_API_URL;
+    this.MASTER_DATA_API_URL_PROD = process.env.MASTER_DATA_API_URL_PROD;
     this.VVN_API_URL = process.env.VVN_API_URL;
     this.OEM_API_URL = process.env.OEM_API_URL;
 

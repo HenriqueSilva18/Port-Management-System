@@ -161,6 +161,67 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
   }
 
   /**
+   * Find the maximum VVE ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await VesselVisitExecutionModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max VVE ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete a vessel visit execution by ID
+   */
+  async delete(id: VesselVisitExecutionId): Promise<void> {
+    try {
+      const result = await VesselVisitExecutionModel.findByIdAndDelete(id.getValue()).exec();
+
+      if (!result) {
+        throw new NotFoundError('VesselVisitExecution', id.getValue());
+      }
+
+      logger.info('Vessel visit execution deleted', { id: id.getValue() });
+    } catch (error) {
+      logger.error('Error deleting vessel visit execution', error instanceof Error ? error : undefined, {
+        id: id.getValue(),
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Find vessel visit execution by notification ID
+   */
+  async findByNotificationId(notificationId: string): Promise<VesselVisitExecution | null> {
+    try {
+      const document = await VesselVisitExecutionModel.findOne({ notificationId }).exec();
+
+      if (!document) {
+        return null;
+      }
+
+      return this.toDomain(document);
+    } catch (error) {
+      logger.error('Error finding VVE by notification ID', error instanceof Error ? error : undefined, {
+        notificationId,
+      });
+      throw error;
+    }
+  }
+
+  /**
    * Verify that an operation plan exists (referential integrity)
    */
   private async verifyOperationPlanExists(operationPlanId: OperationPlanId): Promise<void> {
@@ -180,8 +241,11 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
     const query: any = {};
 
     if (!filters) {
+      logger.debug('No filters provided, returning empty query');
       return query;
     }
+
+    logger.debug('Building query with filters', { filters });
 
     if (filters.vesselId) {
       query.vesselId = filters.vesselId;
@@ -193,6 +257,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
 
     if (filters.status) {
       query.status = filters.status;
+      logger.debug('Status filter applied', { status: filters.status });
     }
 
     if (filters.arrivalAfter || filters.arrivalBefore) {
@@ -215,6 +280,8 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       }
     }
 
+    logger.debug('Final MongoDB query', { query });
+
     return query;
   }
 
@@ -230,7 +297,9 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       notificationId: execution.getNotificationId(),
       operationPlanId: execution.getOperationPlanId()?.getValue(),
       actualArrival: execution.getActualArrival(),
+      actualUnberth: execution.getActualUnberth() || undefined,
       actualDeparture: execution.getActualDeparture() || undefined,
+      actualDockId: execution.getActualDockId() || undefined,
       executedOperations: execution.getExecutedOperations().map((op) => ({
         operationId: op.operationId,
         cargoType: op.cargoType,
@@ -239,11 +308,20 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         resourcesUsed: op.resourcesUsed,
         actualStart: op.actualStart,
         actualEnd: op.actualEnd,
+        status: op.status,
+        plannedOperationSequence: op.plannedOperationSequence,
+        operationType: op.operationType,
       })),
       status: execution.getStatus(),
       author: execution.getAuthor(),
       createdAt: execution.getCreatedAt(),
       updatedAt: execution.getUpdatedAt(),
+      // Delay fields
+      arrivalDelay: execution.getArrivalDelay(),
+      departureDelay: execution.getDepartureDelay(),
+      totalDelay: execution.getTotalDelay(),
+      expectedArrival: execution.getExpectedArrival(),
+      expectedDeparture: execution.getExpectedDeparture()
     };
   }
 
@@ -259,6 +337,9 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       resourcesUsed: op.resourcesUsed,
       actualStart: new Date(op.actualStart),
       actualEnd: new Date(op.actualEnd),
+      status: op.status as any,
+      plannedOperationSequence: op.plannedOperationSequence,
+      operationType: op.operationType
     }));
 
     return new VesselVisitExecution({
@@ -269,14 +350,22 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         ? new OperationPlanId(document.operationPlanId)
         : null,
       actualArrival: new Date(document.actualArrival),
+      actualUnberth: document.actualUnberth ? new Date(document.actualUnberth) : null,
       actualDeparture: document.actualDeparture
         ? new Date(document.actualDeparture)
         : null,
+      actualDockId: document.actualDockId || null,
       executedOperations,
       status: document.status as ExecutionStatus,
       author: document.author || 'Unknown', // Fallback for existing records (though migration is better)
       createdAt: new Date(document.createdAt),
       updatedAt: new Date(document.updatedAt),
+      // Delay fields
+      arrivalDelay: document.arrivalDelay,
+      departureDelay: document.departureDelay,
+      totalDelay: document.totalDelay,
+      expectedArrival: document.expectedArrival ? new Date(document.expectedArrival) : null,
+      expectedDeparture: document.expectedDeparture ? new Date(document.expectedDeparture) : null
     });
   }
 }

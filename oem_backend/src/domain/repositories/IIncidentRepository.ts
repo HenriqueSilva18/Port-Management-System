@@ -8,7 +8,9 @@ import { DateTimeRange } from '../value-objects/DateTimeRange';
  */
 export interface IncidentFilters {
   vveId?: string; // Filter by specific VVE ID
+  vesselImo?: string; // Filter by vessel IMO (via VVE vesselId)
   incidentTypeId?: string;
+  description?: string; // Filter by description (partial match)
   severity?: Severity;
   status?: IncidentStatus;
   isActive?: boolean;
@@ -71,7 +73,18 @@ export interface IIncidentRepository {
   count(filters?: IncidentFilters): Promise<number>;
 
   /**
+   * Delete an incident by ID
+   */
+  delete(id: IncidentId): Promise<void>;
+
+  /**
    * Get statistics about frequent incidents within a time range
    */
   findFrequentIncidents(timeRange: DateTimeRange): Promise<IncidentStatistics[]>;
+
+  /**
+   * Find the maximum incident ID in the database
+   * Used for generating new unique IDs
+   */
+  findMaxId(): Promise<string | null>;
 }

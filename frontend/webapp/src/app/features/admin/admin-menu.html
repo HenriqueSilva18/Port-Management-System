@@ -1,80 +1,161 @@
 @if (isRootRoute()) {
-  <div class="card-menu-grid">
-    <mat-card class="menu-card">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>search</mat-icon>
-        <mat-card-title>{{ t.t('search_users') }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>{{ t.t('users_search_desc') }}</p>
-      </mat-card-content>
-      <mat-card-actions>
-        <a mat-stroked-button color="primary" [routerLink]="['./search-users']">
-          {{ t.t('select_option') }}
-        </a>
-      </mat-card-actions>
-    </mat-card>
+<div class="admin-container p-6 max-w-7xl mx-auto bg-white">
+  <!-- Header -->
+  <div class="flex justify-between items-start mb-6 flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold mb-2" style="color: #123332;">{{ t.t('administration') }}</h1>
+      <p class="text-muted-foreground text-sm">{{ t.t('administration_description') }}</p>
+    </div>
 
-    <mat-card class="menu-card">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>person_add</mat-icon>
-        <mat-card-title>{{ t.t('create_user') }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>{{ t.t('create_user_desc') }}</p>
-      </mat-card-content>
-      <mat-card-actions>
-        <a mat-stroked-button color="primary" [routerLink]="['./create-user']">
-          {{ t.t('select_option') }}
-        </a>
-      </mat-card-actions>
-    </mat-card>
-
-    <mat-card class="menu-card">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>people</mat-icon>
-        <mat-card-title>{{ t.t('list_users') }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>{{ t.t('users_list_desc') }}</p>
-      </mat-card-content>
-      <mat-card-actions>
-        <a mat-stroked-button color="primary" [routerLink]="['./list-users']">
-          {{ t.t('select_option') }}
-        </a>
-      </mat-card-actions>
-    </mat-card>
-
-    <mat-card class="menu-card">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>admin_panel_settings</mat-icon>
-        <mat-card-title>{{ t.t('change_user_role') }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>{{ t.t('change_user_role_desc') }}</p>
-      </mat-card-content>
-      <mat-card-actions>
-        <a mat-stroked-button color="primary" [routerLink]="['./change-role']">
-          {{ t.t('select_option') }}
-        </a>
-      </mat-card-actions>
-    </mat-card>
-
-    <mat-card class="menu-card">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>email</mat-icon>
-        <mat-card-title>{{ t.t('resend_activation') }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>{{ t.t('resend_activation_desc') }}</p>
-      </mat-card-content>
-      <mat-card-actions>
-        <a mat-stroked-button color="primary" [routerLink]="['./resend-activation']">
-          {{ t.t('select_option') }}
-        </a>
-      </mat-card-actions>
-    </mat-card>
+    <div class="flex gap-2">
+      <button hlmBtn variant="outline" (click)="onBack()">
+        <ng-icon hlm name="lucideArrowLeft" class="mr-2 h-4 w-4" />
+        {{ t.t('back') }}
+      </button>
+    </div>
   </div>
+
+  <!-- Menu Cards Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    <!-- Search Users Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./search-users']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideSearch" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('search_users') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('users_search_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Create User Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./create-user']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideUserPlus" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('create_user') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('create_user_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- List Users Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./list-users']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideUsers" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('list_users') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('users_list_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Change Role Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./change-role']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideShield" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('change_user_role') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('change_user_role_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Resend Activation Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./resend-activation']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideMail" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('resend_activation') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('resend_activation_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Privacy Policy Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./privacy-policy']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideFileText" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('privacy_policy_manage') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('privacy_policy_manage_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Audit Logs Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./audit-logs']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideClipboardList" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('audit_logs') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('audit_logs_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- GDPR Requests Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./gdpr-requests']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideShield" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('data_rights_requests') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('data_rights_requests_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+  </div>
+</div>
 }
 
 <router-outlet></router-outlet>

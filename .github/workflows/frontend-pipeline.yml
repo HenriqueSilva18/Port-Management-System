@@ -3,7 +3,16 @@
 on:
   schedule:
     - cron: '30 2 * * 0' # Corre aos domingos às 02:30 AM
-      
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-pipeline.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-pipeline.yml'
 
 jobs:
   build-and-deploy:

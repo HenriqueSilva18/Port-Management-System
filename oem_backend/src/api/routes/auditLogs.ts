@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { Container } from 'inversify';
 import { AuditLogController } from '../controllers/AuditLogController';
+import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
+import { VveUpdateLogRepository } from '../../infrastructure/persistence/mongoose/repositories/VveUpdateLogRepository';
 import { jwtAuthMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
 
@@ -17,9 +18,13 @@ import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
  * - GET /api/audit-logs/statistics - Get statistics (ADMIN, AUDITOR)
  * - GET /api/audit-logs/resource/:resourceType/:resourceId - Get logs by resource (ADMIN, AUDITOR)
  */
-export default (container: Container): Router => {
-  const router = Router();
-  const controller = container.get<AuditLogController>(AuditLogController);
+export default (app: Router) => {
+  const route = Router();
+
+  // Initialize dependencies (same pattern as other routes)
+  const auditLogRepo = new AuditLogRepository();
+  const vveUpdateLogRepo = new VveUpdateLogRepository();
+  const controller = new AuditLogController(auditLogRepo, vveUpdateLogRepo);
 
   /**
    * @swagger
@@ -43,7 +48,7 @@ export default (container: Container): Router => {
    *       401:
    *         description: Unauthorized
    */
-  router.get(
+  route.get(
     '/me',
     jwtAuthMiddleware,
     (req, res) => controller.getOwnLogs(req, res)
@@ -75,7 +80,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden - Insufficient permissions
    */
-  router.get(
+  route.get(
     '/',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -108,7 +113,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/user/:userId',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -141,7 +146,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/failed',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -169,7 +174,7 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/statistics',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
@@ -207,12 +212,40 @@ export default (container: Container): Router => {
    *       403:
    *         description: Forbidden
    */
-  router.get(
+  route.get(
     '/resource/:resourceType/:resourceId',
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
     (req, res) => controller.getLogsByResource(req, res)
   );
 
-  return router;
+  /**
+   * @swagger
+   * /api/audit-logs/vve-updates:
+   *   get:
+   *     summary: Get VVE update logs
+   *     description: Returns all VVE update logs (restricted to ADMIN and AUDITOR)
+   *     tags: [Audit Logs]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           default: 100
+   *     responses:
+   *       200:
+   *         description: VVE update logs retrieved successfully
+   *       403:
+   *         description: Forbidden
+   */
+  route.get(
+    '/vve-updates',
+    jwtAuthMiddleware,
+    requireRole('ADMIN', 'AUDITOR'),
+    (req, res) => controller.getVveUpdateLogs(req, res)
+  );
+
+  app.use('/audit-logs', route);
 };

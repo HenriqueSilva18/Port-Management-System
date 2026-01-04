@@ -1,0 +1,109 @@
+@startuml US4.1.4-SD-UPDATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.4 - Update Operation Plan (Level 3 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+participant "<<component>>\nOperationPlanController" as Controller
+participant "<<component>>\nOperationPlanService" as Service
+participant "<<component>>\nOperationPlanValidationService" as ValidationService
+participant "<<component>>\nResourceAvailabilityClient" as ResourceClient
+participant "<<component>>\nOperationPlanMapper" as Mapper
+participant "<<component>>\nOperationPlan" as DomainModel
+participant "<<component>>\nIOperationPlanRepository" as Repository
+participant "<<component>>\nAuditLogRepository" as AuditRepo
+participant "<<system (C4)>>\nMaster Data Backend" as MasterData
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' UPDATE PLAN FLOW
+Operator o-> Controller : PUT /api/operation-plans/:id
+activate Controller #BBDEFB
+
+Controller -> Service : updateOperationPlanWithValidation(id, dto, token)
+activate Service #BBDEFB
+
+Service -> Repository : findById(id)
+activate Repository #BBDEFB
+Repository --> Service : existingPlan
+deactivate Repository
+
+Service -> ValidationService : validateOperations(operations, token)
+activate ValidationService #BBDEFB
+
+ValidationService -> ResourceClient : getPhysicalResources(token)
+activate ResourceClient #BBDEFB
+ResourceClient -> MasterData : GET /api/PhysicalResource
+activate MasterData #BBDEFB
+MasterData --> ResourceClient : cranes data
+deactivate MasterData
+ResourceClient --> ValidationService : cranes
+deactivate ResourceClient
+
+ValidationService -> ResourceClient : getStaffMembers(token)
+activate ResourceClient #BBDEFB
+ResourceClient -> MasterData : GET /api/StaffMember
+activate MasterData #BBDEFB
+MasterData --> ResourceClient : staff data
+deactivate MasterData
+ResourceClient --> ValidationService : staff
+deactivate ResourceClient
+
+ValidationService -> ValidationService : detectConflicts(operations, cranes, staff)
+ValidationService --> Service : warnings
+deactivate ValidationService
+
+Service -> Mapper : mapOperations(dto.operations)
+activate Mapper #BBDEFB
+Mapper --> Service : operationsDomain
+deactivate Mapper
+
+Service -> DomainModel : update(operations)
+activate DomainModel #BBDEFB
+DomainModel --> Service : updatedPlan
+deactivate DomainModel
+
+Service -> Repository : update(updatedPlan)
+activate Repository #BBDEFB
+' DOT KEPT: Interaction with DB
+Repository ->o DB : persist changes to DB
+Repository --> Service : savedPlan
+deactivate Repository
+
+Service -> AuditRepo : create(auditLogEntry)
+activate AuditRepo #BBDEFB
+AuditRepo ->o DB : save audit log to DB
+deactivate AuditRepo
+
+Service --> Controller : UpdateResponseDTO (plan + warnings)
+deactivate Service
+
+Controller -->o Operator : 200 OK (success + warnings)
+deactivate Controller
+
+@enduml

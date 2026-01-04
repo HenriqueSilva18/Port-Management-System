@@ -53,4 +53,21 @@ export interface IVesselVisitExecutionRepository {
    * Count total vessel visit executions matching filters
    */
   count(filters?: ExecutionFilters): Promise<number>;
+
+  /**
+   * Find the maximum VVE ID in the database
+   * Used for generating new unique IDs
+   */
+  findMaxId(): Promise<string | null>;
+
+  /**
+   * Delete a vessel visit execution by ID
+   */
+  delete(id: VesselVisitExecutionId): Promise<void>;
+
+  /**
+   * Find vessel visit execution by notification ID
+   * Used to check if a VVE already exists for a notification
+   */
+  findByNotificationId(notificationId: string): Promise<VesselVisitExecution | null>;
 }

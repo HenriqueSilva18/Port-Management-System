@@ -1,0 +1,23 @@
+@startuml US4.1.10-SD-SEARCH-FRONTEND
+autonumber
+actor "User" as USR
+participant "View" as VIEW
+participant "VveSearchComponent" as CMP
+participant "VveService" as SVC
+
+activate USR
+USR -> VIEW : change filters
+activate VIEW
+VIEW -> CMP : onFilterChange()
+activate CMP
+CMP -> SVC : search(filters)
+activate SVC
+SVC ->] : GET /api/vessel-visit-executions
+SVC <--] : 200 OK (results)
+SVC --> CMP : Observable<PaginatedResult>
+deactivate SVC
+CMP -> VIEW : updateTable(results)
+deactivate CMP
+deactivate VIEW
+deactivate USR
+@enduml

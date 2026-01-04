@@ -11,17 +11,21 @@ export class GDPRController {
      */
     exportData = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
-            const userId = (req as any).user?.sub || (req as any).user?.id; // Adjust based on JWT
+            const userId = (req as any).user?.sub || (req as any).user?.id;
             if (!userId) {
                 res.status(401).json({ error: 'Unauthorized' });
                 return;
             }
 
-            const data = await this.gdprService.exportUserData(userId);
+            // Extract the JWT token from the Authorization header to forward to the C# backend
+            const authHeader = req.headers.authorization;
+            const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
+
+            const data = await this.gdprService.exportUserData(userId, token);
 
             // Return as downloadable JSON
             res.setHeader('Content-Type', 'application/json');
-            res.setHeader('Content-Disposition', `attachment; filename=user-data-${userId}.json`);
+            res.setHeader('Content-Disposition', `attachment; filename=personal-data.json`);
             res.status(200).send(JSON.stringify(data, null, 2));
         } catch (error) {
             next(error);
@@ -69,5 +73,45 @@ export class GDPRController {
             next(error);
         }
     };
-}
 
+    /**
+     * Get all requests (Admin)
+     * GET /api/gdpr/admin/requests
+     */
+    getAllRequests = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            // In a real app, verify Admin role here
+            const requests = await this.gdprService.getAllRequests();
+            res.status(200).json(requests);
+        } catch (error) {
+            next(error);
+        }
+    };
+
+    /**
+     * Update request status (Admin)
+     * PUT /api/gdpr/admin/request/:id
+     */
+    updateRequestStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            // In a real app, verify Admin role here
+            const { id } = req.params;
+            const { status } = req.body;
+
+            if (!status) {
+                res.status(400).json({ error: 'Status is required' });
+                return;
+            }
+
+            const request = await this.gdprService.updateRequestStatus(id, status);
+            if (!request) {
+                res.status(404).json({ error: 'Request not found' });
+                return;
+            }
+
+            res.status(200).json(request);
+        } catch (error) {
+            next(error);
+        }
+    };
+}

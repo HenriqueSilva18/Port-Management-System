@@ -1,0 +1,163 @@
+@startuml US4.1.13-SD-MANAGE-INCIDENTS
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.13 - Manage Incidents (Level 4 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "IncidentRoutes\n(/api/routes)" as Route
+participant "IncidentController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "IncidentService\n(/application/services)" as Service
+
+' --- DOMAIN LAYER ---
+participant "Incident\n(/domain/entities)" as IncidentEntity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "IncidentRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "IncidentModel\n(Mongoose)" as DBModel
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' CREATE INCIDENT FLOW
+' =================================================================================================
+
+Operator o-> Route : POST /api/incidents\n(dto)
+activate Route #BBDEFB
+
+Route -> Route : jwtMiddleware()
+Route -> Route : validateBody(schema)
+Route -> Controller : create(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : createIncident(dto)
+activate Service #BBDEFB
+
+Service -> Service : validateRequest(dto)
+Service -> IncidentEntity : create(...)
+activate IncidentEntity #BBDEFB
+IncidentEntity --> Service : incidentInstance
+deactivate IncidentEntity
+
+Service -> Repo : save(incidentInstance)
+activate Repo #BBDEFB
+Repo -> DBModel : create(persistenceModel)
+activate DBModel #BBDEFB
+DBModel ->o DB : insert
+DBModel --> Repo : savedDoc
+deactivate DBModel
+Repo --> Service : savedIncident
+deactivate Repo
+
+Service --> Controller : incidentDTO
+deactivate Service
+
+Controller --> Route : 201 Created
+deactivate Controller
+Route -->o Operator : response
+deactivate Route
+
+' =================================================================================================
+' LIST INCIDENTS FLOW
+' =================================================================================================
+
+Operator o-> Route : GET /api/incidents\n(query params)
+activate Route #BBDEFB
+
+Route -> Controller : list(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : listIncidents(filters, pagination)
+activate Service #BBDEFB
+
+Service -> Repo : findAndCount(filters)
+activate Repo #BBDEFB
+Repo -> DBModel : find(query)
+activate DBModel #BBDEFB
+DBModel ->o DB : find
+DBModel --> Repo : docs
+deactivate DBModel
+Repo --> Service : incidents
+deactivate Repo
+
+Service --> Controller : incidentListDTO
+deactivate Service
+
+Controller --> Route : 200 OK
+deactivate Controller
+Route -->o Operator : response
+deactivate Route
+
+' =================================================================================================
+' RESOLVE INCIDENT FLOW
+' =================================================================================================
+
+Operator o-> Route : POST /api/incidents/:id/resolve\n(dto)
+activate Route #BBDEFB
+
+Route -> Controller : resolve(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : resolveIncident(id, dto)
+activate Service #BBDEFB
+
+Service -> Repo : findById(id)
+activate Repo #BBDEFB
+Repo -> DBModel : findById(id)
+activate DBModel #BBDEFB
+DBModel ->o DB : query
+DBModel --> Repo : doc
+deactivate DBModel
+Repo --> Service : incident
+deactivate Repo
+
+Service -> IncidentEntity : resolve(endTime)
+activate IncidentEntity #BBDEFB
+IncidentEntity -> IncidentEntity : calculateDuration()
+IncidentEntity --> Service : updatedIncident
+deactivate IncidentEntity
+
+Service -> Repo : save(updatedIncident)
+activate Repo #BBDEFB
+Repo -> DBModel : save()
+activate DBModel #BBDEFB
+DBModel ->o DB : update
+DBModel --> Repo : saved
+deactivate DBModel
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : incidentDTO
+deactivate Service
+
+Controller --> Route : 200 OK
+deactivate Controller
+Route -->o Operator : response
+deactivate Route
+
+@enduml

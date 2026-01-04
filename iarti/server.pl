@@ -22,7 +22,14 @@
 :- use_module('lapr5/multi_crane_lapr').
 :- use_module('lapr5/heuristic_dspt_lapr').
 :- use_module('lapr5/brute_force_lapr').
+:- use_module('lapr5/rc_dspt_lapr').
+:- use_module('lapr5/rc_genetic_lapr').
+:- use_module('lapr5/rc_optimal_lapr').
 :- use_module('lapr5/data/planning_data').
+:- use_module('scheduling/operation_plan_generator').
+:- use_module('scheduling/optimal_plan_generator').
+:- use_module('scheduling/dspt_plan_generator').
+:- use_module('scheduling/genetic_plan_generator').
 
 :- dynamic vessel/6.
 
@@ -39,11 +46,14 @@ backend_api_base('https://vs-gate.dei.isep.ipp.pt:10926/api').
 % HTTP Handlers
 % ============================================
 
-:- http_handler('/api/iarti/schedule-optimal', handle_daily_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-optimal', handle_rc_optimal_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-multi-crane', handle_multi_crane_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-heuristic-dspt', handle_heuristic_dspt_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule-automatic', handle_automatic_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-rc-dspt', handle_rc_dspt_schedule, [methods([post, options])]).
+:- http_handler('/api/iarti/schedule-rc-genetic', handle_rc_genetic_schedule, [methods([post, options])]).
 :- http_handler('/api/iarti/schedule', handle_schedule, []).
+:- http_handler('/api/iarti/generate-operation-plans', handle_generate_operation_plans, [methods([post, options])]).
 :- http_handler('/api/iarti/health', handle_health, []).
 :- http_handler('/swagger', http_redirect(see_other, '/swagger/'), []).
 :- http_handler('/swagger/', serve_swagger_ui, [prefix]).
@@ -227,6 +237,210 @@ handle_automatic_schedule(Request) :-
     ).
 
 % ============================================
+% RC-DSPT Schedule Endpoint (Resource-Constrained DSPT)
+% ============================================
+
+handle_rc_dspt_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_rc_dspt_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            solve_rc_dspt(Date, Schedule, TotalDelay, ComputationTime),
+            
+            reply_json_dict(_{
+                status: "ok", 
+                algorithm: "rc-dspt",
+                schedule: Schedule, 
+                totalDelay: TotalDelay, 
+                computationTime: ComputationTime
+            })
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% RC-Genetic Schedule Endpoint (Resource-Constrained Genetic)
+% ============================================
+
+handle_rc_genetic_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_rc_genetic_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            solve_rc_genetic(Date, Schedule, TotalDelay, ComputationTime),
+            
+            reply_json_dict(_{
+                status: "ok", 
+                algorithm: "rc-genetic",
+                schedule: Schedule, 
+                totalDelay: TotalDelay, 
+                computationTime: ComputationTime
+            })
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% RC-Optimal Schedule Endpoint (Resource-Constrained Optimal/Brute Force)
+% ============================================
+
+handle_rc_optimal_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_rc_optimal_schedule(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            % Get Authorization header
+            (   member(authorization(Token), Request)
+            ->  true
+            ;   Token = ''
+            ),
+
+            solve_rc_optimal(Date, Token, Schedule, TotalDelay, ComputationTime),
+            
+            reply_json_dict(_{
+                status: "ok", 
+                algorithm: "rc-optimal",
+                schedule: Schedule, 
+                totalDelay: TotalDelay, 
+                computationTime: ComputationTime
+            })
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
+% Generate Operation Plans Endpoint
+% ============================================
+
+handle_generate_operation_plans(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    member(method(options), Request), !,
+    format('~n').
+
+handle_generate_operation_plans(Request) :-
+    cors_enable(Request, [methods([post,options])]),
+    catch(
+        (
+            http_read_json_dict(Request, Input),
+            (   get_dict(date, Input, Date), Date \= ''
+            ;   throw(error(missing_parameter(date), 'Input JSON must include "date"'))
+            ),
+
+            % Get Authorization header (try multiple formats)
+            (   memberchk(authorization(AuthValue), Request)
+            ->  (   atom_concat('Bearer ', Token, AuthValue)
+                ->  true
+                ;   Token = AuthValue  % Already without Bearer prefix
+                )
+            ;   Token = ''
+            ),
+            format(user_error, '[IARTI] Token extracted: ~w~n', [Token]),
+
+            % Get author (name) and authorEmail from input (sent by frontend)
+            format(user_error, '[IARTI] Input received: ~w~n', [Input]),
+            
+            (   get_dict(author, Input, AuthorRaw), AuthorRaw \= null, AuthorRaw \= '', AuthorRaw \= ""
+            ->  Author = AuthorRaw
+            ;   Author = "IARTI System"
+            ),
+            
+            (   get_dict(authorId, Input, AuthorIdRaw), AuthorIdRaw \= null, AuthorIdRaw \= '', AuthorIdRaw \= ""
+            ->  AuthorId = AuthorIdRaw
+            ;   AuthorId = "iarti-scheduler"
+            ),
+            
+            (   get_dict(authorEmail, Input, AuthorEmailRaw), AuthorEmailRaw \= null, AuthorEmailRaw \= '', AuthorEmailRaw \= ""
+            ->  AuthorEmail = AuthorEmailRaw
+            ;   AuthorEmail = "iarti@system"
+            ),
+            
+            % Get algorithm from input (new parameter)
+            (   get_dict(algorithm, Input, AlgorithmRaw), AlgorithmRaw \= null, AlgorithmRaw \= '', AlgorithmRaw \= ""
+            ->  Algorithm = AlgorithmRaw
+            ;   Algorithm = "operation-plan-generator-v2"
+            ),
+            
+            format(user_error, '[IARTI] Author: ~w, AuthorId: ~w, AuthorEmail: ~w, Algorithm: ~w~n', [Author, AuthorId, AuthorEmail, Algorithm]),
+
+            % Route to appropriate algorithm based on selection
+            (   Algorithm = "optimal"
+            ->  generate_optimal_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "heuristic-dspt"
+            ->  generate_dspt_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "genetic"
+            ->  generate_genetic_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   Algorithm = "automatic"
+            ->  % Automatic: use DSPT as default smart choice
+                generate_dspt_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ;   % Default: operation-plan-generator-v2
+                generate_operation_plans(Date, Token, Author, AuthorId, AuthorEmail, Algorithm, Result)
+            ),
+            
+            reply_json_dict(Result)
+        ),
+        Error,
+        (
+            format(user_error, '~N[IARTI] ERROR: ~w~n', [Error]),
+            (   Error = error(missing_parameter(Param), Msg),
+                reply_json_dict(_{status:"error", message:Msg, parameter:Param}, [status(400)])
+            ;   message_to_string(Error, Msg),
+                reply_json_dict(_{status:"error", message:Msg}, [status(500)])
+            )
+        )
+    ).
+
+% ============================================
 % Legacy & Other Endpoints
 % ============================================
 
@@ -377,6 +591,88 @@ serve_openapi_spec(_Request) :-
                                                 }
                                             },
                                             schedule: _{type: "array"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/schedule-rc-dspt': _{
+                post: _{
+                    summary: "Generate Resource-Constrained DSPT Schedule",
+                    description: "Computes a schedule using the Resource-Constrained Dynamic SPT heuristic. This algorithm considers crane and staff availability windows when scheduling vessel operations.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2024-12-01", description: "Target date (YYYY-MM-DD)"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Schedule computed successfully",
+                            content: _{
+                                'application/json': _{
+                                    schema: _{
+                                        type: "object",
+                                        properties: _{
+                                            status: _{type: "string", example: "ok"},
+                                            algorithm: _{type: "string", example: "rc-dspt"},
+                                            schedule: _{type: "array", description: "List of scheduled operations with assigned resources"},
+                                            totalDelay: _{type: "number", description: "Total delay in minutes"},
+                                            computationTime: _{type: "number", description: "Computation time in seconds"}
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        '400': _{ description: "Bad Request (e.g., missing date)" },
+                        '500': _{ description: "Internal server error" }
+                    }
+                }
+            },
+            '/api/iarti/schedule-rc-genetic': _{
+                post: _{
+                    summary: "Generate Resource-Constrained Genetic Schedule",
+                    description: "Computes a schedule using the Resource-Constrained Genetic algorithm. This metaheuristic considers crane and staff availability windows in its fitness function to optimize vessel scheduling.",
+                    requestBody: _{
+                        required: true,
+                        content: _{
+                            'application/json': _{
+                                schema: _{
+                                    type: "object",
+                                    properties: _{
+                                        date: _{type: "string", example: "2024-12-01", description: "Target date (YYYY-MM-DD)"}
+                                    },
+                                    required: [date]
+                                }
+                            }
+                        }
+                    },
+                    responses: _{
+                        '200': _{
+                            description: "Schedule computed successfully",
+                            content: _{
+                                'application/json': _{
+                                    schema: _{
+                                        type: "object",
+                                        properties: _{
+                                            status: _{type: "string", example: "ok"},
+                                            algorithm: _{type: "string", example: "rc-genetic"},
+                                            schedule: _{type: "array", description: "List of scheduled operations with assigned resources"},
+                                            totalDelay: _{type: "number", description: "Total delay in minutes"},
+                                            computationTime: _{type: "number", description: "Computation time in seconds"}
                                         }
                                     }
                                 }

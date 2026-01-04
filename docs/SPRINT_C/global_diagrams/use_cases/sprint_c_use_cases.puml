@@ -1,0 +1,90 @@
+@startuml
+' Título do Diagrama
+title Use Cases for Sprint C
+
+' Definir direção do layout
+left to right direction
+
+' Definir Atores
+actor "Port Authority Officer" as PAO
+actor "Shipping Agent Representative" as SAR
+actor "Logistics Operator" as LO
+actor "Port Operations Supervisor" as POS
+
+' Definir o limite do sistema
+rectangle "Port Management System" {
+    
+    ' === Use Cases do Port Authority Officer ===
+    usecase UC1 as "Manage Vessel Types"
+    usecase UC2 as "Manage Vessel Records"
+    usecase UC3 as "Manage Docks"
+    usecase UC4 as "Manage Storage Areas"
+    usecase UC5 as "Register Shipping Agent Organizations"
+    usecase UC6 as "Manage Shipping Agent Representatives"
+    usecase UC7 as "Review Vessel Visit Notifications"
+    usecase UC12_PAO as "Manage Incident Types"
+
+    ' === Use Cases do Shipping Agent Representative ===
+    usecase UC8 as "Submit Vessel Visit Notification"
+    usecase UC9 as "Update Vessel Visit Notification"
+    usecase UC10 as "View Vessel Visit Notification Status"
+    
+    ' === Use Cases do Logistics Operator ===
+    usecase UC11 as "Manage Staff Members"
+    usecase UC12 as "Manage Physical Resources"
+    usecase UC13 as "Manage Qualifications"
+    usecase UC4_1_2 as "Generate Operation Plans\nfor VVNs"
+    usecase UC4_1_3 as "Search and List\nOperation Plans"
+    usecase UC4_1_4 as "Update Operation Plan"
+    usecase UC4_1_5 as "Identify VVNs without\nOperation Plan"
+    usecase UC4_1_6 as "Query Resource\nAllocation Time"
+    usecase UC4_1_7 as "Create Vessel Visit\nExecution (VVE)"
+    usecase UC4_1_8 as "Update VVE with\nBerth Time and Dock"
+    usecase UC4_1_9 as "Update VVE with\nExecuted Operations"
+    usecase UC4_1_10 as "Search and List VVEs"
+    usecase UC4_1_11 as "Mark VVE as Completed"
+    usecase UC4_1_13 as "Record and Manage\nIncidents"
+    usecase UC4_1_15 as "Record and Manage\nComplementary Tasks"
+
+    ' === Use Cases do Port Operations Supervisor ===
+    usecase UC4_1_14 as "Manage Complementary\nTask Categories"
+}
+
+' --- Associações ---
+
+' Associações do Port Authority Officer
+PAO -- UC1
+PAO -- UC2
+PAO -- UC3
+PAO -- UC4
+PAO -- UC5
+PAO -- UC6
+PAO -- UC7
+PAO -- UC12_PAO
+
+' Associações do Shipping Agent Representative
+SAR -- UC8
+SAR -- UC9
+SAR -- UC10
+
+' Associações do Logistics Operator
+LO -- UC11
+LO -- UC12
+LO -- UC13
+LO -- UC4_1_2
+LO -- UC4_1_3
+LO -- UC4_1_4
+LO -- UC4_1_5
+LO -- UC4_1_6
+LO -- UC4_1_7
+LO -- UC4_1_8
+LO -- UC4_1_9
+LO -- UC4_1_10
+LO -- UC4_1_11
+LO -- UC4_1_13
+LO -- UC4_1_15
+
+' Associações do Port Operations Supervisor
+POS -- UC4_1_14
+
+@enduml

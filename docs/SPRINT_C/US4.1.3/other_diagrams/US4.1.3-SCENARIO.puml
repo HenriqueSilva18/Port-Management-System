@@ -1,0 +1,23 @@
+@startuml US4.1.3-SCENARIO
+left to right direction
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+
+actor "Logistics Operator" as LogisticsOperator
+
+rectangle "Port Management System" {
+    usecase "Search and List Operation Plans" as UC1
+    usecase "Filter by Date Range" as UC2
+    usecase "Filter by Vessel" as UC3
+    usecase "Sort Results" as UC4
+    usecase "View Plan Details" as UC5
+    
+    UC1 ..> UC2 : <<include>>
+    UC1 ..> UC3 : <<include>>
+    UC1 ..> UC4 : <<include>>
+    UC1 ..> UC5 : <<extend>>
+}
+
+LogisticsOperator --> UC1
+
+@enduml

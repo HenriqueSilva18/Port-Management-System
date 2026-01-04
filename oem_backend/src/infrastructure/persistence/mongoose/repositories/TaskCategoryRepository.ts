@@ -9,7 +9,7 @@ export interface TaskCategory {
   id: string;
   name: string;
   description?: string;
-  type: 'INSPECTION' | 'MAINTENANCE' | 'CLEANING' | 'SECURITY' | 'OTHER';
+  defaultDurationMinutes?: number;
   createdAt: Date;
 }
 
@@ -17,7 +17,6 @@ export interface TaskCategory {
  * Filters for querying task categories
  */
 export interface TaskCategoryFilters {
-  type?: string;
   name?: string;
 }
 
@@ -34,7 +33,7 @@ export class TaskCategoryRepository {
         _id: category.id,
         name: category.name,
         description: category.description,
-        type: category.type,
+        defaultDurationMinutes: category.defaultDurationMinutes,
         createdAt: category.createdAt,
       };
 
@@ -43,7 +42,6 @@ export class TaskCategoryRepository {
       logger.info('Task category saved', {
         id: savedDoc._id,
         name: savedDoc.name,
-        type: savedDoc.type,
       });
 
       return this.toDomain(savedDoc);
@@ -99,15 +97,24 @@ export class TaskCategoryRepository {
    */
   async update(category: TaskCategory): Promise<TaskCategory> {
     try {
-      const document = {
-        name: category.name,
-        description: category.description,
-        type: category.type,
+      // Build update document - use $unset for undefined fields
+      const updateDoc: any = {
+        $set: {
+          name: category.name,
+          description: category.description,
+        }
       };
+
+      // Handle defaultDurationMinutes: if undefined, unset it; otherwise set it
+      if (category.defaultDurationMinutes === undefined) {
+        updateDoc.$unset = { defaultDurationMinutes: 1 };
+      } else {
+        updateDoc.$set.defaultDurationMinutes = category.defaultDurationMinutes;
+      }
 
       const updatedDoc = await TaskCategoryModel.findByIdAndUpdate(
         category.id,
-        document,
+        updateDoc,
         { new: true, runValidators: true }
       ).exec();
 
@@ -167,6 +174,28 @@ export class TaskCategoryRepository {
   }
 
   /**
+   * Find the maximum task category ID in the database
+   * Used for generating new unique IDs
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await TaskCategoryModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max task category ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
    * Build MongoDB query from filters
    */
   private buildQuery(filters?: TaskCategoryFilters): any {
@@ -174,10 +203,6 @@ export class TaskCategoryRepository {
 
     if (!filters) {
       return query;
-    }
-
-    if (filters.type) {
-      query.type = filters.type;
     }
 
     if (filters.name) {
@@ -195,7 +220,7 @@ export class TaskCategoryRepository {
       id: document._id.toString(),
       name: document.name,
       description: document.description,
-      type: document.type,
+      defaultDurationMinutes: document.defaultDurationMinutes,
       createdAt: new Date(document.createdAt),
     };
   }

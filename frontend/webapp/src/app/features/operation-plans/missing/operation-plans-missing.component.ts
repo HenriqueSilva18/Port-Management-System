@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
@@ -6,6 +6,7 @@ import { finalize } from 'rxjs/operators';
 // Spartan UI Imports
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { HlmDatePickerImports } from '@spartan-ng/helm/date-picker';
 import { provideIcons } from '@ng-icons/core';
 import { lucideArrowLeft, lucideSearch, lucideRefreshCw, lucideAlertTriangle } from '@ng-icons/lucide';
 
@@ -20,7 +21,8 @@ import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.se
         CommonModule,
         FormsModule,
         ...HlmButtonImports,
-        ...HlmIconImports
+        ...HlmIconImports,
+        ...HlmDatePickerImports
     ],
     providers: [
         provideIcons({ lucideArrowLeft, lucideSearch, lucideRefreshCw, lucideAlertTriangle })
@@ -28,13 +30,14 @@ import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.se
     templateUrl: './operation-plans-missing.component.html',
     styleUrls: ['./operation-plans-missing.component.scss']
 })
-export class OperationPlansMissingComponent {
+export class OperationPlansMissingComponent implements OnInit {
     private planningService = inject(PlanningService);
     private location = inject(Location);
     t = inject(TRANSLATION_SERVICE_TOKEN);
 
     // State
     selectedDate = signal<string>(new Date().toISOString().split('T')[0]);
+    selectedDateObj = signal<Date | undefined>(undefined);
     missingVvns = signal<VvnDto[]>([]);
     loading = signal(false);
     regenerating = signal(false);
@@ -44,6 +47,17 @@ export class OperationPlansMissingComponent {
     // Regeneration options
     selectedAlgorithm = signal<AlgorithmType>('automatic');
     showRegenerateConfirm = signal(false);
+
+    ngOnInit(): void {
+        const today = new Date();
+        this.selectedDateObj.set(today);
+        this.selectedDate.set(today.toISOString().split('T')[0]);
+    }
+
+    onDateChange(date: Date): void {
+        this.selectedDateObj.set(date);
+        this.selectedDate.set(date.toISOString().split('T')[0]);
+    }
 
     /**
      * Navigate back

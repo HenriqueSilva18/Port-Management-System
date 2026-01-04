@@ -1,0 +1,130 @@
+@startuml US4.1.12-SD-UPDATE-FRONTEND
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Update Incident Type (Level 4 - Frontend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+' --- PRESENTATION LAYER ---
+participant "ManageIncidentTypesComponent\n(Angular Component)" as Component
+
+' --- SERVICE LAYER ---
+participant "IncidentTypeService\n(Angular Service)" as Service
+participant "HttpClient\n(Angular)" as Http
+
+' --- BACKEND SYSTEMS ---
+participant "OEM Backend\n(Master Data)" as OEM
+
+' =================================================================================================
+' UPDATE INCIDENT TYPE FLOW
+' =================================================================================================
+
+Officer o-> Component : clicks edit button on type row
+activate Component #BBDEFB
+
+Component -> Component : openEditDialog(type)
+Component -> Component : resetForm()
+Component -> Component : selectedType.set(type)
+Component -> Component : formName.set(type.name)
+Component -> Component : formDescription.set(type.description)
+Component -> Component : formSeverity.set(type.severity)
+Component -> Component : formParentId.set(type.parentId)
+
+Component -> Component : availableParents computed
+note right
+    Filters out:
+    - Current type
+    - Descendants of current type
+    (prevents circular references)
+end note
+
+Component -->o Officer : displays edit dialog with current values
+deactivate Component
+
+Officer o-> Component : modifies form and clicks save
+activate Component #BBDEFB
+
+Component -> Component : onUpdate(ctx)
+Component -> Component : formSubmitted.set(true)
+Component -> Component : validates form
+
+alt validation passes
+    Component -> Component : formSubmitting.set(true)
+    
+    Component -> Component : builds UpdateIncidentTypeRequest
+    note right
+        {
+          name: formName(),
+          description: formDescription(),
+          severity: formSeverity(),
+          parentId: formParentId()
+        }
+    end note
+    
+    Component -> Service : updateIncidentType(code, request)
+    activate Service #BBDEFB
+    
+    Service -> Http : put(baseUrl + '/' + code, request)
+    activate Http #BBDEFB
+    
+    Http -> OEM : PUT /api/oem/incident-types/{code}
+    activate OEM #BBDEFB
+    OEM --> Http : 200 OK (IncidentType)
+    deactivate OEM
+    
+    Http --> Service : Observable<IncidentType>
+    deactivate Http
+    
+    Service --> Component : Observable<IncidentType>
+    deactivate Service
+    
+    Component -> Component : successMessage.set("updated successfully")
+    Component -> Component : ctx.close()
+    Component -> Component : loadIncidentTypes()
+    
+    Component -> Service : getIncidentTypesWithParentNames()
+    activate Service #BBDEFB
+    Service -> Http : get(baseUrl)
+    activate Http #BBDEFB
+    Http -> OEM : GET /api/oem/incident-types
+    activate OEM #BBDEFB
+    OEM --> Http : 200 OK (IncidentType[])
+    deactivate OEM
+    Http --> Service : Observable<IncidentType[]>
+    deactivate Http
+    Service --> Component : Observable<IncidentType[]>
+    deactivate Service
+    
+    Component -> Component : incidentTypes.set(types)
+    
+    Component -->o Officer : displays updated list with success message
+else validation fails
+    Component -->o Officer : displays validation errors
+end
+
+deactivate Component
+
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+title Use Case for US4.1.9
+
+left to right direction
+
+actor "Logistics Operator" as Operator
+
+rectangle "Port Management System (OEM)" {
+    usecase " Update an VVE with executed Operations" as UC_Update
+}
+
+Operator -- UC_Update
+
+@enduml

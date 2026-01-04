@@ -1,0 +1,92 @@
+@startuml US4.1.12-SD-CREATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.12 - Create Incident Type (Level 3 - Backend)
+
+actor "Port Authority Officer" as Officer <<hidden>>
+
+participant "<<component>>\nIncidentTypeController" as Controller
+participant "<<component>>\nIncidentTypeService" as Service
+participant "<<component>>\nIncidentTypeMapper" as Mapper
+participant "<<component>>\nIncidentType" as Entity
+participant "<<component>>\nIncidentTypeRepository" as Repository
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+Officer o-> Controller : POST /api/incident-types
+activate Controller #BBDEFB
+
+Controller -> Service : createIncidentType(dto)
+activate Service #BBDEFB
+
+Service -> Service : validates name uniqueness
+Service -> Repository : existsByName(name)
+activate Repository #BBDEFB
+Repository --> Service : boolean
+deactivate Repository
+
+opt parentId provided
+    Service -> Repository : existsByCode(parentId)
+    activate Repository #BBDEFB
+    Repository --> Service : boolean
+    deactivate Repository
+end
+
+Service -> Service : generateIncidentTypeCode()
+Service -> Repository : findMaxCode()
+activate Repository #BBDEFB
+Repository --> Service : maxCode
+deactivate Repository
+
+Service -> Mapper : toDomain(dto, code)
+activate Mapper #BBDEFB
+Mapper -> Entity : create(props)
+activate Entity #BBDEFB
+Entity -> Entity : validate()
+Entity --> Mapper : incidentType
+deactivate Entity
+Mapper --> Service : incidentType
+deactivate Mapper
+
+Service -> Repository : save(incidentType)
+activate Repository #BBDEFB
+Repository ->o DB : insert to DB
+Repository --> Service : savedIncidentType
+deactivate Repository
+
+Service -> Mapper : toDTO(savedIncidentType)
+activate Mapper #BBDEFB
+Mapper --> Service : incidentTypeDTO
+deactivate Mapper
+
+Service --> Controller : incidentTypeDTO
+deactivate Service
+
+Controller -->o Officer : 201 Created
+deactivate Controller
+
+@enduml

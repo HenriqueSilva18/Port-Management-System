@@ -189,6 +189,83 @@ export class Incident {
     this.updatedAt = new Date();
   }
 
+  /**
+   * Update incident type ID
+   */
+  updateIncidentTypeId(newIncidentTypeId: string): void {
+    if (!newIncidentTypeId || newIncidentTypeId.trim().length === 0) {
+      throw new ValidationError('incidentTypeId', 'Incident type ID is required');
+    }
+
+    this.incidentTypeId = newIncidentTypeId;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Update start time
+   */
+  updateStartTime(newStartTime: Date): void {
+    if (!newStartTime || !(newStartTime instanceof Date)) {
+      throw new ValidationError('startTime', 'Start time must be a valid date');
+    }
+
+    if (this.endTime && newStartTime > this.endTime) {
+      throw new ValidationError('startTime', 'Start time must be before end time');
+    }
+
+    this.startTime = newStartTime;
+
+    // Recalculate duration if end time is set
+    if (this.endTime) {
+      this.durationMinutes = Math.round((this.endTime.getTime() - this.startTime.getTime()) / (1000 * 60));
+    }
+
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Update description
+   */
+  updateDescription(newDescription: string): void {
+    if (!newDescription || newDescription.trim().length === 0) {
+      throw new ValidationError('description', 'Description is required');
+    }
+
+    if (newDescription.length > 1000) {
+      throw new ValidationError('description', 'Description cannot exceed 1000 characters');
+    }
+
+    this.description = newDescription;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Update VVE association type
+   */
+  updateVveAssociationType(newType: VveAssociationType): void {
+    if (!Object.values(VveAssociationType).includes(newType)) {
+      throw new ValidationError('vveAssociationType', `VVE association type must be one of: ${Object.values(VveAssociationType).join(', ')}`);
+    }
+
+    this.vveAssociationType = newType;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Update affected VVE IDs
+   */
+  updateAffectedVveIds(newVveIds: string[]): void {
+    // Validate VVE IDs format
+    for (const vveId of newVveIds) {
+      if (!/^VVE\d{7}$/.test(vveId)) {
+        throw new ValidationError('affectedVveIds', `Invalid VVE ID format: ${vveId}. Expected format: VVE0000001`);
+      }
+    }
+
+    this.affectedVveIds = [...newVveIds];
+    this.updatedAt = new Date();
+  }
+
   // Getters
   getId(): IncidentId {
     return this.id;

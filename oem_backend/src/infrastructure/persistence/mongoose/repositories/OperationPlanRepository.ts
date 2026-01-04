@@ -2,19 +2,22 @@ import {
   IOperationPlanRepository,
   PlanFilters,
   Pagination,
+  EnhancedPlanFilters,
+  EnhancedPagination,
 } from '../../../../domain/repositories/IOperationPlanRepository';
-import { OperationPlan, PlannedOperation } from '../../../../domain/entities/OperationPlan';
+import { OperationPlan, Operation, OperationType, OperationStatus, VesselInfo } from '../../../../domain/entities/OperationPlan';
 import { OperationPlanId } from '../../../../domain/value-objects/OperationPlanId';
 import {
   OperationPlanModel,
   IOperationPlanDocument,
+  IOperationDocument,
+  IVesselInfoDocument,
 } from '../schemas/OperationPlanSchema';
 import logger from '../../../../shared/logger/logger';
 import { NotFoundError } from '../../../../shared/errors';
 
 /**
  * MongoDB implementation of Operation Plan Repository
- * Converts between domain entities and Mongoose documents
  */
 export class OperationPlanRepository implements IOperationPlanRepository {
   /**
@@ -27,7 +30,7 @@ export class OperationPlanRepository implements IOperationPlanRepository {
 
       logger.info('Operation plan saved', {
         id: savedDoc._id,
-        vesselVisitId: savedDoc.vesselVisitId,
+        notificationId: savedDoc.notificationId,
       });
 
       return this.toDomain(savedDoc);
@@ -59,21 +62,21 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   }
 
   /**
-   * Find operation plan by Vessel Visit ID
+   * Find operation plan by Notification ID
    */
-  async findByVesselVisitId(vesselVisitId: string): Promise<OperationPlan | null> {
+  async findByNotificationId(notificationId: string): Promise<OperationPlan | null> {
     try {
-      const document = await OperationPlanModel.findOne({ vesselVisitId }).exec();
+      const document = await OperationPlanModel.findOne({ notificationId }).exec();
 
       if (!document) {
-        logger.debug('Operation plan not found for vessel visit', { vesselVisitId });
+        logger.debug('Operation plan not found for notification', { notificationId });
         return null;
       }
 
       return this.toDomain(document);
     } catch (error) {
-      logger.error('Error finding operation plan by Vessel Visit ID', error instanceof Error ? error : undefined, {
-        vesselVisitId,
+      logger.error('Error finding operation plan by Notification ID', error instanceof Error ? error : undefined, {
+        notificationId,
       });
       throw error;
     }
@@ -83,11 +86,14 @@ export class OperationPlanRepository implements IOperationPlanRepository {
    * Find all operation plans with optional filters and pagination
    */
   async findAll(
-    filters?: PlanFilters,
-    pagination?: Pagination
+    filters?: PlanFilters | EnhancedPlanFilters,
+    pagination?: Pagination | EnhancedPagination
   ): Promise<OperationPlan[]> {
     try {
-      const query = this.buildQuery(filters);
+      const query = this.isEnhancedFilters(filters)
+        ? this.buildEnhancedQuery(filters)
+        : this.buildQuery(filters);
+
       let queryBuilder = OperationPlanModel.find(query);
 
       // Apply pagination
@@ -96,8 +102,9 @@ export class OperationPlanRepository implements IOperationPlanRepository {
         queryBuilder = queryBuilder.skip(skip).limit(pagination.limit);
       }
 
-      // Sort by creation date (newest first)
-      queryBuilder = queryBuilder.sort({ createdAt: -1 });
+      // Apply sorting
+      const sortOptions = this.buildSortOptions(pagination);
+      queryBuilder = queryBuilder.sort(sortOptions);
 
       const documents = await queryBuilder.exec();
 
@@ -168,9 +175,12 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   /**
    * Count total operation plans matching filters
    */
-  async count(filters?: PlanFilters): Promise<number> {
+  async count(filters?: PlanFilters | EnhancedPlanFilters): Promise<number> {
     try {
-      const query = this.buildQuery(filters);
+      const query = this.isEnhancedFilters(filters)
+        ? this.buildEnhancedQuery(filters)
+        : this.buildQuery(filters);
+
       const count = await OperationPlanModel.countDocuments(query).exec();
 
       logger.debug('Operation plans counted', {
@@ -186,6 +196,45 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   }
 
   /**
+   * Find the maximum operation plan ID in the database
+   */
+  async findMaxId(): Promise<string | null> {
+    try {
+      const result = await OperationPlanModel.findOne()
+        .sort({ _id: -1 })
+        .select('_id')
+        .exec();
+
+      if (!result) {
+        return null;
+      }
+
+      return result._id.toString();
+    } catch (error) {
+      logger.error('Error finding max operation plan ID', error instanceof Error ? error : undefined);
+      throw error;
+    }
+  }
+
+  /**
+   * Type guard to check if filters are EnhancedPlanFilters
+   */
+  private isEnhancedFilters(filters?: PlanFilters | EnhancedPlanFilters): filters is EnhancedPlanFilters {
+    if (!filters) return false;
+
+    const enhanced = filters as EnhancedPlanFilters;
+    return !!(
+      enhanced.targetDateStart ||
+      enhanced.targetDateEnd ||
+      enhanced.statuses ||
+      enhanced.operationType ||
+      enhanced.vesselName ||
+      enhanced.vesselIMO ||
+      enhanced.assignedResources
+    );
+  }
+
+  /**
    * Build MongoDB query from filters
    */
   private buildQuery(filters?: PlanFilters): any {
@@ -195,8 +244,8 @@ export class OperationPlanRepository implements IOperationPlanRepository {
       return query;
     }
 
-    if (filters.vesselVisitId) {
-      query.vesselVisitId = filters.vesselVisitId;
+    if (filters.notificationId) {
+      query.notificationId = filters.notificationId;
     }
 
     if (filters.createdAfter || filters.createdBefore) {
@@ -213,37 +262,135 @@ export class OperationPlanRepository implements IOperationPlanRepository {
   }
 
   /**
+   * Build sort options for MongoDB query
+   */
+  private buildSortOptions(pagination?: Pagination | EnhancedPagination): any {
+    const enhancedPagination = pagination as EnhancedPagination;
+
+    if (enhancedPagination?.sortBy) {
+      const { field, order } = enhancedPagination.sortBy;
+      const sortDirection = order === 'desc' ? -1 : 1;
+
+      switch (field) {
+        case 'startTime':
+          return { 'operations.startTime': sortDirection };
+        case 'sequenceNumber':
+          return { 'operations.sequenceNumber': sortDirection };
+        case 'createdAt':
+          return { createdAt: sortDirection };
+        case 'vesselName':
+          // Sort by vessel name (US 4.1.3)
+          return { 'vesselInfo.name': sortDirection };
+        default:
+          return { 'operations.startTime': 1 };
+      }
+    }
+
+    return { 'operations.startTime': 1 };
+  }
+
+  /**
+   * Build enhanced MongoDB query from filters
+   */
+  private buildEnhancedQuery(filters?: EnhancedPlanFilters): any {
+    const query: any = {};
+
+    if (!filters) {
+      return query;
+    }
+
+    // Base filters
+    if (filters.notificationId) {
+      query.notificationId = filters.notificationId;
+    }
+
+    if (filters.createdAfter || filters.createdBefore) {
+      query.createdAt = {};
+      if (filters.createdAfter) {
+        query.createdAt.$gte = filters.createdAfter;
+      }
+      if (filters.createdBefore) {
+        query.createdAt.$lte = filters.createdBefore;
+      }
+    }
+
+    // Date range filtering on metadata creationDate
+    if (filters.targetDateStart || filters.targetDateEnd) {
+      query['metadata.creationDate'] = {};
+      if (filters.targetDateStart) {
+        query['metadata.creationDate'].$gte = filters.targetDateStart;
+      }
+      if (filters.targetDateEnd) {
+        query['metadata.creationDate'].$lte = filters.targetDateEnd;
+      }
+    }
+
+    // Status filtering
+    if (filters.statuses && filters.statuses.length > 0) {
+      query['operations.status'] = { $in: filters.statuses };
+    }
+
+    // Operation type filtering
+    if (filters.operationType) {
+      query['operations.type'] = filters.operationType;
+    }
+
+    // Vessel name partial match (US 4.1.3)
+    // Note: This requires joining with notifications collection via vesselName field
+    // For now, we'll use a regex on notificationId or add vesselInfo to the plan schema
+    if (filters.vesselName) {
+      // Search in embedded vessel info if available, or use a lookup
+      query['vesselInfo.name'] = { $regex: filters.vesselName, $options: 'i' };
+    }
+
+    // Vessel IMO exact match (US 4.1.3)
+    if (filters.vesselIMO) {
+      query['vesselInfo.imo'] = filters.vesselIMO;
+    }
+
+    // Assigned resources filter (US 4.1.3)
+    if (filters.assignedResources && filters.assignedResources.length > 0) {
+      // Match plans where any operation has any of these resources assigned
+      query.$or = [
+        { 'operations.assignedCrane': { $in: filters.assignedResources } },
+        { 'operations.assignedStaff': { $in: filters.assignedResources } }
+      ];
+    }
+
+    return query;
+  }
+
+  /**
    * Convert domain entity to Mongoose document
    */
   private toDocument(plan: OperationPlan): Partial<IOperationPlanDocument> {
     const metadata = plan.getMetadata();
+    const vesselInfo = plan.getVesselInfo();
 
     return {
       _id: plan.getId().getValue(),
-      targetDate: plan.getTargetDate(),
-      vesselVisitId: plan.getVesselVisitId(),
-      vvnCount: plan.getVvnCount(),
-      vvnSummaries: plan.getVvnSummaries().map(v => ({
-        vvnId: v.vvnId,
-        vesselId: v.vesselId,
-        vesselName: v.vesselName,
-        estimatedArrival: v.estimatedArrival,
-        estimatedDeparture: v.estimatedDeparture,
-        berthId: v.berthId
+      notificationId: plan.getNotificationId(),
+      vesselInfo: vesselInfo ? {
+        imo: vesselInfo.imo,
+        name: vesselInfo.name,
+        assignedDock: vesselInfo.assignedDock
+      } : undefined,
+      operations: plan.getOperations().map((op): IOperationDocument => ({
+        type: op.type,
+        containerIso: op.containerIso,
+        sequenceNumber: op.sequenceNumber,
+        startTime: op.startTime,
+        endTime: op.endTime,
+        status: op.status,
+        assignedCrane: op.assignedCrane,
+        assignedStaff: op.assignedStaff
       })),
-      plannedOperations: plan.getPlannedOperations().map((op) => ({
-        operationId: op.operationId,
-        cargoType: op.cargoType,
-        quantity: op.quantity,
-        estimatedDuration: op.estimatedDuration,
-        assignedResources: op.assignedResources,
-        scheduledStart: op.scheduledStart,
-        scheduledEnd: op.scheduledEnd,
-      })),
+      delay: plan.getDelay(),
       metadata: {
         creationDate: metadata.creationDate,
         author: metadata.author,
         authorId: metadata.authorId,
+        authorEmail: metadata.authorEmail,
         algorithmUsed: metadata.algorithmUsed
       },
       createdAt: plan.getCreatedAt(),
@@ -255,34 +402,33 @@ export class OperationPlanRepository implements IOperationPlanRepository {
    * Convert Mongoose document to domain entity
    */
   private toDomain(document: IOperationPlanDocument): OperationPlan {
-    const plannedOperations: PlannedOperation[] = document.plannedOperations.map((op) => ({
-      operationId: op.operationId,
-      cargoType: op.cargoType,
-      quantity: op.quantity,
-      estimatedDuration: op.estimatedDuration,
-      assignedResources: op.assignedResources,
-      scheduledStart: new Date(op.scheduledStart),
-      scheduledEnd: new Date(op.scheduledEnd),
+    const operations: Operation[] = document.operations.map((op) => ({
+      type: op.type as OperationType,
+      containerIso: op.containerIso,
+      sequenceNumber: op.sequenceNumber,
+      startTime: new Date(op.startTime),
+      endTime: new Date(op.endTime),
+      status: op.status as OperationStatus,
+      assignedCrane: op.assignedCrane,
+      assignedStaff: op.assignedStaff
     }));
 
     return new OperationPlan({
       id: new OperationPlanId(document._id.toString()),
-      targetDate: new Date(document.targetDate),
-      vesselVisitId: document.vesselVisitId,
-      vvnCount: document.vvnCount,
-      vvnSummaries: document.vvnSummaries?.map(v => ({
-        vvnId: v.vvnId,
-        vesselId: v.vesselId,
-        vesselName: v.vesselName,
-        estimatedArrival: new Date(v.estimatedArrival),
-        estimatedDeparture: new Date(v.estimatedDeparture),
-        berthId: v.berthId
-      })) || [],
-      plannedOperations,
+      notificationId: document.notificationId,
+      vesselInfo: document.vesselInfo ? {
+        imo: document.vesselInfo.imo,
+        name: document.vesselInfo.name,
+        assignedDock: document.vesselInfo.assignedDock
+      } : undefined,
+      operations,
+      delay: document.delay || 0,
       metadata: {
         creationDate: new Date(document.metadata.creationDate),
         author: document.metadata.author,
         authorId: document.metadata.authorId,
+        // Fallback for legacy documents that don't have authorEmail yet
+        authorEmail: document.metadata.authorEmail || 'iarti@system',
         algorithmUsed: document.metadata.algorithmUsed
       },
       createdAt: new Date(document.createdAt),

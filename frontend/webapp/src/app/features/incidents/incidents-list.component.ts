@@ -29,7 +29,8 @@ import {
     lucideChevronRight,
     lucideCheck,
     lucideLink,
-    lucideUnlink
+    lucideUnlink,
+    lucideTrash2
 } from '@ng-icons/lucide';
 
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
@@ -77,7 +78,8 @@ import { AuthService } from '@app/core/auth.service';
             lucideChevronRight,
             lucideCheck,
             lucideLink,
-            lucideUnlink
+            lucideUnlink,
+            lucideTrash2
         })
     ],
     templateUrl: './incidents-list.component.html',
@@ -98,17 +100,39 @@ export class IncidentsListComponent implements OnInit {
     successMessage = signal<string | null>(null);
 
     // Filter state
+    filterDescription = signal('');
+    filterIncidentTypeId = signal('');
     filterSeverity = signal<IncidentSeverity | ''>('');
     filterStatus = signal<IncidentStatus | ''>('');
     filterIsActive = signal<boolean | null>(null);
     filterStartTimeAfter = signal('');
     filterStartTimeBefore = signal('');
+    filterVesselImo = signal('');
 
     // Pagination state
     currentPage = signal(1);
     pageSize = signal(10);
     totalItems = signal(0);
     pageSizeOptions = [5, 10, 20, 50];
+
+    /**
+     * Handle page size change - reset to page 1
+     */
+    onPageSizeChange(size: number): void {
+        this.pageSize.set(size);
+        this.currentPage.set(1);
+        this.loadIncidents();
+    }
+
+    /**
+     * Go to specific page
+     */
+    goToPage(page: number): void {
+        if (page >= 1 && page <= this.totalPages()) {
+            this.currentPage.set(page);
+            this.loadIncidents();
+        }
+    }
 
     // Selected incident for operations
     selectedIncident = signal<Incident | null>(null);
@@ -164,12 +188,14 @@ export class IncidentsListComponent implements OnInit {
      * Load incident types for dropdown
      */
     loadIncidentTypes(): void {
+        console.log('[IncidentsListComponent] Loading incident types...');
         this.incidentTypeService.getIncidentTypes().subscribe({
             next: (types) => {
-                this.incidentTypes.set(types);
+                console.log('[IncidentsListComponent] Received incident types:', types?.length || 0, types);
+                this.incidentTypes.set(types || []);
             },
             error: (err) => {
-                console.error('Error loading incident types:', err);
+                console.error('[IncidentsListComponent] Error loading incident types:', err);
             }
         });
     }
@@ -182,11 +208,14 @@ export class IncidentsListComponent implements OnInit {
         this.loading.set(true);
 
         const filters: IncidentFilters = {};
+        if (this.filterDescription()) filters.description = this.filterDescription();
+        if (this.filterIncidentTypeId()) filters.incidentTypeId = this.filterIncidentTypeId();
         if (this.filterSeverity()) filters.severity = this.filterSeverity() as IncidentSeverity;
         if (this.filterStatus()) filters.status = this.filterStatus() as IncidentStatus;
         if (this.filterIsActive() !== null) filters.isActive = this.filterIsActive()!;
-        if (this.filterStartTimeAfter()) filters.startTimeAfter = this.filterStartTimeAfter();
-        if (this.filterStartTimeBefore()) filters.startTimeBefore = this.filterStartTimeBefore();
+        if (this.filterStartTimeAfter()) filters.startTimeAfter = new Date(this.filterStartTimeAfter()).toISOString();
+        if (this.filterStartTimeBefore()) filters.startTimeBefore = new Date(this.filterStartTimeBefore()).toISOString();
+        if (this.filterVesselImo()) filters.vesselImo = this.filterVesselImo();
 
         this.incidentService.getAll(filters, this.currentPage(), this.pageSize())
             .pipe(finalize(() => this.loading.set(false)))
@@ -220,11 +249,14 @@ export class IncidentsListComponent implements OnInit {
      * Clear filters
      */
     clearFilters(): void {
+        this.filterDescription.set('');
+        this.filterIncidentTypeId.set('');
         this.filterSeverity.set('');
         this.filterStatus.set('');
         this.filterIsActive.set(null);
         this.filterStartTimeAfter.set('');
         this.filterStartTimeBefore.set('');
+        this.filterVesselImo.set('');
         this.currentPage.set(1);
         this.loadIncidents();
     }
@@ -325,6 +357,8 @@ export class IncidentsListComponent implements OnInit {
             createdBy: user
         };
 
+        console.log('Creating incident with request:', request);
+
         this.incidentService.create(request)
             .pipe(finalize(() => this.formSubmitting.set(false)))
             .subscribe({
@@ -336,6 +370,7 @@ export class IncidentsListComponent implements OnInit {
                 },
                 error: (err) => {
                     console.error('Error creating incident:', err);
+                    console.error('Error details:', JSON.stringify(err, null, 2));
                     this.errorMessage.set(this.getErrorMessage(err));
                 }
             });
@@ -484,10 +519,56 @@ export class IncidentsListComponent implements OnInit {
     }
 
     /**
+     * Open delete dialog
+     */
+    openDeleteDialog(incident: Incident): void {
+        this.selectedIncident.set(incident);
+        this.errorMessage.set(null);
+    }
+
+    /**
+     * Delete an incident
+     */
+    onDelete(ctx: { close: () => void }): void {
+        const selected = this.selectedIncident();
+        if (!selected) return;
+
+        this.formSubmitting.set(true);
+        this.errorMessage.set(null);
+
+        this.incidentService.delete(selected.id)
+            .pipe(finalize(() => this.formSubmitting.set(false)))
+            .subscribe({
+                next: () => {
+                    this.successMessage.set(this.t.translate('incident_deleted_success') || 'Incident deleted successfully');
+                    ctx.close();
+                    this.loadIncidents();
+                    setTimeout(() => this.successMessage.set(null), 5000);
+                },
+                error: (err) => {
+                    console.error('Error deleting incident:', err);
+                    this.errorMessage.set(this.getErrorMessage(err));
+                }
+            });
+    }
+
+    /**
      * Extract error message
      */
     private getErrorMessage(err: unknown): string {
-        const error = err as { error?: { message?: string }; message?: string };
-        return error.error?.message || error.message || 'An error occurred';
+        const error = err as { error?: { message?: string; error?: string }; message?: string; status?: number; statusText?: string };
+
+        // Check for HTTP status codes
+        if (error.status === 401) {
+            return 'Authentication required. Please log in again.';
+        }
+        if (error.status === 403) {
+            return 'Access denied. You do not have permission to perform this action.';
+        }
+        if (error.status === 0 || error.statusText === 'Unknown Error') {
+            return 'Cannot connect to the server. Please ensure the OEM backend is running on port 3000.';
+        }
+
+        return error.error?.message || error.error?.error || error.message || 'An error occurred';
     }
 }

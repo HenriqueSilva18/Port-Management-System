@@ -1,0 +1,14 @@
+@startuml
+title Use Case for US4.1.14
+
+left to right direction
+
+actor "Port Operations Supervisor" as Supervisor
+
+rectangle "Port Management System (OEM)" {
+    usecase "Manage Task Categories" as UC_ManageCategories
+}
+
+Supervisor -- UC_ManageCategories
+
+@enduml

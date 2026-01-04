@@ -1,16 +1,37 @@
 /**
  * Operation Plan Domain Models
  * For User Story 4.1.2 - Operation Plan Generation
+ * Updated to match new backend structure with notificationId and operations
  */
 
 // Algorithm types available for scheduling
-export type AlgorithmType = 'automatic' | 'optimal' | 'heuristic' | 'genetic';
+export type AlgorithmType = 'automatic' | 'optimal' | 'heuristic' | 'genetic' | 'simple';
 
 // Resource types
 export type ResourceType = 'CRANE' | 'TUGBOAT' | 'PILOT' | 'WORKER_TEAM';
 
 // Plan status for display
-export type PlanStatus = 'DRAFT' | 'SAVED' | 'ACTIVE' | 'COMPLETED';
+export type PlanStatus = 'TO_START_NO_DELAY' | 'TO_START_DELAYED' | 'STARTED' | 'COMPLETE' | 'ACTIVE' | 'COMPLETED';
+
+// Operation types (NEW)
+export type OperationType = 'LOADING' | 'UNLOADING';
+
+// Operation status (NEW)
+export type OperationStatus = 'TO_START_NO_DELAY' | 'TO_START_DELAYED' | 'STARTED' | 'COMPLETE';
+
+/**
+ * Operation in an operation plan (NEW - matches backend)
+ */
+export interface Operation {
+    type: OperationType;
+    containerIso: string;
+    sequenceNumber: number;
+    startTime: string;
+    endTime: string;
+    status: OperationStatus;
+    assignedCrane?: string;
+    assignedStaff?: string[];
+}
 
 /**
  * Resource Assignment in an operation plan
@@ -26,7 +47,7 @@ export interface ResourceAssignment {
 }
 
 /**
- * VVN Summary in the plan
+ * VVN Summary in the plan (kept for scheduling preview)
  */
 export interface VvnSummary {
     vvnId: string;
@@ -38,7 +59,7 @@ export interface VvnSummary {
 }
 
 /**
- * Planned Operation
+ * Planned Operation (kept for scheduling preview - legacy)
  */
 export interface PlannedOperation {
     operationId: string;
@@ -57,7 +78,8 @@ export interface PlanMetadata {
     creationDate: string;
     author: string;
     authorId: string;
-    algorithmUsed: AlgorithmType;
+    authorEmail: string;
+    algorithmUsed: string;
 }
 
 /**
@@ -84,7 +106,7 @@ export interface VvnDto {
 }
 
 /**
- * Generated Plan Response (Preview)
+ * Generated Plan Response (Preview - from scheduling)
  */
 export interface GeneratedPlan {
     id: string;
@@ -115,22 +137,33 @@ export interface SavePlanResponse {
 }
 
 /**
- * Operation Plan for list display
+ * Vessel information for display and search (US 4.1.3)
+ */
+export interface VesselInfo {
+    imo: string;
+    name: string;
+    assignedDock?: string;
+}
+
+/**
+ * Operation Plan for list display (NEW - matches backend)
  */
 export interface OperationPlan {
     id: string;
-    targetDate: string;
-    vvnCount: number;
-    // Optional details (present when listing plans after update)
-    vvnSummaries?: VvnSummary[];
-    plannedOperations?: PlannedOperation[];
-
+    notificationId: string;           // NEW: 1:1 relationship with notification
+    vesselInfo?: VesselInfo;           // NEW: Vessel info for display/search (US 4.1.3)
+    operations: Operation[];           // NEW: List of operations
     metadata: PlanMetadata;
     status: PlanStatus;
+    delay?: number;                   // Delay in minutes for this vessel (calculated by IARTI)
+    targetDate: string;               // Target date for the operation plan
+    createdAt: string;
+    updatedAt: string;
 
-    // Kept for backward compatibility if needed, though plannedOperations.length is preferred
+    // Computed/derived fields for display
     operationsCount?: number;
-    createdAt?: string; // Add createdAt to interface
+    loadingCount?: number;
+    unloadingCount?: number;
 }
 
 /**
@@ -145,3 +178,59 @@ export interface PaginatedPlansResponse {
         totalPages: number;
     };
 }
+
+/**
+ * Request to create an operation plan
+ */
+export interface CreateOperationPlanRequest {
+    notificationId: string;
+    operations: Operation[];
+    delay?: number;  // Delay in minutes for this vessel
+    metadata: {
+        author: string;
+        authorId: string;
+        authorEmail: string;
+        algorithmUsed: string;
+    };
+}
+
+/**
+ * Request to update an operation plan (US 4.1.4)
+ */
+export interface UpdatePlanRequest {
+    operations?: Operation[];
+    status?: string;  // Optional - update main plan status
+    reasonForChange: string;
+    authorId: string;
+    authorEmail: string;
+}
+
+/**
+ * Resource conflict warning from backend
+ */
+export interface ResourceWarning {
+    code: string;
+    message: string;
+    resourceId?: string;
+    operationSequence?: number;
+    overlappingOperations?: {
+        sequenceNumber: number;
+        containerIso: string;
+        startTime: string;
+        endTime: string;
+    }[];
+}
+
+/**
+ * Response from update operation plan (US 4.1.4)
+ */
+export interface UpdatePlanResponse {
+    plan: OperationPlan;
+    warnings: ResourceWarning[];
+    auditInfo: {
+        changeDate: string;
+        authorId: string;
+        reasonForChange: string;
+    };
+}
+

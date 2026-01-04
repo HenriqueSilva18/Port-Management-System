@@ -6,7 +6,8 @@
 export {
   OperationPlanModel,
   IOperationPlanDocument,
-  IPlannedOperationDocument,
+  IOperationDocument,
+  IOperationDocument as IPlannedOperationDocument, // Legacy alias
 } from './OperationPlanSchema';
 
 export {

@@ -1,0 +1,145 @@
+@startuml US4.1.14-SD-MANAGE-TASK-CATEGORIES
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.14 - Manage Task Categories (Level 4 - Backend)
+
+actor "Port Operations Supervisor" as Supervisor <<hidden>>
+
+' --- ROUTING LAYER ---
+participant "TaskCategoryRoutes\n(/api/routes)" as Route
+participant "TaskCategoryController\n(/api/controllers)" as Controller
+
+' --- APPLICATION LAYER ---
+participant "TaskCategoryService\n(/application/services)" as Service
+
+' --- DOMAIN LAYER ---
+participant "TaskCategory\n(/domain/entities)" as Entity
+
+' --- INFRASTRUCTURE LAYER ---
+participant "TaskCategoryRepository\n(/infrastructure/persistence/mongoose)" as Repo
+participant "TaskCategoryModel\n(Mongoose)" as DBModel
+participant "Database" as DB <<hidden>>
+
+' =================================================================================================
+' CREATE FLOW
+' =================================================================================================
+
+Supervisor o-> Route : POST /api/task-categories\n(dto)
+activate Route #BBDEFB
+
+Route -> Controller : create(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : createTaskCategory(dto)
+activate Service #BBDEFB
+
+Service -> Service : validate(dto)
+Service -> Entity : create(...)
+activate Entity #BBDEFB
+Entity --> Service : instance
+deactivate Entity
+
+Service -> Repo : save(instance)
+activate Repo #BBDEFB
+Repo -> DBModel : create(persistenceModel)
+activate DBModel #BBDEFB
+DBModel ->o DB : insert
+DBModel --> Repo : document
+deactivate DBModel
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : dto
+deactivate Service
+
+Controller --> Route : 201 Created
+deactivate Controller
+Route -->o Supervisor : response
+deactivate Route
+
+' =================================================================================================
+' LIST FLOW
+' =================================================================================================
+
+Supervisor o-> Route : GET /api/task-categories
+activate Route #BBDEFB
+
+Route -> Controller : list(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : listTaskCategories()
+activate Service #BBDEFB
+
+Service -> Repo : findAll()
+activate Repo #BBDEFB
+Repo -> DBModel : find()
+activate DBModel #BBDEFB
+DBModel ->o DB : query
+DBModel --> Repo : docs
+deactivate DBModel
+Repo --> Service : categories
+deactivate Repo
+
+Service --> Controller : listDTO
+deactivate Service
+
+Controller --> Route : 200 OK
+deactivate Controller
+Route -->o Supervisor : response
+deactivate Route
+
+' =================================================================================================
+' DELETE FLOW
+' =================================================================================================
+
+Supervisor o-> Route : DELETE /api/task-categories/:id
+activate Route #BBDEFB
+
+Route -> Controller : delete(req, res, next)
+activate Controller #BBDEFB
+
+Controller -> Service : deleteTaskCategory(id)
+activate Service #BBDEFB
+
+Service -> Repo : delete(id)
+activate Repo #BBDEFB
+Repo -> DBModel : deleteOne({_id: id})
+activate DBModel #BBDEFB
+DBModel ->o DB : delete
+DBModel --> Repo : result
+deactivate DBModel
+Repo --> Service : void
+deactivate Repo
+
+Service --> Controller : void
+deactivate Service
+
+Controller --> Route : 204 No Content
+deactivate Controller
+Route -->o Supervisor : response
+deactivate Route
+
+@enduml

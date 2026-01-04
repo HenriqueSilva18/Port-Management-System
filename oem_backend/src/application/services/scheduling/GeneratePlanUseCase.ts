@@ -104,13 +104,18 @@ export class GeneratePlanUseCase {
             throw new ValidationError('targetDate', 'Target date is required');
         }
 
-        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal'];
+        const validAlgorithms: AlgorithmType[] = ['simple', 'optimal', 'heuristic', 'genetic'];
         if (!validAlgorithms.includes(request.algorithmType)) {
             throw new ValidationError('algorithmType', `Algorithm type must be one of: ${validAlgorithms.join(', ')}`);
         }
 
         if (!request.authorId || request.authorId.trim().length === 0) {
             throw new ValidationError('authorId', 'Author ID is required');
+        }
+
+        if (!request.authorEmail || request.authorEmail.trim().length === 0) {
+            this.logger.warn('Author email missing in request, defaulting to system');
+            // Allow missing email for now, will default later
         }
 
         if (!request.authorName || request.authorName.trim().length === 0) {
@@ -261,6 +266,7 @@ export class GeneratePlanUseCase {
             creationDate: new Date(),
             author: request.authorName,
             authorId: request.authorId,
+            authorEmail: request.authorEmail || 'iarti@system',
             algorithmUsed: request.algorithmType
         };
 

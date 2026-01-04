@@ -1,0 +1,14 @@
+@startuml
+title Use Case for US4.1.8
+
+left to right direction
+
+actor "Logistics Operator" as Operator
+
+rectangle "Port Management System (OEM)" {
+    usecase "Update VVE with Actual Berth Time and Dock" as UC_Update
+}
+
+Operator -- UC_Update
+
+@enduml

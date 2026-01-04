@@ -82,12 +82,14 @@ export class SchedulingController {
 
             // Extract author info from authenticated user
             const authorId = (req as any).user?.sub || 'system';
-            const authorName = (req as any).user?.email || (req as any).user?.name || (req as any).user?.preferred_username || 'System';
+            const authorEmail = (req as any).user?.email || (req as any).user?.preferred_username || (req as any).user?.name || 'iarti@system';
+            const authorName = (req as any).user?.name || (req as any).user?.preferred_username || 'System';
 
             const request: GeneratePlanRequestDTO = {
                 targetDate: req.body.targetDate,
                 algorithmType: req.body.algorithmType,
                 authorId,
+                authorEmail,
                 authorName
             };
 
@@ -193,20 +195,20 @@ export class SchedulingController {
         try {
             const page = parseInt(req.query.page as string) || 1;
             const limit = parseInt(req.query.limit as string) || 10;
-            const vesselVisitId = req.query.vesselVisitId as string;
+            const notificationId = req.query.notificationId as string;
             const createdAfter = req.query.createdAfter as string;
             const createdBefore = req.query.createdBefore as string;
 
             this.logger.info('Received list plans request', {
                 page,
                 limit,
-                vesselVisitId
+                notificationId
             });
 
             const request: ListPlansRequestDTO = {
                 page,
                 limit,
-                vesselVisitId,
+                notificationId,
                 createdAfter,
                 createdBefore
             };

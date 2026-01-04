@@ -1,56 +1,24 @@
 /**
  * Operation Plan Controller
  * Handles HTTP requests for operation plan management
- * 
- * @swagger
- * tags:
- *   name: Operation Plans
- *   description: API endpoints for managing operation plans
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { OperationPlanService } from '../../application/services/OperationPlanService';
-import { CreateOperationPlanDTO, UpdateOperationPlanDTO, OperationPlanFilters } from '../../application/dtos/OperationPlanDTO';
+import { CreateOperationPlanDTO, UpdateOperationPlanDTO, SearchOperationPlansDTO } from '../../application/dtos/OperationPlanDTO';
 import logger from '../../shared/logger/logger';
 
 export class OperationPlanController {
   constructor(private readonly operationPlanService: OperationPlanService) { }
 
   /**
-   * @swagger
-   * /api/operation-plans:
-   *   post:
-   *     summary: Create a new operation plan
-   *     tags: [Operation Plans]
-   *     security:
-   *       - bearerAuth: []
-   *     requestBody:
-   *       required: true
-   *       content:
-   *         application/json:
-   *           schema:
-   *             $ref: '#/components/schemas/CreateOperationPlan'
-   *     responses:
-   *       201:
-   *         description: Operation plan created successfully
-   *         content:
-   *           application/json:
-   *             schema:
-   *               $ref: '#/components/schemas/OperationPlan'
-   *       400:
-   *         $ref: '#/components/responses/ValidationError'
-   *       401:
-   *         $ref: '#/components/responses/UnauthorizedError'
-   *       403:
-   *         $ref: '#/components/responses/ForbiddenError'
-   *       500:
-   *         $ref: '#/components/responses/InternalServerError'
+   * Create a new operation plan
+   * POST /api/operation-plans
    */
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const dto: CreateOperationPlanDTO = req.body;
       const operationPlan = await this.operationPlanService.createOperationPlan(dto);
-
       res.status(201).json(operationPlan);
     } catch (error) {
       next(error);
@@ -65,7 +33,20 @@ export class OperationPlanController {
     try {
       const { id } = req.params;
       const operationPlan = await this.operationPlanService.getOperationPlan(id);
+      res.status(200).json(operationPlan);
+    } catch (error) {
+      next(error);
+    }
+  };
 
+  /**
+   * Get operation plan by notification ID
+   * GET /api/operation-plans/notification/:notificationId
+   */
+  getByNotificationId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { notificationId } = req.params;
+      const operationPlan = await this.operationPlanService.getOperationPlanByNotificationId(notificationId);
       res.status(200).json(operationPlan);
     } catch (error) {
       next(error);
@@ -78,19 +59,23 @@ export class OperationPlanController {
    */
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const filters: OperationPlanFilters = {
-        vesselVisitId: req.query.vesselVisitId as string,
-        createdAfter: req.query.createdAfter as string,
-        createdBefore: req.query.createdBefore as string
+      const searchDto: SearchOperationPlansDTO = {
+        startDate: req.query.startDate as string | undefined,
+        endDate: req.query.endDate as string | undefined,
+        date: req.query.date as string | undefined,
+        notificationId: req.query.notificationId as string | undefined,
+        vesselName: req.query.vesselName as string | undefined,
+        vesselIMO: req.query.vesselIMO as string | undefined,
+        assignedResources: req.query.assignedResources as string | undefined,
+        statuses: req.query.statuses as string | undefined,
+        operationType: req.query.operationType as 'LOADING' | 'UNLOADING' | undefined,
+        sortBy: req.query.sortBy as 'startTime' | 'createdAt' | 'sequenceNumber' | undefined,
+        sortOrder: req.query.sortOrder as 'asc' | 'desc' | undefined,
+        page: req.query.page ? parseInt(req.query.page as string, 10) : undefined,
+        limit: req.query.limit ? parseInt(req.query.limit as string, 10) : undefined
       };
 
-      const pagination = {
-        page: parseInt(req.query.page as string) || 1,
-        limit: parseInt(req.query.limit as string) || 10
-      };
-
-      const result = await this.operationPlanService.listOperationPlans(filters, pagination);
-
+      const result = await this.operationPlanService.searchOperationPlans(searchDto);
       res.status(200).json(result);
     } catch (error) {
       next(error);
@@ -98,17 +83,71 @@ export class OperationPlanController {
   };
 
   /**
-   * Update an operation plan
+   * Update an operation plan with validation (US 4.1.4)
    * PUT /api/operation-plans/:id
+   * Returns warnings for resource conflicts without blocking the update
    */
   update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { id } = req.params;
       const dto: UpdateOperationPlanDTO = req.body;
 
-      const operationPlan = await this.operationPlanService.updateOperationPlan(id, dto);
+      // Extract auth token to pass to C# backend for resource availability checks
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
 
-      res.status(200).json(operationPlan);
+      const result = await this.operationPlanService.updateOperationPlanWithValidation(id, dto, token);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Validate operation plan changes without saving (US 4.1.4)
+   * POST /api/operation-plans/:id/validate
+   * Returns warnings for resource conflicts without persisting changes
+   */
+  validate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto: UpdateOperationPlanDTO = req.body;
+
+      // Extract auth token to pass to C# backend for resource availability checks
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+
+      const result = await this.operationPlanService.validateOperationPlanChanges(id, dto, token);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Regenerate all operation plans for a specific date (US 4.1.5)
+   * POST /api/operation-plans/regenerate
+   */
+  regenerate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { date, algorithmType } = req.body;
+
+      // Extract author info from authenticated user
+      const authorId = (req as any).user?.sub || 'system';
+      const authorEmail = (req as any).user?.email || (req as any).user?.preferred_username || 'system@system';
+      const authorName = (req as any).user?.name || (req as any).user?.preferred_username || 'System';
+
+      logger.info('Regenerating plans for date', { date, algorithmType, authorId });
+
+      const result = await this.operationPlanService.regeneratePlansForDate(
+        date,
+        algorithmType,
+        authorId,
+        authorEmail,
+        authorName
+      );
+
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }
@@ -122,72 +161,7 @@ export class OperationPlanController {
     try {
       const { id } = req.params;
       await this.operationPlanService.deleteOperationPlan(id);
-
       res.status(204).send();
-    } catch (error) {
-      next(error);
-    }
-  };
-  /**
-   * Get missing operation plans for a specific date
-   * GET /api/operation-plans/missing?date=YYYY-MM-DD
-   */
-  getMissing = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const dateStr = req.query.date as string;
-      if (!dateStr) {
-        res.status(400).json({ message: 'Date parameter is required' });
-        return;
-      }
-
-      const date = new Date(dateStr);
-      if (isNaN(date.getTime())) {
-        res.status(400).json({ message: 'Invalid date format' });
-        return;
-      }
-
-      const token = req.headers.authorization;
-      const missingPlans = await this.operationPlanService.getMissingOperationPlans(date, token);
-
-      res.status(200).json(missingPlans);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  /**
-   * Regenerate operation plans for a specific date
-   * POST /api/operation-plans/regenerate
-   */
-  regenerate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const { date, algorithmType } = req.body;
-
-      if (!date || !algorithmType) {
-        res.status(400).json({ message: 'Date and algorithmType are required' });
-        return;
-      }
-
-      const targetDate = new Date(date);
-      if (isNaN(targetDate.getTime())) {
-        res.status(400).json({ message: 'Invalid date format' });
-        return;
-      }
-
-      // Extract author info from authenticated user
-      const authorId = (req as any).user?.sub || 'system';
-      const authorName = (req as any).user?.email || (req as any).user?.name || (req as any).user?.preferred_username || 'System';
-
-      const token = req.headers.authorization;
-
-      await this.operationPlanService.regenerateOperationPlans(
-        targetDate,
-        algorithmType,
-        { id: authorId, name: authorName },
-        token
-      );
-
-      res.status(200).json({ message: 'Operation plans regenerated successfully' });
     } catch (error) {
       next(error);
     }

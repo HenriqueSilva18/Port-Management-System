@@ -1,0 +1,35 @@
+@startuml US4.1.10-SD-SEARCH
+autonumber
+participant "Route" as RT
+participant "VveController" as CTRL
+participant "VveService" as SVC
+participant "VveRepository" as REPO
+participant "OperationPlanRepository" as OPREPO
+
+activate RT
+RT -> CTRL : list(req, res)
+activate CTRL
+CTRL -> SVC : listExecutions(filters, pagination)
+activate SVC
+SVC -> REPO : findAll(filters)
+activate REPO
+REPO --> SVC : executions[]
+deactivate REPO
+
+loop for each execution
+    SVC -> SVC : calculateMetrics(execution)
+    activate SVC
+    SVC -> OPREPO : findById(execution.operationPlanId)
+    activate OPREPO
+    OPREPO --> SVC : operationPlan
+    deactivate OPREPO
+    SVC --> SVC : metrics
+    deactivate SVC
+end
+
+SVC --> CTRL : paginatedResult
+deactivate SVC
+CTRL --> RT : 200 OK (json)
+deactivate CTRL
+deactivate RT
+@enduml

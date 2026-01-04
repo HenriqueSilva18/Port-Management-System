@@ -73,7 +73,9 @@ export class IncidentController {
 
       const filters: IncidentFilters = {
         vveId: req.query.vveId as string,
+        vesselImo: req.query.vesselImo as string,
         incidentTypeId: req.query.incidentTypeId as string,
+        description: req.query.description as string,
         severity: req.query.severity as any,
         status: req.query.status as any,
         isActive,
@@ -193,6 +195,22 @@ export class IncidentController {
       const analytics = await this.incidentService.getFrequentIncidents(startDate, endDate);
 
       res.status(200).json(analytics);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+   * Delete an incident
+   * DELETE /api/incidents/:id
+   */
+  delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+
+      await this.incidentService.deleteIncident(id);
+
+      res.status(204).send();
     } catch (error) {
       next(error);
     }

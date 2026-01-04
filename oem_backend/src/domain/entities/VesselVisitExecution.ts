@@ -1,7 +1,8 @@
 import { VesselVisitExecutionId } from '../value-objects/VesselVisitExecutionId';
 import { OperationPlanId } from '../value-objects/OperationPlanId';
 import { ValidationError, BusinessRuleError } from '../../shared/errors';
-import { OperationPlan, PlannedOperation } from './OperationPlan';
+import { OperationPlan, Operation } from './OperationPlan';
+import { PlannedOperation } from './ScheduledOperationPlan';
 
 /**
  * Execution status enum
@@ -9,6 +10,16 @@ import { OperationPlan, PlannedOperation } from './OperationPlan';
 export enum ExecutionStatus {
   IN_PROGRESS = 'IN_PROGRESS',
   COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED'
+}
+
+/**
+ * Executed operation status enum
+ */
+export enum ExecutedOperationStatus {
+  STARTED = 'STARTED',
+  COMPLETED = 'COMPLETED',
+  DELAYED = 'DELAYED',
   CANCELLED = 'CANCELLED'
 }
 
@@ -23,6 +34,9 @@ export interface ExecutedOperation {
   resourcesUsed: string[];
   actualStart: Date;
   actualEnd: Date;
+  status?: ExecutedOperationStatus; // NEW: Operation execution status
+  plannedOperationSequence?: number; // NEW: Link to planned operation
+  operationType?: 'LOADING' | 'UNLOADING'; // NEW: Operation type
 }
 
 /**
@@ -52,11 +66,20 @@ export class VesselVisitExecution {
   private operationPlanId: OperationPlanId | null;
   private actualArrival: Date;
   private actualDeparture: Date | null;
+  private actualUnberth: Date | null;
+  private actualDockId: string | null;
   private executedOperations: ExecutedOperation[];
   private status: ExecutionStatus;
   private author: string;
   private createdAt: Date;
   private updatedAt: Date;
+
+  // New fields for Delay Tracking (Requirement 3.3)
+  private arrivalDelay: number | null = null;
+  private departureDelay: number | null = null;
+  private totalDelay: number | null = null;
+  private expectedArrival: Date | null = null;
+  private expectedDeparture: Date | null = null;
 
   constructor(props: {
     id: VesselVisitExecutionId;
@@ -65,11 +88,19 @@ export class VesselVisitExecution {
     operationPlanId?: OperationPlanId | null;
     actualArrival: Date;
     actualDeparture?: Date | null;
+    actualUnberth?: Date | null;
+    actualDockId?: string | null;
     executedOperations?: ExecutedOperation[];
     status?: ExecutionStatus;
     author: string;
     createdAt?: Date;
     updatedAt?: Date;
+    // Delay props
+    arrivalDelay?: number | null;
+    departureDelay?: number | null;
+    totalDelay?: number | null;
+    expectedArrival?: Date | null;
+    expectedDeparture?: Date | null;
   }) {
     this.id = props.id;
     this.vesselId = props.vesselId;
@@ -77,11 +108,20 @@ export class VesselVisitExecution {
     this.operationPlanId = props.operationPlanId || null;
     this.actualArrival = props.actualArrival;
     this.actualDeparture = props.actualDeparture || null;
+    this.actualDockId = props.actualDockId || null;
+    this.actualUnberth = props.actualUnberth || null; // NEW: Initialize unberth time
     this.executedOperations = props.executedOperations || [];
     this.status = props.status || ExecutionStatus.IN_PROGRESS;
     this.author = props.author;
     this.createdAt = props.createdAt || new Date();
     this.updatedAt = props.updatedAt || new Date();
+
+    // Initialize delay fields
+    this.arrivalDelay = props.arrivalDelay !== undefined ? props.arrivalDelay : null;
+    this.departureDelay = props.departureDelay !== undefined ? props.departureDelay : null;
+    this.totalDelay = props.totalDelay !== undefined ? props.totalDelay : null;
+    this.expectedArrival = props.expectedArrival || null;
+    this.expectedDeparture = props.expectedDeparture || null;
 
     this.validate();
   }
@@ -104,6 +144,19 @@ export class VesselVisitExecution {
 
     // Validate temporal consistency
     this.validateTemporalConsistency();
+
+    // Validate unberth time if present
+    if (this.actualUnberth) {
+      if (!(this.actualUnberth instanceof Date)) {
+        throw new ValidationError('actualUnberth', 'Actual unberth must be a valid date');
+      }
+      if (this.actualUnberth < this.actualArrival) {
+        throw new BusinessRuleError('Unberth time cannot be before arrival time');
+      }
+      if (this.actualDeparture && this.actualUnberth > this.actualDeparture) {
+        throw new BusinessRuleError('Unberth time cannot be after departure time');
+      }
+    }
 
     // Validate executed operations
     this.executedOperations.forEach((op, index) => {
@@ -195,32 +248,94 @@ export class VesselVisitExecution {
   }
 
   /**
+   * Update the status of an executed operation (US 4.1.9)
+   */
+  updateExecutedOperationStatus(operationId: string, status: ExecutedOperationStatus): void {
+    const operation = this.executedOperations.find(op => op.operationId === operationId);
+    if (!operation) {
+      throw new BusinessRuleError(`Executed operation with ID ${operationId} not found`);
+    }
+    operation.status = status;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Replace all executed operations (US 4.1.9)
+   * Used when the operator modifies execution data
+   */
+  updateExecutedOperations(operations: ExecutedOperation[]): void {
+    // Check if any existing completed operations are being modified
+    this.executedOperations.forEach(existingOp => {
+      if (existingOp.status === ExecutedOperationStatus.COMPLETED) {
+        // Find the operation in the new list
+        const newOp = operations.find(op => op.operationId === existingOp.operationId);
+
+        if (!newOp) {
+          throw new BusinessRuleError(`Cannot remove completed operation: ${existingOp.operationId}`);
+        }
+
+        // Check if critical fields have changed
+        if (
+          newOp.status !== ExecutedOperationStatus.COMPLETED ||
+          newOp.quantity !== existingOp.quantity ||
+          newOp.cargoType !== existingOp.cargoType ||
+          newOp.actualStart.getTime() !== existingOp.actualStart.getTime() ||
+          newOp.actualEnd.getTime() !== existingOp.actualEnd.getTime()
+        ) {
+          throw new BusinessRuleError(`Cannot modify completed operation: ${existingOp.operationId}`);
+        }
+      }
+    });
+
+    // Validate all operations first
+    operations.forEach((op, index) => {
+      this.validateExecutedOperation(op, index);
+    });
+
+    this.executedOperations = [...operations];
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Clear all executed operations
+   */
+  clearExecutedOperations(): void {
+    this.executedOperations = [];
+    this.updatedAt = new Date();
+  }
+
+  /**
    * Compare this execution with the operation plan
+   * Note: Uses the new Operation structure from OperationPlan
+   * Allows comparison when plan was found via notificationId fallback (operationPlanId may be null)
    */
   compareWithPlan(plan: OperationPlan): ComparisonResult {
-    if (!this.operationPlanId || !this.operationPlanId.equals(plan.getId())) {
+    // Only validate operationPlanId match if it's set on this execution
+    // When null, it means the plan was found via notificationId fallback
+    if (this.operationPlanId && !this.operationPlanId.equals(plan.getId())) {
       throw new BusinessRuleError('Cannot compare with a different operation plan');
     }
 
-    const plannedOperations = plan.getPlannedOperations();
+    const operations = plan.getOperationsSorted();
 
-    // Calculate arrival deviation (we need the planned arrival from somewhere)
-    // For now, we'll use the first planned operation's scheduled start as reference
-    const firstPlannedOp = plannedOperations[0];
-    const arrivalDeviation = firstPlannedOp
-      ? Math.floor((this.actualArrival.getTime() - firstPlannedOp.scheduledStart.getTime()) / 1000)
+    // Calculate arrival deviation using first operation's start time as reference
+    const firstOp = operations[0];
+    const arrivalDeviation = firstOp
+      ? Math.floor((this.actualArrival.getTime() - firstOp.startTime.getTime()) / 1000)
       : 0;
 
     // Calculate departure deviation
     let departureDeviation: number | null = null;
-    if (this.actualDeparture && plannedOperations.length > 0) {
-      const lastPlannedOp = plannedOperations[plannedOperations.length - 1];
-      departureDeviation = Math.floor((this.actualDeparture.getTime() - lastPlannedOp.scheduledEnd.getTime()) / 1000);
+    if (this.actualDeparture && operations.length > 0) {
+      const lastOp = operations[operations.length - 1];
+      departureDeviation = Math.floor((this.actualDeparture.getTime() - lastOp.endTime.getTime()) / 1000);
     }
 
     // Calculate operation deviations
+    // Note: The new structure uses sequenceNumber instead of operationId for matching
     const operationDeviations = this.executedOperations.map(executed => {
-      const planned = plannedOperations.find(p => p.operationId === executed.operationId);
+      // Try to match by sequence or containerIso
+      const planned = operations.find((op: Operation) => op.containerIso === executed.operationId);
 
       if (!planned) {
         return {
@@ -231,16 +346,21 @@ export class VesselVisitExecution {
         };
       }
 
+      // Calculate duration from startTime to endTime for the planned operation
+      const plannedDuration = Math.floor((planned.endTime.getTime() - planned.startTime.getTime()) / 1000);
+
       return {
         operationId: executed.operationId,
-        durationDeviation: executed.actualDuration - planned.estimatedDuration,
-        quantityDeviation: executed.quantity - planned.quantity,
-        startDeviation: Math.floor((executed.actualStart.getTime() - planned.scheduledStart.getTime()) / 1000)
+        durationDeviation: executed.actualDuration - plannedDuration,
+        quantityDeviation: executed.quantity, // New structure doesn't have quantity
+        startDeviation: Math.floor((executed.actualStart.getTime() - planned.startTime.getTime()) / 1000)
       };
     });
 
     // Calculate total duration deviation
-    const totalPlannedDuration = plan.getTotalEstimatedDuration();
+    const totalPlannedDuration = operations.reduce((sum: number, op: Operation) => {
+      return sum + Math.floor((op.endTime.getTime() - op.startTime.getTime()) / 1000);
+    }, 0);
     const totalActualDuration = this.executedOperations.reduce((sum, op) => sum + op.actualDuration, 0);
     const totalDurationDeviation = totalActualDuration - totalPlannedDuration;
 
@@ -277,6 +397,36 @@ export class VesselVisitExecution {
     return this.actualDeparture ? new Date(this.actualDeparture) : null;
   }
 
+  getActualDockId(): string | null {
+    return this.actualDockId;
+  }
+
+  /**
+   * Update the actual dock ID
+   */
+  updateActualDockId(dockId: string | null): void {
+    this.actualDockId = dockId;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Record berth time (actualArrival) and dock used (US 4.1.8)
+   */
+  recordBerthAndDock(berthTime: Date, dockId: string): void {
+    if (!(berthTime instanceof Date) || isNaN(berthTime.getTime())) {
+      throw new ValidationError('berthTime', 'Berth time must be a valid date');
+    }
+
+    if (!dockId || dockId.trim().length === 0) {
+      throw new ValidationError('dockId', 'Dock ID is required');
+    }
+
+    // Update actualArrival with berth time
+    this.actualArrival = berthTime;
+    this.actualDockId = dockId;
+    this.updatedAt = new Date();
+  }
+
   getExecutedOperations(): ExecutedOperation[] {
     return [...this.executedOperations];
   }
@@ -303,5 +453,84 @@ export class VesselVisitExecution {
   updateStatus(newStatus: ExecutionStatus): void {
     this.status = newStatus;
     this.updatedAt = new Date();
+  }
+
+  // Getters for Delay Tracking
+  getArrivalDelay(): number | null {
+    return this.arrivalDelay;
+  }
+
+  getDepartureDelay(): number | null {
+    return this.departureDelay;
+  }
+
+  getTotalDelay(): number | null {
+    return this.totalDelay;
+  }
+
+  getExpectedArrival(): Date | null {
+    return this.expectedArrival ? new Date(this.expectedArrival) : null;
+  }
+
+  getExpectedDeparture(): Date | null {
+    return this.expectedDeparture ? new Date(this.expectedDeparture) : null;
+  }
+
+  /**
+   * Update delay information
+   */
+  updateDelays(
+    arrivalDelay: number | null,
+    departureDelay: number | null,
+    totalDelay: number | null,
+    expectedArrival: Date | null,
+    expectedDeparture: Date | null
+  ): void {
+    this.arrivalDelay = arrivalDelay;
+    this.departureDelay = departureDelay;
+    this.totalDelay = totalDelay;
+    this.expectedArrival = expectedArrival;
+    this.expectedDeparture = expectedDeparture;
+    this.updatedAt = new Date();
+  }
+
+  /**
+   * Complete the vessel visit execution
+   * US 4.1.11
+   */
+  complete(unberthTime: Date, departureTime: Date): void {
+    if (!(unberthTime instanceof Date) || isNaN(unberthTime.getTime())) {
+      throw new ValidationError('unberthTime', 'Unberth time must be a valid date');
+    }
+    if (!(departureTime instanceof Date) || isNaN(departureTime.getTime())) {
+      throw new ValidationError('departureTime', 'Departure time must be a valid date');
+    }
+
+    // Check temporal order: Arrival <= Unberth <= Departure
+    if (unberthTime < this.actualArrival) {
+      throw new BusinessRuleError('Unberth time cannot be before arrival time');
+    }
+    if (departureTime < unberthTime) {
+      throw new BusinessRuleError('Departure time cannot be before unberth time');
+    }
+
+    // Check if all operations are completed or cancelled
+    const incompleteOps = this.executedOperations.filter(op =>
+      op.status !== ExecutedOperationStatus.COMPLETED &&
+      op.status !== ExecutedOperationStatus.CANCELLED
+    );
+
+    if (incompleteOps.length > 0) {
+      throw new BusinessRuleError(`Cannot complete VVE: ${incompleteOps.length} operations are not finished (IDs: ${incompleteOps.map(o => o.operationId).join(', ')})`);
+    }
+
+    this.actualUnberth = unberthTime;
+    this.actualDeparture = departureTime;
+    this.status = ExecutionStatus.COMPLETED;
+    this.updatedAt = new Date();
+  }
+
+  getActualUnberth(): Date | null {
+    return this.actualUnberth ? new Date(this.actualUnberth) : null;
   }
 }

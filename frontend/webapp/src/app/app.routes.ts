@@ -25,6 +25,7 @@ export const routes: Routes = [
 						'PORT_AUTHORITY_OFFICER',
 						'LOGISTICS_OPERATOR',
 						'SHIPPING_AGENT_REPRESENTATIVE',
+						'PORT_OPERATIONS_SUPERVISOR',
 						'TESTER'
 					]
 				}
@@ -99,30 +100,10 @@ export const routes: Routes = [
 			{
 				path: 'organizations',
 				loadComponent: () =>
-					import('./features/organizations/organizations-menu')
-						.then(m => m.OrganizationsMenu),
+					import('./features/organizations/manage-organizations.component')
+						.then(m => m.ManageOrganizationsComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/organizations/search/organizations-search')
-								.then(m => m.OrganizationsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/organizations/create/organizations-create')
-								.then(m => m.OrganizationsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/organizations/update/organizations-update')
-								.then(m => m.OrganizationsUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- STORAGE AREAS ---
@@ -132,27 +113,7 @@ export const routes: Routes = [
 					import('./features/storage-areas/storage-areas-menu')
 						.then(m => m.StorageAreasMenu),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/storage-areas/search/storage-areas-search')
-								.then(m => m.StorageAreasSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/storage-areas/create/storage-areas-create')
-								.then(m => m.StorageAreasCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/storage-areas/update/storage-areas-update')
-								.then(m => m.StorageAreasUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- QUALIFICATIONS ---
@@ -162,27 +123,7 @@ export const routes: Routes = [
 					import('./features/qualifications/qualifications-menu')
 						.then(m => m.QualificationsMenu),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/qualifications/search/qualifications-search')
-								.then(m => m.QualificationsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/qualifications/create/qualifications-create')
-								.then(m => m.QualificationsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/qualifications/update/qualifications-update')
-								.then(m => m.QualificationsUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- RESOURCES ---
@@ -192,87 +133,27 @@ export const routes: Routes = [
 					import('./features/resources/resources-menu')
 						.then(m => m.ResourcesMenu),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/resources/search/resources-search')
-								.then(m => m.ResourcesSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/resources/create/resources-create')
-								.then(m => m.ResourcesCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/resources/update/resources-update')
-								.then(m => m.ResourcesUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- STAFF ---
 			{
 				path: 'staff',
 				loadComponent: () =>
-					import('./features/staff/staff-menu')
-						.then(m => m.StaffMenu),
+					import('./features/staff/manage-staff.component')
+						.then(m => m.ManageStaffComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/staff/search/staff-search')
-								.then(m => m.StaffSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/staff/create/staff-create')
-								.then(m => m.StaffCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/staff/update/staff-update')
-								.then(m => m.StaffUpdate)
-					}
-				]
+				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
 
 			// --- VESSELS ---
 			{
 				path: 'vessels',
 				loadComponent: () =>
-					import('./features/vessels/vessels-menu')
-						.then(m => m.VesselsMenu),
+					import('./features/vessels/manage-vessels.component')
+						.then(m => m.ManageVesselsComponent),
 				canActivate: [canActivateRole],
-				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] },
-				children: [
-					{
-						path: 'search',
-						loadComponent: () =>
-							import('./features/vessels/search/vessels-search')
-								.then(m => m.VesselsSearch)
-					},
-					{
-						path: 'create',
-						loadComponent: () =>
-							import('./features/vessels/create/vessels-create')
-								.then(m => m.VesselsCreate)
-					},
-					{
-						path: 'update',
-						loadComponent: () =>
-							import('./features/vessels/update/vessels-update')
-								.then(m => m.VesselsUpdate)
-					}
-				]
+				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
 
 			// --- NOTIFICATIONS ---
@@ -319,6 +200,16 @@ export const routes: Routes = [
 						.then(m => m.ManageIncidentTypesComponent),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
+			},
+
+			// --- TASK CATEGORIES (US 4.1.14) ---
+			{
+				path: 'task-categories',
+				loadComponent: () =>
+					import('./features/task-categories/manage-task-categories.component')
+						.then(m => m.ManageTaskCategoriesComponent),
+				canActivate: [canActivateRole],
+				data: { roles: ['ADMIN', 'PORT_OPERATIONS_SUPERVISOR', 'TESTER'] }
 			},
 
 			// --- COMPLEMENTARY TASKS (US 4.1.15) ---
@@ -434,6 +325,18 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/privacy-policy/privacy-policy-admin.component')
 								.then(m => m.PrivacyPolicyAdminComponent)
+					},
+					{
+						path: 'gdpr-requests',
+						loadComponent: () =>
+							import('./features/admin/gdpr/admin-gdpr.component')
+								.then(m => m.AdminGdprComponent)
+					},
+					{
+						path: 'audit-logs',
+						loadComponent: () =>
+							import('./features/admin/audit-logs/audit-logs.component')
+								.then(m => m.AuditLogsComponent)
 					}
 
 				]
@@ -462,6 +365,14 @@ export const routes: Routes = [
 		]
 	},
 
+	// --- PRIVACY POLICY (US 4.5.1) - PUBLIC ACCESS (no auth required) ---
+	{
+		path: 'privacy-policy',
+		loadComponent: () =>
+			import('./features/privacy-policy/privacy-policy-view.component')
+				.then(m => m.PrivacyPolicyViewComponent)
+	},
+
 	// Activation route (outside layout to validate token before auth)
 	{
 		path: 'activate',
@@ -470,13 +381,6 @@ export const routes: Routes = [
 				.then(m => m.ActivateComponent)
 	},
 
-	// --- PRIVACY POLICY (US 4.5.1) - PUBLIC ACCESS ---
-	{
-		path: 'privacy-policy',
-		loadComponent: () =>
-			import('./features/privacy-policy/privacy-policy-view.component')
-				.then(m => m.PrivacyPolicyViewComponent)
-	},
-
 	{ path: '**', redirectTo: '' }
 ];
+

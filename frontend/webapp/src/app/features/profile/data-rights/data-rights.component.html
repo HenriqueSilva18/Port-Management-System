@@ -1,89 +1,127 @@
-<div class="data-rights-container">
-    <h1>{{ 'My Data Rights (GDPR)' }}</h1>
+<div class="container mx-auto p-6 max-w-4xl space-y-8">
+    <h1 class="text-3xl font-bold tracking-tight mb-6">{{ t.translate('DATA_RIGHTS.TITLE') }}</h1>
+
+    <!-- Success/Error Message -->
+    <div *ngIf="message" [class.bg-green-50]="message.type === 'success'"
+        [class.text-green-700]="message.type === 'success'" [class.border-green-200]="message.type === 'success'"
+        [class.bg-red-50]="message.type === 'error'" [class.text-red-700]="message.type === 'error'"
+        [class.border-red-200]="message.type === 'error'" class="p-4 rounded-lg border flex items-center gap-3">
+        <ng-icon name="lucideAlertCircle" class="h-5 w-5"></ng-icon>
+        <span>{{ message.text }}</span>
+    </div>
 
     <!-- Export Section -->
-    <mat-card class="section-card">
-        <mat-card-header>
-            <mat-card-title>1. Right to Access & Portability</mat-card-title>
-            <mat-card-subtitle>Download a copy of all your personal data stored in our system.</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-            <p>This includes your activity logs, consents given, and profile information.</p>
-        </mat-card-content>
-        <mat-card-actions>
-            <button mat-flat-button color="primary" (click)="downloadData()" [disabled]="loading">
-                Download Personal Data (JSON)
+    <div class="rounded-xl border bg-card text-card-foreground shadow">
+        <div class="flex flex-col space-y-1.5 p-6">
+            <h3 class="font-semibold leading-none tracking-tight">{{ t.translate('DATA_RIGHTS.ACCESS_TITLE') }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t.translate('DATA_RIGHTS.ACCESS_DESC') }}</p>
+        </div>
+        <div class="p-6 pt-0 text-sm text-muted-foreground">
+            {{ t.translate('DATA_RIGHTS.ACCESS_NOTE') }}
+        </div>
+        <div class="flex items-center p-6 pt-0">
+            <button (click)="downloadData()" [disabled]="loading"
+                class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+                <ng-icon name="lucideDownload" class="mr-2 h-4 w-4"></ng-icon>
+                {{ t.translate('DATA_RIGHTS.DOWNLOAD_BTN') }}
             </button>
-        </mat-card-actions>
-    </mat-card>
+        </div>
+    </div>
 
     <!-- Request Section -->
-    <mat-card class="section-card">
-        <mat-card-header>
-            <mat-card-title>2. Right to Rectification & Erasure</mat-card-title>
-            <mat-card-subtitle>Request changes to your data or account deletion.</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-            <form (ngSubmit)="submitRequest()">
-                <mat-form-field appearance="outline" class="full-width">
-                    <mat-label>Request Type</mat-label>
-                    <mat-select [(ngModel)]="requestType" name="type">
-                        <mat-option value="RECTIFICATION">Rectification (Correct my data)</mat-option>
-                        <mat-option value="DELETION">Deletion (Delete my account/data)</mat-option>
-                    </mat-select>
-                </mat-form-field>
+    <div class="rounded-xl border bg-card text-card-foreground shadow">
+        <div class="flex flex-col space-y-1.5 p-6">
+            <h3 class="font-semibold leading-none tracking-tight">{{ t.translate('DATA_RIGHTS.RECTIFICATION_TITLE') }}
+            </h3>
+            <p class="text-sm text-muted-foreground">{{ t.translate('DATA_RIGHTS.RECTIFICATION_DESC') }}</p>
+        </div>
+        <div class="p-6 pt-0">
+            <form (ngSubmit)="submitRequest()" class="space-y-4">
+                <div class="space-y-2">
+                    <label
+                        class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{
+                        t.translate('DATA_RIGHTS.REQUEST_TYPE') }}</label>
+                    <select [(ngModel)]="requestType" name="type"
+                        class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                        <option value="RECTIFICATION">{{ t.translate('DATA_RIGHTS.RECTIFICATION_OPTION') }}</option>
+                        <option value="DELETION">{{ t.translate('DATA_RIGHTS.DELETION_OPTION') }}</option>
+                    </select>
+                </div>
 
-                <mat-form-field appearance="outline" class="full-width">
-                    <mat-label>Details</mat-label>
-                    <textarea matInput [(ngModel)]="requestData" name="data" rows="5"
-                        placeholder="Please describe what data is incorrect or why you wish to delete your account..."
-                        required></textarea>
-                </mat-form-field>
+                <div class="space-y-2">
+                    <label
+                        class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{
+                        t.translate('DATA_RIGHTS.DETAILS_LABEL') }}</label>
+                    <textarea [(ngModel)]="requestData" name="data" rows="4"
+                        [placeholder]="t.translate('DATA_RIGHTS.DETAILS_PLACEHOLDER')" required
+                        class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"></textarea>
+                </div>
 
-                <div class="actions">
-                    <button mat-raised-button color="warn" type="submit" [disabled]="loading || !requestData">
-                        Submit Request
+                <div class="pt-2">
+                    <button type="submit" [disabled]="loading || !requestData"
+                        class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-red-600 text-white hover:bg-red-700 h-10 px-4 py-2">
+                        <ng-icon name="lucideSend" class="mr-2 h-4 w-4"></ng-icon>
+                        {{ t.translate('DATA_RIGHTS.SUBMIT_BTN') }}
                     </button>
                 </div>
             </form>
-        </mat-card-content>
-    </mat-card>
+        </div>
+    </div>
+
     <!-- History Section -->
-    <mat-card class="section-card">
-        <mat-card-header>
-            <mat-card-title>3. Request History</mat-card-title>
-            <mat-card-subtitle>Track the status of your data rights requests.</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-            <div class="requests-list" *ngIf="requests.length > 0">
-                <table class="history-table">
+    <div class="rounded-xl border bg-card text-card-foreground shadow">
+        <div class="flex flex-col space-y-1.5 p-6">
+            <h3 class="font-semibold leading-none tracking-tight">{{ t.translate('DATA_RIGHTS.HISTORY_TITLE') }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t.translate('DATA_RIGHTS.HISTORY_DESC') }}</p>
+        </div>
+        <div class="p-6 pt-0">
+            <div class="rounded-md border" *ngIf="requests.length > 0">
+                <table class="w-full text-sm caption-bottom text-sm">
                     <thead>
-                        <tr>
-                            <th>Type</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                            <th>ID</th>
+                        <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                            <th
+                                class="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0">
+                                {{ t.translate('DATA_RIGHTS.TABLE_TYPE') }}</th>
+                            <th
+                                class="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0">
+                                {{ t.translate('DATA_RIGHTS.TABLE_STATUS') }}</th>
+                            <th
+                                class="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0">
+                                {{ t.translate('DATA_RIGHTS.TABLE_DATE') }}</th>
+                            <th
+                                class="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0">
+                                {{ t.translate('DATA_RIGHTS.TABLE_ID') }}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr *ngFor="let req of requests">
-                            <td>{{ req.type }}</td>
-                            <td>
-                                <span class="status-badge" [ngClass]="req.status.toLowerCase()">
+                        <tr *ngFor="let req of requests"
+                            class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                            <td class="p-4 align-middle [&:has([role=checkbox])]:pr-0 font-medium">{{ req.type }}</td>
+                            <td class="p-4 align-middle [&:has([role=checkbox])]:pr-0">
+                                <span
+                                    class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                    [class.bg-blue-100]="req.status === 'PENDING'"
+                                    [class.text-blue-800]="req.status === 'PENDING'"
+                                    [class.bg-green-100]="req.status === 'COMPLETED'"
+                                    [class.text-green-800]="req.status === 'COMPLETED'"
+                                    [class.bg-red-100]="req.status === 'REJECTED'"
+                                    [class.text-red-800]="req.status === 'REJECTED'">
                                     {{ req.status }}
                                 </span>
                             </td>
-                            <td>{{ req.createdAt | date:'short' }}</td>
-                            <td class="id-col">{{ req.id }}</td>
+                            <td class="p-4 align-middle [&:has([role=checkbox])]:pr-0 text-muted-foreground">{{
+                                req.createdAt | date:'short' }}</td>
+                            <td
+                                class="p-4 align-middle [&:has([role=checkbox])]:pr-0 text-muted-foreground font-mono text-xs">
+                                {{ req.id }}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <div class="no-requests" *ngIf="requests.length === 0">
-                <p>No requests found.</p>
+            <div *ngIf="requests.length === 0" class="text-center py-8 text-muted-foreground">
+                <ng-icon name="lucideHistory" class="mx-auto h-8 w-8 mb-2 opacity-50"></ng-icon>
+                <p>{{ t.translate('DATA_RIGHTS.NO_REQUESTS') }}</p>
             </div>
-        </mat-card-content>
-    </mat-card>
-
-    <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+        </div>
+    </div>
 </div>

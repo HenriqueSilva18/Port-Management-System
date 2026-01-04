@@ -1,6 +1,6 @@
 ﻿import expressLoader from './express';
 import mongooseLoader from './mongoose';
-import { PrivacyPolicySeeder } from '../seed_privacy_policy_logic'; // Refactored to logic file
+import { PrivacyPolicySeeder } from '../scripts/seed_privacy_policy';
 
 export default async ({ expressApp }: { expressApp: any }) => {
     // 1. Ligar ao Mongo

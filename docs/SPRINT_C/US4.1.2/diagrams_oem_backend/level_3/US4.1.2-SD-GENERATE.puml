@@ -1,0 +1,109 @@
+@startuml US4.1.2-SD-GENERATE
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+skinparam defaultFontColor #000000
+skinparam participant {
+    BackgroundColor #BBDEFB
+}
+skinparam sequence {
+    ParticipantPadding 20
+}
+
+' --- HIDING STYLES ---
+skinparam actor {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+skinparam participant {
+    BackgroundColor<<hidden>> #FFFFFF
+    BorderColor<<hidden>> #FFFFFF
+    FontColor<<hidden>> #FFFFFF
+}
+
+autonumber
+
+title Sequence Diagram: US4.1.2 - Generate Operation Plan (Level 3 - Backend)
+
+actor "Logistics Operator" as Operator <<hidden>>
+
+participant "<<component>>\nSchedulingController" as Controller
+participant "<<component>>\nGeneratePlanUseCase" as GenerateService
+participant "<<component>>\nOptimalSchedulingAlgorithm" as Algorithm
+participant "<<component>>\nScheduledOperationPlan" as ScheduledPlan
+participant "<<component>>\nSavePlanUseCase" as SaveService
+participant "<<component>>\nOperationPlan" as OperationPlan
+participant "<<component>>\nOperationPlanRepository" as Repository
+participant "<<system (C4)>>\nIarti Backend" as Iarti
+participant "Database" as DB <<hidden>>
+
+' --- INTERACTIONS ---
+
+' 1. GENERATE PLAN FLOW
+Operator o-> Controller : POST /api/plans/generate
+activate Controller #BBDEFB
+
+Controller -> GenerateService : execute(requestDTO)
+activate GenerateService #BBDEFB
+
+GenerateService -> GenerateService : validates request
+
+GenerateService -> Iarti : getVvnsByDate(targetDate)
+activate Iarti #BBDEFB
+Iarti --> GenerateService : vvns data
+deactivate Iarti
+
+GenerateService -> Algorithm : schedule(vvns, resources)
+activate Algorithm #BBDEFB
+Algorithm -> Iarti : POST /api/iarti/schedule
+activate Iarti #BBDEFB
+Iarti --> Algorithm : schedule result
+deactivate Iarti
+Algorithm --> GenerateService : schedulingResult
+deactivate Algorithm
+
+GenerateService -> ScheduledPlan : create(vvns, schedulingResult)
+activate ScheduledPlan #BBDEFB
+ScheduledPlan --> GenerateService : plan instance
+deactivate ScheduledPlan
+
+GenerateService --> Controller : GeneratePlanResponseDTO
+deactivate GenerateService
+
+Controller -->o Operator : 200 OK (plan preview)
+deactivate Controller
+
+' 2. SAVE PLAN FLOW
+Operator o-> Controller : POST /api/plans/save
+activate Controller #BBDEFB
+
+Controller -> SaveService : execute(saveRequestDTO)
+activate SaveService #BBDEFB
+
+SaveService -> SaveService : toDomainEntity(dto)
+activate SaveService #BBDEFB
+SaveService -> ScheduledPlan : recreates preview plan
+deactivate SaveService
+
+SaveService -> SaveService : toPersistenceEntity(scheduledPlan)
+activate SaveService #BBDEFB
+SaveService -> OperationPlan : create(id, operations, metadata)
+deactivate SaveService
+
+SaveService -> Repository : save(operationPlan)
+activate Repository #BBDEFB
+
+' DOT KEPT: Interaction with DB
+Repository ->o DB : save in the database
+
+Repository --> SaveService : savedPlan
+deactivate Repository
+
+SaveService --> Controller : SavePlanResponseDTO
+deactivate SaveService
+
+Controller -->o Operator : 200 OK (success)
+deactivate Controller
+
+@enduml

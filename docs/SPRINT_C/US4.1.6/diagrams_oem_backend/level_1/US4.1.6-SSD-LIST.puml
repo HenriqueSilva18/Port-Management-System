@@ -1,0 +1,17 @@
+@startuml US4.1.6-SSD-LIST
+autonumber
+actor "Logistics Operator" as LO
+participant "System" as SYS
+
+activate LO
+LO -> SYS : Asks to list operation plans
+activate SYS
+SYS --> LO : Returns list of operation plans
+deactivate SYS
+
+LO -> SYS : Asks to filter operation plans (e.g. by date, vessel)
+activate SYS
+SYS --> LO : Returns filtered list of operation plans
+deactivate SYS
+deactivate LO
+@enduml

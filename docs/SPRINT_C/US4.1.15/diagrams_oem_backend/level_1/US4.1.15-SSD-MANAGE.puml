@@ -1,0 +1,17 @@
+@startuml US4.1.15-SSD-MANAGE
+autonumber
+actor "Logistics Operator" as LO
+participant "System" as SYS
+
+activate LO
+LO -> SYS : option to create complementary task
+activate SYS
+SYS --> LO : requests task details (type, resources, duration)
+deactivate SYS
+
+LO -> SYS : submits task details
+activate SYS
+SYS --> LO : confirms task creation
+deactivate SYS
+deactivate LO
+@enduml

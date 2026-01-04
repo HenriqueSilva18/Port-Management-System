@@ -3,3 +3,4 @@
  */
 export { VvnRestClient } from './VvnRestClient';
 export { OemRestClient } from './OemRestClient';
+export { ResourceAvailabilityClient } from './ResourceAvailabilityClient';

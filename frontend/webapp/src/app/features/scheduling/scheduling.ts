@@ -1,31 +1,29 @@
-import { Component, inject, signal, LOCALE_ID } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule, DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 import { HttpClient } from '@angular/common/http';
 
-// Formato de data PT-BR (DD/MM/YYYY)
-export const PT_DATE_FORMATS = {
-  parse: {
-    dateInput: 'DD/MM/YYYY',
-  },
-  display: {
-    dateInput: 'DD/MM/YYYY',
-    monthYearLabel: 'MMM YYYY',
-    dateA11yLabel: 'LL',
-    monthYearA11yLabel: 'MMMM YYYY',
-  },
-};
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmTableImports } from '@spartan-ng/helm/table';
+import { HlmIconImports } from '@spartan-ng/helm/icon';
+import { HlmSelectImports } from '@spartan-ng/helm/select';
+import { BrnSelectImports } from '@spartan-ng/brain/select';
 
-import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
+import { provideIcons } from '@ng-icons/core';
+import {
+  lucideCalendar,
+  lucidePlay,
+  lucideEraser,
+  lucideRefreshCw,
+  lucideShip,
+  lucideAnchor,
+  lucideClock,
+  lucideBox,
+  lucideCpu,
+  lucideX
+} from '@ng-icons/lucide';
+
+import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
 
 @Component({
   selector: 'app-scheduling',
@@ -33,20 +31,25 @@ import { MatTableModule } from '@angular/material/table';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatProgressSpinnerModule,
-    MatSelectModule,
-    MatTableModule
+    ...HlmButtonImports,
+    ...HlmTableImports,
+    ...HlmIconImports,
+    ...HlmSelectImports,
+    ...BrnSelectImports
   ],
   providers: [
-    { provide: MAT_DATE_LOCALE, useValue: 'pt-PT' },
-    { provide: MAT_DATE_FORMATS, useValue: PT_DATE_FORMATS },
-    { provide: LOCALE_ID, useValue: 'pt-PT' }
+    provideIcons({
+      lucideCalendar,
+      lucidePlay,
+      lucideEraser,
+      lucideRefreshCw,
+      lucideShip,
+      lucideAnchor,
+      lucideClock,
+      lucideBox,
+      lucideCpu,
+      lucideX
+    })
   ],
   templateUrl: './scheduling.html',
   styleUrls: ['./scheduling.scss']
@@ -55,7 +58,6 @@ export class Scheduling {
   t = inject(TRANSLATION_SERVICE_TOKEN);
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
-  private dateAdapter = inject(DateAdapter);
 
   form: FormGroup;
   isLoading = signal(false);
@@ -72,9 +74,6 @@ export class Scheduling {
   ];
 
   constructor() {
-    // Configurar locale PT para o date picker
-    this.dateAdapter.setLocale('pt-PT');
-
     this.form = this.fb.group({
       date: ['', Validators.required],
       algorithm: ['automatic', Validators.required]
@@ -83,6 +82,7 @@ export class Scheduling {
 
   computeSchedule(): void {
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
@@ -90,9 +90,9 @@ export class Scheduling {
     this.errorMessage.set(null);
     this.result.set(null);
 
-    const date = this.formatDate(this.form.value.date);
+    const dateVal = this.form.value.date;
     const algorithm = this.form.value.algorithm;
-    const payload = { date };
+    const payload = { date: dateVal };
 
     let endpoint = '/api/iarti/schedule-multi-crane';
     if (algorithm === 'optimal') {
@@ -122,7 +122,7 @@ export class Scheduling {
     const selectedDate = this.form.value.date;
     if (!selectedDate) return '-';
 
-    // Create a new date object from the selected date
+    // Create a new date object from the selected date string (YYYY-MM-DD)
     const date = new Date(selectedDate);
     // Add minutes
     date.setMinutes(date.getMinutes() + minutes);
@@ -150,15 +150,8 @@ export class Scheduling {
     return `${seconds.toFixed(6).replace(/\.?0+$/, '')} seconds`;
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
   clearForm(): void {
-    this.form.reset({ algorithm: 'multi-crane' });
+    this.form.reset({ algorithm: 'multi-crane', date: '' });
     this.result.set(null);
     this.errorMessage.set(null);
   }

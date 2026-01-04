@@ -10,7 +10,7 @@ const KEYCLOAK_SCOPE = config.auth.keycloak.scope;
 
 const getBaseUrl = (): string => {
     if (config.server.isProduction) {
-        return 'https://vs-gate.dei.isep.ipp.pt:10927';
+        return 'https://vs-gate.dei.isep.ipp.pt:10649';
     }
     return `http://localhost:${config.server.port}`;
 };
@@ -31,8 +31,8 @@ const swaggerDefinition = {
         description: 'Operations & Execution Management Backend Module API',
     },
     servers: [
-        { url: `http://localhost:${config.server.port}`, description: 'Development' },
-        { url: 'https://vs-gate.dei.isep.ipp.pt:10927', description: 'Production' }
+        { url: 'https://vs-gate.dei.isep.ipp.pt:10649', description: 'Production' },
+        { url: `http://localhost:${config.server.port}`, description: 'Development' }
     ],
     components: {
         securitySchemes: {
@@ -218,6 +218,7 @@ generatedSpec.components.schemas.PlanMetadata = {
         creationDate: { type: 'string', format: 'date-time' },
         author: { type: 'string', example: 'Operator Name' },
         authorId: { type: 'string', example: 'user-123' },
+        authorEmail: { type: 'string', example: 'user-123@example.com' },
         algorithmUsed: { type: 'string', enum: ['simple', 'optimal'], example: 'simple' }
     }
 };

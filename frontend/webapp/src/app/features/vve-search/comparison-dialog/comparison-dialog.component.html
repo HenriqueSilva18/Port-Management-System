@@ -1,0 +1,151 @@
+<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999]" (click)="close()">
+    <div class="bg-white rounded-lg shadow-xl max-w-6xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col"
+        (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-6 border-b">
+            <div class="flex items-center gap-3">
+                <ng-icon hlm name="lucideClock" class="h-6 w-6 text-primary" />
+                <h2 class="text-xl font-semibold">{{ t.translate('comparison_title') || 'Planned vs Executed Comparison'
+                    }}</h2>
+            </div>
+            <button hlmBtn variant="ghost" size="icon" (click)="close()">
+                <ng-icon hlm name="lucideX" class="h-5 w-5" />
+            </button>
+        </div>
+
+        <!-- VVE Info -->
+        <div class="px-6 py-3 bg-muted/50 border-b">
+            <p class="text-sm text-muted-foreground">
+                {{ t.translate('vve_id_label') || 'VVE ID' }}: <strong class="font-mono">{{ vve().id }}</strong>
+                <span class="mx-2">|</span>
+                {{ t.translate('vessel_id') || 'Vessel' }}: <strong>{{ vve().vesselId }}</strong>
+            </p>
+        </div>
+
+        <!-- Content -->
+        <div class="flex-1 overflow-auto p-6">
+            <!-- Loading State -->
+            @if (loading()) {
+            <div class="flex flex-col items-center justify-center py-12 gap-4">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+                <p class="text-muted-foreground">{{ t.translate('loading') || 'Loading' }}...</p>
+            </div>
+            }
+
+            <!-- Error State -->
+            @if (!loading() && error()) {
+            <div class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700">
+                {{ error() }}
+            </div>
+            }
+
+            <!-- Operations Comparison Table -->
+            @if (!loading() && !error() && operationComparisons().length > 0) {
+            <div class="space-y-2">
+                <div hlmTableContainer class="rounded-lg border">
+                    <table hlmTable>
+                        <thead hlmTHead class="bg-gray-100">
+                            <tr hlmTr>
+                                <th hlmTh>{{ t.translate('operation') || 'Operation' }}</th>
+                                <th hlmTh>{{ t.translate('type') || 'Type' }}</th>
+                                <th hlmTh>{{ t.translate('planned_start') || 'Planned Start' }}</th>
+                                <th hlmTh>{{ t.translate('actual_start') || 'Actual Start' }}</th>
+                                <th hlmTh>{{ t.translate('start_delay') || 'Start Delay' }}</th>
+                                <th hlmTh>{{ t.translate('planned_end') || 'Planned End' }}</th>
+                                <th hlmTh>{{ t.translate('actual_end') || 'Actual End' }}</th>
+                                <th hlmTh>{{ t.translate('end_delay') || 'End Delay' }}</th>
+                            </tr>
+                        </thead>
+                        <tbody hlmTBody>
+                            @for (op of paginatedOperations; track op.operationId) {
+                            <tr hlmTr>
+                                <td hlmTd>
+                                    <div>
+                                        <span class="font-mono text-sm">{{ op.containerIso }}</span>
+                                    </div>
+                                </td>
+                                <td hlmTd>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                        [class.bg-blue-100]="op.type === 'LOADING'"
+                                        [class.text-blue-800]="op.type === 'LOADING'"
+                                        [class.bg-orange-100]="op.type === 'UNLOADING'"
+                                        [class.text-orange-800]="op.type === 'UNLOADING'">
+                                        {{ op.type }}
+                                    </span>
+                                </td>
+                                <td hlmTd class="text-sm">{{ formatDateTime(op.plannedStart) }}</td>
+                                <td hlmTd class="text-sm">{{ formatDateTime(op.actualStart) }}</td>
+                                <td hlmTd [class]="getDelayClass(op.startDelay)">
+                                    <span class="font-medium">{{ formatDelay(op.startDelay) }}</span>
+                                </td>
+                                <td hlmTd class="text-sm">{{ formatDateTime(op.plannedEnd) }}</td>
+                                <td hlmTd class="text-sm">{{ formatDateTime(op.actualEnd) }}</td>
+                                <td hlmTd [class]="getDelayClass(op.endDelay)">
+                                    <span class="font-medium">{{ formatDelay(op.endDelay) }}</span>
+                                </td>
+                            </tr>
+                            }
+                        </tbody>
+                        <tfoot class="bg-gray-50 border-t-2">
+                            <tr hlmTr>
+                                <td hlmTd colspan="4" class="text-right font-semibold">
+                                    {{ t.translate('total_start_delay') || 'Total Start Delay' }}:
+                                </td>
+                                <td hlmTd [class]="getDelayClass(totalStartDelay())">
+                                    <span class="font-bold">{{ formatDelay(totalStartDelay()) }}</span>
+                                </td>
+                                <td hlmTd colspan="2" class="text-right font-semibold">
+                                    {{ t.translate('total_end_delay') || 'Total End Delay' }}:
+                                </td>
+                                <td hlmTd [class]="getDelayClass(totalEndDelay())">
+                                    <span class="font-bold">{{ formatDelay(totalEndDelay()) }}</span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (totalPages > 1) {
+                <nav hlmPagination class="mt-2">
+                    <ul hlmPaginationContent>
+                        <li hlmPaginationItem>
+                            <button hlmPaginationLink (click)="goToPage(currentPage() - 2)"
+                                [disabled]="currentPage() === 1">
+                                <ng-icon hlm name="lucideChevronLeft" class="h-4 w-4" />
+                            </button>
+                        </li>
+                        @for (page of pageNumbers; track page) {
+                        <li hlmPaginationItem>
+                            <button hlmPaginationLink (click)="goToPage(page)" [isActive]="currentPage() === page + 1">
+                                {{ page + 1 }}
+                            </button>
+                        </li>
+                        }
+                        <li hlmPaginationItem>
+                            <button hlmPaginationLink (click)="goToPage(currentPage())"
+                                [disabled]="currentPage() >= totalPages">
+                                <ng-icon hlm name="lucideChevronRight" class="h-4 w-4" />
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+                }
+            </div>
+            }
+
+            @if (!loading() && !error() && operationComparisons().length === 0) {
+            <div class="p-4 rounded-lg bg-gray-50 border text-center text-muted-foreground">
+                {{ t.translate('no_operations_to_compare') || 'No operations to compare.' }}
+            </div>
+            }
+        </div>
+
+        <!-- Footer -->
+        <div class="flex justify-end p-6 border-t">
+            <button hlmBtn (click)="close()">
+                {{ t.translate('close') || 'Close' }}
+            </button>
+        </div>
+    </div>
+</div>

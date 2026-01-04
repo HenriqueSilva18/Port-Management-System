@@ -1,0 +1,22 @@
+@startuml US4.1.6-SD-LIST-BACKEND-LEVEL3
+autonumber
+participant "Routing" as RT
+participant "Controller" as CTRL
+participant "Service" as SVC
+participant "Repository" as REPO
+
+activate RT
+RT -> CTRL : list(req, res, next)
+activate CTRL
+CTRL -> SVC : searchOperationPlans(filters)
+activate SVC
+SVC -> REPO : findByFilters(filters)
+activate REPO
+REPO --> SVC : plans[]
+deactivate REPO
+SVC --> CTRL : plans[]
+deactivate SVC
+CTRL --> RT : json(plans)
+deactivate CTRL
+deactivate RT
+@enduml

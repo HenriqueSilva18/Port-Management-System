@@ -1,0 +1,24 @@
+@startuml US4.1.11-SD-COMPLETE-FRONTEND-LEVEL3
+autonumber
+participant "View (HTML)" as VIEW
+participant "Component" as COMP
+participant "Service" as SVC
+participant "HttpClient" as HTTP
+
+activate VIEW
+VIEW -> COMP : submitComplete()
+activate COMP
+COMP -> COMP : validate(unberthTime, departureTime)
+COMP -> SVC : completeVVE(id, request)
+activate SVC
+SVC -> HTTP : post(url, request)
+activate HTTP
+HTTP --> SVC : observable<VVE>
+deactivate HTTP
+SVC --> COMP : observable<VVE>
+deactivate SVC
+COMP -> COMP : handleSuccess()
+COMP --> VIEW : updateUI()
+deactivate COMP
+deactivate VIEW
+@enduml

@@ -8,6 +8,7 @@ import taskCategoryRoutes from './routes/taskCategoryRoutes';
 import schedulingRoutes from './routes/schedulingRoutes';
 import privacyPolicyRoutes from './routes/privacyPolicyRoutes';
 import gdprRoutes from './routes/gdprRoutes';
+import auditLogRoutes from './routes/auditLogs';
 
 export default () => {
     const app = Router();
@@ -22,6 +23,7 @@ export default () => {
     schedulingRoutes(app);
     privacyPolicyRoutes(app);
     gdprRoutes(app);
+    auditLogRoutes(app);
 
     return app;
 }
