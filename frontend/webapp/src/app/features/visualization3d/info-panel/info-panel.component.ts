@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { VESSEL_STATUS_CONFIGS, VesselOperationalStatus } from '../models/vessel-status.enum';
 
 export interface InfoPanelData {
   type: 'dock' | 'yard' | 'warehouse' | 'vessel' | 'crane' | 'container';
@@ -19,6 +20,9 @@ export interface InfoPanelData {
 export class InfoPanelComponent {
   @Input() data: InfoPanelData | null = null;
   @Output() close = new EventEmitter<void>();
+
+  public statusConfigs = VESSEL_STATUS_CONFIGS;
+  public statusList = Object.values(VesselOperationalStatus);
 
   onClose(): void {
     this.close.emit();

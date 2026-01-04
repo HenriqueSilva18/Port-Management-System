@@ -48,7 +48,7 @@ export default class Lights {
       this.directionalLight.color,
       this.directionalLight.intensity
     );
-    
+
     // Position the directional light
     this.directionalLightObject.position.set(
       this.directionalLight.position.x,
@@ -65,7 +65,7 @@ export default class Lights {
     this.directionalLightObject.shadow.mapSize.height = 2048;
     this.directionalLightObject.shadow.camera.near = 0.5;
     this.directionalLightObject.shadow.camera.far = 600;
-    
+
     // Set shadow camera bounds to cover the port area
     // This ensures shadows are visible across the entire scene
     // Expanded to cover 500x500 port area with margin for vessels and cranes
@@ -79,6 +79,44 @@ export default class Lights {
 
     // Add directional light to the group
     this.object.add(this.directionalLightObject);
+
+    // Create selection spotlight (US 4.2.5)
+    this.selectionSpotlight = new THREE.SpotLight(0xffffff, 0); // Initially off
+    // Widen angle for better visibility
+    this.selectionSpotlight.angle = Math.PI / 6;
+    this.selectionSpotlight.penumbra = 1.0; // Maximum soft edge
+    this.selectionSpotlight.decay = 0; // No decay for consistent visibility
+    this.selectionSpotlight.distance = 2000;
+    this.selectionSpotlight.castShadow = true;
+
+    // Improve spotlight shadow quality
+    this.selectionSpotlight.shadow.mapSize.width = 1024;
+    this.selectionSpotlight.shadow.mapSize.height = 1024;
+    this.selectionSpotlight.shadow.bias = -0.0001;
+
+    this.spotlightTarget = new THREE.Object3D();
+    this.selectionSpotlight.target = this.spotlightTarget;
+
+    this.object.add(this.selectionSpotlight);
+    this.object.add(this.spotlightTarget);
+  }
+
+  private selectionSpotlight: THREE.SpotLight;
+  private spotlightTarget: THREE.Object3D;
+
+  /**
+   * Updates the selection spotlight position and target (US 4.2.5)
+   * @param position New position for the spotlight
+   * @param target New target position to illuminate
+   * @param active Whether the spotlight should be visible
+   */
+  updateSelectionSpotlight(position: THREE.Vector3, target: THREE.Vector3, active: boolean): void {
+    if (this.selectionSpotlight) {
+      this.selectionSpotlight.position.copy(position);
+      this.spotlightTarget.position.copy(target);
+      // Lowered intensity to 3.0 as requested
+      this.selectionSpotlight.intensity = active ? 3.0 : 0;
+    }
   }
 
   /**
@@ -197,7 +235,7 @@ export default class Lights {
     console.log(`  - Intensity: ${this.directionalLightObject.intensity}`);
     console.log(`  - Position: (${this.directionalLightObject.position.x}, ${this.directionalLightObject.position.y}, ${this.directionalLightObject.position.z})`);
     console.log(`  - Cast Shadow: ${this.directionalLightObject.castShadow}`);
-    
+
     if (this.directionalLightObject.shadow.camera) {
       const shadowCam = this.directionalLightObject.shadow.camera as THREE.OrthographicCamera;
       console.log(`Shadow Camera:`);

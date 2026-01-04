@@ -9,6 +9,8 @@ import { PhysicalResource } from '@app/domain/models/resource/physical-resource.
 import { Cranes } from './cranes';
 import { DockLayoutDto } from './models/port-layout.interface';
 import { TRANSLATION_SERVICE_TOKEN } from '@app/application/ports/translation.service.interface';
+import Lights from './lights';
+import { ObjectPickerService } from './services/object-picker.service';
 
 /**
  * PortSceneComponent
@@ -65,6 +67,7 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 	@ViewChild('rendererCanvas', { static: true }) rendererCanvas!: ElementRef<HTMLCanvasElement>;
 
 	private getPortLayoutUseCase = inject(GetPortLayoutUseCase);
+	private objectPickerService = inject(ObjectPickerService);
 	t = inject(TRANSLATION_SERVICE_TOKEN);
 
 	// Three.js core objects
@@ -74,6 +77,7 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 	private controls!: OrbitControls;
 
 	// Port elements
+	private lights!: Lights;
 	private cranes!: Cranes;
 	private dockLayouts: Map<string, DockLayoutDto> = new Map();
 	private storageAreaLayouts: Map<string, any> = new Map();
@@ -135,6 +139,9 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		// Add ground
 		this.addGround();
 
+		// Handle user input
+		this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown.bind(this));
+
 		// Handle window resize
 		window.addEventListener('resize', this.onWindowResize.bind(this));
 	}
@@ -143,23 +150,18 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 	 * Add lighting to the scene
 	 */
 	private addLights(): void {
-		// Ambient light
-		const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-		this.scene.add(ambientLight);
-
-		// Directional light (sun)
-		const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-		directionalLight.position.set(100, 200, 100);
-		directionalLight.castShadow = true;
-		directionalLight.shadow.camera.left = -200;
-		directionalLight.shadow.camera.right = 200;
-		directionalLight.shadow.camera.top = 200;
-		directionalLight.shadow.camera.bottom = -200;
-		directionalLight.shadow.camera.near = 0.5;
-		directionalLight.shadow.camera.far = 500;
-		directionalLight.shadow.mapSize.width = 2048;
-		directionalLight.shadow.mapSize.height = 2048;
-		this.scene.add(directionalLight);
+		this.lights = new Lights({
+			ambientLight: {
+				color: 0xffffff,
+				intensity: 0.6
+			},
+			directionalLight: {
+				color: 0xffffff,
+				intensity: 0.8,
+				position: { x: 100, y: 200, z: 100 }
+			}
+		});
+		this.scene.add(this.lights.object);
 	}
 
 	/**
@@ -188,6 +190,8 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		this.getPortLayoutUseCase.execute().subscribe({
 			next: (portLayout) => {
 				console.log('Port layout loaded:', portLayout);
+				// Clear existing pickable objects when reloading
+				this.objectPickerService.clearObjects();
 				this.createPortVisualization(portLayout.docks, portLayout.storageAreas, portLayout.resources);
 				this.loading = false;
 			},
@@ -227,6 +231,18 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		const resourceDtos = craneResources.map(r => this.convertResourceToDto(r));
 		this.cranes.createCranesFromResources(resourceDtos);
 
+		// Register cranes with object picker
+		this.cranes.cranes.forEach((mesh, code) => {
+			const data = this.cranes.getCraneData(code);
+			this.objectPickerService.registerObject({
+				type: 'crane',
+				id: code,
+				name: code,
+				mesh: mesh,
+				data: data
+			});
+		});
+
 		this.scene.add(this.cranes.object);
 
 		console.log(`Created ${docks.length} docks, ${storageAreas.length} storage areas, ${craneResources.length} cranes`);
@@ -259,7 +275,21 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		dockMesh.receiveShadow = true;
 		dockMesh.name = `Dock_${dock.id}`;
 
-		this.scene.add(dockMesh);
+		// Create a group to handle selection better (mesh + label potentially)
+		const dockGroup = new THREE.Group();
+		dockGroup.add(dockMesh);
+		dockGroup.position.copy(dockMesh.position);
+		dockMesh.position.set(0, 0, 0); // Reset mesh position relative to group
+
+		this.scene.add(dockGroup);
+
+		this.objectPickerService.registerObject({
+			type: 'dock',
+			id: dock.id,
+			name: dock.name || dock.id,
+			mesh: dockGroup,
+			data: dock
+		});
 
 		// Store dock layout for crane positioning
 		this.dockLayouts.set(dock.id, {
@@ -273,7 +303,7 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		});
 
 		// Add label
-		this.createLabel(dock.name || dock.id, dockMesh, height + 5);
+		this.createLabel(dock.name || dock.id, dockGroup, height + 5);
 	}
 
 	/**
@@ -302,7 +332,21 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		areaMesh.receiveShadow = true;
 		areaMesh.name = `StorageArea_${area.id}`;
 
-		this.scene.add(areaMesh);
+		// Create group
+		const areaGroup = new THREE.Group();
+		areaGroup.add(areaMesh);
+		areaGroup.position.copy(areaMesh.position);
+		areaMesh.position.set(0, 0, 0);
+
+		this.scene.add(areaGroup);
+
+		this.objectPickerService.registerObject({
+			type: 'warehouse', // Mapping 'storage' to 'warehouse' or 'yard' as per ObjectPicker types
+			id: area.id,
+			name: area.name || area.id,
+			mesh: areaGroup,
+			data: area
+		});
 
 		// Store storage area layout for crane positioning
 		this.storageAreaLayouts.set(area.id, {
@@ -311,13 +355,13 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 		});
 
 		// Add label
-		this.createLabel(area.name || area.id, areaMesh, height + 5);
+		this.createLabel(area.name || area.id, areaGroup, height + 5);
 	}
 
 	/**
 	 * Create a text label for a 3D object
 	 */
-	private createLabel(text: string, parent: THREE.Mesh, height: number): void {
+	private createLabel(text: string, parent: THREE.Object3D, height: number): void {
 		const canvas = document.createElement('canvas');
 		const context = canvas.getContext('2d');
 		if (!context) return;
@@ -342,8 +386,11 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 
 		const sprite = new THREE.Sprite(spriteMaterial);
 		sprite.scale.set(20, 5, 1);
-		sprite.position.set(parent.position.x, parent.position.y + height, parent.position.z);
-		this.scene.add(sprite);
+		// If parent is a Group, we add to it, so position is relative.
+		// If we use the previous logic where parent was Mesh in Scene, we used parent.position.
+		// Now parent is the Group, so we set position relative to 0,0,0 of the group
+		sprite.position.set(0, height, 0);
+		parent.add(sprite);
 	}
 
 	/**
@@ -381,10 +428,40 @@ export class PortSceneComponent implements OnInit, OnDestroy {
 	}
 
 	/**
+	 * Handle pointer down event for object selection
+	 */
+	private onPointerDown(event: PointerEvent): void {
+		const picked = this.objectPickerService.pickObject(
+			event.clientX,
+			event.clientY,
+			this.camera,
+			this.rendererCanvas.nativeElement
+		);
+
+		if (picked) {
+			console.log('Picked object:', picked.name);
+			// Calculate target position (center of the object)
+			const targetPosition = new THREE.Vector3();
+			picked.mesh.getWorldPosition(targetPosition);
+
+			// Position spotlight above the object
+			const spotlightPosition = targetPosition.clone().add(new THREE.Vector3(0, 50, 0));
+
+			this.lights.updateSelectionSpotlight(spotlightPosition, targetPosition, true);
+		} else {
+			// Deselect
+			this.lights.updateSelectionSpotlight(new THREE.Vector3(), new THREE.Vector3(), false);
+		}
+	}
+
+	/**
 	 * Cleanup Three.js resources
 	 */
 	private cleanup(): void {
 		window.removeEventListener('resize', this.onWindowResize.bind(this));
+		this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown.bind(this));
+
+		this.objectPickerService.clearObjects();
 
 		if (this.cranes) {
 			this.cranes.dispose();

@@ -1,5 +1,5 @@
 <div class="scene-container">
-  <canvas #canvasRef (mousedown)="onMouseDown($event)" (mouseup)="onMouseUp($event)">
+  <canvas #canvasRef (mousedown)="onMouseDown($event)" (mouseup)="onMouseUp($event)" (mousemove)="onMouseMove($event)">
   </canvas>
 
   <!-- Toggle Button (visible when panel is hidden) -->
@@ -49,7 +49,7 @@
         </div>
         }
         @if (vesselVisits.length === 0 && checkedVisits) {
-          <p class="no-visits">No approved visits.</p>
+        <p class="no-visits">No approved visits.</p>
         }
       </div>
     </div>
@@ -64,19 +64,32 @@
     Refresh
   </button>
 
+  <!-- Music toggle button -->
+  <button class="music-button" (click)="toggleMusic()" [title]="isMusicPlaying ? 'Pause Music' : 'Play Music'">
+    <svg *ngIf="!isMusicPlaying" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+    </svg>
+    <svg *ngIf="isMusicPlaying" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="4" width="4" height="16"></rect>
+      <rect x="14" y="4" width="4" height="16"></rect>
+    </svg>
+    {{ isMusicPlaying ? 'Pause' : 'Music' }}
+  </button>
+
+  <!-- Volume Slider -->
+  <div class="volume-control" *ngIf="isMusicPlaying">
+    <input type="range" min="0" max="1" step="0.05" [ngModel]="musicVolume" (ngModelChange)="setMusicVolume($event)"
+      class="volume-slider" title="Music Volume">
+  </div>
+
   <app-info-panel *ngIf="infoPanelVisible && selectedObjectInfo" [data]="selectedObjectInfo" (close)="closeInfoPanel()">
   </app-info-panel>
 
   <!-- Status Tooltip -->
-  <app-status-tooltip
-    [visible]="tooltipVisible"
-    [x]="tooltipX"
-    [y]="tooltipY"
-    [status]="tooltipStatus"
-    [vesselIMO]="tooltipVesselIMO"
-    [lastUpdated]="tooltipLastUpdated">
+  <app-status-tooltip [visible]="tooltipVisible" [x]="tooltipX" [y]="tooltipY" [status]="tooltipStatus"
+    [vesselIMO]="tooltipVesselIMO" [lastUpdated]="tooltipLastUpdated">
   </app-status-tooltip>
 
-  <!-- Status Legend -->
-  <app-status-legend></app-status-legend>
 </div>
