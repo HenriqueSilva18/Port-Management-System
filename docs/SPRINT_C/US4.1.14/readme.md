@@ -55,3 +55,10 @@ This document presents the analysis and design views for User Story 4.1.14 in Sp
 
 #### Manage Task Categories (Backend Implementation)
 ![US4.1.14 SD Manage Task Categories - Backend Level 4](diagrams_oem_backend/level_4/US4_1_14_SD_MANAGE_TASK_CATEGORIES-Sequence_Diagram__US4_1_14___Manage_Task_Categories__Level_4___Backend_.png)
+
+## Other
+
+### Domain Model Excerpt
+![US4.1.14 Domain Model Excerpt](other_diagrams/US4.1.14-DOMAIN-EXCERPT.png)
+
+---
