@@ -18,6 +18,7 @@
 | Cargo Manifest | Structured data for containers to unload/load (ISO 6346 ID, description, cargo type, position). Types: Unloading Manifest and Loading Manifest. | Dados estruturados de contentores para descarregar/carregar (ID ISO 6346, descrição, tipo de carga, posição). Tipos: Manifesto de Descarga e Manifesto de Carga. |
 | Citizen ID | National ID of a Representative (shipping agent contact). | Identificação nacional de um Representante (contacto do agente marítimo). |
 | Computational Complexity | Analysis of algorithm performance and scalability under different problem sizes, determining efficiency and feasibility. | Análise do desempenho e escalabilidade do algoritmo sob diferentes tamanhos de problema, determinando eficiência e viabilidade. |
+| Complementary Task | Additional operation required during vessel stay (e.g., cleaning, repairs). | Tarefa adicional necessária durante a estadia do navio (ex: limpeza, reparações). |
 | Container | Standard identifier (3-letter owner, 1 category, 6-digit serial + 1 check digit) compliant with ISO 6346:2022. | Identificador padrão (3 letras proprietário, 1 categoria, 6 dígitos série + 1 dígito verificação) em conformidade com ISO 6346:2022. |
 | Container Yard | Open storage area for stacking containers, typically organized in a grid pattern with defined slots. | Área de armazenamento aberta para empilhar contentores, tipicamente organizada em padrão de grelha com slots definidos. |
 | Crane Allocation | Process of assigning cranes (single or multiple) to vessel operations to minimize departure delays. | Processo de atribuição de guindastes (único ou múltiplos) a operações de navios para minimizar atrasos de partida. |
@@ -36,6 +37,8 @@
 | Human Resources (Operating Staff) | Operational staff with ID, name, email, phone, qualifications, operational window, and status (available/unavailable). | Pessoal operacional com ID, nome, email, telefone, qualificações, janela operacional e estado (disponível/indisponível). |
 | IAM (Identity & Access Management) | External authentication (OIDC/OAuth2); internal authorization (RBAC). | Autenticação externa (OIDC/OAuth2); autorização interna (RBAC). |
 | IMO (International Maritime Organization) Number | Unique vessel identifier (7 digits + check digit). Validation is mandatory for registration. | Identificador único de navio (7 dígitos + dígito de verificação). Validação é obrigatória para registo. |
+| Incident | Unexpected event requiring documentation (e.g., accident, damage). | Evento inesperado requerendo documentação (ex: acidente, danos). |
+| Incident Type | Classification of incidents (e.g., Personal Injury, Cargo Damage). | Classificação de incidentes (ex: Lesão Pessoal, Danos de Carga). |
 | JSON | Format for REST API communication and 3D scene data exchange. | Formato para comunicação REST API e troca de dados de cena 3D. |
 | KPIs (Key Performance Indicators) | Metrics used to evaluate efficiency (e.g., throughput, occupancy) at different management levels. | Métricas usadas para avaliar eficiência (ex: rendimento, ocupação) em diferentes níveis de gestão. |
 | Leadership Style | Managerial approach affecting organizational culture, communication, motivation, and decision-making. | Abordagem de gestão afetando cultura organizacional, comunicação, motivação e tomada de decisão. |
@@ -51,6 +54,7 @@
 | Network Access Control | Security measure restricting system access to clients connected via DEI internal network or VPN. | Medida de segurança restringindo acesso ao sistema a clientes conectados via rede interna DEI ou VPN. |
 | Notification Requirements | GDPR-mandated procedures for reporting data breaches to supervisory authorities and affected individuals within specified deadlines. | Procedimentos mandatados pelo RGPD para reportar violações de dados a autoridades supervisoras e indivíduos afetados dentro de prazos especificados. |
 | OAuth2/OpenID Connect | Industry-standard protocols for secure authentication via external IAM providers. | Protocolos padrão da indústria para autenticação segura via fornecedores IAM externos. |
+| Operation Plan | Operational strategy defining sequence of tasks for vessel handling. | Estratégia operacional definindo sequência de tarefas para manuseamento do navio. |
 | Operational Window | Weekly availability of resources or staff (e.g., Mon–Fri 08:00–20:00). Used for scheduling feasibility. | Disponibilidade semanal de recursos ou pessoal (ex: Seg-Sex 08:00–20:00). Usado para viabilidade de agendamento. |
 | Organization (Shipping Agent) | Entity with Identifier (e.g., "ORG1234…"), names, address, Tax Number, and at least one Representative. | Entidade com Identificador (ex: "ORG1234…"), nomes, morada, Número Fiscal e pelo menos um Representante. |
 | Owner/Operator (Vessel) | Entity owning or operating the vessel registered in the system. | Entidade proprietária ou operadora do navio registado no sistema. |
@@ -83,6 +87,7 @@
 | Staff-Resource Binding | Critical constraint ensuring each resource is matched with qualified staff whose availability overlaps with the resource's operational window. | Restrição crítica garantindo que cada recurso é combinado com pessoal qualificado cuja disponibilidade se sobrepõe à janela operacional do recurso. |
 | Storage Area (Yard/Warehouse) | Area for container storage, identified by ID, type, capacity, and location; may serve all or specific docks. | Área para armazenamento de contentores, identificada por ID, tipo, capacidade e localização; pode servir todos ou cais específicos. |
 | STS Crane | Ship-to-Shore fixed crane for transferring containers between vessel and dock. | Guindaste fixo Navio-para-Costa para transferir contentores entre navio e cais. |
+| Task Category | Classification for complementary tasks (e.g., Maintenance, Inspection). | Classificação para tarefas complementares (ex: Manutenção, Inspeção). |
 | Tax Number (NIF) | Organization's tax identification number. | Número de identificação fiscal da organização. |
 | TEU | "Twenty-foot Equivalent Unit," the base unit of container capacity. | "Unidade Equivalente de Vinte Pés," a unidade base de capacidade de contentores. |
 | Texture/Material (3D) | Visual styling applied to 3D models including color maps, roughness/bump/normal maps for realistic rendering. | Estilo visual aplicado a modelos 3D incluindo mapas de cor, mapas de rugosidade/relevo/normais para renderização realista. |
@@ -97,6 +102,7 @@
 | Vessel Record | Record containing IMO, name, type, and operator. Validates IMO format. | Registo contendo IMO, nome, tipo e operador. Valida formato IMO. |
 | Vessel Type | Vessel classification with name, description, TEU capacity, and limits (rows, bays, tiers). | Classificação de navio com nome, descrição, capacidade TEU e limites (filas, baías, níveis). |
 | Vessel Visit Notification (VVN) | Port call request including ETA/ETD, manifests, and crew data; may be in progress, submitted, approved, or rejected. | Pedido de escala portuária incluindo ETA/ETD, manifestos e dados da tripulação; pode estar em progresso, submetido, aprovado ou rejeitado. |
+| Vessel Visit Execution | Actual record of events and timings during a vessel's port call. | Registo real de eventos e tempos durante a escala de um navio no porto. |
 | Visualization 3D | Three-dimensional graphical representation of the port layout, vessels, and infrastructure for monitoring and planning. | Representação gráfica tridimensional do layout portuário, navios e infraestrutura para monitorização e planeamento. |
 | VPN (Virtual Private Network) | Secure network connection method required for external access to DEI-hosted system environments. | Método de conexão de rede segura necessário para acesso externo a ambientes de sistema hospedados na DEI. |
 | Warehouse | Specialized Storage Area for cargo requiring extra handling or inspection. | Área de Armazenamento especializada para carga requerendo manuseamento ou inspeção extra. |
@@ -115,9 +121,11 @@
 | Angular | TypeScript-based web application framework used for building the frontend SPA with reactive forms and component-based architecture. | Framework de aplicação web baseado em TypeScript usado para construir o SPA frontend com formulários reativos e arquitetura baseada em componentes. |
 | API Consumption | Process of calling external REST endpoints to retrieve or send data between system modules. | Processo de chamar endpoints REST externos para recuperar ou enviar dados entre módulos do sistema. |
 | Architecture (C4, UML, OpenAPI) | Models/diagrams documenting the system (C4 context/container/component; UML for structure; OpenAPI/Swagger for APIs). | Modelos/diagramas documentando o sistema (C4 contexto/contentor/componente; UML para estrutura; OpenAPI/Swagger para APIs). |
+
 | Audit (Audit Log) | Record of events/decisions with timestamp, author, and outcome. Required for visit decisions. | Registo de eventos/decisões com timestamp, autor e resultado. Necessário para decisões de visitas. |
 | Automated Testing | Systematic validation of code through unit, integration, and E2E tests executed via CI/CD pipeline. | Validação sistemática de código através de testes unitários, integração e E2E executados via pipeline CI/CD. |
 | Back-end Module(s) | Services exposing REST APIs for entities like Vessel Types, Docks, Storage Areas, etc. | Serviços expondo REST APIs para entidades como Tipos de Navio, Cais, Áreas de Armazenamento, etc. |
+| Backtracking | Algorithm for finding solutions by exploring all potential options. | Algoritmo para encontrar soluções explorando todas as opções potenciais. |
 | Breadcrumb | Secondary navigation element showing the user's current location within the application hierarchy. | Elemento de navegação secundária mostrando a localização atual do utilizador dentro da hierarquia da aplicação. |
 | Bump Map | Texture map simulating surface detail by perturbing surface normals without changing geometry. | Mapa de textura simulando detalhe de superfície perturbando normais de superfície sem alterar geometria. |
 | CI/CD | Continuous Integration/Continuous Delivery pipelines automating build, tests, and optional deployment. | Pipelines de Integração Contínua/Entrega Contínua automatizando construção, testes e implementação opcional. |
@@ -125,9 +133,11 @@
 | Component (Angular) | Self-contained UI element with TypeScript logic, HTML template, and CSS styling. Can be standalone or part of a module. | Elemento UI autocontido com lógica TypeScript, template HTML e estilo CSS. Pode ser standalone ou parte de um módulo. |
 | Configuration File | Text file defining system parameters (e.g., allowed endpoints) that can be modified without redeployment. | Ficheiro de texto definindo parâmetros do sistema (ex: endpoints permitidos) que pode ser modificado sem reimplementação. |
 | Containerized Setup | Deployment approach using containers (e.g., Docker) for consistent, isolated, and reproducible environments. | Abordagem de implementação usando contentores (ex: Docker) para ambientes consistentes, isolados e reproduzíveis. |
+| CORS (Cross-Origin Resource Sharing) | Mechanism allowing resources to be requested from another domain. | Mecanismo permitindo que recursos sejam solicitados de outro domínio. |
 | Daily / Stand-up | Short recurring meeting for progress updates and identifying blockers. | Reunião curta recorrente para atualizações de progresso e identificação de bloqueios. |
 | Definition of Done (DoD) | Shared checklist for completing a User Story (e.g., code reviewed, tests passed, docs updated). | Checklist partilhada para completar uma User Story (ex: código revisto, testes passados, docs atualizadas). |
 | Definition of Ready (DoR) | Conditions for a US to enter a sprint (clear, estimable, with defined AC). | Condições para uma US entrar num sprint (clara, estimável, com AC definidos). |
+
 | Delay Minimization | Optimization strategy focused on reducing the difference between planned and actual completion times. | Estratégia de otimização focada em reduzir a diferença entre tempos de conclusão planeados e reais. |
 | Design System | Consistent set of UI components, patterns, and style guidelines ensuring visual and behavioral coherence. | Conjunto consistente de componentes UI, padrões e diretrizes de estilo garantindo coerência visual e comportamental. |
 | Directional Light | 3D lighting source simulating parallel rays from a distant source (e.g., sunlight). | Fonte de luz 3D simulando raios paralelos de uma fonte distante (ex: luz solar). |
@@ -137,45 +147,67 @@
 | DTO (Data Transfer Object) | Object for transferring data between layers/services (Domain ↔ Data ↔ DTO). | Objeto para transferir dados entre camadas/serviços (Domínio ↔ Dados ↔ DTO). |
 | Dynamic Rendering | UI rendering approach where content/navigation adapts automatically based on user role or system state. | Abordagem de renderização UI onde conteúdo/navegação se adapta automaticamente com base no papel do utilizador ou estado do sistema. |
 | Email (VO) | Value Object used for representative contact and login. | Objeto de Valor usado para contacto de representante e login. |
+
 | Entity (DDD) | Domain object with identity (e.g., Vessel, Dock, Organization). | Objeto de domínio com identidade (ex: Navio, Cais, Organização). |
+| Express.js | Web application framework for Node.js used in the backend. | Framework de aplicação web para Node.js usado no backend. |
 | Factory (DDD) | Component responsible for consistent creation of entities/VOs (e.g., OrganizationFactory). | Componente responsável por criação consistente de entidades/VOs (ex: OrganizationFactory). |
+| Fast-check | Property-based testing framework for JavaScript/TypeScript. | Framework de testes baseados em propriedades para JavaScript/TypeScript. |
 | Filter/Search | API capability to query by key attributes (e.g., name, code, status). | Capacidade API de consultar por atributos chave (ex: nome, código, estado). |
 | Footer | Optional bottom section of the layout containing supplementary navigation, legal info, or contact details. | Secção inferior opcional do layout contendo navegação suplementar, info legal ou detalhes de contacto. |
 | Form Validation | Client-side and server-side validation of user input using Angular Reactive Forms with validators (required, email, maxLength, etc.). | Validação client-side e server-side de input de utilizador usando Angular Reactive Forms com validadores (required, email, maxLength, etc.). |
 | GDPR | Data protection regulation ensuring consent, minimization, and access control. | Regulamento de proteção de dados garantindo consentimento, minimização e controlo de acesso. |
+| Genetic Algorithm (GA) | Search heuristic inspired by natural evolution used for optimization. | Heurística de pesquisa inspirada na evolução natural usada para otimização. |
 | GitHub Repository (DEI) | Repository under DEI organization following the pattern LEI-SEM5-PI-2025-26-XXX-YY. | Repositório sob organização DEI seguindo o padrão LEI-SEM5-PI-2025-26-XXX-YY. |
 | Header Bar | Top navigation area containing system logo, name, and primary navigation elements, always visible. | Área de navegação superior contendo logo do sistema, nome e elementos de navegação primários, sempre visível. |
 | HTTP Client | Library (e.g., Axios, Fetch) used by SPA to make REST API requests. | Biblioteca (ex: Axios, Fetch) usada pelo SPA para fazer pedidos REST API. |
 | IAM (Identity & Access Management) | External authentication (OIDC/OAuth2); internal authorization (RBAC). | Autenticação externa (OIDC/OAuth2); autorização interna (RBAC). |
+| IARTI Module | Artificial Intelligence module using Prolog for scheduling logic. | Módulo de Inteligência Artificial usando Prolog para lógica de agendamento. |
 | i18n (Internationalization) | Design approach enabling applications to support multiple languages and regional formats without code changes. | Abordagem de design permitindo aplicações suportar múltiplas línguas e formatos regionais sem mudanças de código. |
 | Infeasibility Warning | System feedback indicating that scheduling constraints cannot be satisfied with available resources. | Feedback do sistema indicando que restrições de agendamento não podem ser satisfeitas com recursos disponíveis. |
+
 | Injection Token | Angular mechanism for providing and injecting dependencies, especially for interfaces and abstract services. | Mecanismo Angular para fornecer e injetar dependências, especialmente para interfaces e serviços abstratos. |
 | IP Whitelisting | Security technique allowing access only from pre-approved IP addresses or ranges. | Técnica de segurança permitindo acesso apenas de endereços ou intervalos IP pré-aprovados. |
+| Joi | Data schema description language and validator for JavaScript objects. | Linguagem de descrição de esquema de dados e validador para objetos JavaScript. |
 | JSON | Format for REST API communication. | Formato para comunicação REST API. |
+| JWKS (JSON Web Key Set) | Set of keys containing public keys used to verify JWTs. | Conjunto de chaves contendo chaves públicas usadas para verificar JWTs. |
+| JWT (JSON Web Token) | Standard for securely transmitting information as a JSON object. | Padrão para transmitir informações de forma segura como objeto JSON. |
 | Karma | Test runner for executing Angular unit tests in real browsers with Jasmine framework. | Executor de testes para executar testes unitários Angular em browsers reais com framework Jasmine. |
 | KPIs (Key Performance Indicators) | Metrics used to evaluate efficiency (e.g., throughput, occupancy). | Métricas usadas para avaliar eficiência (ex: rendimento, ocupação). |
 | Layout Component | Root UI component defining the consistent structure (header, navigation, content area) across all SPA pages. | Componente UI raiz definindo a estrutura consistente (cabeçalho, navegação, área de conteúdo) através de todas as páginas SPA. |
+
 | Loading Indicator | Visual feedback element (e.g., spinner, progress bar) shown during asynchronous operations. | Elemento de feedback visual (ex: spinner, barra de progresso) mostrado durante operações assíncronas. |
 | Local Search | Optimization technique iteratively improving solutions by exploring neighboring configurations. | Técnica de otimização melhorando iterativamente soluções explorando configurações vizinhas. |
 | Login Time Restriction | Security policy limiting authentication attempts to specific time windows (e.g., 08:00-22:00). | Política de segurança limitando tentativas de autenticação a janelas de tempo específicas (ex: 08:00-22:00). |
 | Mapper | Converts between Domain Models, Data Models, and DTOs. | Converte entre Modelos de Domínio, Modelos de Dados e DTOs. |
+| Mongoose | ODM library for MongoDB and Node.js. | Biblioteca ODM para MongoDB e Node.js. |
 | Mesh (3D) | Geometric object composed of vertices, edges, and faces defining a 3D shape. | Objeto geométrico composto de vértices, arestas e faces definindo uma forma 3D. |
 | Mock Service | Test double that simulates real service behavior for isolated unit testing without external dependencies. | Substituto de teste que simula comportamento de serviço real para testes unitários isolados sem dependências externas. |
 | Modular Folder Structure | Organized directory layout separating components, services, pages, routing, and other concerns. | Layout de diretório organizado separando componentes, serviços, páginas, roteamento e outras preocupações. |
+
 | Multi-Factor Authentication (MFA) | Security mechanism requiring additional verification (e.g., Google Authenticator) after failed login attempts. | Mecanismo de segurança requerendo verificação adicional (ex: Google Authenticator) após tentativas de login falhadas. |
+
+| Node.js | JavaScript runtime environment for executing code server-side. | Ambiente de execução JavaScript para executar código no lado do servidor. |
+
 | Non-Functional Requirements (NFRs) | Include usability, logging, i18n, security (GDPR/IAM), performance, scalability. | Incluem usabilidade, logging, i18n, segurança (GDPR/IAM), desempenho, escalabilidade. |
 | Normal Map | Advanced texture map encoding surface orientation to simulate complex lighting details. | Mapa de textura avançado codificando orientação de superfície para simular detalhes complexos de iluminação. |
 | Observable (RxJS) | Asynchronous data stream used in Angular for handling HTTP requests, events, and reactive programming patterns. | Stream de dados assíncrona usada em Angular para tratar pedidos HTTP, eventos e padrões de programação reativa. |
+| Onion Architecture | Software architecture pattern organizing code in concentric layers (Domain core). | Padrão de arquitetura de software organizando código em camadas concêntricas (Núcleo de domínio). |
 | OpenAPI / Swagger UI | REST API specification and interactive testing interface. | Especificação REST API e interface de teste interativa. |
+
 | Optimization Objective | Goal function to be minimized or maximized by scheduling algorithms (e.g., total delay, resource usage). | Função objetivo a ser minimizada ou maximizada por algoritmos de agendamento (ex: atraso total, uso de recursos). |
 | Orbit Camera | Camera control allowing rotation around a focal point, typically via mouse drag. | Controlo de câmara permitindo rotação em torno de um ponto focal, tipicamente via arrastar do rato. |
 | Parallelization | Execution of multiple operations simultaneously to improve efficiency and reduce total completion time. | Execução de múltiplas operações simultaneamente para melhorar eficiência e reduzir tempo total de conclusão. |
 | Performance Degradation | Reduction in system responsiveness or throughput due to resource constraints or inefficient algorithms. | Redução na responsividade do sistema ou rendimento devido a restrições de recursos ou algoritmos ineficientes. |
+| Permutation | Arrangement of a set of members into a sequence or linear order. | Arranjo de um conjunto de membros numa sequência ou ordem linear. |
 | Perspective Camera | 3D camera mimicking human vision with depth perception through foreshortening. | Câmara 3D imitando visão humana com perceção de profundidade através de encurtamento perspetivo. |
+
 | Placeholder | Temporary or simplified data/component used during development or for layout purposes. | Dados/componente temporários ou simplificados usados durante desenvolvimento ou para propósitos de layout. |
+| Predicate (Prolog) | Logic relation defined by clauses in Prolog. | Relação lógica definida por cláusulas em Prolog. |
 | Procedural Generation | Technique for creating 3D models programmatically using algorithms rather than importing pre-made assets. | Técnica para criar modelos 3D programaticamente usando algoritmos em vez de importar assets pré-fabricados. |
 | Problem Size | Scale of a computational problem measured by input parameters (e.g., number of vessels, resources). | Escala de um problema computacional medida por parâmetros de entrada (ex: número de navios, recursos). |
+| Prolog | Logic programming language associated with artificial intelligence and computational linguistics. | Linguagem de programação lógica associada a inteligência artificial e linguística computacional. |
 | Project Board & Issues | GitHub tools for managing tasks, sprints, and milestones. | Ferramentas GitHub para gerir tarefas, sprints e marcos. |
+| Property-based Testing | Testing methodology checking that functions satisfy properties for all valid inputs. | Metodologia de teste verificando que funções satisfazem propriedades para todos os inputs válidos. |
 | Project Setup | Repository creation, board setup, and initial structure configuration. | Criação de repositório, configuração de board e configuração de estrutura inicial. |
 | Proxy Level | Network layer where access control policies can be enforced before requests reach application servers. | Camada de rede onde políticas de controlo de acesso podem ser aplicadas antes de pedidos chegarem a servidores de aplicação. |
 | RBAC (Role-Based Access Control) | Access control mechanism based on user roles (Officer, Agent, Operator, Admin). | Mecanismo de controlo de acesso baseado em papéis de utilizador (Oficial, Agente, Operador, Admin). |
@@ -188,21 +220,27 @@
 | Retention Policy | Rules defining how long backup data must be preserved before deletion. | Regras definindo quanto tempo dados de backup devem ser preservados antes de eliminação. |
 | Retrospective | End-of-sprint meeting for improvement and reflection. | Reunião de fim de sprint para melhoria e reflexão. |
 | Route Guard | Angular mechanism preventing navigation to unauthorized pages based on user permissions. | Mecanismo Angular prevenindo navegação para páginas não autorizadas com base em permissões de utilizador. |
+
 | Roughness Map | Texture controlling surface smoothness/roughness for realistic material rendering. | Textura controlando suavidade/rugosidade de superfície para renderização realista de material. |
 | Scene (3D) | Container object holding all 3D elements (objects, lights, cameras) to be rendered. | Objeto contentor guardando todos os elementos 3D (objetos, luzes, câmaras) a serem renderizados. |
 | Scheduling Infeasibility | Condition where no valid schedule exists satisfying all constraints with available resources. | Condição onde nenhum agendamento válido existe satisfazendo todas as restrições com recursos disponíveis. |
+
 | Security Audit | Systematic examination of system access logs to detect unauthorized activities or policy violations. | Exame sistemático de logs de acesso ao sistema para detetar atividades não autorizadas ou violações de políticas. |
 | Service (Angular) | Injectable class providing business logic, data access, or utility functions shared across components. | Classe injetável fornecendo lógica de negócio, acesso a dados ou funções utilitárias partilhadas entre componentes. |
 | Session Management | Process of maintaining user authentication state throughout their interaction with the application. | Processo de manter estado de autenticação do utilizador ao longo da sua interação com a aplicação. |
 | Shadow | Visual effect simulating light occlusion by objects, enhancing depth perception in 3D scenes. | Efeito visual simulando oclusão de luz por objetos, melhorando perceção de profundidade em cenas 3D. |
 | Sidebar | Optional navigation element positioned at the side of the main content area for secondary navigation. | Elemento de navegação opcional posicionado ao lado da área de conteúdo principal para navegação secundária. |
 | Signal (Angular) | Reactive primitive for managing state changes with automatic dependency tracking and efficient updates. | Primitiva reativa para gerir mudanças de estado com rastreamento automático de dependências e atualizações eficientes. |
+
 | Silent Refresh | Automatic token renewal process occurring transparently without user interaction. | Processo de renovação automática de token ocorrendo transparentemente sem interação do utilizador. |
+| Simulated Annealing | Probabilistic technique for approximating the global optimum of a given function. | Técnica probabilística para aproximar o ótimo global de uma dada função. |
 | Single Page Application (SPA) | Web client consuming REST APIs via internal routing. | Cliente web consumindo REST APIs via roteamento interno. |
 | Sprint | Time-boxed development iteration with planning, execution, review, and retrospective. | Iteração de desenvolvimento com tempo limitado com planeamento, execução, revisão e retrospetiva. |
 | Stateless Module | Backend service that computes results on-demand without persisting operational data. | Serviço backend que computa resultados sob demanda sem persistir dados operacionais. |
 | Summary Metrics | Aggregated performance indicators (e.g., total delay, crane-hours) used to compare scheduling results. | Indicadores de desempenho agregados (ex: atraso total, horas-guindaste) usados para comparar resultados de agendamento. |
 | Summary Table | Tabular view presenting key scheduling information (vessel, times, resources, staff) in condensed format. | Vista tabular apresentando informação chave de agendamento (navio, tempos, recursos, pessoal) em formato condensado. |
+| Supertest | Library for testing Node.js HTTP servers. | Biblioteca para testar servidores HTTP Node.js. |
+
 | System User Roles | Admin, Port Authority Officer, Shipping Agent Representative, Logistics Operator. | Admin, Oficial da Autoridade Portuária, Representante de Agente Marítimo, Operador Logístico. |
 | Task | Unit of work linked to a User Story on the sprint board. | Unidade de trabalho ligada a uma User Story no board de sprint. |
 | Technical Report | Formal document analyzing algorithm complexity, performance characteristics, and recommendations. | Documento formal analisando complexidade de algoritmo, características de desempenho e recomendações. |
@@ -216,6 +254,8 @@
 | Token Expiration | Security mechanism where authentication tokens become invalid after a specified time period. | Mecanismo de segurança onde tokens de autenticação se tornam inválidos após um período de tempo especificado. |
 | Token Refresh | Process of obtaining a new authentication token before or after the current one expires. | Processo de obter um novo token de autenticação antes ou depois do atual expirar. |
 | Traceability | Ability to track system changes, deployments, and test results through archived logs and documentation. | Capacidade de rastrear mudanças do sistema, implementações e resultados de testes através de logs arquivados e documentação. |
+
+| TypeScript | Superset of JavaScript adding static typing. | Superset de JavaScript adicionando tipagem estática. |
 | Unauthorized Access | Attempt to access system resources or perform actions without proper authentication or authorization. | Tentativa de aceder a recursos do sistema ou realizar ações sem autenticação ou autorização adequadas. |
 | Unauthorized Attempt | Failed access request due to lack of proper authentication credentials or permissions. | Pedido de acesso falhado devido à falta de credenciais de autenticação adequadas ou permissões. |
 | Unit of Work (UoW) | Manages transactions across multiple repositories to ensure consistency. | Gere transações através de múltiplos repositórios para garantir consistência. |
@@ -229,5 +269,6 @@
 | VM (Virtual Machine) | Isolated computing environment used for deployment and testing in controlled conditions. | Ambiente de computação isolado usado para implementação e testes em condições controladas. |
 | Vue | Progressive JavaScript framework for building user interfaces (alternative to Angular/React). | Framework JavaScript progressiva para construir interfaces de utilizador (alternativa ao Angular/React). |
 | WebGL | Web Graphics Library enabling browser-based 3D rendering without plugins. | Biblioteca Gráfica Web permitindo renderização 3D baseada em browser sem plugins. |
+| Winston | Generic logging library for Node.js. | Biblioteca de logging genérica para Node.js. |
 | Zero-Downtime (Goal) | Concept of deploying updates with no service interruption. | Conceito de implementar atualizações sem interrupção de serviço. |
 | Zoom Level | Camera distance from subject, affecting field of view and visible detail. | Distância da câmara do sujeito, afetando campo de visão e detalhe visível. |
