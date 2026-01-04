@@ -84,7 +84,7 @@ export default class Lights {
     this.selectionSpotlight = new THREE.SpotLight(0xffffff, 0); // Initially off
     // Widen angle for better visibility
     this.selectionSpotlight.angle = Math.PI / 6;
-    this.selectionSpotlight.penumbra = 0.5; // Soft edge
+    this.selectionSpotlight.penumbra = 1.0; // Maximum soft edge
     this.selectionSpotlight.decay = 0; // No decay for consistent visibility
     this.selectionSpotlight.distance = 2000;
     this.selectionSpotlight.castShadow = true;
@@ -114,8 +114,8 @@ export default class Lights {
     if (this.selectionSpotlight) {
       this.selectionSpotlight.position.copy(position);
       this.spotlightTarget.position.copy(target);
-      // Lowered intensity to 10 (user requested "less bright" again from 20)
-      this.selectionSpotlight.intensity = active ? 5.0 : 0;
+      // Lowered intensity to 3.0 as requested
+      this.selectionSpotlight.intensity = active ? 3.0 : 0;
     }
   }
 
