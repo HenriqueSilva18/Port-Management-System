@@ -175,10 +175,10 @@ jobs:
         # Copy US8 files to server
         echo "Copying US8 files..."
         sshpass -p "$SSH_PASSWORD" scp -P ${{ matrix.server.port }} -o StrictHostKeyChecking=no \
-          "${{ env.US8_SOURCE_DIR }}"/backup_*.sh \
-          "${{ env.US8_SOURCE_DIR }}"/enhanced_backup_databases.sh \
-          "${{ env.US8_SOURCE_DIR }}"/install_us8_system.sh \
-          "${{ env.US8_SOURCE_DIR }}"/test_us8_system.sh \
+          "${{ env.US8_SOURCE_DIR }}/backup_*.sh" \
+          "${{ env.US8_SOURCE_DIR }}/enhanced_backup_databases.sh" \
+          "${{ env.US8_SOURCE_DIR }}/install_us8_system.sh" \
+          "${{ env.US8_SOURCE_DIR }}/test_us8_system.sh" \
           root@vsgate-ssh.dei.isep.ipp.pt:${{ matrix.server.path }}/us8_backup_system/
         
         # Install US8 system
