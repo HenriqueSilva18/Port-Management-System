@@ -1,0 +1,22 @@
+@startuml US4.1.6-SD-LIST-LEVEL2
+autonumber
+actor "Logistics Operator" as LO
+participant "Frontend (SPA)" as FE
+participant "BackEnd (OEM)" as BE
+database "Database" as DB
+
+activate LO
+LO -> FE : Accesses Operation Plans page
+activate FE
+FE -> BE : GET /api/operation-plans?page=1&limit=20
+activate BE
+BE -> DB : Query Plans (with filters)
+activate DB
+DB --> BE : List of Plans
+deactivate DB
+BE --> FE : 200 OK (Paginated Plans)
+deactivate BE
+FE --> LO : Displays list of plans
+deactivate FE
+deactivate LO
+@enduml

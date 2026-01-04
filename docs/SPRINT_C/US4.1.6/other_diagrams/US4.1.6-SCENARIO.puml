@@ -1,0 +1,10 @@
+@startuml US4.1.6-SCENARIO
+left to right direction
+actor "Logistics Operator" as LO
+rectangle "System" {
+  usecase "List Operation Plans" as UC1
+  usecase "Filter Operation Plans" as UC2
+}
+LO --> UC1
+UC1 ..> UC2 : includes
+@enduml
