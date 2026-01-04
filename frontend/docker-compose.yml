@@ -1,0 +1,16 @@
+services:
+  spa-node:
+    build:
+      context: ./webapp
+    restart: always
+    deploy:
+      replicas: 3
+
+  load-balancer:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx-lb.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - spa-node

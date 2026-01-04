@@ -106,8 +106,15 @@ fi
 
 if [ "$BACKUP_SUCCESS" = true ]; then
     log_message "INFO" "Database backup process completed successfully"
+    # Clear any existing alert flag
+    rm -f /var/backups/backup_failure_alert || true
     exit 0
 else
     log_message "ERROR" "Database backup process completed with failures"
+    # Create alert flag for login alert
+    if [ ! -f /var/backups/backup_failure_alert ]; then
+      echo "BACKUP_FAILURE_DATE=$(date +%Y-%m-%d)" > /var/backups/backup_failure_alert
+      echo "ALERT_CREATED=$(date '+%Y-%m-%d %H:%M:%S')" >> /var/backups/backup_failure_alert
+    fi
     exit 1
 fi

@@ -71,7 +71,11 @@ jobs:
             # 3. TRANSFERÊNCIA DE FICHEIROS
             echo ">>> Sending build files..."
             sshpass -p "$SSH_PASSWORD" scp -P 11044 -o StrictHostKeyChecking=no -r frontend/webapp/dist/webapp root@vsgate-ssh.dei.isep.ipp.pt:/opt/frontend/dist/
-          
+            
+            # --- NEW: Deploy Load Balancer Config ---
+            echo ">>> Sending Nginx Cluster Configuration..."
+            sshpass -p "$SSH_PASSWORD" scp -P 11044 -o StrictHostKeyChecking=no frontend/nginx-cluster.conf root@vsgate-ssh.dei.isep.ipp.pt:/etc/nginx/conf.d/default.conf
+
             echo ">>> Executing remote service updates..."
             sshpass -p "$SSH_PASSWORD" ssh -p 11044 -o StrictHostKeyChecking=no root@vsgate-ssh.dei.isep.ipp.pt << 'ENDSSH'
               set -e
@@ -90,11 +94,14 @@ jobs:
               echo "[REMOTE] Setting Nginx ownership and permissions (755)..."
               chown -R www-data:www-data /var/www/html
               chmod -R 755 /var/www/html
-
+              
               # 4. RECARREGAR O SERVIÇO
               echo "[REMOTE] Reloading Nginx service..."
               systemctl daemon-reload
               systemctl reload nginx
+              
+              echo "[REMOTE] Service Status:"
+              systemctl status nginx --no-pager
           ENDSSH
           
             echo ">>> Deployment Complete!"
