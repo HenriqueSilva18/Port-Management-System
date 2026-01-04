@@ -186,9 +186,7 @@ Confirmou-se que após um backup bem-sucedido, o sistema remove automaticamente 
 **Logs:**
 
 Comando: `tail -20 /var/log/db_backup.log`
-TODO: add prt sc
 
 **Alertas:**
 
 Comando: `journalctl -t backup_monitor -n 10`
-TODO: add prt sc
