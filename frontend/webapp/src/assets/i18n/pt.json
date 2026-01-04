@@ -866,5 +866,6 @@
 	"actual_dock": "Cais Real",
 	"dock_hint": "Selecione o cais",
 	"arrival_delay": "Atraso na Chegada",
-	"departure_delay": "Atraso na Partida"
+	"departure_delay": "Atraso na Partida",
+	"vnf": "Notificação"
 }

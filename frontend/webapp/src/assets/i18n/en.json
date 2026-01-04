@@ -873,5 +873,6 @@
 	"expected": "Expected",
 	"actual_departure_time": "Actual Departure Time",
 	"actual_dock": "Actual Dock",
-	"dock_hint": "Select the dock"
+	"dock_hint": "Select the dock",
+	"vnf": "Notification"
 }
