@@ -1,0 +1,27 @@
+@startuml US4.1.11-SD-COMPLETE-FRONTEND-LEVEL4
+autonumber
+participant "VveSearchComponent" as COMP
+participant "VveService" as SVC
+participant "HttpClient" as HTTP
+
+activate COMP
+COMP -> COMP : submitComplete()
+COMP -> COMP : validateInput()
+alt invalid
+    COMP -> COMP : completeError.set(message)
+else valid
+    COMP -> SVC : completeVVE(id, request)
+    activate SVC
+    SVC -> HTTP : post('.../complete', request)
+    activate HTTP
+    HTTP --> SVC : observable
+    deactivate HTTP
+    SVC --> COMP : observable
+    deactivate SVC
+    
+    COMP -> COMP : updateSuccess.set(message)
+    COMP -> COMP : search()
+    COMP -> COMP : closeCompleteModal()
+end
+deactivate COMP
+@enduml

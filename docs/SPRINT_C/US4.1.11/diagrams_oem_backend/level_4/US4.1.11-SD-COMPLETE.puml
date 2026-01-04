@@ -1,0 +1,36 @@
+@startuml US4.1.11-SD-COMPLETE-BACKEND-LEVEL4
+autonumber
+participant "VesselVisitExecutionController" as CTRL
+participant "VesselVisitExecutionService" as SVC
+participant "VesselVisitExecution" as AGG
+participant "VesselVisitExecutionRepository" as REPO
+
+activate CTRL
+CTRL -> SVC : completeExecution(id, dto)
+activate SVC
+SVC -> REPO : findByDomainId(id)
+activate REPO
+REPO --> SVC : execution
+deactivate REPO
+
+SVC -> AGG : complete(unberthTime, departureTime)
+activate AGG
+AGG -> AGG : validateDates(unberthTime, departureTime)
+AGG -> AGG : checkBusinessRules()
+note right: Ensure operations status COMPLETED
+AGG -> AGG : this.actualUnberth = unberthTime
+AGG -> AGG : this.actualDeparture = departureTime
+AGG -> AGG : this.status = COMPLETED
+deactivate AGG
+
+SVC -> REPO : save(execution)
+activate REPO
+REPO --> SVC : savedExecution
+deactivate REPO
+
+SVC -> SVC : logUpdate(execution, previousValues)
+
+SVC --> CTRL : VesselVisitExecutionDTO
+deactivate SVC
+deactivate CTRL
+@enduml
