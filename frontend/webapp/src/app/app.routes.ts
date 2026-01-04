@@ -110,8 +110,8 @@ export const routes: Routes = [
 			{
 				path: 'storage-areas',
 				loadComponent: () =>
-					import('./features/storage-areas/manage-storage-areas.component')
-						.then(m => m.ManageStorageAreasComponent),
+					import('./features/storage-areas/storage-areas-menu')
+						.then(m => m.StorageAreasMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['ADMIN', 'PORT_AUTHORITY_OFFICER', 'TESTER'] }
 			},
@@ -120,8 +120,8 @@ export const routes: Routes = [
 			{
 				path: 'qualifications',
 				loadComponent: () =>
-					import('./features/qualifications/manage-qualifications.component')
-						.then(m => m.ManageQualificationsComponent),
+					import('./features/qualifications/qualifications-menu')
+						.then(m => m.QualificationsMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
@@ -130,8 +130,8 @@ export const routes: Routes = [
 			{
 				path: 'resources',
 				loadComponent: () =>
-					import('./features/resources/manage-resources.component')
-						.then(m => m.ManageResourcesComponent),
+					import('./features/resources/resources-menu')
+						.then(m => m.ResourcesMenu),
 				canActivate: [canActivateRole],
 				data: { roles: ['LOGISTICS_OPERATOR', 'ADMIN', 'TESTER'] }
 			},
