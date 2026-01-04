@@ -112,6 +112,9 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   private targetSpotlightPos: THREE.Vector3 = new THREE.Vector3(0, 200, 0);
   private currentSpotlightTarget: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
 
+  // Focus animation state (US 4.2.6 - interruptible animations)
+  private focusAnimationId: number | null = null;
+
   // Background music
   private audioElement: HTMLAudioElement | null = null;
   isMusicPlaying: boolean = false;
@@ -321,6 +324,12 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
 
     // Setup OrbitControls for mouse interaction
     this.camera.setupControls(canvas);
+
+    // Cancel focus animation when user starts manually controlling the camera (US 4.2.6)
+    // This prevents the "fighting" between animation and user input
+    this.camera.controls.addEventListener('start', () => {
+      this.cancelFocusAnimation();
+    });
 
     // Prevent camera from going below water level
     // maxPolarAngle controls vertical rotation (0 = top, PI = bottom)
@@ -1364,12 +1373,27 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
   }
 
   /**
+   * Cancel any ongoing focus animation (US 4.2.6 - interruptible animations)
+   * Called when user starts manually controlling the camera
+   */
+  private cancelFocusAnimation(): void {
+    if (this.focusAnimationId !== null) {
+      cancelAnimationFrame(this.focusAnimationId);
+      this.focusAnimationId = null;
+    }
+  }
+
+  /**
    * Focus camera on an object with smooth horizontal movement
    * US 4.2.2: The camera must move horizontally to focus on the center point of the selected element
+   * US 4.2.6: Animation is interruptible - user input cancels the animation
    * Maintains current viewing angle, only adjusts position horizontally and zoom
    */
   private focusOnObject(object: THREE.Group): void {
     if (!this.camera || !this.camera.object) return;
+
+    // Cancel any existing focus animation before starting a new one
+    this.cancelFocusAnimation();
 
     // Calculate bounding box of the object
     const box = new THREE.Box3().setFromObject(object);
@@ -1412,6 +1436,11 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
     const startTime = Date.now();
 
     const animateFocus = () => {
+      // Check if animation was cancelled (user interaction)
+      if (this.focusAnimationId === null) {
+        return; // Animation was cancelled, stop
+      }
+
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
@@ -1434,11 +1463,15 @@ export class PortSceneComponent implements AfterViewInit, OnDestroy {
       }
 
       if (progress < 1) {
-        requestAnimationFrame(animateFocus);
+        this.focusAnimationId = requestAnimationFrame(animateFocus);
+      } else {
+        // Animation completed, clear the ID
+        this.focusAnimationId = null;
       }
     };
 
-    animateFocus();
+    // Start animation and store the ID
+    this.focusAnimationId = requestAnimationFrame(animateFocus);
   }
 
   /**
