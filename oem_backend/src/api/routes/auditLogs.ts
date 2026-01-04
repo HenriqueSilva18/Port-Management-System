@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AuditLogController } from '../controllers/AuditLogController';
 import { AuditLogRepository } from '../../infrastructure/persistence/mongoose/repositories/AuditLogRepository';
+import { VveUpdateLogRepository } from '../../infrastructure/persistence/mongoose/repositories/VveUpdateLogRepository';
 import { jwtAuthMiddleware } from '../../infrastructure/auth/JwtMiddleware';
 import { requireRole } from '../../infrastructure/auth/RbacMiddleware';
 
@@ -22,7 +23,8 @@ export default (app: Router) => {
 
   // Initialize dependencies (same pattern as other routes)
   const auditLogRepo = new AuditLogRepository();
-  const controller = new AuditLogController(auditLogRepo);
+  const vveUpdateLogRepo = new VveUpdateLogRepository();
+  const controller = new AuditLogController(auditLogRepo, vveUpdateLogRepo);
 
   /**
    * @swagger
@@ -215,6 +217,34 @@ export default (app: Router) => {
     jwtAuthMiddleware,
     requireRole('ADMIN', 'AUDITOR'),
     (req, res) => controller.getLogsByResource(req, res)
+  );
+
+  /**
+   * @swagger
+   * /api/audit-logs/vve-updates:
+   *   get:
+   *     summary: Get VVE update logs
+   *     description: Returns all VVE update logs (restricted to ADMIN and AUDITOR)
+   *     tags: [Audit Logs]
+   *     security:
+   *       - bearerAuth: []
+   *     parameters:
+   *       - in: query
+   *         name: limit
+   *         schema:
+   *           type: integer
+   *           default: 100
+   *     responses:
+   *       200:
+   *         description: VVE update logs retrieved successfully
+   *       403:
+   *         description: Forbidden
+   */
+  route.get(
+    '/vve-updates',
+    jwtAuthMiddleware,
+    requireRole('ADMIN', 'AUDITOR'),
+    (req, res) => controller.getVveUpdateLogs(req, res)
   );
 
   app.use('/audit-logs', route);

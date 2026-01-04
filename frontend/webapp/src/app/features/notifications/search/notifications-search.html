@@ -1,149 +1,166 @@
-﻿<div class="header-action-bar">
-  <a mat-flat-button color="primary" [routerLink]="['../']">
-    <mat-icon>arrow_back</mat-icon>
+﻿<div class="mb-6">
+  <a hlmBtn variant="outline" [routerLink]="['../']">
+    <ng-icon hlm name="lucideArrowLeft" class="mr-2" />
     <span>{{ t.translate('back_to_menu') }}</span>
   </a>
 </div>
 
-<mat-card class="search-card mat-elevation-z4">
-  <mat-card-header>
-    <mat-card-title>{{ t.translate('notification_search_my') }}</mat-card-title>
-    <mat-card-subtitle>{{ t.translate('notification_search_my_desc') }}</mat-card-subtitle>
-  </mat-card-header>
+<div class="rounded-xl border bg-card text-card-foreground shadow">
+  <div class="flex flex-col space-y-1.5 p-6">
+    <h3 class="font-semibold leading-none tracking-tight">{{ t.translate('notification_search_my') }}</h3>
+    <p class="text-sm text-muted-foreground">{{ t.translate('notification_search_my_desc') }}</p>
+  </div>
 
-  <mat-card-content>
-    <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="search-form">
-      <mat-form-field appearance="outline">
-        <mat-label>{{ t.translate('notification_status') }}</mat-label>
-        <mat-select formControlName="status">
-          <mat-option [value]="null">{{ t.translate('all') }}</mat-option>
-          @for (status of notificationStatuses; track status) {
-          <mat-option [value]="status">{{ t.translate('notification_status_' + status) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+  <div class="p-6 pt-0">
+    <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="space-y-4">
+      <div class="flex flex-col space-y-2 max-w-sm">
+        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{{
+          t.translate('notification_status') }}</label>
+        <brn-select class="block" placeholder="All Statuses" formControlName="status">
+          <hlm-select-trigger class="w-full">
+            <hlm-select-value />
+          </hlm-select-trigger>
+          <hlm-select-content>
+            <hlm-option [value]="null">{{ t.translate('all') }}</hlm-option>
+            @for (status of notificationStatuses; track status) {
+            <hlm-option [value]="status">{{ t.translate('notification_status_' + status) }}</hlm-option>
+            }
+          </hlm-select-content>
+        </brn-select>
+      </div>
 
-      <div class="search-actions">
-        <button mat-stroked-button type="button" (click)="onClear()">
-          <mat-icon>clear</mat-icon>
+      <div class="flex flex-wrap items-center gap-2">
+        <button hlmBtn variant="outline" type="button" (click)="onClear()">
+          <ng-icon hlm name="lucideX" class="mr-2" />
           {{ t.translate('clear') }}
         </button>
 
         @if (auth.internalRole() === 'SHIPPING_AGENT_REPRESENTATIVE' || auth.internalRole() === 'REPRESENTATIVE') {
-        <button mat-stroked-button type="button" (click)="toggleOrganization()"
-          [color]="showOrganization() ? 'primary' : ''">
-          <mat-icon>{{ showOrganization() ? 'business' : 'person' }}</mat-icon>
+        <button hlmBtn variant="outline" type="button" (click)="toggleOrganization()"
+          [class.border-primary]="showOrganization()" [class.text-primary]="showOrganization()">
+          <ng-icon hlm [name]="showOrganization() ? 'lucideBuilding' : 'lucideUser'" class="mr-2" />
           {{ showOrganization() ? 'Show My Notifications' : 'Show Organization' }}
         </button>
         }
 
-        <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
-          <mat-icon>search</mat-icon>
+        <button hlmBtn type="submit" [disabled]="loading()">
+          <ng-icon hlm name="lucideSearch" class="mr-2" />
           {{ t.translate('search') }}
         </button>
       </div>
     </form>
 
     @if (loading()) {
-    <div class="loading-container">
-      <mat-spinner diameter="50"></mat-spinner>
+    <div class="flex justify-center p-8">
+      <ng-icon hlm name="lucideRefreshCw" class="animate-spin text-4xl text-primary" />
     </div>
     }
 
     @if (errorMessage()) {
-    <div class="error-message">
-      <mat-icon>error</mat-icon>
+    <div class="mt-4 flex items-center gap-2 rounded-md bg-destructive/15 p-3 text-destructive">
+      <ng-icon hlm name="lucideAlertTriangle" />
       <span>{{ errorMessage() }}</span>
     </div>
     }
 
     @if (!loading() && !errorMessage()) {
     @if (notifications().length > 0) {
-    <div class="table-container">
-      <table mat-table [dataSource]="notifications()" class="notifications-table">
-        <!-- ID Column -->
-        <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('notification_id') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ notification.id }}</td>
-        </ng-container>
-
-        <!-- Vessel IMO Column -->
-        <ng-container matColumnDef="vesselIMO">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('vessel_imo') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ notification.vesselIMO.toString() }}</td>
-        </ng-container>
-
-        <!-- Expected Arrival Column -->
-        <ng-container matColumnDef="expectedArrival">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_arrival') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ notification.expectedArrival | date:'short' }}</td>
-        </ng-container>
-
-        <!-- Expected Departure Column -->
-        <ng-container matColumnDef="expectedDeparture">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('expected_departure') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ notification.expectedDeparture | date:'short' }}</td>
-        </ng-container>
-
-        <!-- Cargo Type Column -->
-        <ng-container matColumnDef="cargoType">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_type') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ t.translate('cargo_type_' + notification.cargoType) }}</td>
-        </ng-container>
-
-        <!-- Cargo Volume Column -->
-        <ng-container matColumnDef="cargoVolume">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('cargo_volume_teus') }}</th>
-          <td mat-cell *matCellDef="let notification">{{ notification.cargoVolume }}</td>
-        </ng-container>
-
-        <!-- Status Column -->
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>{{ t.translate('status') }}</th>
-          <td mat-cell *matCellDef="let notification">
-            <mat-chip [class]="getStatusClass(notification.status)">
-              {{ t.translate('notification_status_' + notification.status) }}
-            </mat-chip>
-          </td>
-        </ng-container>
-
-            <!-- Actions Column -->
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>Actions</th>
-              <td mat-cell *matCellDef="let notification">
-                @if (notification.status === NotificationStatus.Approved) {
-                  @if (notification.hasVve) {
-                    <mat-chip class="vve-resolved-badge">
-                      <mat-icon>check_circle</mat-icon>
-                      {{ t.translate('vve_resolved_badge') || 'VVE Resolved' }}
-                    </mat-chip>
-                  } @else {
-                    <button mat-raised-button color="primary" (click)="openStartVVEDialog(notification)">
-                      <mat-icon>play_arrow</mat-icon>
-                      Create VVE
-                    </button>
-                  }
-                }
-              </td>
-            </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-          </table>
-        </div>
-      } @else {
-        <div class="no-results">
-          <mat-icon>info</mat-icon>
-          <span>{{ t.translate('no_notifications_found') }}</span>
-        </div>
-      }
-    }
-    
-    @if (successMessage()) {
-      <div class="success-message">
-        <mat-icon>check_circle</mat-icon>
-        <span>{{ successMessage() }}</span>
+    <div class="mt-6 overflow-auto rounded-md border">
+      <table hlmTable class="w-full">
+        <thead>
+          <tr hlmTr>
+            <th hlmTh>{{ t.translate('notification_id') }}</th>
+            <th hlmTh>{{ t.translate('vessel_imo') }}</th>
+            <th hlmTh>{{ t.translate('expected_arrival') }}</th>
+            <th hlmTh>{{ t.translate('expected_departure') }}</th>
+            <th hlmTh>{{ t.translate('cargo_type') }}</th>
+            <th hlmTh>{{ t.translate('cargo_volume_teus') }}</th>
+            <th hlmTh>{{ t.translate('status') }}</th>
+            <th hlmTh>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (notification of notifications(); track notification.id) {
+          <tr hlmTr>
+            <td hlmTd class="font-medium">{{ notification.id }}</td>
+            <td hlmTd>
+              <div class="flex items-center gap-2">
+                <ng-icon hlm name="lucideShip" class="text-muted-foreground" size="sm" />
+                <span>{{ notification.vesselIMO }}</span>
+              </div>
+            </td>
+            <td hlmTd>
+              <div class="flex items-center gap-2">
+                <ng-icon hlm name="lucideCalendar" class="text-muted-foreground" size="sm" />
+                <span>{{ notification.expectedArrival | date:'short' }}</span>
+              </div>
+            </td>
+            <td hlmTd>
+              <div class="flex items-center gap-2">
+                <ng-icon hlm name="lucideClock" class="text-muted-foreground" size="sm" />
+                <span>{{ notification.expectedDeparture | date:'short' }}</span>
+              </div>
+            </td>
+            <td hlmTd>
+              <div class="flex items-center gap-2">
+                <ng-icon hlm name="lucideBox" class="text-muted-foreground" size="sm" />
+                <span>{{ t.translate('cargo_type_' + notification.cargoType) }}</span>
+              </div>
+            </td>
+            <td hlmTd class="text-center">{{ notification.cargoVolume }}</td>
+            <td hlmTd>
+              <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium"
+                [class]="getStatusClass(notification.status)">
+                {{ t.translate('notification_status_' + notification.status) }}
+              </span>
+            </td>
+            <td hlmTd>
+              @if (notification.status === NotificationStatus.Approved) {
+              @if (notification.hasVve) {
+              <div
+                class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-700">
+                <ng-icon hlm name="lucideCheckCircle" size="sm" />
+                <span>{{ t.translate('vve_resolved_badge') || 'VVE Resolved' }}</span>
+              </div>
+              } @else {
+              <hlm-dialog>
+                <button hlmBtn size="sm" hlmDialogTrigger>
+                  <ng-icon hlm name="lucidePlay" class="mr-2" size="sm" />
+                  Create VVE
+                </button>
+                <hlm-dialog-content *brnDialogContent="let ctx">
+                  <app-start-vve-form [notification]="notification" [docks]="docks()" [t]="t" [auth]="auth"
+                    (submitForm)="handleStartVveSubmit($event, notification, ctx)" (cancel)="ctx.close()">
+                  </app-start-vve-form>
+                </hlm-dialog-content>
+              </hlm-dialog>
+              }
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <div
+      class="mt-6 flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center animate-in fade-in-50">
+      <div class="rounded-full bg-muted/50 p-3">
+        <ng-icon hlm name="lucideInfo" class="text-muted-foreground" size="lg" />
       </div>
+      <h3 class="mt-4 text-sm font-semibold text-foreground">{{ t.translate('no_notifications_found') || 'No
+        notifications found' }}</h3>
+      <p class="mb-4 mt-2 text-sm text-muted-foreground">{{ t.translate('try_adjusting_search') || 'Try adjusting your
+        search filters.' }}</p>
+    </div>
     }
-  </mat-card-content>
-</mat-card>
+    }
+
+    @if (successMessage()) {
+    <div class="mt-4 flex items-center gap-2 rounded-md bg-green-50 p-3 text-green-700">
+      <ng-icon hlm name="lucideCheckCircle" />
+      <span>{{ successMessage() }}</span>
+    </div>
+    }
+  </div>
+</div>

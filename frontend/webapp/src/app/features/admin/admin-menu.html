@@ -20,7 +20,7 @@
 
     <!-- Search Users Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./search-users']">
+      [routerLink]="['./search-users']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideSearch" class="h-6 w-6" style="color: #123332;" />
@@ -37,7 +37,7 @@
 
     <!-- Create User Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./create-user']">
+      [routerLink]="['./create-user']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideUserPlus" class="h-6 w-6" style="color: #123332;" />
@@ -54,7 +54,7 @@
 
     <!-- List Users Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./list-users']">
+      [routerLink]="['./list-users']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideUsers" class="h-6 w-6" style="color: #123332;" />
@@ -71,7 +71,7 @@
 
     <!-- Change Role Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./change-role']">
+      [routerLink]="['./change-role']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideShield" class="h-6 w-6" style="color: #123332;" />
@@ -88,7 +88,7 @@
 
     <!-- Resend Activation Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./resend-activation']">
+      [routerLink]="['./resend-activation']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideMail" class="h-6 w-6" style="color: #123332;" />
@@ -105,7 +105,7 @@
 
     <!-- Privacy Policy Card -->
     <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
-         [routerLink]="['./privacy-policy']">
+      [routerLink]="['./privacy-policy']">
       <div class="flex items-start gap-4">
         <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
           <ng-icon hlm name="lucideFileText" class="h-6 w-6" style="color: #123332;" />
@@ -113,6 +113,40 @@
         <div class="flex-1">
           <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('privacy_policy_manage') }}</h3>
           <p class="text-sm text-muted-foreground">{{ t.t('privacy_policy_manage_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- Audit Logs Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./audit-logs']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideClipboardList" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('audit_logs') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('audit_logs_desc') }}</p>
+        </div>
+      </div>
+      <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+        <ng-icon hlm name="lucideChevronRight" class="h-5 w-5 text-muted-foreground" />
+      </div>
+    </div>
+
+    <!-- GDPR Requests Card -->
+    <div class="group relative rounded-lg border bg-card p-6 hover:shadow-md transition-all cursor-pointer"
+      [routerLink]="['./gdpr-requests']">
+      <div class="flex items-start gap-4">
+        <div class="rounded-lg p-3" style="background-color: rgba(18, 51, 50, 0.1);">
+          <ng-icon hlm name="lucideShield" class="h-6 w-6" style="color: #123332;" />
+        </div>
+        <div class="flex-1">
+          <h3 class="font-semibold text-lg mb-2" style="color: #123332;">{{ t.t('data_rights_requests') }}</h3>
+          <p class="text-sm text-muted-foreground">{{ t.t('data_rights_requests_desc') }}</p>
         </div>
       </div>
       <div class="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">

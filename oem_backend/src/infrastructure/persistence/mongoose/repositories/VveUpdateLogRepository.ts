@@ -46,6 +46,18 @@ export class VveUpdateLogRepository implements IVveUpdateLogRepository {
     }
 
     /**
+     * Find all update logs
+     */
+    async findAll(limit: number = 100): Promise<VveUpdateLog[]> {
+        const documents = await VveUpdateLogModel.find()
+            .sort({ timestamp: -1 })
+            .limit(limit)
+            .exec();
+
+        return documents.map((doc) => this.toDomain(doc));
+    }
+
+    /**
      * Convert MongoDB document to domain entity
      */
     private toDomain(doc: IVveUpdateLogDocument): VveUpdateLog {

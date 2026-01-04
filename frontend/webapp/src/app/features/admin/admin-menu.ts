@@ -9,7 +9,7 @@ import { HlmIconImports } from '@spartan-ng/helm/icon';
 import { provideIcons } from '@ng-icons/core';
 import {
   lucideSearch, lucideUserPlus, lucideUsers, lucideShield, lucideMail,
-  lucideFileText, lucideArrowLeft, lucideChevronRight
+  lucideFileText, lucideArrowLeft, lucideChevronRight, lucideClipboardList
 } from '@ng-icons/lucide';
 
 @Component({
@@ -25,7 +25,7 @@ import {
   providers: [
     provideIcons({
       lucideSearch, lucideUserPlus, lucideUsers, lucideShield, lucideMail,
-      lucideFileText, lucideArrowLeft, lucideChevronRight
+      lucideFileText, lucideArrowLeft, lucideChevronRight, lucideClipboardList
     })
   ],
   templateUrl: './admin-menu.html',

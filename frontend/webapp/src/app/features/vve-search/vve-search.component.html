@@ -233,6 +233,18 @@
                 </hlm-dialog-content>
               </hlm-dialog>
 
+              <!-- Update Operations Button -->
+              <button hlmBtn variant="ghost" size="icon" (click)="openOperationsDialogForVve(execution)"
+                [disabled]="isCompleted(execution)" [title]="t.translate('update_operations') || 'Update Operations'">
+                <ng-icon hlm name="lucideSettings" class="h-4 w-4" />
+              </button>
+
+              <!-- Compare Button -->
+              <button hlmBtn variant="ghost" size="icon" (click)="openComparisonDialogForVve(execution)"
+                [title]="t.translate('compare_with_plan') || 'Compare with Plan'">
+                <ng-icon hlm name="lucideFileDiff" class="h-4 w-4" />
+              </button>
+
               <!-- Resolve Button -->
               @if (execution.status === 'IN_PROGRESS') {
               <hlm-dialog>

@@ -331,6 +331,12 @@ export const routes: Routes = [
 						loadComponent: () =>
 							import('./features/admin/gdpr/admin-gdpr.component')
 								.then(m => m.AdminGdprComponent)
+					},
+					{
+						path: 'audit-logs',
+						loadComponent: () =>
+							import('./features/admin/audit-logs/audit-logs.component')
+								.then(m => m.AuditLogsComponent)
 					}
 
 				]

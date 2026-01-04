@@ -20,4 +20,9 @@ export interface IVveUpdateLogRepository {
      * Count update logs for a specific VVE
      */
     countByVveId(vveId: string): Promise<number>;
+
+    /**
+     * Find all update logs
+     */
+    findAll(limit: number): Promise<VveUpdateLog[]>;
 }

@@ -38,7 +38,8 @@ import {
     lucideSettings,
     lucideClock,
     lucideTrash2,
-    lucideCheckCircle
+    lucideCheckCircle,
+    lucideFileDiff
 } from '@ng-icons/lucide';
 
 /**
@@ -75,7 +76,8 @@ import {
             lucideSettings,
             lucideClock,
             lucideTrash2,
-            lucideCheckCircle
+            lucideCheckCircle,
+            lucideFileDiff
         })
     ],
     templateUrl: './vve-search.component.html',

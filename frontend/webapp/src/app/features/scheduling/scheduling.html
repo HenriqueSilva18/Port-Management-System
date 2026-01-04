@@ -1,106 +1,151 @@
-<div class="scheduling-container">
-	<mat-card>
-		<mat-card-header>
-			<mat-card-title>{{ t.translate('scheduling') }}</mat-card-title>
-		</mat-card-header>
+<div class="scheduling-container p-6 max-w-7xl mx-auto space-y-6">
+	<!-- Card Container -->
+	<div class="rounded-xl border bg-card text-card-foreground shadow">
+		<div class="flex flex-col space-y-1.5 p-6">
+			<h3 class="font-semibold leading-none tracking-tight">{{ t.translate('scheduling') }}</h3>
+			<p class="text-sm text-muted-foreground">{{ t.translate('schedule_intro_text') || 'Generate operation plans
+				for vessel loading and unloading.' }}</p>
+		</div>
 
-		<mat-card-content>
+		<div class="p-6 pt-0">
 			<form [formGroup]="form">
-				<div class="form-row">
-					<mat-form-field appearance="outline">
-						<mat-label>{{ t.translate('date') }}</mat-label>
-						<input matInput [matDatepicker]="picker" formControlName="date" required>
-						<mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-						<mat-datepicker #picker></mat-datepicker>
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+					<!-- Date Field -->
+					<div class="space-y-2">
+						<label
+							class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+							{{ t.translate('date') }}
+						</label>
+						<div class="relative">
+							<input type="date"
+								class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+								formControlName="date"
+								[class.border-red-500]="form.get('date')?.invalid && form.get('date')?.touched" />
+						</div>
 						@if (form.get('date')?.hasError('required') && form.get('date')?.touched) {
-						<mat-error>{{ t.translate('field_required') }}</mat-error>
+						<p class="text-[0.8rem] font-medium text-destructive mt-1">
+							{{ t.translate('field_required') }}
+						</p>
 						}
-					</mat-form-field>
+					</div>
 
-					<mat-form-field appearance="outline">
-						<mat-label>{{ t.translate('algorithm') }}</mat-label>
-						<mat-select formControlName="algorithm" required>
-							@for (algo of algorithms; track algo.value) {
-							<mat-option [value]="algo.value">{{ algo.label }}</mat-option>
-							}
-						</mat-select>
-					</mat-form-field>
+					<!-- Algorithm Field -->
+					<div class="space-y-2">
+						<label
+							class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+							{{ t.translate('algorithm') }}
+						</label>
+						<brn-select formControlName="algorithm">
+							<hlm-select-trigger class="w-full">
+								<hlm-select-value />
+							</hlm-select-trigger>
+							<hlm-select-content>
+								@for (algo of algorithms; track algo.value) {
+								<hlm-option [value]="algo.value">{{ algo.label }}</hlm-option>
+								}
+							</hlm-select-content>
+						</brn-select>
+					</div>
 				</div>
 
-				<div class="button-group">
-					<button mat-raised-button color="primary" (click)="computeSchedule()"
-						[disabled]="form.invalid || isLoading()">
+				<!-- Actions -->
+				<div class="flex items-center gap-4 mt-6">
+					<button hlmBtn (click)="computeSchedule()" [disabled]="form.invalid || isLoading()">
 						@if (isLoading()) {
-						<mat-spinner diameter="20"></mat-spinner>
+						<ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
+						} @else {
+						<ng-icon hlm name="lucidePlay" class="mr-2 h-4 w-4" />
 						}
 						{{ t.translate('compute_schedule') }}
 					</button>
 
-					<button mat-button (click)="clearForm()" [disabled]="isLoading()">
+					<button hlmBtn variant="outline" (click)="clearForm()" [disabled]="isLoading()">
+						<ng-icon hlm name="lucideX" class="mr-2 h-4 w-4" />
 						{{ t.translate('clear') }}
 					</button>
 				</div>
 			</form>
+		</div>
+	</div>
 
-			@if (errorMessage()) {
-			<div class="error-message">
-				{{ errorMessage() }}
-			</div>
-			}
+	<!-- Error Message -->
+	@if (errorMessage()) {
+	<div class="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
+		{{ errorMessage() }}
+	</div>
+	}
 
-			@if (result()) {
-			<div class="result-container">
-				<h3>{{ t.translate('results') }}</h3>
+	<!-- Results -->
+	@if (result()) {
+	<div
+		class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in slide-in-from-bottom-4 duration-500">
+		<div class="flex flex-col space-y-1.5 p-6 border-b">
+			<h3 class="font-semibold leading-none tracking-tight">{{ t.translate('results') }}</h3>
 
-				@if (result().totalDelay !== undefined) {
-				<div class="summary-box">
-					<strong>{{ t.translate('total_delay') }}:</strong> {{ formatDelayToHours(result().totalDelay) }}
-					<span class="separator">|</span>
-					<strong>{{ t.translate('computation_time') }}:</strong> {{ formatComputationTime(result().computationTime) }}
-                    @if (result().strategy) {
-                        <span class="separator">|</span>
-                        <strong>Strategy:</strong> {{ result().strategy }}
-                    }
+			@if (result().totalDelay !== undefined) {
+			<div class="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+				<div class="flex items-center gap-1">
+					<ng-icon hlm name="lucideClock" class="h-4 w-4" />
+					<strong>{{ t.translate('total_delay') }}:</strong>
+					{{ formatDelayToHours(result().totalDelay) }}
+				</div>
+				<div class="w-px h-4 bg-border"></div>
+				<div class="flex items-center gap-1">
+					<ng-icon hlm name="lucideCpu" class="h-4 w-4" />
+					<strong>{{ t.translate('computation_time') }}:</strong>
+					{{ formatComputationTime(result().computationTime) }}
+				</div>
+				@if (result().strategy) {
+				<div class="w-px h-4 bg-border"></div>
+				<div class="flex items-center gap-1">
+					<strong>Strategy:</strong> {{ result().strategy }}
 				</div>
 				}
-
-				<table mat-table [dataSource]="result().schedule" class="mat-elevation-z8">
-
-					<!-- Vessel Column -->
-					<ng-container matColumnDef="vesselIMO">
-						<th mat-header-cell *matHeaderCellDef> {{ t.translate('vessel_imo') }} </th>
-						<td mat-cell *matCellDef="let element"> {{element.vesselIMO}} </td>
-					</ng-container>
-
-					<!-- Dock Column -->
-					<ng-container matColumnDef="dock">
-						<th mat-header-cell *matHeaderCellDef> {{ t.translate('docks') }} </th>
-						<td mat-cell *matCellDef="let element"> {{element.dock}} </td>
-					</ng-container>
-
-					<!-- Start Time Column -->
-					<ng-container matColumnDef="startTime">
-						<th mat-header-cell *matHeaderCellDef> {{ t.translate('start_time') }} </th>
-						<td mat-cell *matCellDef="let element"> {{ formatDateTime(element.startTime) }} </td>
-					</ng-container>
-
-					<!-- End Time Column -->
-					<ng-container matColumnDef="endTime">
-						<th mat-header-cell *matHeaderCellDef> {{ t.translate('end_time') }} </th>
-						<td mat-cell *matCellDef="let element"> {{ formatDateTime(element.endTime) }} </td>
-					</ng-container>
-
-					<!-- Cranes Column -->
-					<ng-container matColumnDef="cranesAllocated">
-						<th mat-header-cell *matHeaderCellDef> {{ t.translate('cranes') }} </th>
-						<td mat-cell *matCellDef="let element"> {{element.cranesAllocated}} </td>
-					</ng-container>
-
-					<tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-					<tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-				</table>
 			</div>
 			}
-		</mat-card-content>
-	</mat-card>
+		</div>
+
+		<!-- Results Table -->
+		<div class="p-0 overflow-x-auto">
+			<table hlmTable class="w-full">
+				<thead hlmTHead class="bg-muted/50">
+					<tr hlmTr>
+						<th hlmTh>{{ t.translate('vessel_imo') }}</th>
+						<th hlmTh>{{ t.translate('docks') }}</th>
+						<th hlmTh>{{ t.translate('start_time') }}</th>
+						<th hlmTh>{{ t.translate('end_time') }}</th>
+						<th hlmTh>{{ t.translate('cranes') }}</th>
+					</tr>
+				</thead>
+				<tbody hlmTBody>
+					@for (element of result().schedule; track element) {
+					<tr hlmTr class="hover:bg-muted/50">
+						<td hlmTd class="font-medium">
+							<div class="flex items-center gap-2">
+								<ng-icon hlm name="lucideShip" class="h-4 w-4 text-muted-foreground" />
+								{{element.vesselIMO}}
+							</div>
+						</td>
+						<td hlmTd>
+							<div class="flex items-center gap-2">
+								<ng-icon hlm name="lucideAnchor" class="h-4 w-4 text-muted-foreground" />
+								{{element.dock}}
+							</div>
+						</td>
+						<td hlmTd>{{ formatDateTime(element.startTime) }}</td>
+						<td hlmTd>{{ formatDateTime(element.endTime) }}</td>
+						<td hlmTd>
+							<span
+								class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors bg-secondary text-secondary-foreground">
+								<ng-icon hlm name="lucideBox" class="mr-1 h-3 w-3" />
+								{{element.cranesAllocated}}
+							</span>
+						</td>
+					</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	}
 </div>
