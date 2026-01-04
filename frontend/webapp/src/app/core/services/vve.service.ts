@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap, map } from 'rxjs/operators';
-import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto, ComparisonResultDto } from '../../api/models/vve.models';
+import { VesselVisitExecutionDto, VveFilters, VveListResponse, CreateVveRequest, UpdateVveRequest, UpdateExecutedOperationsRequest, ExecutedOperationDto, RecordBerthRequest, VveUpdateLogDto, ComparisonResultDto, CompleteVveRequest } from '../../api/models/vve.models';
 import { environment } from '../../../environments/environment';
 import { calculateDelay, calculateTotalDelay } from '../utils/delay.utils';
 
@@ -74,6 +74,13 @@ export class VveService {
         return this.http.post<VesselVisitExecutionDto>(`${this.apiUrl}/${id}/departure`, {
             departureTime
         });
+    }
+
+    /**
+     * US 4.1.11: Complete VVE with unberth and departure times
+     */
+    completeVVE(id: string, request: CompleteVveRequest): Observable<VesselVisitExecutionDto> {
+        return this.http.post<VesselVisitExecutionDto>(`${this.apiUrl}/${id}/complete`, request);
     }
 
     /**

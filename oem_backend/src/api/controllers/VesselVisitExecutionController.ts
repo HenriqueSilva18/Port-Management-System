@@ -405,6 +405,67 @@ export class VesselVisitExecutionController {
 
   /**
   * @swagger
+  * /api/vessel-visit-executions/{id}/complete:
+  *   post:
+  *     summary: Mark VVE as completed (US 4.1.11)
+  *     tags: [Vessel Visit Executions]
+  *     security:
+  *       - bearerAuth: []
+  *     description: Marks a VVE as COMPLETED, providing actual unberth and departure times. Requires LOGISTICS_OPERATOR or ADMIN role.
+  *     parameters:
+  *       - in: path
+  *         name: id
+  *         schema:
+  *           type: string
+  *         required: true
+  *         description: VVE ID
+  *     requestBody:
+  *       required: true
+  *       content:
+  *         application/json:
+  *           schema:
+  *             type: object
+  *             required: [unberthTime, departureTime]
+  *             properties:
+  *               unberthTime:
+  *                 type: string
+  *                 format: date-time
+  *               departureTime:
+  *                 type: string
+  *                 format: date-time
+  *     responses:
+  *       200:
+  *         description: Vessel visit execution completed successfully
+  *         content:
+  *           application/json:
+  *             schema:
+  *               $ref: '#/components/schemas/VesselVisitExecution'
+  *       400:
+  *         $ref: '#/components/responses/ValidationError'
+  *       401:
+  *         $ref: '#/components/responses/UnauthorizedError'
+  *       403:
+  *         description: Forbidden - Requires LOGISTICS_OPERATOR or ADMIN role
+  *       404:
+  *         $ref: '#/components/responses/NotFoundError'
+  *       500:
+  *         $ref: '#/components/responses/InternalServerError'
+  */
+  complete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const dto = req.body;
+
+      const execution = await this.vveService.completeExecution(id, dto);
+
+      res.status(200).json(execution);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /**
+  * @swagger
   * /api/vessel-visit-executions/{id}/compare-plan:
   *   get:
   *     summary: Compare execution with operation plan

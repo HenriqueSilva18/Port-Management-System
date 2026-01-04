@@ -297,6 +297,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       notificationId: execution.getNotificationId(),
       operationPlanId: execution.getOperationPlanId()?.getValue(),
       actualArrival: execution.getActualArrival(),
+      actualUnberth: execution.getActualUnberth() || undefined,
       actualDeparture: execution.getActualDeparture() || undefined,
       actualDockId: execution.getActualDockId() || undefined,
       executedOperations: execution.getExecutedOperations().map((op) => ({
@@ -309,6 +310,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         actualEnd: op.actualEnd,
         status: op.status,
         plannedOperationSequence: op.plannedOperationSequence,
+        operationType: op.operationType,
       })),
       status: execution.getStatus(),
       author: execution.getAuthor(),
@@ -337,6 +339,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
       actualEnd: new Date(op.actualEnd),
       status: op.status as any,
       plannedOperationSequence: op.plannedOperationSequence,
+      operationType: op.operationType
     }));
 
     return new VesselVisitExecution({
@@ -347,6 +350,7 @@ export class VesselVisitExecutionRepository implements IVesselVisitExecutionRepo
         ? new OperationPlanId(document.operationPlanId)
         : null,
       actualArrival: new Date(document.actualArrival),
+      actualUnberth: document.actualUnberth ? new Date(document.actualUnberth) : null,
       actualDeparture: document.actualDeparture
         ? new Date(document.actualDeparture)
         : null,

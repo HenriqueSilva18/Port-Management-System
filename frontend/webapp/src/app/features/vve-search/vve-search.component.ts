@@ -617,6 +617,67 @@ export class VveSearchComponent implements OnInit {
         this.showComparisonModal.set(true);
     }
 
+    // === US 4.1.11: Completion Logic ===
+
+    showCompleteModal = signal(false);
+    completeLoading = signal(false);
+    completeError = signal<string | null>(null);
+    unberthTimeInput = signal('');
+
+    openCompleteDialog(vve: VesselVisitExecutionDto): void {
+        this.selectedVve.set(vve);
+        this.unberthTimeInput.set('');
+        this.departureTimeInput.set('');
+        this.completeError.set(null);
+        this.showCompleteModal.set(true);
+    }
+
+    closeCompleteModal(): void {
+        this.showCompleteModal.set(false);
+        this.completeError.set(null);
+    }
+
+    submitComplete(): void {
+        const vve = this.selectedVve();
+        if (!vve) return;
+
+        const unberthTime = this.unberthTimeInput();
+        const departureTime = this.departureTimeInput();
+
+        if (!unberthTime || !departureTime) {
+            this.completeError.set(this.t.translate('unberth_departure_required') || 'Both unberth and departure times are required.');
+            return;
+        }
+
+        // Validate unberth < departure
+        if (new Date(unberthTime) > new Date(departureTime)) {
+            this.completeError.set(this.t.translate('unberth_before_departure_error') || 'Unberth time cannot be after departure time.');
+            return;
+        }
+
+        this.completeLoading.set(true);
+        this.completeError.set(null);
+
+        const request: any = {
+            unberthTime: new Date(unberthTime).toISOString(),
+            departureTime: new Date(departureTime).toISOString()
+        };
+
+        this.vveService.completeVVE(vve.id, request)
+            .pipe(finalize(() => this.completeLoading.set(false)))
+            .subscribe({
+                next: (updated) => {
+                    this.updateSuccess.set(this.t.translate('complete_success') || 'VVE completed successfully');
+                    this.search(); // Refresh list
+                    this.closeCompleteModal();
+                },
+                error: (err) => {
+                    console.error('Error completing VVE:', err);
+                    this.completeError.set(err.error?.message || this.t.translate('complete_error'));
+                }
+            });
+    }
+
 
 
     // === Delay Display Methods (vve-delay-display feature) ===

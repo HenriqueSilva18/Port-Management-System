@@ -19,7 +19,8 @@ export enum ExecutionStatus {
 export enum ExecutedOperationStatus {
   STARTED = 'STARTED',
   COMPLETED = 'COMPLETED',
-  DELAYED = 'DELAYED'
+  DELAYED = 'DELAYED',
+  CANCELLED = 'CANCELLED'
 }
 
 /**
@@ -65,6 +66,7 @@ export class VesselVisitExecution {
   private operationPlanId: OperationPlanId | null;
   private actualArrival: Date;
   private actualDeparture: Date | null;
+  private actualUnberth: Date | null;
   private actualDockId: string | null;
   private executedOperations: ExecutedOperation[];
   private status: ExecutionStatus;
@@ -86,6 +88,7 @@ export class VesselVisitExecution {
     operationPlanId?: OperationPlanId | null;
     actualArrival: Date;
     actualDeparture?: Date | null;
+    actualUnberth?: Date | null;
     actualDockId?: string | null;
     executedOperations?: ExecutedOperation[];
     status?: ExecutionStatus;
@@ -106,6 +109,7 @@ export class VesselVisitExecution {
     this.actualArrival = props.actualArrival;
     this.actualDeparture = props.actualDeparture || null;
     this.actualDockId = props.actualDockId || null;
+    this.actualUnberth = props.actualUnberth || null; // NEW: Initialize unberth time
     this.executedOperations = props.executedOperations || [];
     this.status = props.status || ExecutionStatus.IN_PROGRESS;
     this.author = props.author;
@@ -140,6 +144,19 @@ export class VesselVisitExecution {
 
     // Validate temporal consistency
     this.validateTemporalConsistency();
+
+    // Validate unberth time if present
+    if (this.actualUnberth) {
+      if (!(this.actualUnberth instanceof Date)) {
+        throw new ValidationError('actualUnberth', 'Actual unberth must be a valid date');
+      }
+      if (this.actualUnberth < this.actualArrival) {
+        throw new BusinessRuleError('Unberth time cannot be before arrival time');
+      }
+      if (this.actualDeparture && this.actualUnberth > this.actualDeparture) {
+        throw new BusinessRuleError('Unberth time cannot be after departure time');
+      }
+    }
 
     // Validate executed operations
     this.executedOperations.forEach((op, index) => {
@@ -475,5 +492,45 @@ export class VesselVisitExecution {
     this.expectedArrival = expectedArrival;
     this.expectedDeparture = expectedDeparture;
     this.updatedAt = new Date();
+  }
+
+  /**
+   * Complete the vessel visit execution
+   * US 4.1.11
+   */
+  complete(unberthTime: Date, departureTime: Date): void {
+    if (!(unberthTime instanceof Date) || isNaN(unberthTime.getTime())) {
+      throw new ValidationError('unberthTime', 'Unberth time must be a valid date');
+    }
+    if (!(departureTime instanceof Date) || isNaN(departureTime.getTime())) {
+      throw new ValidationError('departureTime', 'Departure time must be a valid date');
+    }
+
+    // Check temporal order: Arrival <= Unberth <= Departure
+    if (unberthTime < this.actualArrival) {
+      throw new BusinessRuleError('Unberth time cannot be before arrival time');
+    }
+    if (departureTime < unberthTime) {
+      throw new BusinessRuleError('Departure time cannot be before unberth time');
+    }
+
+    // Check if all operations are completed or cancelled
+    const incompleteOps = this.executedOperations.filter(op =>
+      op.status !== ExecutedOperationStatus.COMPLETED &&
+      op.status !== ExecutedOperationStatus.CANCELLED
+    );
+
+    if (incompleteOps.length > 0) {
+      throw new BusinessRuleError(`Cannot complete VVE: ${incompleteOps.length} operations are not finished (IDs: ${incompleteOps.map(o => o.operationId).join(', ')})`);
+    }
+
+    this.actualUnberth = unberthTime;
+    this.actualDeparture = departureTime;
+    this.status = ExecutionStatus.COMPLETED;
+    this.updatedAt = new Date();
+  }
+
+  getActualUnberth(): Date | null {
+    return this.actualUnberth ? new Date(this.actualUnberth) : null;
   }
 }

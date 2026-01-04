@@ -43,6 +43,7 @@ export interface VesselVisitExecutionDto {
     vesselId: string;
     operationPlanId: string | null;
     actualArrival: string; // ISO 8601 date string (also used as berth time)
+    actualUnberth: string | null; // ISO 8601 date string
     actualDeparture: string | null; // ISO 8601 date string
     actualDockId: string | null; // Actual dock used (US 4.1.8)
     dockDiscrepancyWarning?: string; // Warning if dock differs from planned
@@ -140,6 +141,14 @@ export interface DockDiscrepancyDto {
     plannedDockId: string;
     actualDockId: string;
     warning: string;
+}
+
+/**
+ * Request to complete a VVE
+ */
+export interface CompleteVveRequest {
+    unberthTime: string; // ISO 8601 date string
+    departureTime: string; // ISO 8601 date string
 }
 
 /**

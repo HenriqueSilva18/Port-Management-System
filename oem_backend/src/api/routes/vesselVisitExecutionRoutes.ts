@@ -56,6 +56,11 @@ const recordDepartureSchema = Joi.object({
   departureTime: Joi.string().isoDate().required()
 });
 
+const completeVesselVisitExecutionSchema = Joi.object({
+  unberthTime: Joi.string().isoDate().required(),
+  departureTime: Joi.string().isoDate().required()
+});
+
 const recordBerthSchema = Joi.object({
   arrivalTime: Joi.string().isoDate().required(),
   dockId: Joi.string().required()
@@ -183,6 +188,20 @@ export default (app: Router) => {
     validateParams(idParamSchema),
     validateBody(recordDepartureSchema),
     controller.recordDeparture
+  );
+
+  /**
+   * @route   POST /api/vessel-visit-executions/:id/complete
+   * @desc    Mark VVE as completed
+   * @access  Private (LOGISTICS_OPERATOR, ADMIN)
+   */
+  route.post(
+    '/:id/complete',
+    jwtMiddleware,
+    requireRole('LOGISTICS_OPERATOR', 'ADMIN'),
+    validateParams(idParamSchema),
+    validateBody(completeVesselVisitExecutionSchema),
+    controller.complete
   );
 
   /**

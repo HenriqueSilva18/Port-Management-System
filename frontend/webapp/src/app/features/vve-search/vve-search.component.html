@@ -234,6 +234,61 @@
               </hlm-dialog>
 
               <!-- Resolve Button -->
+              @if (execution.status === 'IN_PROGRESS') {
+              <hlm-dialog>
+                <button hlmBtn variant="ghost" size="icon" (click)="openCompleteDialog(execution)"
+                  class="text-green-600 hover:text-green-700 hover:bg-green-50"
+                  [title]="t.translate('complete_vve') || 'Complete VVE'">
+                  <ng-icon hlm name="lucideCheckCircle" class="h-4 w-4" />
+                </button>
+              </hlm-dialog>
+              }
+
+              <!-- Complete Dialog -->
+              @if(showCompleteModal()) {
+              <hlm-dialog [state]="showCompleteModal() ? 'open' : 'closed'">
+                <hlm-dialog-content *brnDialogContent="let ctx" class="sm:max-w-[500px]">
+                  <hlm-dialog-header>
+                    <h3 hlmDialogTitle>{{ t.translate('complete_vve') || 'Complete VVE' }}</h3>
+                    <p hlmDialogDescription>{{ t.translate('complete_vve_confirm') || 'Provide unberth and departure
+                      times to complete the visit.' }}</p>
+                  </hlm-dialog-header>
+
+                  @if (completeError()) {
+                  <div class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                    {{ completeError() }}
+                  </div>
+                  }
+
+                  <div class="space-y-4 py-4">
+                    <div>
+                      <label class="text-sm font-medium">{{ t.translate('actual_unberth_time') || 'Actual Unberth Time'
+                        }} *</label>
+                      <input type="datetime-local"
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-1"
+                        [ngModel]="unberthTimeInput()" (ngModelChange)="unberthTimeInput.set($event)" />
+                    </div>
+
+                    <div>
+                      <label class="text-sm font-medium">{{ t.translate('actual_departure_time') || 'Actual Departure
+                        Time' }} *</label>
+                      <input type="datetime-local"
+                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-1"
+                        [ngModel]="departureTimeInput()" (ngModelChange)="departureTimeInput.set($event)" />
+                    </div>
+                  </div>
+
+                  <hlm-dialog-footer>
+                    <button hlmBtn variant="outline" (click)="closeCompleteModal()">{{ t.translate('cancel') }}</button>
+                    <button hlmBtn (click)="submitComplete()" [disabled]="completeLoading()">
+                      @if (completeLoading()) { <ng-icon hlm name="lucideRefreshCw" class="mr-2 h-4 w-4 animate-spin" />
+                      }
+                      {{ t.translate('complete') || 'Complete' }}
+                    </button>
+                  </hlm-dialog-footer>
+                </hlm-dialog-content>
+              </hlm-dialog>
+              }
 
 
               <!-- Delete Button (Admin only) -->

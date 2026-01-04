@@ -29,7 +29,8 @@ import {
   ComparisonResultDTO,
   PaginatedVesselVisitExecutionsDTO,
   VesselVisitExecutionFilters,
-  VveUpdateLogDTO
+  VveUpdateLogDTO,
+  CompleteVesselVisitExecutionDTO
 } from '../dtos/VesselVisitExecutionDTO';
 import { VesselVisitExecutionMapper } from '../mappers/VesselVisitExecutionMapper';
 import { v4 as uuidv4 } from 'uuid';
@@ -792,6 +793,61 @@ export class VesselVisitExecutionService {
       return VesselVisitExecutionMapper.updateLogsToDTOArray(logs);
     } catch (error) {
       this.logger.error('Error fetching update logs', error as Error, { vveId });
+      throw error;
+    }
+  }
+
+  /**
+   * Complete a vessel visit execution
+   * US 4.1.11
+   */
+  async completeExecution(id: string, dto: CompleteVesselVisitExecutionDTO): Promise<VesselVisitExecutionDTO> {
+    this.logger.info('Completing vessel visit execution', { id, unberthTime: dto.unberthTime, departureTime: dto.departureTime });
+
+    try {
+      const executionId = new VesselVisitExecutionId(id);
+
+      // Fetch existing execution
+      const execution = await this.vveRepo.findById(executionId);
+
+      if (!execution) {
+        throw new NotFoundError('Vessel Visit Execution', id);
+      }
+
+      // Store previous values for audit log
+      const previousValues = {
+        status: execution.getStatus(),
+        actualUnberth: execution.getActualUnberth()?.toISOString() || null,
+        actualDeparture: execution.getActualDeparture()?.toISOString() || null
+      };
+
+      // Perform completion logic (domain validation included)
+      execution.complete(new Date(dto.unberthTime), new Date(dto.departureTime));
+
+      // Save updated execution
+      const updatedExecution = await this.vveRepo.update(execution);
+
+      // Create audit log entry
+      const updateLog = new VveUpdateLog({
+        id: uuidv4(),
+        vveId: id,
+        updateType: VveUpdateType.STATUS, // Or create a new specific type like COMPLETION
+        previousValues,
+        newValues: {
+          status: ExecutionStatus.COMPLETED,
+          actualUnberth: dto.unberthTime,
+          actualDeparture: dto.departureTime
+        },
+        author: 'System/Operator' // Should ideally pass author
+      });
+
+      await this.vveUpdateLogRepo.save(updateLog);
+
+      this.logger.info('Vessel visit execution completed successfully', { id });
+
+      return VesselVisitExecutionMapper.toDTO(updatedExecution);
+    } catch (error) {
+      this.logger.error('Error completing vessel visit execution', error as Error, { id, dto });
       throw error;
     }
   }

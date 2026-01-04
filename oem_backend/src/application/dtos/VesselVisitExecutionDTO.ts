@@ -9,7 +9,8 @@
 export enum ExecutedOperationStatusDTO {
   STARTED = 'STARTED',
   COMPLETED = 'COMPLETED',
-  DELAYED = 'DELAYED'
+  DELAYED = 'DELAYED',
+  CANCELLED = 'CANCELLED'
 }
 
 /**
@@ -45,11 +46,11 @@ export interface CreateVesselVisitExecutionDTO {
   notificationId?: string;
   operationPlanId?: string;
   actualArrival: string; // ISO 8601 date string
+  actualUnberth?: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
   executedOperations?: ExecutedOperationDTO[];
   status?: ExecutionStatusDTO;
   actualDockId?: string;
-  // Delay fields
   // Delay fields
   arrivalDelay?: number;
   departureDelay?: number;
@@ -63,6 +64,7 @@ export interface CreateVesselVisitExecutionDTO {
  */
 export interface UpdateVesselVisitExecutionDTO {
   actualArrival?: string; // ISO 8601 date string
+  actualUnberth?: string; // ISO 8601 date string
   actualDeparture?: string; // ISO 8601 date string
   actualDockId?: string; // Actual dock ID
   executedOperations?: ExecutedOperationDTO[];
@@ -100,6 +102,14 @@ export interface RecordDepartureDTO {
 }
 
 /**
+ * DTO for completing a vessel visit execution
+ */
+export interface CompleteVesselVisitExecutionDTO {
+  unberthTime: string; // ISO 8601 date string
+  departureTime: string; // ISO 8601 date string
+}
+
+/**
  * Execution metrics DTO
  * Performance metrics for vessel visit execution (US 4.1.10)
  */
@@ -121,6 +131,7 @@ export interface VesselVisitExecutionDTO {
   notificationId?: string;
   operationPlanId: string | null;
   actualArrival: string; // ISO 8601 date string (also used as berth time)
+  actualUnberth: string | null; // ISO 8601 date string
   actualDeparture: string | null; // ISO 8601 date string
   actualDockId: string | null; // Actual dock used (US 4.1.8)
   executedOperations: ExecutedOperationDTO[];

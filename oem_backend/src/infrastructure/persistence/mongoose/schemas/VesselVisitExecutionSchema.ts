@@ -11,7 +11,7 @@ export interface IExecutedOperationDocument {
   resourcesUsed: string[];
   actualStart: Date;
   actualEnd: Date;
-  status?: 'STARTED' | 'COMPLETED' | 'DELAYED';
+  status?: 'STARTED' | 'COMPLETED' | 'DELAYED' | 'CANCELLED';
   plannedOperationSequence?: number;
   operationType?: 'LOADING' | 'UNLOADING';
 }
@@ -26,6 +26,7 @@ export interface IVesselVisitExecutionDocument extends Omit<Document, '_id'> {
   operationPlanId?: string;
   actualArrival: Date;
   actualDeparture?: Date;
+  actualUnberth?: Date;
   actualDockId?: string;
   executedOperations: IExecutedOperationDocument[];
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
@@ -54,7 +55,7 @@ const ExecutedOperationSchema = new Schema<IExecutedOperationDocument>(
     actualEnd: { type: Date, required: true },
     status: {
       type: String,
-      enum: ['STARTED', 'COMPLETED', 'DELAYED'],
+      enum: ['STARTED', 'COMPLETED', 'DELAYED', 'CANCELLED'],
       default: 'STARTED'
     },
     plannedOperationSequence: { type: Number },
@@ -74,6 +75,7 @@ const VesselVisitExecutionSchema = new Schema<IVesselVisitExecutionDocument>(
     operationPlanId: { type: String, ref: 'OperationPlan', index: true },
     actualArrival: { type: Date, required: true, index: true },
     actualDeparture: { type: Date },
+    actualUnberth: { type: Date },
     actualDockId: { type: String, index: true },
     executedOperations: {
       type: [ExecutedOperationSchema],

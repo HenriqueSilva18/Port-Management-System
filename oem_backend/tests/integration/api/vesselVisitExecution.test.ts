@@ -116,16 +116,16 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
       controller.getById(req, res, next);
     });
 
-    app.patch('/api/vessel-visit-executions/:id/arrival', (req, res, next) => {
+    app.post('/api/vessel-visit-executions/:id/arrival', (req, res, next) => {
       controller.recordArrival(req, res, next);
     });
 
-    app.patch('/api/vessel-visit-executions/:id/departure', (req, res, next) => {
+    app.post('/api/vessel-visit-executions/:id/departure', (req, res, next) => {
       controller.recordDeparture(req, res, next);
     });
 
-    app.patch('/api/vessel-visit-executions/:id/operations', (req, res, next) => {
-      controller.updateOperations(req, res, next);
+    app.post('/api/vessel-visit-executions/:id/complete', (req, res, next) => {
+      controller.complete(req, res, next);
     });
 
     app.patch('/api/vessel-visit-executions/:id/operations', (req, res, next) => {
@@ -417,7 +417,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
       // Act
       const response = await request(app)
-        .patch('/api/vessel-visit-executions/VVE0000001/arrival')
+        .post('/api/vessel-visit-executions/VVE0000001/arrival')
         .send(requestBody);
 
       // Assert
@@ -426,7 +426,7 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
     });
   });
 
-  describe('PATCH /api/vessel-visit-executions/:id/departure', () => {
+  describe('POST /api/vessel-visit-executions/:id/departure', () => {
     /**
      * Test: Record departure time returns 200 and sets status to COMPLETED
      */
@@ -448,12 +448,53 @@ describe('VesselVisitExecution API Integration Tests (US 4.1.7)', () => {
 
       // Act
       const response = await request(app)
-        .patch('/api/vessel-visit-executions/VVE0000001/departure')
+        .post('/api/vessel-visit-executions/VVE0000001/departure')
         .send(requestBody);
 
       // Assert
       expect(response.status).toBe(200);
       expect(response.body.actualDeparture).toBe('2025-12-30T18:00:00.000Z');
+      expect(response.body.status).toBe('COMPLETED');
+    });
+  });
+
+  describe('POST /api/vessel-visit-executions/:id/complete', () => {
+    /**
+     * Test: Complete VVE returns 200
+     * AC: US 4.1.11 - Mark as completed with unberth and departure times
+     */
+    it('should complete VVE and return 200', async () => {
+      // Arrange
+      const mockVve = new VesselVisitExecution({
+        id: new VesselVisitExecutionId('VVE0000001'),
+        vesselId: 'IMO1234567',
+        actualArrival: new Date('2025-12-30T10:00:00Z'),
+        author: 'user@test.com',
+        status: ExecutionStatus.IN_PROGRESS
+      });
+
+      // Mock complete method - although in integration test we usually rely on real domain logic, 
+      // here we are mocking the repo so the domain entity behavior is what matters. 
+      // But we need to ensure the service calls repo.update.
+
+      mockVveRepo.findById.mockResolvedValue(mockVve);
+      mockVveRepo.update.mockImplementation(async (vve) => vve);
+      mockVveUpdateLogRepo.save.mockResolvedValue({} as any);
+
+      const requestBody = {
+        unberthTime: '2025-12-30T17:00:00Z',
+        departureTime: '2025-12-30T18:00:00Z'
+      };
+
+      // Act
+      const response = await request(app)
+        .post('/api/vessel-visit-executions/VVE0000001/complete')
+        .send(requestBody);
+
+      // Assert
+      expect(response.status).toBe(200);
+      expect(response.body.actualUnberth).toBeDefined();
+      expect(response.body.actualDeparture).toBeDefined();
       expect(response.body.status).toBe('COMPLETED');
     });
   });

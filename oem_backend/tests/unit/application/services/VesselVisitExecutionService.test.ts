@@ -175,4 +175,51 @@ describe('VesselVisitExecutionService - Unit Tests (US 4.1.7)', () => {
             expect(mockVveRepo.update).toHaveBeenCalled();
         });
     });
+
+    describe('completeExecution', () => {
+        it('should complete VVE successfully', async () => {
+            // Arrange
+            const vveId = 'VVE0000001';
+            const mockVve = new VesselVisitExecution({
+                id: new VesselVisitExecutionId(vveId),
+                vesselId: 'IMO1234567',
+                actualArrival: new Date('2025-12-30T09:00:00Z'),
+                author: 'test-user',
+                status: ExecutionStatus.IN_PROGRESS
+            });
+
+            // Mock complete method on entity
+            mockVve.complete = jest.fn();
+
+            mockVveRepo.findById.mockResolvedValue(mockVve);
+            mockVveRepo.update.mockImplementation(async (vve) => vve);
+
+            const completeDto = {
+                unberthTime: '2025-12-30T17:00:00Z',
+                departureTime: '2025-12-30T18:00:00Z'
+            };
+
+            // Act
+            await service.completeExecution(vveId, completeDto);
+
+            // Assert
+            expect(mockVve.complete).toHaveBeenCalledWith(
+                new Date(completeDto.unberthTime),
+                new Date(completeDto.departureTime)
+            );
+            expect(mockVveRepo.update).toHaveBeenCalled();
+            expect(mockVveUpdateLogRepo.save).toHaveBeenCalled();
+        });
+
+        it('should throw NotFoundError if VVE not found', async () => {
+            // Arrange
+            mockVveRepo.findById.mockResolvedValue(null);
+
+            // Act & Assert
+            await expect(service.completeExecution('VVE9999999', {
+                unberthTime: '2025-12-30T17:00:00Z',
+                departureTime: '2025-12-30T18:00:00Z'
+            })).rejects.toThrow(NotFoundError);
+        });
+    });
 });
