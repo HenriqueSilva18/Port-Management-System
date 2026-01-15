@@ -148,4 +148,21 @@ cd oem_backend && npm start
 
 ---
 
+## Project Status
+
+This repository represents the academic development state of the project as delivered during the semester.
+
+It is not intended for production use.
+
+---
+
+## Authorship and Disclaimer
+
+This project was developed as part of an academic team assignment.
+
+The repository is mirrored here for portfolio and educational purposes.  
+All original authorship, commit history, and contribution records are preserved.
+
+---
+
 **Developed for the Integrative Project - ISEP 2025/2026**
